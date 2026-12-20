@@ -1,5 +1,6 @@
 package app.fitbite.feature.friends
 
+import app.fitbite.core.domain.FriendSquad
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -60,6 +61,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             }
         }
         notifyFinishedChallenges(repo, prefs)
+        notifyFriendMilestones(repo, prefs)
         return Result.success()
     }
 
@@ -79,7 +81,29 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         prefs.edit().putStringSet(KEY_CHALLENGES, notified + fresh.map { it.id }).apply()
     }
 
+    /** 好友今天達成連續記錄里程碑時通知一次，提醒去擊掌。 */
+    private suspend fun notifyFriendMilestones(repo: FriendsRepository, prefs: android.content.SharedPreferences) {
+        val today = java.time.LocalDate.now().toEpochDay()
+        val friends = try {
+            repo.friendStatusesOnce()
+        } catch (_: Exception) {
+            return
+        }
+        val notified = prefs.getStringSet(KEY_MILESTONES, emptySet()).orEmpty()
+            .filter { it.substringAfterLast('@').toLongOrNull()?.let { d -> d >= today - 7 } == true }
+            .toSet()
+        val fresh = friends.mapNotNull { f ->
+            FriendSquad.milestoneOf(f, today)?.let { days -> Triple(f, days, "${f.uid}@$today") }
+        }.filter { it.third !in notified }
+        if (fresh.isEmpty()) return
+        val text = fresh.joinToString("、") { (f, days, _) -> "${f.name} 連續記錄 $days 天" } + "！去好友分頁跟他們擊掌吧"
+        post(applicationContext, MILESTONE_NOTIFICATION_ID, "好友達成里程碑 🎉", text)
+        prefs.edit().putStringSet(KEY_MILESTONES, notified + fresh.map { it.third }).apply()
+    }
+
     companion object {
+        private const val KEY_MILESTONES = "friend_milestones"
+        private const val MILESTONE_NOTIFICATION_ID = 4103
         private const val KEY_CHALLENGES = "finished_challenges"
         private const val CHALLENGE_NOTIFICATION_ID = 4102
         private const val WORK_NAME = "friend-inbox"
