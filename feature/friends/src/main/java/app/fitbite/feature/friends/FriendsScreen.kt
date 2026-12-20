@@ -50,6 +50,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import app.fitbite.core.mascot.mascotPortrait
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
@@ -67,6 +70,7 @@ import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendCode
 import app.fitbite.core.domain.FriendInteraction
+import app.fitbite.core.domain.FriendFeed
 import app.fitbite.core.domain.FriendSquad
 import app.fitbite.core.domain.Mood
 import app.fitbite.core.domain.MealShare
@@ -386,6 +390,10 @@ fun FriendsScreen(
                     StreakRanking.of(state.account?.asStatus(), state.friends, today)
                 }
                 RankingCard(ranking)
+            }
+            item {
+                val feed = remember(state.friends, today) { FriendFeed.today(state.friends, today) }
+                if (feed.isNotEmpty()) FeedCard(feed)
             }
         }
         val unread = state.inbox.filter { !it.read }
@@ -726,6 +734,46 @@ private fun SquadCard(
                     enabled = !busy,
                     modifier = Modifier.padding(top = 6.dp),
                 ) { Text("邀還沒喝夠水的 $waterable 位一起喝水") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeedCard(feed: List<FriendFeed.Item>) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val shown = if (expanded) feed else feed.take(6)
+    FriendsPanel {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text("好友今天的動態", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            shown.forEach { item ->
+                val mascot = Mascot.entries.firstOrNull { it.name == item.mascot } ?: Mascot.KAKA
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Image(
+                        painter = painterResource(mascotPortrait(mascot)),
+                        contentDescription = null,
+                        modifier = Modifier.size(28.dp),
+                    )
+                    Text(
+                        item.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(start = 8.dp, end = 6.dp),
+                    )
+                    Text(
+                        item.text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (item.highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            if (feed.size > 6) {
+                TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "收起" else "看全部 ${feed.size} 則") }
             }
         }
     }
