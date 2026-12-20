@@ -121,6 +121,7 @@ fun FriendsRoute(
                 onCreateChallenge = viewModel::createChallenge,
                 onThank = viewModel::thank,
                 onSetPaused = viewModel::setPaused,
+                onError = viewModel::showError,
                 onDeleteChallenge = viewModel::deleteChallenge,
             )
         }
@@ -229,11 +230,17 @@ fun FriendsScreen(
     onDeleteChallenge: (Challenge) -> Unit = {},
     onThank: (InboxItem) -> Unit = {},
     onSetPaused: (Boolean) -> Unit = {},
+    onError: (String) -> Unit = {},
 ) {
     val today = LocalDate.now().toEpochDay()
     var renaming by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<Friendship?>(null) }
     var creatingChallenge by remember { mutableStateOf(false) }
+    var chatWith by remember { mutableStateOf<FriendStatus?>(null) }
+
+    chatWith?.let { f ->
+        ChatSheet(friendUid = f.uid, friendName = f.name, onDismiss = { chatWith = null }, onError = onError)
+    }
 
     if (creatingChallenge) {
         CreateChallengeDialog(
@@ -376,6 +383,7 @@ fun FriendsScreen(
                 sentToday = sentToday,
                 onSend = { onSend(friend, it) },
                 onRemove = { state.friendshipByUid[friend.uid]?.let { removing = it } },
+                onChat = { chatWith = friend },
             )
         }
     }
@@ -464,6 +472,7 @@ private fun FriendCard(
     sentToday: (String, FriendInteraction) -> Boolean,
     onSend: (FriendInteraction) -> Unit,
     onRemove: () -> Unit,
+    onChat: () -> Unit = {},
 ) {
     val mascot = Mascot.entries.firstOrNull { it.name == friend.mascot } ?: Mascot.KAKA
     val action = if (friend.loggedOn(today)) MascotAction.CHEER else MascotAction.WAVE
@@ -480,6 +489,7 @@ private fun FriendCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                TextButton(onClick = onChat) { Text("聊天") }
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "更多") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {

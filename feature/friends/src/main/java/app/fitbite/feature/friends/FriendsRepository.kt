@@ -48,6 +48,8 @@ data class InboxItem(
     val read: Boolean,
 )
 
+data class ChatMessage(val id: String, val mine: Boolean, val text: String, val createdAtMillis: Long)
+
 class FriendError(message: String) : Exception(message)
 
 /** 好友功能的雲端存取（Firebase Auth + Firestore）。未設定 Firebase 時 [available] 為 false。 */
@@ -341,6 +343,34 @@ class FriendsRepository private constructor(private val context: Context) {
                 }
             }
         }
+    }
+
+    /** 和某位好友的留言（最近 50 則，舊到新）。 */
+    fun messages(friendUid: String): Flow<List<ChatMessage>> {
+        val u = auth?.currentUser ?: return flowOf(emptyList())
+        val id = friendshipId(u.uid, friendUid)
+        return queryFlow(
+            db!!.collection("friendships").document(id).collection("messages")
+                .orderBy("createdAt", Query.Direction.DESCENDING).limit(50),
+        ) { docs ->
+            docs.map { d ->
+                ChatMessage(
+                    id = d.id,
+                    mine = d.getString("from") == u.uid,
+                    text = d.getString("text").orEmpty(),
+                    createdAtMillis = d.getTimestamp("createdAt")?.toDate()?.time ?: System.currentTimeMillis(),
+                )
+            }.reversed()
+        }
+    }
+
+    suspend fun sendMessage(friendUid: String, text: String) {
+        val u = auth?.currentUser ?: throw FriendError("請先登入")
+        val clean = text.trim().take(200)
+        if (clean.isEmpty()) return
+        db!!.collection("friendships").document(friendshipId(u.uid, friendUid)).collection("messages").add(
+            mapOf("from" to u.uid, "text" to clean, "createdAt" to FieldValue.serverTimestamp()),
+        ).await()
     }
 
     private fun DocumentSnapshot.toChallenge(): Challenge? {

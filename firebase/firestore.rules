@@ -46,6 +46,21 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'since'])
         && request.resource.data.status == 'accepted';
       allow delete: if signedIn() && me() in resource.data.members;
+
+      // 好友之間的留言
+      function isAcceptedMember(id) {
+        let f = get(/databases/$(database)/documents/friendships/$(id)).data;
+        return me() in f.members && f.status == 'accepted';
+      }
+      match /messages/{msgId} {
+        allow read: if signedIn() && isAcceptedMember(id);
+        allow create: if signedIn() && isAcceptedMember(id)
+          && request.resource.data.from == me()
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 200;
+        allow delete: if signedIn() && resource.data.from == me();
+      }
     }
 
     // 好友挑戰（一起記錄、一起喝水）：每個人只能更新自己的進度
