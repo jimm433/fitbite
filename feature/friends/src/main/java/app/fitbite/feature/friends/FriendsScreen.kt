@@ -330,8 +330,10 @@ fun FriendsScreen(
     val section = pickedSection ?: if (state.friends.isEmpty()) FriendsSection.FRIENDS else FriendsSection.TODAY
 
     nicknaming?.let { f ->
+        val ctx = LocalContext.current
+        val current = remember(f.uid) { FriendNicknames.getInstance(ctx).all.value[f.uid].orEmpty() }
         NicknameDialog(
-            current = FriendNicknames.getInstance(LocalContext.current).all.value[f.uid].orEmpty(),
+            current = current,
             originalName = state.friendshipByUid[f.uid]?.otherName,
             onDismiss = { nicknaming = null },
             onSave = {
