@@ -45,6 +45,19 @@ data class Challenge(
     /** 今天大家都完成了沒。 */
     fun everyoneDone(today: Long): Boolean = members.isNotEmpty() && members.all { today in it.doneDays }
 
+    /** 挑戰結束後的一句總結（合作角度，不排名）。 */
+    fun finishMessage(myUid: String?): String {
+        val percent = (teamProgress() * 100).toInt()
+        val me = members.firstOrNull { it.uid == myUid }
+        val mine = me?.let { "，你完成了 ${doneCount(it)} / $days 天" }.orEmpty()
+        val cheer = when {
+            percent >= 100 -> "全員每天都做到，太厲害了！"
+            percent >= 70 -> "很棒的團隊合作！"
+            else -> "一起走完就很棒，下次再約！"
+        }
+        return "${type.label} $days 天挑戰結束：全隊完成 $percent%$mine。$cheer"
+    }
+
     companion object {
         val LENGTH_OPTIONS = listOf(7, 14, 21)
 
