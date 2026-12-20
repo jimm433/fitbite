@@ -1,5 +1,7 @@
 package app.fitbite.core.domain
 
+import app.fitbite.core.model.MealType
+
 /**
  * 好友挑戰：一起連續記錄或一起喝水達標。是合作不是比賽，
  * 只看「大家一起完成了多少」，不排名、不比誰吃得少。
@@ -15,6 +17,8 @@ data class Challenge(
     enum class Type(val label: String, val verb: String) {
         LOG("一起記錄", "記錄"),
         WATER("一起喝水", "喝水達標"),
+        /** 早午晚餐都有記錄＝好好吃三餐；只看有沒有吃，不看吃多少。 */
+        MEALS("規律三餐", "三餐都記錄"),
         ;
 
         companion object {
@@ -60,6 +64,11 @@ data class Challenge(
 
     companion object {
         val LENGTH_OPTIONS = listOf(7, 14, 21)
+
+        private val MAIN_MEALS = setOf(MealType.BREAKFAST, MealType.LUNCH, MealType.DINNER)
+
+        /** 今天早餐、午餐、晚餐都有記錄。 */
+        fun threeMealsLogged(mealTypes: Collection<MealType>): Boolean = mealTypes.containsAll(MAIN_MEALS)
 
         /** 挑戰期間內有記錄的日子。 */
         fun logDaysInWindow(loggedDays: Set<Long>, startDay: Long, days: Int): List<Long> =

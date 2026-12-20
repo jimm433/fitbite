@@ -45,3 +45,18 @@ class ChallengeTest {
         assertEquals(listOf(100L, 106L), Challenge.logDaysInWindow(setOf(99, 100, 106, 107), start, 7))
     }
 }
+
+class ThreeMealsTest {
+    @org.junit.Test
+    fun needsBreakfastLunchAndDinner() {
+        val all = listOf(
+            app.fitbite.core.model.MealType.BREAKFAST,
+            app.fitbite.core.model.MealType.LUNCH,
+            app.fitbite.core.model.MealType.DINNER,
+        )
+        org.junit.Assert.assertTrue(Challenge.threeMealsLogged(all))
+        org.junit.Assert.assertTrue(Challenge.threeMealsLogged(all + app.fitbite.core.model.MealType.SNACK))
+        org.junit.Assert.assertFalse(Challenge.threeMealsLogged(all.drop(1) + app.fitbite.core.model.MealType.SNACK))
+        org.junit.Assert.assertFalse(Challenge.threeMealsLogged(emptyList()))
+    }
+}
