@@ -1,0 +1,37 @@
+package app.fitbite.core.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AchievementsTest {
+    @Test
+    fun longestRun() {
+        assertEquals(0, Achievements.longestRun(emptySet()))
+        assertEquals(3, Achievements.longestRun(setOf(1, 2, 3, 5, 6, 10)))
+        assertEquals(1, Achievements.longestRun(setOf(4)))
+    }
+
+    @Test
+    fun badgesUnlockByProgress() {
+        val stats = Achievements.Stats(
+            totalEntries = 12,
+            loggedDays = (100L..107L).toSet(),
+            breakfastDays = 3,
+            weighIns = 4,
+        )
+        val badges = Achievements.evaluate(stats).associateBy { it.id }
+        assertTrue(badges.getValue("first_log").unlocked)
+        assertTrue(badges.getValue("streak_7").unlocked)
+        assertFalse(badges.getValue("streak_14").unlocked)
+        assertTrue(badges.getValue("weigh_4").unlocked)
+        assertEquals(3f / 7f, badges.getValue("breakfast_7").fraction, 0.0001f)
+    }
+
+    @Test
+    fun emptyStatsUnlockNothing() {
+        val badges = Achievements.evaluate(Achievements.Stats(0, emptySet(), 0, 0))
+        assertTrue(badges.none { it.unlocked })
+    }
+}

@@ -69,6 +69,7 @@ fun ProfileRoute(
     onOpenWeight: () -> Unit = {},
     onOpenHealthSync: () -> Unit = {},
     onOpenCustomFoods: () -> Unit = {},
+    onOpenBadges: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory),
 ) {
@@ -84,6 +85,7 @@ fun ProfileRoute(
             onOpenWeight = onOpenWeight,
             onOpenHealthSync = onOpenHealthSync,
             onOpenCustomFoods = onOpenCustomFoods,
+            onOpenBadges = onOpenBadges,
             onMascotVisibleChange = viewModel::setMascotVisible,
             onReminderTimeChange = viewModel::setReminderTime,
             onRemindersChange = { on ->
@@ -112,6 +114,7 @@ fun ProfileScreen(
     onOpenWeight: () -> Unit = {},
     onOpenHealthSync: () -> Unit = {},
     onOpenCustomFoods: () -> Unit = {},
+    onOpenBadges: () -> Unit = {},
 ) {
     val s = state.settings
     val context = LocalContext.current
@@ -191,6 +194,8 @@ fun ProfileScreen(
                 NavRow(title = "目標", value = goalLabel(s.goalType, s.weightGoalRestricted), onClick = onEditBody)
                 Divider()
                 NavRow(title = "體重紀錄", value = "記錄體重、看趨勢", onClick = onOpenWeight)
+                Divider()
+                NavRow(title = "成就徽章", value = "看看累積了哪些好習慣", onClick = onOpenBadges)
                 Divider()
                 NavRow(title = "健康資料同步", value = "Samsung Health／Health Connect", onClick = onOpenHealthSync)
             }

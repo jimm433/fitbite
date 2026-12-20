@@ -1,0 +1,55 @@
+package app.fitbite.core.domain
+
+/**
+ * 成就徽章：只獎勵「持續記錄」這類習慣，不獎勵吃得少或瘦得快。
+ */
+object Achievements {
+
+    data class Stats(
+        val totalEntries: Int,
+        val loggedDays: Set<Long>,
+        val breakfastDays: Int,
+        val weighIns: Int,
+    ) {
+        val totalLoggedDays: Int get() = loggedDays.size
+        val bestStreak: Int get() = longestRun(loggedDays)
+    }
+
+    data class Badge(
+        val id: String,
+        val title: String,
+        val description: String,
+        val current: Int,
+        val goal: Int,
+    ) {
+        val unlocked: Boolean get() = current >= goal
+        val fraction: Float get() = (current.toFloat() / goal).coerceIn(0f, 1f)
+    }
+
+    fun evaluate(stats: Stats): List<Badge> = listOf(
+        Badge("first_log", "第一口", "記下第一筆飲食", stats.totalEntries, 1),
+        Badge("days_3", "好的開始", "累積記錄 3 天", stats.totalLoggedDays, 3),
+        Badge("streak_7", "一週不間斷", "連續記錄 7 天", stats.bestStreak, 7),
+        Badge("breakfast_7", "早餐好朋友", "有 7 天記錄早餐", stats.breakfastDays, 7),
+        Badge("weigh_4", "量體重", "記錄體重 4 次", stats.weighIns, 4),
+        Badge("streak_14", "兩週習慣", "連續記錄 14 天", stats.bestStreak, 14),
+        Badge("entries_100", "記錄達人", "累積 100 筆飲食", stats.totalEntries, 100),
+        Badge("streak_30", "一個月", "連續記錄 30 天", stats.bestStreak, 30),
+        Badge("weigh_12", "穩定追蹤", "記錄體重 12 次", stats.weighIns, 12),
+        Badge("days_100", "百日紀錄", "累積記錄 100 天", stats.totalLoggedDays, 100),
+        Badge("streak_100", "百日不間斷", "連續記錄 100 天", stats.bestStreak, 100),
+        Badge("days_365", "一整年", "累積記錄 365 天", stats.totalLoggedDays, 365),
+    )
+
+    /** 最長連續天數。 */
+    fun longestRun(days: Set<Long>): Int {
+        var best = 0
+        for (d in days) {
+            if (d - 1 in days) continue // 只從每段的第一天開始數
+            var len = 1
+            while (d + len in days) len++
+            if (len > best) best = len
+        }
+        return best
+    }
+}
