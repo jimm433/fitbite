@@ -13,6 +13,8 @@ data class Challenge(
     val days: Int,
     val ownerUid: String,
     val members: List<Member>,
+    /** 發起人寫的一句話，例如「一起撐過期末週！」。 */
+    val note: String = "",
 ) {
     enum class Type(val label: String, val verb: String) {
         LOG("一起記錄", "記錄"),
@@ -64,6 +66,10 @@ data class Challenge(
 
     companion object {
         val LENGTH_OPTIONS = listOf(7, 14, 21)
+        const val NOTE_MAX = 40
+
+        /** 挑戰的一句話：去掉換行與多餘空白，最多 [NOTE_MAX] 字。 */
+        fun cleanNote(raw: String): String = raw.replace(Regex("\\s+"), " ").trim().take(NOTE_MAX)
 
         private val MAIN_MEALS = setOf(MealType.BREAKFAST, MealType.LUNCH, MealType.DINNER)
 

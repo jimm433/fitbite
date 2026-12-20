@@ -285,7 +285,7 @@ fun FriendsScreen(
     onInboxSeen: (List<InboxItem>) -> Unit,
     onDeleteInbox: (InboxItem) -> Unit,
     modifier: Modifier = Modifier,
-    onCreateChallenge: (Challenge.Type, Int, List<FriendStatus>) -> Unit = { _, _, _ -> },
+    onCreateChallenge: (Challenge.Type, Int, List<FriendStatus>, String) -> Unit = { _, _, _, _ -> },
     onDeleteChallenge: (Challenge) -> Unit = {},
     onThank: (InboxItem) -> Unit = {},
     onSetPaused: (Boolean) -> Unit = {},
@@ -311,8 +311,8 @@ fun FriendsScreen(
         CreateChallengeDialog(
             friends = state.friends,
             onDismiss = { creatingChallenge = false },
-            onCreate = { type, days, friends ->
-                onCreateChallenge(type, days, friends)
+            onCreate = { type, days, friends, note ->
+                onCreateChallenge(type, days, friends, note)
                 creatingChallenge = false
             },
         )
@@ -878,7 +878,7 @@ private fun RenameDialog(initial: String, onDismiss: () -> Unit, onSave: (String
 }
 
 @Composable
-private fun TextBox(value: String, onValueChange: (String) -> Unit, placeholder: String) {
+internal fun TextBox(value: String, onValueChange: (String) -> Unit, placeholder: String) {
     BasicTextField(
         value = value,
         onValueChange = onValueChange,

@@ -59,6 +59,9 @@ internal fun ChallengeCard(challenge: Challenge, today: Long, myUid: String?, on
                     TextButton(onClick = { confirm = true }) { Text("刪除") }
                 }
             }
+            if (challenge.note.isNotBlank()) {
+                Text("「${challenge.note}」", style = MaterialTheme.typography.bodyMedium)
+            }
             challenge.members.forEach { m ->
                 val done = challenge.doneCount(m)
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -83,11 +86,12 @@ internal fun ChallengeCard(challenge: Challenge, today: Long, myUid: String?, on
 internal fun CreateChallengeDialog(
     friends: List<FriendStatus>,
     onDismiss: () -> Unit,
-    onCreate: (Challenge.Type, Int, List<FriendStatus>) -> Unit,
+    onCreate: (Challenge.Type, Int, List<FriendStatus>, String) -> Unit,
 ) {
     var type by remember { mutableStateOf(Challenge.Type.LOG) }
     var days by remember { mutableStateOf(Challenge.LENGTH_OPTIONS.first()) }
     var picked by remember { mutableStateOf(emptySet<String>()) }
+    var note by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("發起挑戰") },
@@ -103,6 +107,11 @@ internal fun CreateChallengeDialog(
                 )
                 SegmentedSelector(Challenge.Type.entries.map { it to it.label }, type, { type = it })
                 SegmentedSelector(Challenge.LENGTH_OPTIONS.map { it to "$it 天" }, days, { days = it })
+                TextBox(
+                    value = note,
+                    onValueChange = { note = it.take(Challenge.NOTE_MAX) },
+                    placeholder = "給大家一句話（選填）",
+                )
                 SectionLabel("邀請好友")
                 friends.forEach { f ->
                     Row(
@@ -120,7 +129,7 @@ internal fun CreateChallengeDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onCreate(type, days, friends.filter { it.uid in picked }) },
+                onClick = { onCreate(type, days, friends.filter { it.uid in picked }, note) },
                 enabled = picked.isNotEmpty() && picked.size <= 9,
             ) { Text("開始") }
         },

@@ -364,7 +364,7 @@ class FriendsRepository private constructor(private val context: Context) {
     }
 
     /** 發起挑戰：從今天開始，自己加上選的好友。 */
-    suspend fun createChallenge(type: Challenge.Type, days: Int, friends: List<FriendStatus>) {
+    suspend fun createChallenge(type: Challenge.Type, days: Int, friends: List<FriendStatus>, note: String = "") {
         val u = auth?.currentUser ?: throw FriendError("請先登入")
         if (friends.isEmpty()) throw FriendError("至少選一位好友")
         val me = ensureAccount()
@@ -378,6 +378,7 @@ class FriendsRepository private constructor(private val context: Context) {
                 "memberUids" to uids,
                 "names" to (mapOf(u.uid to me.name) + friends.associate { it.uid to it.name }),
                 "progress" to uids.associateWith { emptyList<Long>() },
+                "note" to Challenge.cleanNote(note),
                 "createdAt" to FieldValue.serverTimestamp(),
             ),
         ).await()
@@ -521,6 +522,7 @@ class FriendsRepository private constructor(private val context: Context) {
             members = uids.map { uid ->
                 Challenge.Member(uid, names[uid] ?: "朋友", progress[uid].orEmpty().map { it.toLong() }.toSet())
             },
+            note = Challenge.cleanNote(getString("note").orEmpty()),
         )
     }
 
