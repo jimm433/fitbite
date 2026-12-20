@@ -1,0 +1,55 @@
+package app.fitbite.core.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.random.Random
+
+class FriendsTest {
+    private val today = 20_000L
+
+    private fun status(lastLogged: Long?, streak: Int = 5, water: Long? = null) =
+        FriendStatus("u", "小明", "KAKA", 3, streak, lastLogged, water)
+
+    @Test
+    fun generatedCodesAreValid() {
+        val random = Random(42)
+        repeat(200) {
+            val code = FriendCode.generate(random)
+            assertEquals(code, FriendCode.normalize(code))
+        }
+    }
+
+    @Test
+    fun normalizeCleansInput() {
+        assertEquals("AB2C3D", FriendCode.normalize(" ab2-c3d "))
+        assertNull(FriendCode.normalize("AB2C3"))
+        assertNull(FriendCode.normalize("AB0C1D"))
+    }
+
+    @Test
+    fun friendshipIdIsOrderIndependent() {
+        assertEquals(friendshipId("b", "a"), friendshipId("a", "b"))
+        assertEquals("a_b", friendshipId("b", "a"))
+    }
+
+    @Test
+    fun summaryText() {
+        assertEquals("今天記錄了 · 連續 5 天 · 喝水達標", status(today, water = today).summary(today))
+        assertEquals("今天還沒記錄 · 連續 5 天", status(today - 1).summary(today))
+        assertEquals("今天還沒記錄", status(today - 3).summary(today))
+    }
+
+    @Test
+    fun suggestions() {
+        val notYet = FriendInteraction.suggestedFor(status(today - 1), today)
+        assertTrue(FriendInteraction.POKE in notYet)
+        assertFalse(FriendInteraction.HIGH_FIVE in notYet)
+        val done = FriendInteraction.suggestedFor(status(today, water = today), today)
+        assertFalse(FriendInteraction.POKE in done)
+        assertFalse(FriendInteraction.WATER in done)
+        assertTrue(FriendInteraction.HIGH_FIVE in done)
+    }
+}

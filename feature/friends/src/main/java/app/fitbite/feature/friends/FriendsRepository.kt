@@ -1,0 +1,283 @@
+package app.fitbite.feature.friends
+
+import android.content.Context
+import app.fitbite.core.domain.FriendCode
+import app.fitbite.core.domain.FriendInteraction
+import app.fitbite.core.domain.FriendStatus
+import app.fitbite.core.domain.friendshipId
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.SetOptions
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.tasks.await
+import java.time.LocalDate
+
+data class MyAccount(val uid: String, val name: String, val code: String?)
+
+data class Friendship(
+    val id: String,
+    val otherUid: String,
+    val otherName: String,
+    val accepted: Boolean,
+    /** 對方送來、等我接受的邀請。 */
+    val incoming: Boolean,
+)
+
+data class InboxItem(
+    val id: String,
+    val fromName: String,
+    val type: FriendInteraction,
+    val createdAtMillis: Long,
+    val read: Boolean,
+)
+
+class FriendError(message: String) : Exception(message)
+
+/** 好友功能的雲端存取（Firebase Auth + Firestore）。未設定 Firebase 時 [available] 為 false。 */
+class FriendsRepository private constructor(private val context: Context) {
+
+    private val config = FirebaseSetup.init(context)
+    val available: Boolean get() = config != null
+    val webClientId: String? get() = config?.webClientId
+
+    private val auth: FirebaseAuth? get() = if (available) FirebaseAuth.getInstance() else null
+    private val db: FirebaseFirestore? get() = if (available) FirebaseFirestore.getInstance() else null
+    private val sentLog = context.getSharedPreferences("friends_sent", Context.MODE_PRIVATE)
+
+    /** 登入狀態。 */
+    val user: Flow<FirebaseUser?> = auth?.let { a ->
+        callbackFlow {
+            val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser) }
+            a.addAuthStateListener(listener)
+            awaitClose { a.removeAuthStateListener(listener) }
+        }
+    } ?: flowOf(null)
+
+    suspend fun signInWithGoogleIdToken(idToken: String) {
+        val a = auth ?: throw FriendError("好友功能尚未開通")
+        a.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
+        ensureAccount()
+    }
+
+    fun signOut() {
+        auth?.signOut()
+    }
+
+    /** 第一次登入時建立公開資料與好友代碼。 */
+    suspend fun ensureAccount(): MyAccount {
+        val u = auth?.currentUser ?: throw FriendError("請先登入")
+        val store = db!!
+        val ref = store.collection("users").document(u.uid)
+        val snap = ref.get().await()
+        val name = snap.getString("name") ?: (u.displayName?.takeIf { it.isNotBlank() } ?: "朋友")
+        var code = snap.getString("friendCode")
+        if (code == null) {
+            repeat(5) {
+                if (code != null) return@repeat
+                val candidate = FriendCode.generate()
+                val codeRef = store.collection("friendCodes").document(candidate)
+                if (!codeRef.get().await().exists()) {
+                    codeRef.set(mapOf("uid" to u.uid, "name" to name)).await()
+                    code = candidate
+                }
+            }
+            ref.set(mapOf("name" to name, "friendCode" to code), SetOptions.merge()).await()
+        }
+        return MyAccount(u.uid, name, code)
+    }
+
+    /** 我的帳號資料（名稱、代碼）。 */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val account: Flow<MyAccount?> = user.flatMapLatest { u ->
+        if (u == null) flowOf(null) else docFlow("users", u.uid) { snap ->
+            MyAccount(u.uid, snap?.getString("name") ?: u.displayName ?: "朋友", snap?.getString("friendCode"))
+        }
+    }
+
+    suspend fun rename(newName: String) {
+        val u = auth?.currentUser ?: return
+        val name = newName.trim().take(20).ifEmpty { return }
+        val store = db!!
+        store.collection("users").document(u.uid).set(mapOf("name" to name), SetOptions.merge()).await()
+        store.collection("users").document(u.uid).get().await().getString("friendCode")?.let { code ->
+            store.collection("friendCodes").document(code).set(mapOf("uid" to u.uid, "name" to name)).await()
+        }
+    }
+
+    /** 更新好友看得到的狀態。 */
+    suspend fun publish(status: Map<String, Any?>) {
+        val u = auth?.currentUser ?: return
+        db!!.collection("users").document(u.uid)
+            .set(status + ("updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge())
+            .await()
+    }
+
+    /** 用代碼送出好友邀請，回傳對方名稱。 */
+    suspend fun sendRequest(rawCode: String): String {
+        val u = auth?.currentUser ?: throw FriendError("請先登入")
+        val code = FriendCode.normalize(rawCode) ?: throw FriendError("代碼是 6 碼英數字，再確認一下")
+        val store = db!!
+        val target = store.collection("friendCodes").document(code).get().await()
+        val otherUid = target.getString("uid") ?: throw FriendError("找不到這個代碼")
+        if (otherUid == u.uid) throw FriendError("這是你自己的代碼")
+        val otherName = target.getString("name") ?: "朋友"
+        val myName = ensureAccount().name
+        val id = friendshipId(u.uid, otherUid)
+        val ref = store.collection("friendships").document(id)
+        val existing = try {
+            ref.get().await()
+        } catch (_: Exception) {
+            null // 沒有權限讀＝文件不存在
+        }
+        if (existing?.exists() == true) {
+            throw FriendError(if (existing.getString("status") == "accepted") "你們已經是好友了" else "已經有一筆邀請了")
+        }
+        ref.set(
+            mapOf(
+                "members" to listOf(u.uid, otherUid).sorted(),
+                "requester" to u.uid,
+                "status" to "pending",
+                "names" to mapOf(u.uid to myName, otherUid to otherName),
+                "createdAt" to FieldValue.serverTimestamp(),
+            ),
+        ).await()
+        return otherName
+    }
+
+    suspend fun accept(id: String) {
+        db?.collection("friendships")?.document(id)
+            ?.update(mapOf("status" to "accepted", "since" to FieldValue.serverTimestamp()))?.await()
+    }
+
+    suspend fun remove(id: String) {
+        db?.collection("friendships")?.document(id)?.delete()?.await()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val friendships: Flow<List<Friendship>> = user.flatMapLatest { u ->
+        if (u == null) flowOf(emptyList()) else queryFlow(
+            db!!.collection("friendships").whereArrayContains("members", u.uid),
+        ) { docs ->
+            docs.mapNotNull { d ->
+                @Suppress("UNCHECKED_CAST")
+                val members = d.get("members") as? List<String> ?: return@mapNotNull null
+                val other = members.firstOrNull { it != u.uid } ?: return@mapNotNull null
+                @Suppress("UNCHECKED_CAST")
+                val names = d.get("names") as? Map<String, String>
+                Friendship(
+                    id = d.id,
+                    otherUid = other,
+                    otherName = names?.get(other) ?: "朋友",
+                    accepted = d.getString("status") == "accepted",
+                    incoming = d.getString("requester") != u.uid,
+                )
+            }
+        }
+    }
+
+    /** 已接受好友的即時狀態。 */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val friendStatuses: Flow<List<FriendStatus>> = friendships.flatMapLatest { list ->
+        val friends = list.filter { it.accepted }
+        if (friends.isEmpty()) flowOf(emptyList()) else combine(
+            friends.map { f ->
+                docFlow("users", f.otherUid) { snap ->
+                    FriendStatus(
+                        uid = f.otherUid,
+                        name = snap?.getString("name") ?: f.otherName,
+                        mascot = snap?.getString("mascot") ?: "KAKA",
+                        petLevel = snap?.getLong("petLevel")?.toInt() ?: 1,
+                        streak = snap?.getLong("streak")?.toInt() ?: 0,
+                        lastLoggedDay = snap?.getLong("lastLoggedDay"),
+                        waterDoneDay = snap?.getLong("waterDoneDay"),
+                    )
+                }
+            },
+        ) { it.toList() }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val inbox: Flow<List<InboxItem>> = user.flatMapLatest { u ->
+        if (u == null) flowOf(emptyList()) else queryFlow(
+            db!!.collection("users").document(u.uid).collection("inbox")
+                .orderBy("createdAt", Query.Direction.DESCENDING).limit(30),
+        ) { docs ->
+            docs.mapNotNull { d ->
+                InboxItem(
+                    id = d.id,
+                    fromName = d.getString("fromName") ?: "朋友",
+                    type = FriendInteraction.fromKey(d.getString("type")) ?: return@mapNotNull null,
+                    createdAtMillis = d.getTimestamp("createdAt")?.toDate()?.time ?: System.currentTimeMillis(),
+                    read = d.getBoolean("read") == true,
+                )
+            }
+        }
+    }
+
+    fun sentToday(friendUid: String, type: FriendInteraction): Boolean =
+        sentLog.getLong("$friendUid/${type.name}", -1) == LocalDate.now().toEpochDay()
+
+    suspend fun send(friendUid: String, type: FriendInteraction) {
+        val u = auth?.currentUser ?: throw FriendError("請先登入")
+        if (sentToday(friendUid, type)) throw FriendError("今天已經送過了，明天再來")
+        val myName = ensureAccount().name
+        db!!.collection("users").document(friendUid).collection("inbox").add(
+            mapOf(
+                "from" to u.uid,
+                "fromName" to myName,
+                "type" to type.name,
+                "createdAt" to FieldValue.serverTimestamp(),
+                "read" to false,
+            ),
+        ).await()
+        sentLog.edit().putLong("$friendUid/${type.name}", LocalDate.now().toEpochDay()).apply()
+    }
+
+    suspend fun markRead(ids: List<String>) {
+        val u = auth?.currentUser ?: return
+        val store = db!!
+        if (ids.isEmpty()) return
+        val batch = store.batch()
+        ids.forEach { batch.update(store.collection("users").document(u.uid).collection("inbox").document(it), "read", true) }
+        batch.commit().await()
+    }
+
+    suspend fun deleteInbox(id: String) {
+        val u = auth?.currentUser ?: return
+        db!!.collection("users").document(u.uid).collection("inbox").document(id).delete().await()
+    }
+
+    private fun <T> docFlow(collection: String, id: String, map: (DocumentSnapshot?) -> T): Flow<T> = callbackFlow {
+        val reg = db!!.collection(collection).document(id).addSnapshotListener { snap, _ ->
+            trySend(map(snap?.takeIf { it.exists() }))
+        }
+        awaitClose { reg.remove() }
+    }
+
+    private fun <T> queryFlow(query: Query, map: (List<DocumentSnapshot>) -> T): Flow<T> = callbackFlow {
+        val reg = query.addSnapshotListener { snap, _ ->
+            if (snap != null) trySend(map(snap.documents))
+        }
+        awaitClose { reg.remove() }
+    }
+
+    companion object {
+        @Volatile private var instance: FriendsRepository? = null
+
+        fun getInstance(context: Context): FriendsRepository =
+            instance ?: synchronized(this) {
+                instance ?: FriendsRepository(context.applicationContext).also { instance = it }
+            }
+    }
+}

@@ -1,0 +1,136 @@
+package app.fitbite.feature.friends
+
+import android.app.Application
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import app.fitbite.core.domain.FriendInteraction
+import app.fitbite.core.domain.FriendStatus
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class FriendsUiState(
+    val loading: Boolean = true,
+    val signedIn: Boolean = false,
+    val account: MyAccount? = null,
+    val friends: List<FriendStatus> = emptyList(),
+    val incoming: List<Friendship> = emptyList(),
+    val outgoing: List<Friendship> = emptyList(),
+    val friendshipByUid: Map<String, Friendship> = emptyMap(),
+    val inbox: List<InboxItem> = emptyList(),
+)
+
+class FriendsViewModel(private val repo: FriendsRepository) : ViewModel() {
+
+    val available: Boolean = repo.available
+    val webClientId: String? = repo.webClientId
+
+    private val _busy = MutableStateFlow(false)
+    val busy: StateFlow<Boolean> = _busy.asStateFlow()
+
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val messages: SharedFlow<String> = _messages
+
+    /** 送出後讓按鈕立即變成「已送」，不用等重組。 */
+    private val _sentVersion = MutableStateFlow(0)
+    val sentVersion: StateFlow<Int> = _sentVersion.asStateFlow()
+
+    val uiState: StateFlow<FriendsUiState> = combine(
+        repo.account,
+        repo.friendships,
+        repo.friendStatuses,
+        repo.inbox,
+    ) { account, friendships, statuses, inbox ->
+        FriendsUiState(
+            loading = false,
+            signedIn = account != null,
+            account = account,
+            friends = statuses.sortedBy { it.name },
+            incoming = friendships.filter { !it.accepted && it.incoming },
+            outgoing = friendships.filter { !it.accepted && !it.incoming },
+            friendshipByUid = friendships.filter { it.accepted }.associateBy { it.otherUid },
+            inbox = inbox,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FriendsUiState(loading = available))
+
+    fun sentToday(uid: String, type: FriendInteraction) = repo.sentToday(uid, type)
+
+    fun onGoogleIdToken(token: String) = run("登入完成") { repo.signInWithGoogleIdToken(token) }
+
+    fun signOut() = repo.signOut()
+
+    fun addFriend(code: String) = runMsg { "已送出邀請給 ${repo.sendRequest(code)}" }
+
+    fun accept(f: Friendship) = run("你和 ${f.otherName} 成為好友了") { repo.accept(f.id) }
+
+    fun remove(f: Friendship, done: String) = run(done) { repo.remove(f.id) }
+
+    fun rename(name: String) = run("已更新名稱") { repo.rename(name) }
+
+    fun send(friend: FriendStatus, type: FriendInteraction) = run("已送給 ${friend.name}：${type.label}") {
+        repo.send(friend.uid, type)
+        _sentVersion.value++
+    }
+
+    fun markRead(items: List<InboxItem>) {
+        val ids = items.filter { !it.read }.map { it.id }
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            try {
+                repo.markRead(ids)
+            } catch (_: Exception) {
+                // 下次打開再標記。
+            }
+        }
+    }
+
+    fun deleteInbox(item: InboxItem) {
+        viewModelScope.launch {
+            try {
+                repo.deleteInbox(item.id)
+            } catch (_: Exception) {
+                _messages.emit("刪除失敗，請稍後再試")
+            }
+        }
+    }
+
+    fun showError(message: String) {
+        _messages.tryEmit(message)
+    }
+
+    private fun run(success: String, block: suspend () -> Unit) = runMsg { block(); success }
+
+    private fun runMsg(block: suspend () -> String) {
+        if (_busy.value) return
+        viewModelScope.launch {
+            _busy.value = true
+            try {
+                _messages.emit(block())
+            } catch (e: FriendError) {
+                _messages.emit(e.message ?: "發生錯誤")
+            } catch (_: Exception) {
+                _messages.emit("連線失敗，請稍後再試")
+            } finally {
+                _busy.value = false
+            }
+        }
+    }
+
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                FriendsViewModel(FriendsRepository.getInstance(this[APPLICATION_KEY] as Application))
+            }
+        }
+    }
+}

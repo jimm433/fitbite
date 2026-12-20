@@ -1,0 +1,512 @@
+package app.fitbite.feature.friends
+
+import android.content.Context
+import android.content.Intent
+import android.text.format.DateUtils
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.NoCredentialException
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.fitbite.core.designsystem.component.PrimaryButton
+import app.fitbite.core.designsystem.component.SectionLabel
+import app.fitbite.core.domain.FriendInteraction
+import app.fitbite.core.domain.FriendStatus
+import app.fitbite.core.mascot.MascotAnimation
+import app.fitbite.core.model.Mascot
+import app.fitbite.core.model.MascotAction
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+@Composable
+fun FriendsRoute(
+    modifier: Modifier = Modifier,
+    viewModel: FriendsViewModel = viewModel(factory = FriendsViewModel.Factory),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val busy by viewModel.busy.collectAsStateWithLifecycle()
+    val sentVersion by viewModel.sentVersion.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(Unit) {
+        viewModel.messages.collect { snackbar.showSnackbar(it) }
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        when {
+            !viewModel.available -> NotConfigured()
+            state.loading -> Unit
+            !state.signedIn -> SignIn(busy = busy) {
+                scope.launch {
+                    val clientId = viewModel.webClientId
+                    if (clientId == null) {
+                        viewModel.showError("Firebase 還沒啟用 Google 登入")
+                        return@launch
+                    }
+                    googleIdToken(context, clientId, viewModel::showError)?.let(viewModel::onGoogleIdToken)
+                }
+            }
+            else -> FriendsScreen(
+                state = state,
+                busy = busy,
+                sentVersion = sentVersion,
+                sentToday = viewModel::sentToday,
+                onAdd = viewModel::addFriend,
+                onAccept = viewModel::accept,
+                onDecline = { viewModel.remove(it, "已婉拒") },
+                onCancel = { viewModel.remove(it, "已取消邀請") },
+                onRemoveFriend = { viewModel.remove(it, "已移除好友") },
+                onSend = viewModel::send,
+                onShareCode = { shareCode(context, it) },
+                onRename = viewModel::rename,
+                onSignOut = viewModel::signOut,
+                onInboxSeen = viewModel::markRead,
+                onDeleteInbox = viewModel::deleteInbox,
+            )
+        }
+        SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
+    }
+}
+
+private suspend fun googleIdToken(context: Context, clientId: String, onError: (String) -> Unit): String? {
+    val option = GetGoogleIdOption.Builder()
+        .setFilterByAuthorizedAccounts(false)
+        .setServerClientId(clientId)
+        .build()
+    val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
+    return try {
+        val credential = CredentialManager.create(context).getCredential(context, request).credential
+        if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+            GoogleIdTokenCredential.createFrom(credential.data).idToken
+        } else {
+            onError("登入方式不支援")
+            null
+        }
+    } catch (_: GetCredentialCancellationException) {
+        null
+    } catch (_: NoCredentialException) {
+        onError("這支手機找不到可用的 Google 帳號")
+        null
+    } catch (e: Exception) {
+        onError("登入失敗：${e.javaClass.simpleName}")
+        null
+    }
+}
+
+private fun shareCode(context: Context, code: String) {
+    val text = "一起用 FitBite 記錄吃什麼吧！打開「好友」輸入我的代碼：$code"
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    context.startActivity(Intent.createChooser(intent, "分享好友代碼"))
+}
+
+@Composable
+private fun NotConfigured() {
+    CenterMessage(
+        title = "好友功能準備中",
+        body = "跟朋友連動需要先開通雲端帳號。開通後，這裡就能加好友、互相加油、一起挑戰。",
+    )
+}
+
+@Composable
+private fun SignIn(busy: Boolean, onSignIn: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        MascotAnimation(Mascot.KAKA, MascotAction.WAVE, modifier = Modifier.size(140.dp))
+        Text("和朋友一起", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 16.dp))
+        Text(
+            "互相加油、提醒喝水、看看彼此今天有沒有記錄。\n朋友只看得到連續天數和夥伴等級，看不到你的體重和熱量。",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(vertical = 16.dp),
+        )
+        PrimaryButton(text = if (busy) "登入中…" else "用 Google 登入", enabled = !busy, onClick = onSignIn)
+    }
+}
+
+@Composable
+private fun CenterMessage(title: String, body: String) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        MascotAnimation(Mascot.KAKA, MascotAction.SLEEP, modifier = Modifier.size(120.dp))
+        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 16.dp))
+        Text(
+            body,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+}
+
+@Composable
+fun FriendsScreen(
+    state: FriendsUiState,
+    busy: Boolean,
+    sentVersion: Int,
+    sentToday: (String, FriendInteraction) -> Boolean,
+    onAdd: (String) -> Unit,
+    onAccept: (Friendship) -> Unit,
+    onDecline: (Friendship) -> Unit,
+    onCancel: (Friendship) -> Unit,
+    onRemoveFriend: (Friendship) -> Unit,
+    onSend: (FriendStatus, FriendInteraction) -> Unit,
+    onShareCode: (String) -> Unit,
+    onRename: (String) -> Unit,
+    onSignOut: () -> Unit,
+    onInboxSeen: (List<InboxItem>) -> Unit,
+    onDeleteInbox: (InboxItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val today = LocalDate.now().toEpochDay()
+    var renaming by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf<Friendship?>(null) }
+
+    LaunchedEffect(state.inbox) {
+        delay(2_000)
+        onInboxSeen(state.inbox)
+    }
+
+    if (renaming) {
+        RenameDialog(
+            initial = state.account?.name.orEmpty(),
+            onDismiss = { renaming = false },
+            onSave = {
+                onRename(it)
+                renaming = false
+            },
+        )
+    }
+    removing?.let { f ->
+        AlertDialog(
+            onDismissRequest = { removing = null },
+            title = { Text("移除 ${f.otherName}？") },
+            text = { Text("移除後雙方都看不到彼此的狀態，之後可以再用代碼加回來。") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onRemoveFriend(f)
+                    removing = null
+                }) { Text("移除") }
+            },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text("取消") } },
+        )
+    }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        item { Text("好友", style = MaterialTheme.typography.headlineMedium) }
+        item {
+            MyCard(
+                account = state.account,
+                onShare = onShareCode,
+                onRename = { renaming = true },
+                onSignOut = onSignOut,
+            )
+        }
+        val unread = state.inbox.filter { !it.read }
+        if (state.inbox.isNotEmpty()) {
+            item { SectionLabel(if (unread.isEmpty()) "收到的互動" else "收到的互動（${unread.size} 則新的）") }
+            items(state.inbox.take(10), key = { "inbox-${it.id}" }) { item ->
+                InboxRow(item, onDelete = { onDeleteInbox(item) })
+            }
+        }
+        if (state.incoming.isNotEmpty()) {
+            item { SectionLabel("好友邀請") }
+            items(state.incoming, key = { "in-${it.id}" }) { f ->
+                Panel {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("${f.otherName} 想加你好友", modifier = Modifier.weight(1f))
+                        TextButton(onClick = { onDecline(f) }, enabled = !busy) { Text("婉拒") }
+                        FilledTonalButton(onClick = { onAccept(f) }, enabled = !busy) { Text("接受") }
+                    }
+                }
+            }
+        }
+        item { AddFriendCard(busy = busy, onAdd = onAdd) }
+        if (state.outgoing.isNotEmpty()) {
+            items(state.outgoing, key = { "out-${it.id}" }) { f ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "等待 ${f.otherName} 接受邀請",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = { onCancel(f) }, enabled = !busy) { Text("取消") }
+                }
+            }
+        }
+        item { SectionLabel(if (state.friends.isEmpty()) "還沒有好友" else "我的好友（${state.friends.size}）") }
+        if (state.friends.isEmpty()) {
+            item {
+                Text(
+                    "把你的代碼分享給朋友，或輸入朋友的代碼。朋友也要先安裝 FitBite 並用 Google 登入。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        items(state.friends, key = { "f-${it.uid}" }) { friend ->
+            FriendCard(
+                friend = friend,
+                today = today,
+                busy = busy,
+                sentVersion = sentVersion,
+                sentToday = sentToday,
+                onSend = { onSend(friend, it) },
+                onRemove = { state.friendshipByUid[friend.uid]?.let { removing = it } },
+            )
+        }
+    }
+}
+
+@Composable
+private fun MyCard(account: MyAccount?, onShare: (String) -> Unit, onRename: () -> Unit, onSignOut: () -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    Panel {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(account?.name.orEmpty(), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "我的好友代碼",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Box {
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "更多") }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text("修改名稱") }, onClick = { menu = false; onRename() })
+                        DropdownMenuItem(text = { Text("登出") }, onClick = { menu = false; onSignOut() })
+                    }
+                }
+            }
+            val code = account?.code
+            Text(
+                text = code?.chunked(3)?.joinToString(" ") ?: "產生中…",
+                style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold),
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+            if (code != null) {
+                OutlinedButton(onClick = { onShare(code) }) { Text("分享代碼給朋友") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddFriendCard(busy: Boolean, onAdd: (String) -> Unit) {
+    var code by rememberSaveable { mutableStateOf("") }
+    Panel {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("加好友", style = MaterialTheme.typography.titleMedium)
+            TextBox(value = code, onValueChange = { code = it.uppercase().take(8) }, placeholder = "輸入朋友的 6 碼代碼")
+            PrimaryButton(
+                text = "送出邀請",
+                enabled = !busy && code.isNotBlank(),
+                onClick = {
+                    onAdd(code)
+                    code = ""
+                },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FriendCard(
+    friend: FriendStatus,
+    today: Long,
+    busy: Boolean,
+    sentVersion: Int,
+    sentToday: (String, FriendInteraction) -> Boolean,
+    onSend: (FriendInteraction) -> Unit,
+    onRemove: () -> Unit,
+) {
+    val mascot = Mascot.entries.firstOrNull { it.name == friend.mascot } ?: Mascot.KAKA
+    val action = if (friend.loggedOn(today)) MascotAction.CHEER else MascotAction.WAVE
+    var menu by remember { mutableStateOf(false) }
+    Panel {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MascotAnimation(mascot, action, modifier = Modifier.size(56.dp))
+                Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(friend.name, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "${mascot.nameZh} Lv.${friend.petLevel}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Box {
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "更多") }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text("移除好友") }, onClick = { menu = false; onRemove() })
+                    }
+                }
+            }
+            Text(
+                friend.summary(today),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 10.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FriendInteraction.suggestedFor(friend, today).forEach { type ->
+                    // sentVersion 變動時重新讀取「今天送過了沒」。
+                    val sent = remember(sentVersion, type, friend.uid) { sentToday(friend.uid, type) }
+                    FilledTonalButton(onClick = { onSend(type) }, enabled = !busy && !sent) {
+                        Text(if (sent) "${type.label} ✓" else type.label)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InboxRow(item: InboxItem, onDelete: () -> Unit) {
+    Panel {
+        Row(
+            modifier = Modifier.padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (!item.read) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small),
+                )
+            }
+            Column(modifier = Modifier.weight(1f).padding(start = if (item.read) 0.dp else 10.dp)) {
+                Text("${item.fromName} ${item.type.message}", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    DateUtils.getRelativeTimeSpanString(item.createdAtMillis).toString(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(onClick = onDelete) { Icon(Icons.Filled.Close, contentDescription = "刪除") }
+        }
+    }
+}
+
+@Composable
+private fun RenameDialog(initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var name by rememberSaveable { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("朋友看到的名稱") },
+        text = { TextBox(value = name, onValueChange = { name = it.take(20) }, placeholder = "暱稱") },
+        confirmButton = { TextButton(onClick = { onSave(name) }, enabled = name.isNotBlank()) { Text("儲存") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+    )
+}
+
+@Composable
+private fun TextBox(value: String, onValueChange: (String) -> Unit, placeholder: String) {
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.secondary),
+        decorationBox = { inner ->
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium)
+                    .padding(horizontal = 14.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                if (value.isEmpty()) {
+                    Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                inner()
+            }
+        },
+    )
+}
+
+@Composable
+private fun Panel(content: @Composable () -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+        content = content,
+    )
+}

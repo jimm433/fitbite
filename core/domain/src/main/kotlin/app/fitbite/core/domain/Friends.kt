@@ -1,0 +1,71 @@
+package app.fitbite.core.domain
+
+import kotlin.random.Random
+
+/** 好友代碼：6 碼，避開容易看錯的 0/O、1/I/L。 */
+object FriendCode {
+    private const val ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
+    const val LENGTH = 6
+
+    fun generate(random: Random = Random.Default): String =
+        buildString { repeat(LENGTH) { append(ALPHABET[random.nextInt(ALPHABET.length)]) } }
+
+    /** 使用者輸入的代碼：去空白與連字號、轉大寫；不合法回 null。 */
+    fun normalize(input: String): String? {
+        val code = input.uppercase().filterNot { it.isWhitespace() || it == '-' }
+        return code.takeIf { c -> c.length == LENGTH && c.all { it in ALPHABET } }
+    }
+}
+
+/** 兩人好友關係的文件 ID：兩個 uid 排序後以底線相接，雙方算出來一樣。 */
+fun friendshipId(a: String, b: String): String = if (a < b) "${a}_$b" else "${b}_$a"
+
+/** 好友看得到的狀態。刻意不含體重、熱量等數字。 */
+data class FriendStatus(
+    val uid: String,
+    val name: String,
+    val mascot: String,
+    val petLevel: Int,
+    val streak: Int,
+    /** 最後一次有記錄的日子（epoch day）。 */
+    val lastLoggedDay: Long?,
+    /** 喝水達標的日子（epoch day）。 */
+    val waterDoneDay: Long?,
+) {
+    fun loggedOn(today: Long): Boolean = lastLoggedDay == today
+    fun waterDoneOn(today: Long): Boolean = waterDoneDay == today
+
+    /** 好友今天的狀態一句話，例如「今天記錄了 · 連續 12 天 · 喝水達標」。 */
+    fun summary(today: Long): String {
+        val parts = mutableListOf<String>()
+        parts += if (loggedOn(today)) "今天記錄了" else "今天還沒記錄"
+        // 連續天數以對方最後記錄日為準；超過一天沒記就不算連續。
+        val activeStreak = if (lastLoggedDay != null && lastLoggedDay >= today - 1) streak else 0
+        if (activeStreak > 0) parts += "連續 $activeStreak 天"
+        if (waterDoneOn(today)) parts += "喝水達標"
+        return parts.joinToString(" · ")
+    }
+}
+
+/** 朋友之間可以送的互動。每種對同一個朋友一天限送一次，避免洗版。 */
+enum class FriendInteraction(val label: String, val message: String) {
+    CHEER("加油", "幫你加油！"),
+    POKE("戳一下", "戳了你一下：今天記得記錄喔"),
+    WATER("喝水", "提醒你起來喝杯水"),
+    VISIT("拜訪", "帶著夥伴來找你玩"),
+    HIGH_FIVE("擊掌", "跟你擊掌，恭喜連續記錄！"),
+    ;
+
+    companion object {
+        fun fromKey(key: String?): FriendInteraction? = entries.firstOrNull { it.name == key }
+
+        /** 依好友今天的狀態，建議可以送什麼（還沒記錄才戳、有連續才擊掌）。 */
+        fun suggestedFor(status: FriendStatus, today: Long): List<FriendInteraction> = buildList {
+            add(CHEER)
+            if (!status.loggedOn(today)) add(POKE)
+            if (!status.waterDoneOn(today)) add(WATER)
+            add(VISIT)
+            if (status.loggedOn(today) && status.streak >= 3) add(HIGH_FIVE)
+        }
+    }
+}

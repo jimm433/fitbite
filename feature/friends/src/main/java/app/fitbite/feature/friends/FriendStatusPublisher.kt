@@ -1,0 +1,63 @@
+package app.fitbite.feature.friends
+
+import android.content.Context
+import app.fitbite.core.data.DiaryRepository
+import app.fitbite.core.data.MascotRepository
+import app.fitbite.core.data.ProfileRepository
+import app.fitbite.core.data.WaterRepository
+import app.fitbite.core.domain.Hydration
+import app.fitbite.core.domain.PetGrowth
+import app.fitbite.core.domain.Streak
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+/** 登入後，紀錄或喝水有變動就把「好友看得到的狀態」同步上去。 */
+object FriendStatusPublisher {
+
+    @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
+    fun start(context: Context, scope: CoroutineScope) {
+        val repo = FriendsRepository.getInstance(context)
+        if (!repo.available) return
+        val diary = DiaryRepository.getInstance(context)
+        val water = WaterRepository.getInstance(context)
+        val mascot = MascotRepository.getInstance(context)
+        val profile = ProfileRepository.getInstance(context)
+        scope.launch {
+            repo.user.flatMapLatest { u ->
+                if (u == null) flowOf(null) else combine(
+                    diary.loggedDays(0),
+                    water.changes,
+                    mascot.preference,
+                ) { days, _, pref -> days to pref.mascot }
+            }
+                .debounce(1500)
+                .collect { data ->
+                    val (days, pet) = data ?: return@collect
+                    val today = LocalDate.now().toEpochDay()
+                    val weight = profile.profile.first()?.weightKg ?: 60.0
+                    val waterDone = water.mlFor(today).first() >= Hydration.goalMl(weight)
+                    val status = buildMap<String, Any?> {
+                        put("mascot", pet.name)
+                        put("petLevel", PetGrowth.of(days.size).level)
+                        put("streak", Streak.current(days, today))
+                        put("lastLoggedDay", days.maxOrNull())
+                        if (waterDone) put("waterDoneDay", today)
+                    }
+                    try {
+                        repo.publish(status)
+                    } catch (_: Exception) {
+                        // 離線或權限問題：下次變動再同步。
+                    }
+                }
+        }
+    }
+}
