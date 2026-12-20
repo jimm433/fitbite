@@ -1,6 +1,10 @@
 package app.fitbite.feature.profile
 
 import app.fitbite.core.domain.Bmi
+import app.fitbite.core.domain.GoalWeight
+import app.fitbite.core.data.WeightGoal
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -69,6 +73,7 @@ fun WeightRoute(
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Text(text = "體重紀錄", style = MaterialTheme.typography.headlineLarge)
+            val height = state.heightCm
 
             Panel {
                 Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -91,7 +96,6 @@ fun WeightRoute(
                         }
                     }
                     if (state.history.size >= 2) WeightChart(state.history)
-                    val height = state.heightCm
                     val latestKg = state.latest?.kg
                     if (height != null && latestKg != null && height > 0) {
                         val bmi = Bmi.value(latestKg, height)
@@ -118,6 +122,16 @@ fun WeightRoute(
                         )
                     }
                 }
+            }
+
+            if (!state.goalRestricted && height != null && height > 0) {
+                GoalPanel(
+                    goal = state.goal,
+                    heightCm = height,
+                    currentKg = state.latest?.kg,
+                    onSet = viewModel::setGoal,
+                    onClear = viewModel::clearGoal,
+                )
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -171,6 +185,86 @@ fun WeightRoute(
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GoalPanel(
+    goal: WeightGoal?,
+    heightCm: Double,
+    currentKg: Double?,
+    onSet: (Double) -> Unit,
+    onClear: () -> Unit,
+) {
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var input by rememberSaveable { mutableStateOf("") }
+    val range = Bmi.healthyRange(heightCm)
+    Panel {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SectionLabel("目標體重", modifier = Modifier.weight(1f))
+                if (goal != null && !editing) {
+                    TextButton(onClick = { editing = true; input = "%.1f".format(goal.goalKg) }) { Text("修改") }
+                    TextButton(onClick = onClear) { Text("清除") }
+                }
+            }
+            if (goal != null && !editing && currentKg != null) {
+                val p = GoalWeight.progress(goal.startKg, currentKg, goal.goalKg)
+                Text("%.1f kg → %.1f kg".format(goal.startKg, goal.goalKg), style = MaterialTheme.typography.titleMedium)
+                LinearProgressIndicator(progress = { p.fraction }, modifier = Modifier.fillMaxWidth())
+                Text(
+                    text = if (p.reached) {
+                        "達成目標了！接下來維持住就好，每日目標可以改成「維持」。"
+                    } else {
+                        val eta = LocalDate.now().plusWeeks(p.weeksLeft.toLong())
+                            .format(DateTimeFormatter.ofPattern("M 月", Locale.TRADITIONAL_CHINESE))
+                        "還差 %.1f kg。照每週約 0.5 kg 的健康速度，大約 %d 週（%s左右）。不用急，穩穩來比較不會復胖。"
+                            .format(p.remainingKg, p.weeksLeft, eta)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else if (goal == null && !editing) {
+                Text(
+                    "設定一個健康範圍內的目標，看看用健康速度大概要多久。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(onClick = { editing = true }) { Text("設定目標") }
+            }
+            if (editing) {
+                val kg = input.toDoubleOrNull()?.takeIf { it in 25.0..300.0 }
+                val check = kg?.let { GoalWeight.check(it, heightCm) }
+                NumberInputBox(
+                    label = "目標體重",
+                    value = input,
+                    onValueChange = { input = it },
+                    unit = "kg",
+                    placeholder = "%.0f".format((range.start + range.endInclusive) / 2),
+                    isError = check != null && check != GoalWeight.Check.Ok,
+                )
+                Text(
+                    text = when (check) {
+                        is GoalWeight.Check.TooLow -> "低於你身高的健康範圍，建議至少 %.0f kg。".format(check.minKg)
+                        is GoalWeight.Check.TooHigh -> "高於健康範圍，可以設在 %.0f kg 以下。".format(check.maxKg)
+                        else -> "健康範圍約 %.0f～%.0f kg。".format(range.start, range.endInclusive)
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { editing = false; input = "" }) { Text("取消") }
+                    TextButton(
+                        enabled = kg != null && check == GoalWeight.Check.Ok,
+                        onClick = {
+                            kg?.let(onSet)
+                            editing = false
+                            input = ""
+                        },
+                    ) { Text("儲存") }
                 }
             }
         }
