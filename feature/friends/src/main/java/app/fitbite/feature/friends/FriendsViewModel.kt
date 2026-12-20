@@ -9,11 +9,13 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendInteraction
+import app.fitbite.core.domain.FriendNickname
 import app.fitbite.core.domain.FriendStatus
 import app.fitbite.core.domain.Mood
 import app.fitbite.core.domain.MealShare
 import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.FavoriteRepository
+import app.fitbite.core.data.FriendNicknames
 import app.fitbite.core.model.DiaryEntry
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -45,6 +47,7 @@ class FriendsViewModel(
     private val repo: FriendsRepository,
     private val diary: DiaryRepository? = null,
     private val favorites: FavoriteRepository? = null,
+    private val nicknames: FriendNicknames? = null,
 ) : ViewModel() {
 
     val available: Boolean = repo.available
@@ -63,8 +66,12 @@ class FriendsViewModel(
     val uiState: StateFlow<FriendsUiState> = combine(
         repo.account,
         repo.friendships,
-        repo.friendStatuses,
-        repo.inbox,
+        repo.friendStatuses.combine(nicknames?.all ?: flowOf(emptyMap())) { statuses, nick ->
+            statuses.map { s -> s.copy(name = FriendNickname.display(s.name, nick[s.uid])) }
+        },
+        repo.inbox.combine(nicknames?.all ?: flowOf(emptyMap())) { inbox, nick ->
+            inbox.map { i -> i.copy(fromName = FriendNickname.display(i.fromName, nick[i.fromUid])) }
+        },
         repo.challenges,
     ) { account, friendships, statuses, inbox, challenges ->
         FriendsUiState(
@@ -81,6 +88,12 @@ class FriendsViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FriendsUiState(loading = available))
 
     fun sentToday(uid: String, type: FriendInteraction) = repo.sentToday(uid, type)
+
+    /** 只存在自己手機的暱稱；空白代表清掉。 */
+    fun setNickname(uid: String, nickname: String?) {
+        nicknames?.set(uid, nickname)
+        _messages.tryEmit(if (FriendNickname.clean(nickname) == null) "已清除暱稱" else "已設定暱稱")
+    }
 
     /** 推薦食物時可以挑的最近吃過的食物。 */
     val recentFoods: StateFlow<List<DiaryEntry>> = (diary?.recentFoods(12) ?: flowOf(emptyList()))
@@ -238,6 +251,7 @@ class FriendsViewModel(
                     FriendsRepository.getInstance(app),
                     DiaryRepository.getInstance(app),
                     FavoriteRepository.getInstance(app),
+                    FriendNicknames.getInstance(app),
                 )
             }
         }
