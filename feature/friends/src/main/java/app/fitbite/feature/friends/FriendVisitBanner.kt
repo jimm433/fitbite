@@ -1,0 +1,71 @@
+package app.fitbite.feature.friends
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.fitbite.core.domain.FriendInteraction
+import app.fitbite.core.mascot.MascotAnimation
+import app.fitbite.core.model.Mascot
+import app.fitbite.core.model.MascotAction
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** 首頁上方：今天有朋友來加油或來拜訪時顯示，點了到好友分頁。 */
+@Composable
+fun FriendVisitBanner(onOpen: () -> Unit) {
+    val context = LocalContext.current
+    val repo = remember { FriendsRepository.getInstance(context) }
+    if (!repo.available) return
+    val inbox by repo.inbox.collectAsStateWithLifecycle(initialValue = emptyList())
+    val today = LocalDate.now()
+    val todays = inbox.filter {
+        !it.read && it.createdAtMillis.let { ms ->
+            java.time.Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalDate() == today
+        }
+    }
+    val latest = todays.firstOrNull() ?: return
+    val mascot = Mascot.entries.firstOrNull { it.name == latest.fromMascot } ?: Mascot.KAKA
+    val action = when (latest.type) {
+        FriendInteraction.WATER -> MascotAction.WATER
+        FriendInteraction.VISIT -> MascotAction.WAVE
+        else -> MascotAction.CHEER
+    }
+    val text = if (latest.type == FriendInteraction.VISIT) {
+        "${latest.fromName}帶著${mascot.nameZh}來找你玩！"
+    } else {
+        "${latest.fromName} ${latest.type.message}"
+    }
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen),
+    ) {
+        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            MascotAnimation(mascot, action, modifier = Modifier.size(56.dp))
+            Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                Text(
+                    if (todays.size > 1) "今天還有 ${todays.size - 1} 則好友互動 · 點我看看" else "點我看看",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            }
+        }
+    }
+}

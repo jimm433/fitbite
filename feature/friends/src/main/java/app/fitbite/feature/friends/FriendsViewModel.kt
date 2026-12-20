@@ -91,6 +91,11 @@ class FriendsViewModel(private val repo: FriendsRepository) : ViewModel() {
 
     fun deleteChallenge(c: Challenge) = run("已刪除挑戰") { repo.deleteChallenge(c.id) }
 
+    fun thank(item: InboxItem) = run("已回謝 ${item.fromName}") {
+        repo.send(item.fromUid, FriendInteraction.THANKS)
+        _sentVersion.value++
+    }
+
     fun markRead(items: List<InboxItem>) {
         val ids = items.filter { !it.read }.map { it.id }
         if (ids.isEmpty()) return
