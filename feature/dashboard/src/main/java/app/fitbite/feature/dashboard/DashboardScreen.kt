@@ -71,6 +71,8 @@ import java.util.Locale
 @Composable
 fun DashboardRoute(
     modifier: Modifier = Modifier,
+    /** 標題下方的額外內容（例如好友來訪）。 */
+    topSlot: @Composable () -> Unit = {},
     viewModel: DashboardViewModel = viewModel(factory = DashboardViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -95,6 +97,7 @@ fun DashboardRoute(
             onAddWater = viewModel::addWater,
             onMascotVisibleChange = viewModel::setMascotVisible,
             modifier = modifier,
+            topSlot = topSlot,
         )
     }
 }
@@ -108,6 +111,7 @@ fun DashboardScreen(
     onAddWater: (Int) -> Unit = {},
     onChooseMascot: (Mascot) -> Unit = {},
     onMascotVisibleChange: (Boolean) -> Unit = {},
+    topSlot: @Composable () -> Unit = {},
 ) {
     val macro = LocalMacroColors.current
     val today = remember {
@@ -129,6 +133,8 @@ fun DashboardScreen(
             )
             Text(text = "今天", style = MaterialTheme.typography.headlineLarge)
         }
+
+        topSlot()
 
         if (state.mascotVisible) {
             MascotCard(

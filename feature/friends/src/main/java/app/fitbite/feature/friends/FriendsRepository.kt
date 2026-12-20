@@ -1,6 +1,7 @@
 package app.fitbite.feature.friends
 
 import android.content.Context
+import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendCode
 import app.fitbite.core.domain.FriendInteraction
@@ -19,6 +20,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.tasks.await
@@ -39,6 +41,8 @@ data class InboxItem(
     val id: String,
     val fromUid: String,
     val fromName: String,
+    /** 對方的夥伴（拜訪時顯示）。 */
+    val fromMascot: String?,
     val type: FriendInteraction,
     val createdAtMillis: Long,
     val read: Boolean,
@@ -240,6 +244,7 @@ class FriendsRepository private constructor(private val context: Context) {
             mapOf(
                 "from" to u.uid,
                 "fromName" to myName,
+                "fromMascot" to MascotRepository.getInstance(context).preference.first().mascot.name,
                 "type" to type.name,
                 "createdAt" to FieldValue.serverTimestamp(),
                 "read" to false,
@@ -339,6 +344,7 @@ class FriendsRepository private constructor(private val context: Context) {
         id = id,
         fromUid = getString("from").orEmpty(),
         fromName = getString("fromName") ?: "朋友",
+        fromMascot = getString("fromMascot"),
         type = FriendInteraction.fromKey(getString("type")) ?: return null,
         createdAtMillis = getTimestamp("createdAt")?.toDate()?.time ?: System.currentTimeMillis(),
         read = getBoolean("read") == true,
