@@ -24,6 +24,7 @@ import androidx.glance.appwidget.updateAll
 import androidx.glance.background
 import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
@@ -119,63 +120,97 @@ private fun Content(data: WidgetData, launch: Intent) {
     val frame = frames[frames.size / 2].resId
     val remaining = data.targetKcal - data.consumed.kcal
     val progress = if (data.targetKcal <= 0) 0f else (data.consumed.kcal.toFloat() / data.targetKcal).coerceIn(0f, 1f)
+    val label = when {
+        !data.hasProfile -> "先完成設定"
+        remaining >= 0 -> "還可以吃"
+        else -> "已超過"
+    }
+    val number = if (data.hasProfile) "%,d".format(kotlin.math.abs(remaining)) else "—"
+    val mascotDescription = "${data.mascot.nameZh}正在${data.action.labelZh}"
 
-    Row(
+    Box(
         modifier = GlanceModifier
             .fillMaxSize()
             .background(Bg)
             .cornerRadius(24.dp)
-            .padding(12.dp)
+            .padding(14.dp)
             .clickable(actionStartActivity(launch)),
-        verticalAlignment = Alignment.CenterVertically,
+        contentAlignment = Alignment.Center,
     ) {
-        Column(modifier = GlanceModifier.defaultWeight()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        if (wide) {
+            // 寬版：左邊夥伴＋剩餘熱量，右邊三大營養素。
+            Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Image(
                     provider = ImageProvider(frame),
-                    contentDescription = "${data.mascot.nameZh}正在${data.action.labelZh}",
-                    modifier = GlanceModifier.size(if (wide) 64.dp else 52.dp),
+                    contentDescription = mascotDescription,
+                    modifier = GlanceModifier.size(72.dp),
                 )
-                Spacer(GlanceModifier.width(6.dp))
+                Spacer(GlanceModifier.width(8.dp))
+                Column(modifier = GlanceModifier.defaultWeight()) {
+                    Text(text = label, style = TextStyle(color = InkSoft, fontSize = 12.sp), maxLines = 1)
+                    Text(
+                        text = number,
+                        style = TextStyle(color = Ink, fontSize = 30.sp, fontWeight = FontWeight.Medium),
+                        maxLines = 1,
+                    )
+                    Spacer(GlanceModifier.height(8.dp))
+                    Progress(progress)
+                    Spacer(GlanceModifier.height(4.dp))
+                    Caption(data)
+                }
+                Spacer(GlanceModifier.width(16.dp))
                 Column {
-                    Text(
-                        text = when {
-                            !data.hasProfile -> "先完成設定"
-                            remaining >= 0 -> "還可以吃"
-                            else -> "已超過"
-                        },
-                        style = TextStyle(color = InkSoft, fontSize = 12.sp),
-                    )
-                    Text(
-                        text = if (data.hasProfile) "%,d".format(kotlin.math.abs(remaining)) else "—",
-                        style = TextStyle(color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Medium),
-                    )
+                    MacroLine("蛋白質", data.consumed.proteinG, data.targetProtein)
+                    Spacer(GlanceModifier.height(6.dp))
+                    MacroLine("碳水", data.consumed.carbG, data.targetCarb)
+                    Spacer(GlanceModifier.height(6.dp))
+                    MacroLine("脂肪", data.consumed.fatG, data.targetFat)
                 }
             }
-            Spacer(GlanceModifier.height(10.dp))
-            LinearProgressIndicator(
-                progress = progress,
-                modifier = GlanceModifier.fillMaxWidth().height(6.dp),
-                color = Sage,
-                backgroundColor = Track,
-            )
-            Spacer(GlanceModifier.height(6.dp))
-            Text(
-                text = "${data.consumed.kcal} / ${data.targetKcal} 大卡",
-                style = TextStyle(color = InkSoft, fontSize = 11.sp),
-            )
-        }
-        if (wide) {
-            Spacer(GlanceModifier.width(16.dp))
-            Column {
-                MacroLine("蛋白質", data.consumed.proteinG, data.targetProtein)
+        } else {
+            // 2×2：上面夥伴與標籤，數字獨立一行，不會被擠到折行。
+            Column(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Image(
+                        provider = ImageProvider(frame),
+                        contentDescription = mascotDescription,
+                        modifier = GlanceModifier.size(48.dp),
+                    )
+                    Spacer(GlanceModifier.width(6.dp))
+                    Text(text = label, style = TextStyle(color = InkSoft, fontSize = 13.sp), maxLines = 1)
+                }
+                Spacer(GlanceModifier.height(4.dp))
+                Text(
+                    text = number,
+                    style = TextStyle(color = Ink, fontSize = 30.sp, fontWeight = FontWeight.Medium),
+                    maxLines = 1,
+                )
+                Spacer(GlanceModifier.height(8.dp))
+                Progress(progress)
                 Spacer(GlanceModifier.height(6.dp))
-                MacroLine("碳水", data.consumed.carbG, data.targetCarb)
-                Spacer(GlanceModifier.height(6.dp))
-                MacroLine("脂肪", data.consumed.fatG, data.targetFat)
+                Caption(data)
             }
         }
     }
+}
+
+@Composable
+private fun Progress(progress: Float) {
+    LinearProgressIndicator(
+        progress = progress,
+        modifier = GlanceModifier.fillMaxWidth().height(6.dp),
+        color = Sage,
+        backgroundColor = Track,
+    )
+}
+
+@Composable
+private fun Caption(data: WidgetData) {
+    Text(
+        text = "${data.consumed.kcal} / ${data.targetKcal} 大卡",
+        style = TextStyle(color = InkSoft, fontSize = 11.sp),
+        maxLines = 1,
+    )
 }
 
 @Composable
