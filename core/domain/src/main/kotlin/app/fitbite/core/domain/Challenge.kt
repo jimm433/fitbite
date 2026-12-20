@@ -48,6 +48,10 @@ data class Challenge(
         return members.sumOf { doneCount(it) }.toFloat() / total
     }
 
+    /** 今天還沒完成的其他成員（不含自己）。 */
+    fun pendingToday(today: Long, myUid: String?): List<Member> =
+        if (!isActive(today)) emptyList() else members.filter { it.uid != myUid && today !in it.doneDays }
+
     /** 今天完成的人數。 */
     fun doneTodayCount(today: Long): Int = members.count { today in it.doneDays }
 

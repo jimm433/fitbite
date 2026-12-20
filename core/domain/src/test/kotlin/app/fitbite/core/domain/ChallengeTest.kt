@@ -87,3 +87,20 @@ class ChallengeWidgetLineTest {
         org.junit.Assert.assertEquals("一起喝水 第 3 天 · 今天 3/3 人 🙌", all.widgetLine(today))
     }
 }
+
+class ChallengePendingTest {
+    @org.junit.Test
+    fun pendingExcludesMeAndDone() {
+        val today = 20_002L
+        val c = Challenge(
+            id = "c", type = Challenge.Type.LOG, startDay = 20_000L, days = 7, ownerUid = "a",
+            members = listOf(
+                Challenge.Member("a", "我", emptySet()),
+                Challenge.Member("b", "阿明", setOf(today)),
+                Challenge.Member("c", "小美", emptySet()),
+            ),
+        )
+        org.junit.Assert.assertEquals(listOf("c"), c.pendingToday(today, "a").map { it.uid })
+        org.junit.Assert.assertTrue(c.pendingToday(20_010L, "a").isEmpty())
+    }
+}
