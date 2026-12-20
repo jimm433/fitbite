@@ -51,6 +51,8 @@ data class Friendship(
     val accepted: Boolean,
     /** 對方送來、等我接受的邀請。 */
     val incoming: Boolean,
+    /** 接受邀請的日子（epoch day）。 */
+    val sinceDay: Long? = null,
 )
 
 data class InboxItem(
@@ -259,6 +261,8 @@ class FriendsRepository private constructor(private val context: Context) {
                     otherName = names?.get(other) ?: "朋友",
                     accepted = d.getString("status") == "accepted",
                     incoming = d.getString("requester") != u.uid,
+                    sinceDay = d.getTimestamp("since")?.toDate()?.toInstant()
+                        ?.atZone(java.time.ZoneId.systemDefault())?.toLocalDate()?.toEpochDay(),
                 )
             }
         }
@@ -284,6 +288,7 @@ class FriendsRepository private constructor(private val context: Context) {
                         moodDay = snap?.getLong("moodDay"),
                         meals = snap.stringList("meals"),
                         mealsDay = snap?.getLong("mealsDay"),
+                        friendSinceDay = f.sinceDay,
                     )
                 }
             },

@@ -69,6 +69,7 @@ import app.fitbite.core.designsystem.component.PrimaryButton
 import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendCode
+import app.fitbite.core.domain.FriendDays
 import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.domain.FriendFeed
 import app.fitbite.core.domain.FriendSquad
@@ -670,6 +671,17 @@ private fun FriendCard(
                     MealShare.summary(meals),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+            val days = FriendDays.daysTogether(friend.friendSinceDay, today)
+            FriendDays.label(days)?.let { text ->
+                val special = FriendDays.isAnniversary(days)
+                Text(
+                    text,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (special) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = if (special) FontWeight.Medium else null,
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
