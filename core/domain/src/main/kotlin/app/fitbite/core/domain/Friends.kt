@@ -80,6 +80,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     VISIT("拜訪", "帶著夥伴來找你玩"),
     HIGH_FIVE("擊掌", "跟你擊掌，恭喜連續記錄！"),
     HUG("抱抱", "給你一個抱抱，辛苦了"),
+    /** 好友分享了今天的餐點時才出現。只誇「有好好吃飯」，不評論份量或熱量。 */
+    MEAL_LIKE("讚餐點", "看到你今天的餐點，有好好吃飯真棒！"),
     /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
     THANKS("回謝", "謝謝你！"),
     ;
@@ -97,6 +99,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             if (!status.loggedOn(today)) add(POKE)
             if (!status.waterDoneOn(today)) add(WATER)
             if (status.moodOn(today) in setOf(Mood.TIRED, Mood.STRESSED)) add(HUG)
+            if (status.mealsOn(today).isNotEmpty()) add(MEAL_LIKE)
             add(VISIT)
             if (status.loggedOn(today) && status.streak >= 3) add(HIGH_FIVE)
         }
