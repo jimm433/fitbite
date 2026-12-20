@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.data.WeighIn
+import app.fitbite.core.domain.WeightPace
 import app.fitbite.core.data.WeightRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -19,6 +20,9 @@ import java.time.LocalDate
 
 data class WeightUiState(val history: List<WeighIn>) {
     val latest: WeighIn? get() = history.lastOrNull()
+
+    /** 近 4 週減得太快時的提醒資料。 */
+    val tooFast: WeightPace.TooFast? get() = WeightPace.check(history.map { it.epochDay to it.kg })
 
     /** 與 30 天內最早一筆相比的變化。 */
     val change30: Double?

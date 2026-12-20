@@ -90,6 +90,16 @@ fun WeightRoute(
                         }
                     }
                     if (state.history.size >= 2) WeightChart(state.history)
+                    state.tooFast?.let { pace ->
+                        Text(
+                            text = "最近每週大約少了 %.1f kg（體重的 %.1f%%），比建議的每週 0.5～1%% 快。".format(
+                                pace.kgPerWeek,
+                                pace.percentPerWeek,
+                            ) + "減太快容易流失肌肉、也比較容易復胖，可以吃多一點、慢慢來。",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
 
