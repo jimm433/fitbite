@@ -1,0 +1,40 @@
+package app.fitbite.core.domain
+
+import kotlin.math.roundToInt
+
+/**
+ * 近 7 天的熱量摘要。「達標」指落在目標的 85%～105%，
+ * 吃太少不算達標，避免鼓勵過度節食。
+ */
+object WeeklyReport {
+
+    data class Day(val epochDay: Long, val kcal: Int, val logged: Boolean)
+
+    data class Summary(
+        val days: List<Day>,
+        val averageKcal: Int?,
+        val daysInRange: Int,
+        val daysTooLow: Int,
+        val loggedDays: Int,
+    )
+
+    const val LOW = 0.85
+    const val HIGH = 1.05
+
+    fun summarize(kcalByDay: Map<Long, Double>, endDay: Long, targetKcal: Int): Summary {
+        val days = (endDay - 6..endDay).map { d ->
+            val kcal = kcalByDay[d]
+            Day(epochDay = d, kcal = kcal?.roundToInt() ?: 0, logged = kcal != null)
+        }
+        val logged = days.filter { it.logged }
+        // 今天還在進行中，不算入「太少」。
+        val judged = logged.filter { it.epochDay != endDay }
+        return Summary(
+            days = days,
+            averageKcal = if (logged.isEmpty()) null else logged.map { it.kcal }.average().roundToInt(),
+            daysInRange = logged.count { it.kcal >= targetKcal * LOW && it.kcal <= targetKcal * HIGH },
+            daysTooLow = judged.count { it.kcal < targetKcal * LOW },
+            loggedDays = logged.size,
+        )
+    }
+}

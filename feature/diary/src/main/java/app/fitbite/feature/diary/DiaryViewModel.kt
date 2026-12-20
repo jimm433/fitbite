@@ -10,6 +10,7 @@ import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.domain.NutritionCalculator
+import app.fitbite.core.domain.WeeklyReport
 import app.fitbite.core.model.DiaryEntry
 import app.fitbite.core.model.MealType
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,6 +30,7 @@ data class DiaryUiState(
     val entries: List<DiaryEntry>,
     val totals: DiaryMath.Totals,
     val targetKcal: Int?,
+    val week: WeeklyReport.Summary? = null,
 ) {
     val byMeal: Map<MealType, List<DiaryEntry>> get() = entries.groupBy { it.mealType }
     val isToday: Boolean get() = date == LocalDate.now()
@@ -46,11 +48,23 @@ class DiaryViewModel(
         settings?.let { NutritionCalculator.dailyTarget(it.toUserProfile(Year.now().value)).kcal }
     }
 
+    private val weekKcal = date.flatMapLatest { d ->
+        val end = d.toEpochDay()
+        diary.dailyKcal(end - 6, end).map { end to it }
+    }
+
     val uiState: StateFlow<DiaryUiState?> = combine(
         date.flatMapLatest { d -> diary.entriesFor(d.toEpochDay()).map { d to it } },
         target,
-    ) { (d, entries), targetKcal ->
-        DiaryUiState(date = d, entries = entries, totals = DiaryMath.totals(entries), targetKcal = targetKcal)
+        weekKcal,
+    ) { (d, entries), targetKcal, (end, kcalByDay) ->
+        DiaryUiState(
+            date = d,
+            entries = entries,
+            totals = DiaryMath.totals(entries),
+            targetKcal = targetKcal,
+            week = targetKcal?.let { WeeklyReport.summarize(kcalByDay, end, it) },
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun previousDay() = date.update { it.minusDays(1) }

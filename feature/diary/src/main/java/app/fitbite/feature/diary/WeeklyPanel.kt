@@ -1,0 +1,112 @@
+package app.fitbite.feature.diary
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import app.fitbite.core.designsystem.component.SectionLabel
+import app.fitbite.core.domain.WeeklyReport
+import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
+import kotlin.math.max
+
+/** 近 7 天熱量長條圖：虛線為目標，落在目標範圍內的長條用主色。 */
+@Composable
+internal fun WeeklyPanel(week: WeeklyReport.Summary, targetKcal: Int) {
+    val sage = MaterialTheme.colorScheme.secondary
+    val muted = MaterialTheme.colorScheme.surfaceContainerHigh
+    val over = MaterialTheme.colorScheme.onSurfaceVariant
+    val line = MaterialTheme.colorScheme.outline
+    val maxKcal = max(week.days.maxOf { it.kcal }, (targetKcal * 1.2).toInt()).coerceAtLeast(1)
+
+    Panel {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column {
+                    SectionLabel("近 7 天平均")
+                    Text(
+                        text = week.averageKcal?.let { "$it 大卡" } ?: "還沒有紀錄",
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                }
+                Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                    SectionLabel("在目標範圍內")
+                    Text(text = "${week.daysInRange} / 7 天", style = MaterialTheme.typography.titleLarge)
+                }
+            }
+
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(120.dp)
+                    .semantics {
+                        contentDescription = week.days.joinToString("，") { "${weekday(it.epochDay)} ${it.kcal} 大卡" }
+                    },
+            ) {
+                val slot = size.width / week.days.size
+                val barWidth = slot * 0.5f
+                week.days.forEachIndexed { i, day ->
+                    val h = size.height * day.kcal / maxKcal
+                    val ratio = day.kcal.toDouble() / targetKcal
+                    val color = when {
+                        !day.logged -> muted
+                        ratio > WeeklyReport.HIGH -> over
+                        else -> sage
+                    }
+                    val barH = if (day.logged) max(h, 4f) else 4f
+                    drawRoundRect(
+                        color = color,
+                        topLeft = Offset(slot * i + (slot - barWidth) / 2, size.height - barH),
+                        size = Size(barWidth, barH),
+                        cornerRadius = CornerRadius(barWidth / 3),
+                    )
+                }
+                val y = size.height - size.height * targetKcal / maxKcal
+                drawLine(
+                    color = line,
+                    start = Offset(0f, y),
+                    end = Offset(size.width, y),
+                    strokeWidth = 1.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f)),
+                )
+            }
+            Row(modifier = Modifier.fillMaxWidth()) {
+                week.days.forEach { day ->
+                    Text(
+                        text = weekday(day.epochDay),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            if (week.daysTooLow > 0) {
+                Text(
+                    text = "有 ${week.daysTooLow} 天吃得比目標少很多。吃太少會讓身體更難瘦，記得吃飽喔。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+private fun weekday(epochDay: Long): String =
+    LocalDate.ofEpochDay(epochDay).dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.TRADITIONAL_CHINESE)
