@@ -17,6 +17,7 @@ import app.fitbite.core.domain.Hydration
 import java.time.LocalDate
 import app.fitbite.core.domain.MascotMood
 import app.fitbite.core.domain.NutritionCalculator
+import app.fitbite.core.domain.PetGrowth
 import app.fitbite.core.domain.Streak
 import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.NutritionTarget
@@ -45,6 +46,7 @@ data class DashboardUiState(
     val mascotVisible: Boolean = true,
     val mood: MascotMood.Mood = MascotMood.pick(12, 0, 0),
     val streakDays: Int = 0,
+    val growth: PetGrowth.Level = PetGrowth.of(0),
     val hour: Int = 12,
     val nextMeal: NextMeal.Plan? = null,
     val waterMl: Int = 0,
@@ -83,7 +85,7 @@ class DashboardViewModel(
     private val streak = clock
         .map { it.first }
         .distinctUntilChanged()
-        .flatMapLatest { day -> diary.loggedDays(day - 400).map { Streak.current(it, day) } }
+        .flatMapLatest { day -> diary.loggedDays(0).map { Streak.current(it, day) to it.size } }
 
     private val todayWater = clock
         .map { it.first }
@@ -96,7 +98,7 @@ class DashboardViewModel(
         clock,
         todayTotals,
         streak,
-    ) { settings, pref, (_, hour), totals, streakDays ->
+    ) { settings, pref, (_, hour), totals, (streakDays, totalDays) ->
         val target = NutritionCalculator.dailyTarget(settings.toUserProfile(Year.now().value))
         val consumed = totals.kcal
         DashboardUiState(
@@ -109,6 +111,7 @@ class DashboardViewModel(
             mascotVisible = pref.visible,
             mood = MascotMood.pick(hour, consumed, target.kcal),
             streakDays = streakDays,
+            growth = PetGrowth.of(totalDays),
             hour = hour,
             waterGoalMl = Hydration.goalMl(settings.weightKg),
         )
