@@ -60,6 +60,9 @@ data class Friendship(
     val sinceDay: Long? = null,
 )
 
+/** 背景檢查抓到的新留言：誰（uid、名稱）說了什麼。 */
+data class IncomingMessage(val fromUid: String, val fromName: String, val message: ChatMessage)
+
 data class InboxItem(
     val id: String,
     val fromUid: String,
@@ -498,7 +501,7 @@ class FriendsRepository private constructor(private val context: Context) {
     }
 
     /** 背景檢查用：各好友傳來、時間晚於 [sinceMillis] 的留言（對方名稱 to 內容）。 */
-    suspend fun newMessagesSince(sinceMillis: Long): List<Pair<String, ChatMessage>> {
+    suspend fun newMessagesSince(sinceMillis: Long): List<IncomingMessage> {
         val u = auth?.currentUser ?: return emptyList()
         val store = db!!
         val friendships = store.collection("friendships").whereArrayContains("members", u.uid).get().await()
@@ -512,9 +515,9 @@ class FriendsRepository private constructor(private val context: Context) {
                 .documents.mapNotNull { d ->
                     val at = d.getTimestamp("createdAt")?.toDate()?.time ?: return@mapNotNull null
                     if (d.getString("from") == u.uid || at <= sinceMillis) return@mapNotNull null
-                    name to ChatMessage(d.id, false, d.getString("text").orEmpty(), at)
+                    IncomingMessage(other.orEmpty(), name, ChatMessage(d.id, false, d.getString("text").orEmpty(), at))
                 }
-        }.sortedBy { it.second.createdAtMillis }
+        }.sortedBy { it.message.createdAtMillis }
     }
 
     suspend fun sendMessage(friendUid: String, text: String) {

@@ -59,6 +59,7 @@ internal fun ChatSheet(friendUid: String, friendName: String, onDismiss: () -> U
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     LaunchedEffect(messages.size) {
+        ChatReadState.markRead(context, friendUid)
         if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
     }
 
