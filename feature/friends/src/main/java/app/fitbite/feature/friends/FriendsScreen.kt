@@ -875,7 +875,12 @@ private fun FriendCard(
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 10.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FriendInteraction.suggestedFor(friend, today).forEach { type ->
+                val extra = if (MealShare.common(myMeals, friend.mealsOn(today)).isNotEmpty()) {
+                    listOf(FriendInteraction.SAME_MEAL)
+                } else {
+                    emptyList()
+                }
+                (FriendInteraction.suggestedFor(friend, today) + extra).forEach { type ->
                     // sentVersion 變動時重新讀取「今天送過了沒」。
                     val sent = remember(sentVersion, type, friend.uid) { sentToday(friend.uid, type) }
                     FilledTonalButton(onClick = { onSend(type) }, enabled = !busy && !sent) {
