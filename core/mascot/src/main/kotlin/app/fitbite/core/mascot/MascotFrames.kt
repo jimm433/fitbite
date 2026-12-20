@@ -1,0 +1,93 @@
+package app.fitbite.core.mascot
+
+import app.fitbite.core.model.Mascot
+import app.fitbite.core.model.MascotAction
+
+// 由 tools/mascot/gen_frames.py 依素材包的 animation-list 產生，請勿手動修改。
+
+/** 一格畫面與停留時間。 */
+data class MascotFrame(val resId: Int, val durationMs: Int)
+
+/** 取得角色動作的所有畫格。 */
+fun mascotFrames(mascot: Mascot, action: MascotAction): List<MascotFrame> = when (mascot) {
+    Mascot.KAKA -> when (action) {
+        MascotAction.WAVE -> listOf(MascotFrame(R.drawable.daily_kaka_wave_0, 1100), MascotFrame(R.drawable.daily_kaka_wave_1, 170), MascotFrame(R.drawable.daily_kaka_wave_2, 230), MascotFrame(R.drawable.daily_kaka_wave_3, 230), MascotFrame(R.drawable.daily_kaka_wave_2, 230), MascotFrame(R.drawable.daily_kaka_wave_3, 230), MascotFrame(R.drawable.daily_kaka_wave_1, 170))
+        MascotAction.MEAL -> listOf(MascotFrame(R.drawable.daily_kaka_meal_0, 580), MascotFrame(R.drawable.daily_kaka_meal_1, 290), MascotFrame(R.drawable.daily_kaka_meal_2, 390), MascotFrame(R.drawable.daily_kaka_meal_3, 650))
+        MascotAction.WATER -> listOf(MascotFrame(R.drawable.daily_kaka_water_0, 600), MascotFrame(R.drawable.daily_kaka_water_1, 310), MascotFrame(R.drawable.daily_kaka_water_2, 750), MascotFrame(R.drawable.daily_kaka_water_3, 750))
+        MascotAction.WALK -> listOf(MascotFrame(R.drawable.daily_kaka_walk_0, 205), MascotFrame(R.drawable.daily_kaka_walk_1, 205), MascotFrame(R.drawable.daily_kaka_walk_2, 205), MascotFrame(R.drawable.daily_kaka_walk_3, 205))
+        MascotAction.SLEEP -> listOf(MascotFrame(R.drawable.daily_kaka_sleep_0, 1100), MascotFrame(R.drawable.daily_kaka_sleep_1, 690), MascotFrame(R.drawable.daily_kaka_sleep_2, 680), MascotFrame(R.drawable.daily_kaka_sleep_3, 970), MascotFrame(R.drawable.daily_kaka_sleep_2, 650), MascotFrame(R.drawable.daily_kaka_sleep_1, 620))
+        MascotAction.CHEER -> listOf(MascotFrame(R.drawable.daily_kaka_wave_0, 740), MascotFrame(R.drawable.daily_kaka_laugh, 230), MascotFrame(R.drawable.daily_kaka_cheer, 500), MascotFrame(R.drawable.daily_kaka_laugh, 200), MascotFrame(R.drawable.daily_kaka_cheer, 600), MascotFrame(R.drawable.daily_kaka_laugh, 300))
+        MascotAction.FRUIT -> listOf(MascotFrame(R.drawable.daily_kaka_wave_0, 530), MascotFrame(R.drawable.daily_kaka_surprise, 330), MascotFrame(R.drawable.daily_kaka_apple, 980), MascotFrame(R.drawable.daily_kaka_laugh, 320), MascotFrame(R.drawable.daily_kaka_apple, 1100))
+        MascotAction.REWARD -> listOf(MascotFrame(R.drawable.daily_kaka_wave_0, 550), MascotFrame(R.drawable.daily_kaka_surprise, 320), MascotFrame(R.drawable.daily_kaka_cheer, 540), MascotFrame(R.drawable.daily_kaka_crown, 1600))
+    }
+    Mascot.CAT -> when (action) {
+        MascotAction.WAVE -> listOf(MascotFrame(R.drawable.daily_cat_wave_0, 1100), MascotFrame(R.drawable.daily_cat_wave_1, 170), MascotFrame(R.drawable.daily_cat_wave_2, 230), MascotFrame(R.drawable.daily_cat_wave_3, 230), MascotFrame(R.drawable.daily_cat_wave_2, 230), MascotFrame(R.drawable.daily_cat_wave_3, 230), MascotFrame(R.drawable.daily_cat_wave_1, 170))
+        MascotAction.MEAL -> listOf(MascotFrame(R.drawable.daily_cat_meal_0, 580), MascotFrame(R.drawable.daily_cat_meal_1, 290), MascotFrame(R.drawable.daily_cat_meal_2, 390), MascotFrame(R.drawable.daily_cat_meal_3, 650))
+        MascotAction.WATER -> listOf(MascotFrame(R.drawable.daily_cat_water_0, 600), MascotFrame(R.drawable.daily_cat_water_1, 310), MascotFrame(R.drawable.daily_cat_water_2, 750), MascotFrame(R.drawable.daily_cat_water_3, 750))
+        MascotAction.WALK -> listOf(MascotFrame(R.drawable.daily_cat_walk_0, 205), MascotFrame(R.drawable.daily_cat_walk_1, 205), MascotFrame(R.drawable.daily_cat_walk_2, 205), MascotFrame(R.drawable.daily_cat_walk_3, 205))
+        MascotAction.SLEEP -> listOf(MascotFrame(R.drawable.daily_cat_sleep_0, 1100), MascotFrame(R.drawable.daily_cat_sleep_1, 690), MascotFrame(R.drawable.daily_cat_sleep_2, 680), MascotFrame(R.drawable.daily_cat_sleep_3, 970), MascotFrame(R.drawable.daily_cat_sleep_2, 650), MascotFrame(R.drawable.daily_cat_sleep_1, 620))
+        MascotAction.CHEER -> listOf(MascotFrame(R.drawable.daily_cat_wave_0, 740), MascotFrame(R.drawable.daily_cat_laugh, 230), MascotFrame(R.drawable.daily_cat_cheer, 500), MascotFrame(R.drawable.daily_cat_laugh, 200), MascotFrame(R.drawable.daily_cat_cheer, 600), MascotFrame(R.drawable.daily_cat_laugh, 300))
+        MascotAction.FRUIT -> listOf(MascotFrame(R.drawable.daily_cat_wave_0, 530), MascotFrame(R.drawable.daily_cat_surprise, 330), MascotFrame(R.drawable.daily_cat_apple, 980), MascotFrame(R.drawable.daily_cat_laugh, 320), MascotFrame(R.drawable.daily_cat_apple, 1100))
+        MascotAction.REWARD -> listOf(MascotFrame(R.drawable.daily_cat_wave_0, 550), MascotFrame(R.drawable.daily_cat_surprise, 320), MascotFrame(R.drawable.daily_cat_cheer, 540), MascotFrame(R.drawable.daily_cat_crown, 1600))
+    }
+    Mascot.SHIBA -> when (action) {
+        MascotAction.WAVE -> listOf(MascotFrame(R.drawable.daily_shiba_wave_0, 1100), MascotFrame(R.drawable.daily_shiba_wave_1, 170), MascotFrame(R.drawable.daily_shiba_wave_2, 230), MascotFrame(R.drawable.daily_shiba_wave_3, 230), MascotFrame(R.drawable.daily_shiba_wave_2, 230), MascotFrame(R.drawable.daily_shiba_wave_3, 230), MascotFrame(R.drawable.daily_shiba_wave_1, 170))
+        MascotAction.MEAL -> listOf(MascotFrame(R.drawable.daily_shiba_meal_0, 580), MascotFrame(R.drawable.daily_shiba_meal_1, 290), MascotFrame(R.drawable.daily_shiba_meal_2, 390), MascotFrame(R.drawable.daily_shiba_meal_3, 650))
+        MascotAction.WATER -> listOf(MascotFrame(R.drawable.daily_shiba_water_0, 600), MascotFrame(R.drawable.daily_shiba_water_1, 310), MascotFrame(R.drawable.daily_shiba_water_2, 750), MascotFrame(R.drawable.daily_shiba_water_3, 750))
+        MascotAction.WALK -> listOf(MascotFrame(R.drawable.daily_shiba_walk_0, 205), MascotFrame(R.drawable.daily_shiba_walk_1, 205), MascotFrame(R.drawable.daily_shiba_walk_2, 205), MascotFrame(R.drawable.daily_shiba_walk_3, 205))
+        MascotAction.SLEEP -> listOf(MascotFrame(R.drawable.daily_shiba_sleep_0, 1100), MascotFrame(R.drawable.daily_shiba_sleep_1, 690), MascotFrame(R.drawable.daily_shiba_sleep_2, 680), MascotFrame(R.drawable.daily_shiba_sleep_3, 970), MascotFrame(R.drawable.daily_shiba_sleep_2, 650), MascotFrame(R.drawable.daily_shiba_sleep_1, 620))
+        MascotAction.CHEER -> listOf(MascotFrame(R.drawable.daily_shiba_wave_0, 740), MascotFrame(R.drawable.daily_shiba_laugh, 230), MascotFrame(R.drawable.daily_shiba_cheer, 500), MascotFrame(R.drawable.daily_shiba_laugh, 200), MascotFrame(R.drawable.daily_shiba_cheer, 600), MascotFrame(R.drawable.daily_shiba_laugh, 300))
+        MascotAction.FRUIT -> listOf(MascotFrame(R.drawable.daily_shiba_wave_0, 530), MascotFrame(R.drawable.daily_shiba_surprise, 330), MascotFrame(R.drawable.daily_shiba_apple, 980), MascotFrame(R.drawable.daily_shiba_laugh, 320), MascotFrame(R.drawable.daily_shiba_apple, 1100))
+        MascotAction.REWARD -> listOf(MascotFrame(R.drawable.daily_shiba_wave_0, 550), MascotFrame(R.drawable.daily_shiba_surprise, 320), MascotFrame(R.drawable.daily_shiba_cheer, 540), MascotFrame(R.drawable.daily_shiba_crown, 1600))
+    }
+    Mascot.PENGUIN -> when (action) {
+        MascotAction.WAVE -> listOf(MascotFrame(R.drawable.daily_penguin_wave_0, 1100), MascotFrame(R.drawable.daily_penguin_wave_1, 170), MascotFrame(R.drawable.daily_penguin_wave_2, 230), MascotFrame(R.drawable.daily_penguin_wave_3, 230), MascotFrame(R.drawable.daily_penguin_wave_2, 230), MascotFrame(R.drawable.daily_penguin_wave_3, 230), MascotFrame(R.drawable.daily_penguin_wave_1, 170))
+        MascotAction.MEAL -> listOf(MascotFrame(R.drawable.daily_penguin_meal_0, 580), MascotFrame(R.drawable.daily_penguin_meal_1, 290), MascotFrame(R.drawable.daily_penguin_meal_2, 390), MascotFrame(R.drawable.daily_penguin_meal_3, 650))
+        MascotAction.WATER -> listOf(MascotFrame(R.drawable.daily_penguin_water_0, 600), MascotFrame(R.drawable.daily_penguin_water_1, 310), MascotFrame(R.drawable.daily_penguin_water_2, 750), MascotFrame(R.drawable.daily_penguin_water_3, 750))
+        MascotAction.WALK -> listOf(MascotFrame(R.drawable.daily_penguin_walk_0, 205), MascotFrame(R.drawable.daily_penguin_walk_1, 205), MascotFrame(R.drawable.daily_penguin_walk_2, 205), MascotFrame(R.drawable.daily_penguin_walk_3, 205))
+        MascotAction.SLEEP -> listOf(MascotFrame(R.drawable.daily_penguin_sleep_0, 1100), MascotFrame(R.drawable.daily_penguin_sleep_1, 690), MascotFrame(R.drawable.daily_penguin_sleep_2, 680), MascotFrame(R.drawable.daily_penguin_sleep_3, 970), MascotFrame(R.drawable.daily_penguin_sleep_2, 650), MascotFrame(R.drawable.daily_penguin_sleep_1, 620))
+        MascotAction.CHEER -> listOf(MascotFrame(R.drawable.daily_penguin_wave_0, 740), MascotFrame(R.drawable.daily_penguin_laugh, 230), MascotFrame(R.drawable.daily_penguin_cheer, 500), MascotFrame(R.drawable.daily_penguin_laugh, 200), MascotFrame(R.drawable.daily_penguin_cheer, 600), MascotFrame(R.drawable.daily_penguin_laugh, 300))
+        MascotAction.FRUIT -> listOf(MascotFrame(R.drawable.daily_penguin_wave_0, 530), MascotFrame(R.drawable.daily_penguin_surprise, 330), MascotFrame(R.drawable.daily_penguin_apple, 980), MascotFrame(R.drawable.daily_penguin_laugh, 320), MascotFrame(R.drawable.daily_penguin_apple, 1100))
+        MascotAction.REWARD -> listOf(MascotFrame(R.drawable.daily_penguin_wave_0, 550), MascotFrame(R.drawable.daily_penguin_surprise, 320), MascotFrame(R.drawable.daily_penguin_cheer, 540), MascotFrame(R.drawable.daily_penguin_crown, 1600))
+    }
+    Mascot.BUNNY -> when (action) {
+        MascotAction.WAVE -> listOf(MascotFrame(R.drawable.daily_bunny_wave_0, 1100), MascotFrame(R.drawable.daily_bunny_wave_1, 170), MascotFrame(R.drawable.daily_bunny_wave_2, 230), MascotFrame(R.drawable.daily_bunny_wave_3, 230), MascotFrame(R.drawable.daily_bunny_wave_2, 230), MascotFrame(R.drawable.daily_bunny_wave_3, 230), MascotFrame(R.drawable.daily_bunny_wave_1, 170))
+        MascotAction.MEAL -> listOf(MascotFrame(R.drawable.daily_bunny_meal_0, 580), MascotFrame(R.drawable.daily_bunny_meal_1, 290), MascotFrame(R.drawable.daily_bunny_meal_2, 390), MascotFrame(R.drawable.daily_bunny_meal_3, 650))
+        MascotAction.WATER -> listOf(MascotFrame(R.drawable.daily_bunny_water_0, 600), MascotFrame(R.drawable.daily_bunny_water_1, 310), MascotFrame(R.drawable.daily_bunny_water_2, 750), MascotFrame(R.drawable.daily_bunny_water_3, 750))
+        MascotAction.WALK -> listOf(MascotFrame(R.drawable.daily_bunny_walk_0, 205), MascotFrame(R.drawable.daily_bunny_walk_1, 205), MascotFrame(R.drawable.daily_bunny_walk_2, 205), MascotFrame(R.drawable.daily_bunny_walk_3, 205))
+        MascotAction.SLEEP -> listOf(MascotFrame(R.drawable.daily_bunny_sleep_0, 1100), MascotFrame(R.drawable.daily_bunny_sleep_1, 690), MascotFrame(R.drawable.daily_bunny_sleep_2, 680), MascotFrame(R.drawable.daily_bunny_sleep_3, 970), MascotFrame(R.drawable.daily_bunny_sleep_2, 650), MascotFrame(R.drawable.daily_bunny_sleep_1, 620))
+        MascotAction.CHEER -> listOf(MascotFrame(R.drawable.daily_bunny_wave_0, 740), MascotFrame(R.drawable.daily_bunny_laugh, 230), MascotFrame(R.drawable.daily_bunny_cheer, 500), MascotFrame(R.drawable.daily_bunny_laugh, 200), MascotFrame(R.drawable.daily_bunny_cheer, 600), MascotFrame(R.drawable.daily_bunny_laugh, 300))
+        MascotAction.FRUIT -> listOf(MascotFrame(R.drawable.daily_bunny_wave_0, 530), MascotFrame(R.drawable.daily_bunny_surprise, 330), MascotFrame(R.drawable.daily_bunny_apple, 980), MascotFrame(R.drawable.daily_bunny_laugh, 320), MascotFrame(R.drawable.daily_bunny_apple, 1100))
+        MascotAction.REWARD -> listOf(MascotFrame(R.drawable.daily_bunny_wave_0, 550), MascotFrame(R.drawable.daily_bunny_surprise, 320), MascotFrame(R.drawable.daily_bunny_cheer, 540), MascotFrame(R.drawable.daily_bunny_crown, 1600))
+    }
+    Mascot.BEAR -> when (action) {
+        MascotAction.WAVE -> listOf(MascotFrame(R.drawable.daily_bear_wave_0, 1100), MascotFrame(R.drawable.daily_bear_wave_1, 170), MascotFrame(R.drawable.daily_bear_wave_2, 230), MascotFrame(R.drawable.daily_bear_wave_3, 230), MascotFrame(R.drawable.daily_bear_wave_2, 230), MascotFrame(R.drawable.daily_bear_wave_3, 230), MascotFrame(R.drawable.daily_bear_wave_1, 170))
+        MascotAction.MEAL -> listOf(MascotFrame(R.drawable.daily_bear_meal_0, 580), MascotFrame(R.drawable.daily_bear_meal_1, 290), MascotFrame(R.drawable.daily_bear_meal_2, 390), MascotFrame(R.drawable.daily_bear_meal_3, 650))
+        MascotAction.WATER -> listOf(MascotFrame(R.drawable.daily_bear_water_0, 600), MascotFrame(R.drawable.daily_bear_water_1, 310), MascotFrame(R.drawable.daily_bear_water_2, 750), MascotFrame(R.drawable.daily_bear_water_3, 750))
+        MascotAction.WALK -> listOf(MascotFrame(R.drawable.daily_bear_walk_0, 205), MascotFrame(R.drawable.daily_bear_walk_1, 205), MascotFrame(R.drawable.daily_bear_walk_2, 205), MascotFrame(R.drawable.daily_bear_walk_3, 205))
+        MascotAction.SLEEP -> listOf(MascotFrame(R.drawable.daily_bear_sleep_0, 1100), MascotFrame(R.drawable.daily_bear_sleep_1, 690), MascotFrame(R.drawable.daily_bear_sleep_2, 680), MascotFrame(R.drawable.daily_bear_sleep_3, 970), MascotFrame(R.drawable.daily_bear_sleep_2, 650), MascotFrame(R.drawable.daily_bear_sleep_1, 620))
+        MascotAction.CHEER -> listOf(MascotFrame(R.drawable.daily_bear_wave_0, 740), MascotFrame(R.drawable.daily_bear_laugh, 230), MascotFrame(R.drawable.daily_bear_cheer, 500), MascotFrame(R.drawable.daily_bear_laugh, 200), MascotFrame(R.drawable.daily_bear_cheer, 600), MascotFrame(R.drawable.daily_bear_laugh, 300))
+        MascotAction.FRUIT -> listOf(MascotFrame(R.drawable.daily_bear_wave_0, 530), MascotFrame(R.drawable.daily_bear_surprise, 330), MascotFrame(R.drawable.daily_bear_apple, 980), MascotFrame(R.drawable.daily_bear_laugh, 320), MascotFrame(R.drawable.daily_bear_apple, 1100))
+        MascotAction.REWARD -> listOf(MascotFrame(R.drawable.daily_bear_wave_0, 550), MascotFrame(R.drawable.daily_bear_surprise, 320), MascotFrame(R.drawable.daily_bear_cheer, 540), MascotFrame(R.drawable.daily_bear_crown, 1600))
+    }
+    Mascot.FOX -> when (action) {
+        MascotAction.WAVE -> listOf(MascotFrame(R.drawable.daily_fox_wave_0, 1100), MascotFrame(R.drawable.daily_fox_wave_1, 170), MascotFrame(R.drawable.daily_fox_wave_2, 230), MascotFrame(R.drawable.daily_fox_wave_3, 230), MascotFrame(R.drawable.daily_fox_wave_2, 230), MascotFrame(R.drawable.daily_fox_wave_3, 230), MascotFrame(R.drawable.daily_fox_wave_1, 170))
+        MascotAction.MEAL -> listOf(MascotFrame(R.drawable.daily_fox_meal_0, 580), MascotFrame(R.drawable.daily_fox_meal_1, 290), MascotFrame(R.drawable.daily_fox_meal_2, 390), MascotFrame(R.drawable.daily_fox_meal_3, 650))
+        MascotAction.WATER -> listOf(MascotFrame(R.drawable.daily_fox_water_0, 600), MascotFrame(R.drawable.daily_fox_water_1, 310), MascotFrame(R.drawable.daily_fox_water_2, 750), MascotFrame(R.drawable.daily_fox_water_3, 750))
+        MascotAction.WALK -> listOf(MascotFrame(R.drawable.daily_fox_walk_0, 205), MascotFrame(R.drawable.daily_fox_walk_1, 205), MascotFrame(R.drawable.daily_fox_walk_2, 205), MascotFrame(R.drawable.daily_fox_walk_3, 205))
+        MascotAction.SLEEP -> listOf(MascotFrame(R.drawable.daily_fox_sleep_0, 1100), MascotFrame(R.drawable.daily_fox_sleep_1, 690), MascotFrame(R.drawable.daily_fox_sleep_2, 680), MascotFrame(R.drawable.daily_fox_sleep_3, 970), MascotFrame(R.drawable.daily_fox_sleep_2, 650), MascotFrame(R.drawable.daily_fox_sleep_1, 620))
+        MascotAction.CHEER -> listOf(MascotFrame(R.drawable.daily_fox_wave_0, 740), MascotFrame(R.drawable.daily_fox_laugh, 230), MascotFrame(R.drawable.daily_fox_cheer, 500), MascotFrame(R.drawable.daily_fox_laugh, 200), MascotFrame(R.drawable.daily_fox_cheer, 600), MascotFrame(R.drawable.daily_fox_laugh, 300))
+        MascotAction.FRUIT -> listOf(MascotFrame(R.drawable.daily_fox_wave_0, 530), MascotFrame(R.drawable.daily_fox_surprise, 330), MascotFrame(R.drawable.daily_fox_apple, 980), MascotFrame(R.drawable.daily_fox_laugh, 320), MascotFrame(R.drawable.daily_fox_apple, 1100))
+        MascotAction.REWARD -> listOf(MascotFrame(R.drawable.daily_fox_wave_0, 550), MascotFrame(R.drawable.daily_fox_surprise, 320), MascotFrame(R.drawable.daily_fox_cheer, 540), MascotFrame(R.drawable.daily_fox_crown, 1600))
+    }
+    Mascot.PANDA -> when (action) {
+        MascotAction.WAVE -> listOf(MascotFrame(R.drawable.daily_panda_wave_0, 1100), MascotFrame(R.drawable.daily_panda_wave_1, 170), MascotFrame(R.drawable.daily_panda_wave_2, 230), MascotFrame(R.drawable.daily_panda_wave_3, 230), MascotFrame(R.drawable.daily_panda_wave_2, 230), MascotFrame(R.drawable.daily_panda_wave_3, 230), MascotFrame(R.drawable.daily_panda_wave_1, 170))
+        MascotAction.MEAL -> listOf(MascotFrame(R.drawable.daily_panda_meal_0, 580), MascotFrame(R.drawable.daily_panda_meal_1, 290), MascotFrame(R.drawable.daily_panda_meal_2, 390), MascotFrame(R.drawable.daily_panda_meal_3, 650))
+        MascotAction.WATER -> listOf(MascotFrame(R.drawable.daily_panda_water_0, 600), MascotFrame(R.drawable.daily_panda_water_1, 310), MascotFrame(R.drawable.daily_panda_water_2, 750), MascotFrame(R.drawable.daily_panda_water_3, 750))
+        MascotAction.WALK -> listOf(MascotFrame(R.drawable.daily_panda_walk_0, 205), MascotFrame(R.drawable.daily_panda_walk_1, 205), MascotFrame(R.drawable.daily_panda_walk_2, 205), MascotFrame(R.drawable.daily_panda_walk_3, 205))
+        MascotAction.SLEEP -> listOf(MascotFrame(R.drawable.daily_panda_sleep_0, 1100), MascotFrame(R.drawable.daily_panda_sleep_1, 690), MascotFrame(R.drawable.daily_panda_sleep_2, 680), MascotFrame(R.drawable.daily_panda_sleep_3, 970), MascotFrame(R.drawable.daily_panda_sleep_2, 650), MascotFrame(R.drawable.daily_panda_sleep_1, 620))
+        MascotAction.CHEER -> listOf(MascotFrame(R.drawable.daily_panda_wave_0, 740), MascotFrame(R.drawable.daily_panda_laugh, 230), MascotFrame(R.drawable.daily_panda_cheer, 500), MascotFrame(R.drawable.daily_panda_laugh, 200), MascotFrame(R.drawable.daily_panda_cheer, 600), MascotFrame(R.drawable.daily_panda_laugh, 300))
+        MascotAction.FRUIT -> listOf(MascotFrame(R.drawable.daily_panda_wave_0, 530), MascotFrame(R.drawable.daily_panda_surprise, 330), MascotFrame(R.drawable.daily_panda_apple, 980), MascotFrame(R.drawable.daily_panda_laugh, 320), MascotFrame(R.drawable.daily_panda_apple, 1100))
+        MascotAction.REWARD -> listOf(MascotFrame(R.drawable.daily_panda_wave_0, 550), MascotFrame(R.drawable.daily_panda_surprise, 320), MascotFrame(R.drawable.daily_panda_cheer, 540), MascotFrame(R.drawable.daily_panda_crown, 1600))
+    }
+}

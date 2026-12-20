@@ -8,6 +8,28 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import app.fitbite.core.domain.MascotMood
+import app.fitbite.core.mascot.MascotAnimation
+import app.fitbite.core.mascot.mascotPortrait
+import app.fitbite.core.model.Mascot
+import app.fitbite.core.model.MascotAction
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
@@ -37,11 +59,23 @@ fun DashboardRoute(
     viewModel: DashboardViewModel = viewModel(factory = DashboardViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    state?.let { DashboardScreen(state = it, modifier = modifier) }
+    state?.let {
+        DashboardScreen(
+            state = it,
+            onChooseMascot = viewModel::chooseMascot,
+            onMascotVisibleChange = viewModel::setMascotVisible,
+            modifier = modifier,
+        )
+    }
 }
 
 @Composable
-fun DashboardScreen(state: DashboardUiState, modifier: Modifier = Modifier) {
+fun DashboardScreen(
+    state: DashboardUiState,
+    modifier: Modifier = Modifier,
+    onChooseMascot: (Mascot) -> Unit = {},
+    onMascotVisibleChange: (Boolean) -> Unit = {},
+) {
     val macro = LocalMacroColors.current
     val today = remember {
         LocalDate.now().format(DateTimeFormatter.ofPattern("M 月 d 日 EEEE", Locale.TRADITIONAL_CHINESE))
@@ -61,6 +95,15 @@ fun DashboardScreen(state: DashboardUiState, modifier: Modifier = Modifier) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(text = "今天", style = MaterialTheme.typography.headlineLarge)
+        }
+
+        if (state.mascotVisible) {
+            MascotCard(
+                mascot = state.mascot,
+                mood = state.mood,
+                onChooseMascot = onChooseMascot,
+                onHide = { onMascotVisibleChange(false) },
+            )
         }
 
         Panel {
@@ -98,6 +141,97 @@ fun DashboardScreen(state: DashboardUiState, modifier: Modifier = Modifier) {
                     text = "開始記錄飲食後，這裡會依剩餘熱量與蛋白質缺口推薦餐點。",
                     style = MaterialTheme.typography.bodyMedium,
                 )
+            }
+        }
+
+        if (!state.mascotVisible) {
+            TextButton(
+                onClick = { onMascotVisibleChange(true) },
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            ) { Text("讓夥伴回到首頁") }
+        }
+    }
+}
+
+@Composable
+private fun MascotCard(
+    mascot: Mascot,
+    mood: MascotMood.Mood,
+    onChooseMascot: (Mascot) -> Unit,
+    onHide: () -> Unit,
+) {
+    // 點角色可以看其他動作；換角色或時段改變時回到預設動作。
+    var tappedAction by remember(mascot, mood.action) { mutableStateOf<MascotAction?>(null) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+    val action = tappedAction ?: mood.action
+
+    Panel {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MascotAnimation(
+                    mascot = mascot,
+                    action = action,
+                    modifier = Modifier
+                        .size(116.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                        .clickable(onClickLabel = "換個動作") {
+                            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                            val all = MascotAction.entries
+                            tappedAction = all[(all.indexOf(action) + 1) % all.size]
+                        },
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(text = mascot.nameZh, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = if (tappedAction == null) mood.message else "${mascot.nameZh}正在${action.labelZh}。",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = if (picking) "完成" else "換夥伴",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier
+                            .clip(MaterialTheme.shapes.extraSmall)
+                            .clickable { picking = !picking }
+                            .padding(vertical = 6.dp),
+                    )
+                }
+            }
+            AnimatedVisibility(visible = picking) {
+                Column(modifier = Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(Mascot.entries) { option ->
+                            val selected = option == mascot
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier
+                                    .clip(MaterialTheme.shapes.medium)
+                                    .background(
+                                        if (selected) MaterialTheme.colorScheme.secondaryContainer
+                                        else MaterialTheme.colorScheme.surfaceContainer,
+                                    )
+                                    .clickable {
+                                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                        onChooseMascot(option)
+                                    }
+                                    .padding(6.dp),
+                            ) {
+                                Image(
+                                    painter = painterResource(mascotPortrait(option)),
+                                    contentDescription = option.nameZh,
+                                    modifier = Modifier.size(56.dp),
+                                )
+                                Text(text = option.nameZh, style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
+                    TextButton(onClick = { picking = false; onHide() }) {
+                        Text("先隱藏夥伴", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
         }
     }
