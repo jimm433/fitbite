@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_friends_label">FitBite 好友</string>
+    <string name="widget_friends_description">看看好友今天記錄了沒、連續幾天</string>
+</resources>

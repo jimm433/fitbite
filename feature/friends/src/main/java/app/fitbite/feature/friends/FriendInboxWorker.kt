@@ -38,6 +38,27 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             notify(applicationContext, fresh)
             prefs.edit().putLong(KEY_LAST, fresh.maxOf { it.createdAtMillis }).apply()
         }
+        // 順便更新好友小工具。
+        try {
+            FriendsWidget.refreshAll(applicationContext)
+        } catch (_: Exception) {
+            // 小工具更新失敗不影響通知。
+        }
+        // 好友留言：第一次執行只記下時間，不把舊留言全部跳出來。
+        val lastMsg = prefs.getLong(KEY_LAST_MSG, 0L)
+        if (lastMsg == 0L) {
+            prefs.edit().putLong(KEY_LAST_MSG, System.currentTimeMillis()).apply()
+        } else {
+            val messages = try {
+                repo.newMessagesSince(lastMsg)
+            } catch (_: Exception) {
+                emptyList()
+            }
+            if (messages.isNotEmpty()) {
+                notifyMessages(applicationContext, messages)
+                prefs.edit().putLong(KEY_LAST_MSG, messages.maxOf { it.second.createdAtMillis }).apply()
+            }
+        }
         return Result.success()
     }
 
@@ -46,6 +67,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val CHANNEL_ID = "friends"
         private const val PREFS = "friends_notify"
         private const val KEY_LAST = "last_notified"
+        private const val KEY_LAST_MSG = "last_message"
+        private const val MESSAGE_NOTIFICATION_ID = 4101
         private const val NOTIFICATION_ID = 4100
 
         fun schedule(context: Context) {
@@ -60,7 +83,22 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
         }
 
+        private fun notifyMessages(context: Context, messages: List<Pair<String, ChatMessage>>) {
+            val (name, latest) = messages.last()
+            val senders = messages.map { it.first }.distinct()
+            val title = if (senders.size == 1) "$name 留言給你" else "${senders.size} 位好友留言給你"
+            val text = if (messages.size == 1) latest.text else messages.takeLast(3).joinToString("\n") { "${it.first}：${it.second.text}" }
+            post(context, MESSAGE_NOTIFICATION_ID, title, text)
+        }
+
         private fun notify(context: Context, items: List<InboxItem>) {
+            val latest = items.maxBy { it.createdAtMillis }
+            val title = if (items.size == 1) latest.fromName else "${items.size} 則好友互動"
+            val text = if (items.size == 1) latest.type.message else items.joinToString("、") { "${it.fromName}${it.type.label}" }
+            post(context, NOTIFICATION_ID, title, text)
+        }
+
+        private fun post(context: Context, id: Int, title: String, text: String) {
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                 PackageManager.PERMISSION_GRANTED
             ) {
@@ -69,7 +107,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
             manager.createNotificationChannel(
                 NotificationChannel(CHANNEL_ID, "好友互動", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "朋友幫你加油、提醒你喝水時通知你"
+                    description = "朋友加油、提醒喝水或留言時通知你"
                 },
             )
             val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
@@ -77,9 +115,6 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             val content = launch?.let {
                 PendingIntent.getActivity(context, 41, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             }
-            val latest = items.maxBy { it.createdAtMillis }
-            val title = if (items.size == 1) latest.fromName else "${items.size} 則好友互動"
-            val text = if (items.size == 1) latest.type.message else items.joinToString("、") { "${it.fromName}${it.type.label}" }
             val notification = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_friends)
                 .setContentTitle(title)
@@ -88,7 +123,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
                 .setContentIntent(content)
                 .setAutoCancel(true)
                 .build()
-            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
+            NotificationManagerCompat.from(context).notify(id, notification)
         }
     }
 }

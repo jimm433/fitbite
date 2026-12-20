@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.tasks.await
 import java.time.LocalDate
 
-data class MyAccount(val uid: String, val name: String, val code: String?)
+data class MyAccount(val uid: String, val name: String, val code: String?, val paused: Boolean = false)
 
 data class Friendship(
     val id: String,
@@ -47,6 +47,8 @@ data class InboxItem(
     val createdAtMillis: Long,
     val read: Boolean,
 )
+
+data class ChatMessage(val id: String, val mine: Boolean, val text: String, val createdAtMillis: Long)
 
 class FriendError(message: String) : Exception(message)
 
@@ -107,7 +109,12 @@ class FriendsRepository private constructor(private val context: Context) {
     @OptIn(ExperimentalCoroutinesApi::class)
     val account: Flow<MyAccount?> = user.flatMapLatest { u ->
         if (u == null) flowOf(null) else docFlow("users", u.uid) { snap ->
-            MyAccount(u.uid, snap?.getString("name") ?: u.displayName ?: "朋友", snap?.getString("friendCode"))
+            MyAccount(
+                u.uid,
+                snap?.getString("name") ?: u.displayName ?: "朋友",
+                snap?.getString("friendCode"),
+                snap?.getBoolean("paused") == true,
+            )
         }
     }
 
@@ -127,6 +134,23 @@ class FriendsRepository private constructor(private val context: Context) {
         db!!.collection("users").document(u.uid)
             .set(status + ("updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge())
             .await()
+    }
+
+    /** 暫停分享：清掉好友看得到的進度，只留名稱與夥伴。 */
+    suspend fun setPaused(paused: Boolean) {
+        val u = auth?.currentUser ?: return
+        val update: Map<String, Any?> = if (paused) {
+            mapOf(
+                "paused" to true,
+                "streak" to FieldValue.delete(),
+                "lastLoggedDay" to FieldValue.delete(),
+                "waterDoneDay" to FieldValue.delete(),
+                "petLevel" to FieldValue.delete(),
+            )
+        } else {
+            mapOf("paused" to false)
+        }
+        db!!.collection("users").document(u.uid).set(update, SetOptions.merge()).await()
     }
 
     /** 用代碼送出好友邀請，回傳對方名稱。 */
@@ -207,6 +231,7 @@ class FriendsRepository private constructor(private val context: Context) {
                         streak = snap?.getLong("streak")?.toInt() ?: 0,
                         lastLoggedDay = snap?.getLong("lastLoggedDay"),
                         waterDoneDay = snap?.getLong("waterDoneDay"),
+                        paused = snap?.getBoolean("paused") == true,
                     )
                 }
             },
@@ -318,6 +343,82 @@ class FriendsRepository private constructor(private val context: Context) {
                 }
             }
         }
+    }
+
+    /** 和某位好友的留言（最近 50 則，舊到新）。 */
+    fun messages(friendUid: String): Flow<List<ChatMessage>> {
+        val u = auth?.currentUser ?: return flowOf(emptyList())
+        val id = friendshipId(u.uid, friendUid)
+        return queryFlow(
+            db!!.collection("friendships").document(id).collection("messages")
+                .orderBy("createdAt", Query.Direction.DESCENDING).limit(50),
+        ) { docs ->
+            docs.map { d ->
+                ChatMessage(
+                    id = d.id,
+                    mine = d.getString("from") == u.uid,
+                    text = d.getString("text").orEmpty(),
+                    createdAtMillis = d.getTimestamp("createdAt")?.toDate()?.time ?: System.currentTimeMillis(),
+                )
+            }.reversed()
+        }
+    }
+
+    /** 小工具用：一次讀取好友狀態。 */
+    suspend fun friendStatusesOnce(): List<FriendStatus> {
+        val u = auth?.currentUser ?: return emptyList()
+        val store = db!!
+        val friendships = store.collection("friendships").whereArrayContains("members", u.uid).get().await()
+        return friendships.documents.filter { it.getString("status") == "accepted" }.mapNotNull { f ->
+            @Suppress("UNCHECKED_CAST")
+            val other = (f.get("members") as? List<String>)?.firstOrNull { it != u.uid } ?: return@mapNotNull null
+            @Suppress("UNCHECKED_CAST")
+            val fallbackName = (f.get("names") as? Map<String, String>)?.get(other) ?: "朋友"
+            val snap = try {
+                store.collection("users").document(other).get().await()
+            } catch (_: Exception) {
+                null
+            }
+            FriendStatus(
+                uid = other,
+                name = snap?.getString("name") ?: fallbackName,
+                mascot = snap?.getString("mascot") ?: "KAKA",
+                petLevel = snap?.getLong("petLevel")?.toInt() ?: 1,
+                streak = snap?.getLong("streak")?.toInt() ?: 0,
+                lastLoggedDay = snap?.getLong("lastLoggedDay"),
+                waterDoneDay = snap?.getLong("waterDoneDay"),
+                paused = snap?.getBoolean("paused") == true,
+            )
+        }.sortedBy { it.name }
+    }
+
+    /** 背景檢查用：各好友傳來、時間晚於 [sinceMillis] 的留言（對方名稱 to 內容）。 */
+    suspend fun newMessagesSince(sinceMillis: Long): List<Pair<String, ChatMessage>> {
+        val u = auth?.currentUser ?: return emptyList()
+        val store = db!!
+        val friendships = store.collection("friendships").whereArrayContains("members", u.uid).get().await()
+        return friendships.documents.filter { it.getString("status") == "accepted" }.flatMap { f ->
+            @Suppress("UNCHECKED_CAST")
+            val names = f.get("names") as? Map<String, String>
+            @Suppress("UNCHECKED_CAST")
+            val other = (f.get("members") as? List<String>)?.firstOrNull { it != u.uid }
+            val name = other?.let { names?.get(it) } ?: "朋友"
+            f.reference.collection("messages").orderBy("createdAt", Query.Direction.DESCENDING).limit(5).get().await()
+                .documents.mapNotNull { d ->
+                    val at = d.getTimestamp("createdAt")?.toDate()?.time ?: return@mapNotNull null
+                    if (d.getString("from") == u.uid || at <= sinceMillis) return@mapNotNull null
+                    name to ChatMessage(d.id, false, d.getString("text").orEmpty(), at)
+                }
+        }.sortedBy { it.second.createdAtMillis }
+    }
+
+    suspend fun sendMessage(friendUid: String, text: String) {
+        val u = auth?.currentUser ?: throw FriendError("請先登入")
+        val clean = text.trim().take(200)
+        if (clean.isEmpty()) return
+        db!!.collection("friendships").document(friendshipId(u.uid, friendUid)).collection("messages").add(
+            mapOf("from" to u.uid, "text" to clean, "createdAt" to FieldValue.serverTimestamp()),
+        ).await()
     }
 
     private fun DocumentSnapshot.toChallenge(): Challenge? {

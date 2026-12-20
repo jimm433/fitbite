@@ -1,0 +1,176 @@
+package app.fitbite.feature.friends
+
+import android.text.format.DateUtils
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
+
+private val QUICK_LINES = listOf("加油！", "今天吃什麼？", "我記錄了 ✓", "一起去走走？", "記得喝水", "晚安～")
+
+/** 和一位好友的留言板。 */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ChatSheet(friendUid: String, friendName: String, onDismiss: () -> Unit, onError: (String) -> Unit) {
+    val context = LocalContext.current
+    val repo = remember { FriendsRepository.getInstance(context) }
+    val messages by remember(friendUid) { repo.messages(friendUid) }.collectAsStateWithLifecycle(initialValue = emptyList())
+    var text by rememberSaveable { mutableStateOf("") }
+    var sending by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    LaunchedEffect(messages.size) {
+        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
+    }
+
+    val send: (String) -> Unit = { body ->
+        if (!sending && body.isNotBlank()) {
+            sending = true
+            scope.launch {
+                try {
+                    repo.sendMessage(friendUid, body)
+                    if (body == text) text = ""
+                } catch (e: FriendError) {
+                    onError(e.message ?: "送出失敗")
+                } catch (_: Exception) {
+                    onError("連線失敗，請稍後再試")
+                } finally {
+                    sending = false
+                }
+            }
+        }
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text("和 $friendName 聊聊", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 8.dp))
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 380.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (messages.isEmpty()) {
+                    item {
+                        Text(
+                            "還沒有留言，打個招呼吧！",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(8.dp),
+                        )
+                    }
+                }
+                items(messages, key = { it.id }) { m -> Bubble(m) }
+            }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(QUICK_LINES) { line ->
+                    AssistChip(onClick = { send(line) }, label = { Text(line) }, enabled = !sending)
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BasicTextField(
+                    value = text,
+                    onValueChange = { text = it.take(200) },
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.secondary),
+                    maxLines = 4,
+                    modifier = Modifier.weight(1f),
+                    decorationBox = { inner ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium)
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            if (text.isEmpty()) {
+                                Text("說點什麼…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            inner()
+                        }
+                    },
+                )
+                IconButton(onClick = { send(text) }, enabled = !sending && text.isNotBlank()) {
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "送出")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Bubble(m: ChatMessage) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = if (m.mine) Arrangement.End else Arrangement.Start) {
+        Column(horizontalAlignment = if (m.mine) Alignment.End else Alignment.Start) {
+            Text(
+                m.text,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (m.mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .widthIn(max = 260.dp)
+                    .background(
+                        if (m.mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
+                        MaterialTheme.shapes.medium,
+                    )
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+            )
+            Text(
+                DateUtils.getRelativeTimeSpanString(m.createdAtMillis).toString(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        }
+    }
+}

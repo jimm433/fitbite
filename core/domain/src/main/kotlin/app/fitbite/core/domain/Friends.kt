@@ -31,12 +31,15 @@ data class FriendStatus(
     val lastLoggedDay: Long?,
     /** 喝水達標的日子（epoch day）。 */
     val waterDoneDay: Long?,
+    /** 對方暫停分享狀態時，只顯示名稱與夥伴。 */
+    val paused: Boolean = false,
 ) {
     fun loggedOn(today: Long): Boolean = lastLoggedDay == today
     fun waterDoneOn(today: Long): Boolean = waterDoneDay == today
 
     /** 好友今天的狀態一句話，例如「今天記錄了 · 連續 12 天 · 喝水達標」。 */
     fun summary(today: Long): String {
+        if (paused) return "暫停分享中"
         val parts = mutableListOf<String>()
         parts += if (loggedOn(today)) "今天記錄了" else "今天還沒記錄"
         // 連續天數以對方最後記錄日為準；超過一天沒記就不算連續。
@@ -64,6 +67,10 @@ enum class FriendInteraction(val label: String, val message: String) {
         /** 依好友今天的狀態，建議可以送什麼（還沒記錄才戳、有連續才擊掌）。 */
         fun suggestedFor(status: FriendStatus, today: Long): List<FriendInteraction> = buildList {
             add(CHEER)
+            if (status.paused) {
+                add(VISIT)
+                return@buildList
+            }
             if (!status.loggedOn(today)) add(POKE)
             if (!status.waterDoneOn(today)) add(WATER)
             add(VISIT)

@@ -120,6 +120,8 @@ fun FriendsRoute(
                 onDeleteInbox = viewModel::deleteInbox,
                 onCreateChallenge = viewModel::createChallenge,
                 onThank = viewModel::thank,
+                onSetPaused = viewModel::setPaused,
+                onError = viewModel::showError,
                 onDeleteChallenge = viewModel::deleteChallenge,
             )
         }
@@ -227,11 +229,18 @@ fun FriendsScreen(
     onCreateChallenge: (Challenge.Type, Int, List<FriendStatus>) -> Unit = { _, _, _ -> },
     onDeleteChallenge: (Challenge) -> Unit = {},
     onThank: (InboxItem) -> Unit = {},
+    onSetPaused: (Boolean) -> Unit = {},
+    onError: (String) -> Unit = {},
 ) {
     val today = LocalDate.now().toEpochDay()
     var renaming by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<Friendship?>(null) }
     var creatingChallenge by remember { mutableStateOf(false) }
+    var chatWith by remember { mutableStateOf<FriendStatus?>(null) }
+
+    chatWith?.let { f ->
+        ChatSheet(friendUid = f.uid, friendName = f.name, onDismiss = { chatWith = null }, onError = onError)
+    }
 
     if (creatingChallenge) {
         CreateChallengeDialog(
@@ -286,6 +295,7 @@ fun FriendsScreen(
                 onShare = onShareCode,
                 onRename = { renaming = true },
                 onSignOut = onSignOut,
+                onSetPaused = onSetPaused,
             )
         }
         val unread = state.inbox.filter { !it.read }
@@ -373,13 +383,20 @@ fun FriendsScreen(
                 sentToday = sentToday,
                 onSend = { onSend(friend, it) },
                 onRemove = { state.friendshipByUid[friend.uid]?.let { removing = it } },
+                onChat = { chatWith = friend },
             )
         }
     }
 }
 
 @Composable
-private fun MyCard(account: MyAccount?, onShare: (String) -> Unit, onRename: () -> Unit, onSignOut: () -> Unit) {
+private fun MyCard(
+    account: MyAccount?,
+    onShare: (String) -> Unit,
+    onRename: () -> Unit,
+    onSignOut: () -> Unit,
+    onSetPaused: (Boolean) -> Unit,
+) {
     var menu by remember { mutableStateOf(false) }
     FriendsPanel {
         Column(modifier = Modifier.padding(20.dp)) {
@@ -396,6 +413,11 @@ private fun MyCard(account: MyAccount?, onShare: (String) -> Unit, onRename: () 
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "更多") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("修改名稱") }, onClick = { menu = false; onRename() })
+                        val paused = account?.paused == true
+                        DropdownMenuItem(
+                            text = { Text(if (paused) "恢復分享我的狀態" else "暫停分享我的狀態") },
+                            onClick = { menu = false; onSetPaused(!paused) },
+                        )
                         DropdownMenuItem(text = { Text("登出") }, onClick = { menu = false; onSignOut() })
                     }
                 }
@@ -406,6 +428,14 @@ private fun MyCard(account: MyAccount?, onShare: (String) -> Unit, onRename: () 
                 style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold),
                 modifier = Modifier.padding(vertical = 8.dp),
             )
+            if (account?.paused == true) {
+                Text(
+                    "暫停分享中：好友只看得到你的名稱和夥伴",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+            }
             if (code != null) {
                 OutlinedButton(onClick = { onShare(code) }) { Text("分享代碼給朋友") }
             }
@@ -442,6 +472,7 @@ private fun FriendCard(
     sentToday: (String, FriendInteraction) -> Boolean,
     onSend: (FriendInteraction) -> Unit,
     onRemove: () -> Unit,
+    onChat: () -> Unit = {},
 ) {
     val mascot = Mascot.entries.firstOrNull { it.name == friend.mascot } ?: Mascot.KAKA
     val action = if (friend.loggedOn(today)) MascotAction.CHEER else MascotAction.WAVE
@@ -458,6 +489,7 @@ private fun FriendCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                TextButton(onClick = onChat) { Text("聊天") }
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "更多") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
