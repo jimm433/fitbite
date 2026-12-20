@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -31,6 +32,12 @@ object FriendStatusPublisher {
         val water = WaterRepository.getInstance(context)
         val mascot = MascotRepository.getInstance(context)
         val profile = ProfileRepository.getInstance(context)
+        // 登入就排背景檢查好友互動，登出就取消。
+        scope.launch {
+            repo.user.map { it != null }.distinctUntilChanged().collect { signedIn ->
+                if (signedIn) FriendInboxWorker.schedule(context) else FriendInboxWorker.cancel(context)
+            }
+        }
         scope.launch {
             repo.user.flatMapLatest { u ->
                 if (u == null) flowOf(null) else combine(

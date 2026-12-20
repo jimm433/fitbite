@@ -213,17 +213,19 @@ class FriendsRepository private constructor(private val context: Context) {
             db!!.collection("users").document(u.uid).collection("inbox")
                 .orderBy("createdAt", Query.Direction.DESCENDING).limit(30),
         ) { docs ->
-            docs.mapNotNull { d ->
-                InboxItem(
-                    id = d.id,
-                    fromName = d.getString("fromName") ?: "朋友",
-                    type = FriendInteraction.fromKey(d.getString("type")) ?: return@mapNotNull null,
-                    createdAtMillis = d.getTimestamp("createdAt")?.toDate()?.time ?: System.currentTimeMillis(),
-                    read = d.getBoolean("read") == true,
-                )
-            }
+            docs.mapNotNull { it.toInboxItem() }
         }
     }
+
+    /** 最近收到的互動（背景檢查用，一次性讀取）。 */
+    suspend fun recentInbox(): List<InboxItem> {
+        val u = auth?.currentUser ?: return emptyList()
+        val snap = db!!.collection("users").document(u.uid).collection("inbox")
+            .orderBy("createdAt", Query.Direction.DESCENDING).limit(10).get().await()
+        return snap.documents.mapNotNull { it.toInboxItem() }
+    }
+
+    val signedIn: Boolean get() = auth?.currentUser != null
 
     fun sentToday(friendUid: String, type: FriendInteraction): Boolean =
         sentLog.getLong("$friendUid/${type.name}", -1) == LocalDate.now().toEpochDay()
@@ -257,6 +259,14 @@ class FriendsRepository private constructor(private val context: Context) {
         val u = auth?.currentUser ?: return
         db!!.collection("users").document(u.uid).collection("inbox").document(id).delete().await()
     }
+
+    private fun DocumentSnapshot.toInboxItem(): InboxItem? = InboxItem(
+        id = id,
+        fromName = getString("fromName") ?: "朋友",
+        type = FriendInteraction.fromKey(getString("type")) ?: return null,
+        createdAtMillis = getTimestamp("createdAt")?.toDate()?.time ?: System.currentTimeMillis(),
+        read = getBoolean("read") == true,
+    )
 
     private fun <T> docFlow(collection: String, id: String, map: (DocumentSnapshot?) -> T): Flow<T> = callbackFlow {
         val reg = db!!.collection(collection).document(id).addSnapshotListener { snap, _ ->
