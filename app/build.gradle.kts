@@ -16,13 +16,26 @@ android {
         applicationId = "app.fitbite"
         minSdk = 28
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        // CI 以 GitHub Actions 的執行編號當版本號，確保新版能覆蓋舊版。
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+        versionName = "0.1.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
+    }
+
+    signingConfigs {
+        // 固定的 debug 簽章：讓每次 CI 建置的 APK 都能直接覆蓋安裝更新。
+        // 這是 debug 金鑰（標準密碼 android），只適合個人自用；公開上架前要改用正式金鑰。
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            signingConfig = signingConfigs.getByName("debug")
         }
         release {
             isMinifyEnabled = true

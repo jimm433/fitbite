@@ -1,0 +1,48 @@
+name: Release APK
+
+# main 每次更新就建置 APK 並發佈 GitHub Release。
+# 手機固定下載連結：https://github.com/jimm433/fitbite/releases/latest/download/FitBite.apk
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build APK
+        run: ./gradlew assembleDebug
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/*.apk FitBite.apk
+          TAG="build-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" FitBite.apk \
+            --title "FitBite 0.1.${GITHUB_RUN_NUMBER}" \
+            --notes "$(git log -1 --pretty=%s)" \
+            --target "$GITHUB_SHA" \
+            --latest
+          # 只保留最近 5 個版本
+          gh release list --limit 100 --json tagName --jq '.[5:][].tagName' | while read -r old; do
+            gh release delete "$old" --yes --cleanup-tag
+          done
