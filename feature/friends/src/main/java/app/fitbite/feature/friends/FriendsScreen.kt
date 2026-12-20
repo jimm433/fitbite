@@ -622,6 +622,7 @@ fun FriendsScreen(
                     onRemove = { state.friendshipByUid[friend.uid]?.let { removing = it } },
                     onChat = { chatWith = friend },
                     unreadChat = friend.uid in unreadChats,
+                    myMeals = state.account?.takeIf { it.mealsDay == today && !it.paused }?.meals.orEmpty(),
                     milestone = FriendSquad.milestoneOf(friend, today),
                     onRecommend = { recommendTo = friend },
                     pinned = friend.uid in pinned,
@@ -774,6 +775,7 @@ private fun FriendCard(
     onRemove: () -> Unit,
     onChat: () -> Unit = {},
     unreadChat: Boolean = false,
+    myMeals: List<String> = emptyList(),
     milestone: Int? = null,
     onRecommend: () -> Unit = {},
     pinned: Boolean = false,
@@ -823,6 +825,14 @@ private fun FriendCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp),
                 )
+                MealShare.commonLine(MealShare.common(myMeals, meals))?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
             }
             val days = FriendDays.daysTogether(friend.friendSinceDay, today)
             FriendDays.label(days)?.let { text ->

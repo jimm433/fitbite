@@ -16,4 +16,14 @@ object MealShare {
             .take(MAX_ITEMS)
 
     fun summary(names: List<String>): String = "今天吃了：" + names.joinToString("、")
+
+    /** 兩邊都分享了、而且吃到同樣東西（名稱一樣，不分大小寫與空白）。 */
+    fun common(mine: List<String>, theirs: List<String>): List<String> {
+        fun key(s: String) = s.trim().lowercase().replace(Regex("\\s+"), "")
+        val theirKeys = theirs.map(::key).toSet()
+        return mine.filter { it.isNotBlank() && key(it) in theirKeys }.distinctBy(::key).map { it.trim() }.take(3)
+    }
+
+    fun commonLine(common: List<String>): String? =
+        if (common.isEmpty()) null else "你們今天都吃了 " + common.joinToString("、")
 }
