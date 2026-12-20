@@ -66,6 +66,7 @@ import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.fitbite.core.data.PinnedFriends
 import app.fitbite.core.data.SocialStats
 import app.fitbite.core.designsystem.component.PrimaryButton
 import app.fitbite.core.designsystem.component.SectionLabel
@@ -367,6 +368,7 @@ fun FriendsScreen(
     }
 
     val appContext = LocalContext.current.applicationContext
+    var pinned by remember { mutableStateOf(PinnedFriends.get(appContext)) }
     LaunchedEffect(state.friends.size) {
         SocialStats.recordFriendCount(appContext, state.friends.size)
     }
@@ -623,7 +625,7 @@ fun FriendsScreen(
                     SegmentedSelector(FriendSort.entries.map { it to it.label }, sort, { sort = it })
                 }
             }
-            items(sort.apply(state.friends, today), key = { "f-${it.uid}" }) { friend ->
+            items(sort.apply(state.friends, today, pinned), key = { "f-${it.uid}" }) { friend ->
                 FriendCard(
                     friend = friend,
                     today = today,
@@ -636,6 +638,8 @@ fun FriendsScreen(
                     milestone = FriendSquad.milestoneOf(friend, today),
                     onRecommend = { recommendTo = friend },
                     onNickname = { nicknaming = friend },
+                    pinned = friend.uid in pinned,
+                    onTogglePin = { pinned = PinnedFriends.toggle(appContext, friend.uid) },
                 )
             }
         }
@@ -786,6 +790,8 @@ private fun FriendCard(
     milestone: Int? = null,
     onRecommend: () -> Unit = {},
     onNickname: () -> Unit = {},
+    pinned: Boolean = false,
+    onTogglePin: () -> Unit = {},
 ) {
     val mascot = Mascot.entries.firstOrNull { it.name == friend.mascot } ?: Mascot.KAKA
     val action = if (friend.loggedOn(today)) MascotAction.CHEER else MascotAction.WAVE
@@ -795,7 +801,7 @@ private fun FriendCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MascotAnimation(mascot, action, modifier = Modifier.size(56.dp))
                 Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text(friend.name, style = MaterialTheme.typography.titleMedium)
+                    Text(if (pinned) "${friend.name} · 置頂" else friend.name, style = MaterialTheme.typography.titleMedium)
                     val seen = friend.updatedAtMillis?.takeIf { !friend.paused }?.let {
                         " · " + DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
                     }.orEmpty()
@@ -810,6 +816,10 @@ private fun FriendCard(
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "更多") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("設定暱稱") }, onClick = { menu = false; onNickname() })
+                        DropdownMenuItem(
+                            text = { Text(if (pinned) "取消置頂" else "置頂這位好友") },
+                            onClick = { menu = false; onTogglePin() },
+                        )
                         DropdownMenuItem(text = { Text("推薦食物給 ${friend.name}") }, onClick = { menu = false; onRecommend() })
                         DropdownMenuItem(text = { Text("移除好友") }, onClick = { menu = false; onRemove() })
                     }
