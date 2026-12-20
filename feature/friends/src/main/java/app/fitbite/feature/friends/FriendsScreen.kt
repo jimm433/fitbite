@@ -119,6 +119,7 @@ fun FriendsRoute(
                 onInboxSeen = viewModel::markRead,
                 onDeleteInbox = viewModel::deleteInbox,
                 onCreateChallenge = viewModel::createChallenge,
+                onThank = viewModel::thank,
                 onDeleteChallenge = viewModel::deleteChallenge,
             )
         }
@@ -225,6 +226,7 @@ fun FriendsScreen(
     modifier: Modifier = Modifier,
     onCreateChallenge: (Challenge.Type, Int, List<FriendStatus>) -> Unit = { _, _, _ -> },
     onDeleteChallenge: (Challenge) -> Unit = {},
+    onThank: (InboxItem) -> Unit = {},
 ) {
     val today = LocalDate.now().toEpochDay()
     var renaming by remember { mutableStateOf(false) }
@@ -290,7 +292,14 @@ fun FriendsScreen(
         if (state.inbox.isNotEmpty()) {
             item { SectionLabel(if (unread.isEmpty()) "收到的互動" else "收到的互動（${unread.size} 則新的）") }
             items(state.inbox.take(10), key = { "inbox-${it.id}" }) { item ->
-                InboxRow(item, onDelete = { onDeleteInbox(item) })
+                val thanked = remember(sentVersion, item.fromUid) { sentToday(item.fromUid, FriendInteraction.THANKS) }
+                val canThank = item.type != FriendInteraction.THANKS &&
+                    item.fromUid in state.friendshipByUid && !thanked
+                InboxRow(
+                    item,
+                    onDelete = { onDeleteInbox(item) },
+                    onThank = if (canThank && !busy) ({ onThank(item) }) else null,
+                )
             }
         }
         if (state.incoming.isNotEmpty()) {
@@ -476,7 +485,7 @@ private fun FriendCard(
 }
 
 @Composable
-private fun InboxRow(item: InboxItem, onDelete: () -> Unit) {
+private fun InboxRow(item: InboxItem, onDelete: () -> Unit, onThank: (() -> Unit)? = null) {
     FriendsPanel {
         Row(
             modifier = Modifier.padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
@@ -496,6 +505,9 @@ private fun InboxRow(item: InboxItem, onDelete: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            if (onThank != null) {
+                TextButton(onClick = onThank) { Text("回謝") }
             }
             IconButton(onClick = onDelete) { Icon(Icons.Filled.Close, contentDescription = "刪除") }
         }

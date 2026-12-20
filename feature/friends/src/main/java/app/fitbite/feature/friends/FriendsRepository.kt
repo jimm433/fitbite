@@ -37,6 +37,7 @@ data class Friendship(
 
 data class InboxItem(
     val id: String,
+    val fromUid: String,
     val fromName: String,
     val type: FriendInteraction,
     val createdAtMillis: Long,
@@ -336,6 +337,7 @@ class FriendsRepository private constructor(private val context: Context) {
 
     private fun DocumentSnapshot.toInboxItem(): InboxItem? = InboxItem(
         id = id,
+        fromUid = getString("from").orEmpty(),
         fromName = getString("fromName") ?: "朋友",
         type = FriendInteraction.fromKey(getString("type")) ?: return null,
         createdAtMillis = getTimestamp("createdAt")?.toDate()?.time ?: System.currentTimeMillis(),

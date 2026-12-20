@@ -54,6 +54,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     WATER("喝水", "提醒你起來喝杯水"),
     VISIT("拜訪", "帶著夥伴來找你玩"),
     HIGH_FIVE("擊掌", "跟你擊掌，恭喜連續記錄！"),
+    /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
+    THANKS("回謝", "謝謝你！"),
     ;
 
     companion object {

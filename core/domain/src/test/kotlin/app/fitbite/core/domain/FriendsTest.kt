@@ -51,5 +51,6 @@ class FriendsTest {
         assertFalse(FriendInteraction.POKE in done)
         assertFalse(FriendInteraction.WATER in done)
         assertTrue(FriendInteraction.HIGH_FIVE in done)
+        assertFalse(FriendInteraction.THANKS in done)
     }
 }
