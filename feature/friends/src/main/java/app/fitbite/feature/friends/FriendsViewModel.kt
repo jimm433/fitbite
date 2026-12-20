@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.domain.FriendStatus
+import app.fitbite.core.domain.Mood
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -81,6 +82,10 @@ class FriendsViewModel(private val repo: FriendsRepository) : ViewModel() {
 
     fun setPaused(paused: Boolean) =
         run(if (paused) "已暫停分享，好友只看得到你的名稱和夥伴" else "已恢復分享") { repo.setPaused(paused) }
+
+    fun setMood(mood: Mood?) = run(if (mood == null) "已清除今天的心情" else "已分享心情：${mood.emoji} ${mood.label}") {
+        repo.setMood(mood, java.time.LocalDate.now().toEpochDay())
+    }
 
     fun rename(name: String) = run("已更新名稱") { repo.rename(name) }
 

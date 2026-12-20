@@ -7,6 +7,7 @@ import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendCode
 import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.domain.FriendStatus
+import app.fitbite.core.domain.Mood
 import app.fitbite.core.domain.friendshipId
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
@@ -34,6 +35,8 @@ data class MyAccount(
     val paused: Boolean = false,
     val streak: Int = 0,
     val lastLoggedDay: Long? = null,
+    val mood: String? = null,
+    val moodDay: Long? = null,
 ) {
     /** 用來和好友放在一起排行的自己。 */
     fun asStatus(): FriendStatus = FriendStatus(uid, name, "KAKA", 1, streak, lastLoggedDay, null)
@@ -127,6 +130,8 @@ class FriendsRepository private constructor(private val context: Context) {
                 snap?.getBoolean("paused") == true,
                 snap?.getLong("streak")?.toInt() ?: 0,
                 snap?.getLong("lastLoggedDay"),
+                snap?.getString("mood"),
+                snap?.getLong("moodDay"),
             )
         }
     }
@@ -149,6 +154,17 @@ class FriendsRepository private constructor(private val context: Context) {
             .await()
     }
 
+    /** 分享今天的心情；傳 null 清除。 */
+    suspend fun setMood(mood: Mood?, today: Long) {
+        val u = auth?.currentUser ?: return
+        val update: Map<String, Any?> = if (mood == null) {
+            mapOf("mood" to FieldValue.delete(), "moodDay" to FieldValue.delete())
+        } else {
+            mapOf("mood" to mood.name, "moodDay" to today)
+        }
+        db!!.collection("users").document(u.uid).set(update, SetOptions.merge()).await()
+    }
+
     /** 暫停分享：清掉好友看得到的進度，只留名稱與夥伴。 */
     suspend fun setPaused(paused: Boolean) {
         val u = auth?.currentUser ?: return
@@ -159,6 +175,8 @@ class FriendsRepository private constructor(private val context: Context) {
                 "lastLoggedDay" to FieldValue.delete(),
                 "waterDoneDay" to FieldValue.delete(),
                 "petLevel" to FieldValue.delete(),
+                "mood" to FieldValue.delete(),
+                "moodDay" to FieldValue.delete(),
             )
         } else {
             mapOf("paused" to false)
@@ -245,6 +263,8 @@ class FriendsRepository private constructor(private val context: Context) {
                         lastLoggedDay = snap?.getLong("lastLoggedDay"),
                         waterDoneDay = snap?.getLong("waterDoneDay"),
                         paused = snap?.getBoolean("paused") == true,
+                        mood = snap?.getString("mood"),
+                        moodDay = snap?.getLong("moodDay"),
                     )
                 }
             },
