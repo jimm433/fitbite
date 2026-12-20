@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "535874451450",
+    "project_id": "fitbiteapp-234a4",
+    "storage_bucket": "fitbiteapp-234a4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:535874451450:android:aa9433b95e1682e5de5643",
+        "android_client_info": {
+          "package_name": "app.fitbite.debug"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "535874451450-kiphgkg8u1riurptpuerj2f8ij4fu3jd.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.fitbite.debug",
+            "certificate_hash": "94562bdc305f7e3f30607a645183e90ca153fb44"
+          }
+        },
+        {
+          "client_id": "535874451450-g6r24k8c247ndqomuivmqcueq3ojhiqm.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB7fIczBeNXf4qojCpdnAB7WOgHOR0ZpzE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "535874451450-g6r24k8c247ndqomuivmqcueq3ojhiqm.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
