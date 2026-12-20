@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.fitbite.core.data.DiaryRepository
+import app.fitbite.core.data.FavoriteRepository
 import app.fitbite.core.data.FoodRepository
 import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.model.Food
@@ -28,6 +29,7 @@ data class RecentFood(val food: Food, val lastGrams: Double)
 class SearchViewModel(
     private val repository: FoodRepository,
     private val diary: DiaryRepository,
+    private val favoriteRepository: FavoriteRepository,
 ) : ViewModel() {
 
     private val _query = MutableStateFlow("")
@@ -45,6 +47,20 @@ class SearchViewModel(
             entries.mapNotNull { e -> foods[e.foodId]?.let { RecentFood(it, e.grams ?: 100.0) } }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** 收藏的食物與常用份量，搜尋框空白時排在最近吃過前面。 */
+    val favorites: StateFlow<List<RecentFood>> = favoriteRepository.favorites
+        .mapLatest { favs ->
+            val foods = repository.getByIds(favs.keys.toList()).associateBy { it.id }
+            favs.mapNotNull { (id, grams) -> foods[id]?.let { RecentFood(it, grams) } }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun setFavorite(food: Food, grams: Double, favorite: Boolean) {
+        viewModelScope.launch {
+            if (favorite) favoriteRepository.set(food.id, grams) else favoriteRepository.remove(food.id)
+        }
+    }
 
     fun onQueryChange(value: String) {
         _query.value = value
@@ -77,7 +93,11 @@ class SearchViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY]!!
-                SearchViewModel(FoodRepository.getInstance(app), DiaryRepository.getInstance(app))
+                SearchViewModel(
+                    FoodRepository.getInstance(app),
+                    DiaryRepository.getInstance(app),
+                    FavoriteRepository.getInstance(app),
+                )
             }
         }
     }
