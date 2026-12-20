@@ -87,16 +87,42 @@ object BackupManager {
             return
         }
         val dbDir = context.getDatabasePath("diary.db").parentFile ?: return
-        dbDir.mkdirs()
-        DATABASES.forEach { name -> DB_SUFFIXES.forEach { File(dbDir, name + it).delete() } }
-        File(pending, "databases").listFiles()?.forEach { it.copyTo(File(dbDir, it.name), overwrite = true) }
         val storeDir = File(context.filesDir, "datastore")
-        storeDir.listFiles()?.filter { it.name !in SECRET_STORES }?.forEach { it.deleteRecursively() }
-        File(pending, "datastore").listFiles()?.let { files ->
-            storeDir.mkdirs()
-            files.forEach { it.copyTo(File(storeDir, it.name), overwrite = true) }
+        // 先把目前的資料搬到 rollback，換上失敗就搬回來，不會兩邊都沒有、也不會每次開 App 都當掉。
+        val rollback = File(context.filesDir, "restore_rollback").apply { deleteRecursively() }
+        val oldDb = File(rollback, "databases").apply { mkdirs() }
+        val oldStore = File(rollback, "datastore").apply { mkdirs() }
+        try {
+            dbDir.mkdirs()
+            DATABASES.forEach { name ->
+                DB_SUFFIXES.forEach { suffix ->
+                    val f = File(dbDir, name + suffix)
+                    if (f.exists()) f.copyTo(File(oldDb, f.name), overwrite = true)
+                }
+            }
+            storeDir.listFiles()?.filter { it.isFile && it.name !in SECRET_STORES }?.forEach {
+                it.copyTo(File(oldStore, it.name), overwrite = true)
+            }
+
+            DATABASES.forEach { name -> DB_SUFFIXES.forEach { File(dbDir, name + it).delete() } }
+            File(pending, "databases").listFiles()?.forEach { it.copyTo(File(dbDir, it.name), overwrite = true) }
+            storeDir.listFiles()?.filter { it.name !in SECRET_STORES }?.forEach { it.deleteRecursively() }
+            File(pending, "datastore").listFiles()?.let { files ->
+                storeDir.mkdirs()
+                files.forEach { it.copyTo(File(storeDir, it.name), overwrite = true) }
+            }
+        } catch (e: Exception) {
+            // 換上失敗：還原成原本的資料。
+            runCatching {
+                DATABASES.forEach { name -> DB_SUFFIXES.forEach { File(dbDir, name + it).delete() } }
+                oldDb.listFiles()?.forEach { it.copyTo(File(dbDir, it.name), overwrite = true) }
+                storeDir.listFiles()?.filter { it.name !in SECRET_STORES }?.forEach { it.deleteRecursively() }
+                oldStore.listFiles()?.forEach { storeDir.mkdirs(); it.copyTo(File(storeDir, it.name), overwrite = true) }
+            }
+        } finally {
+            pending.deleteRecursively()
+            rollback.deleteRecursively()
         }
-        pending.deleteRecursively()
     }
 
     // 只接受預期的檔名，避免 zip 路徑穿越。
