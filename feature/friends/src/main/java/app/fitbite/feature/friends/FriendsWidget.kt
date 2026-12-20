@@ -57,6 +57,15 @@ class FriendsWidget : GlanceAppWidget() {
             emptyList()
         }
         val today = LocalDate.now().toEpochDay()
+        val challenge = if (signedIn) {
+            try {
+                repo.activeChallengesOnce(today).maxByOrNull { it.startDay }
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
+        }
         val open = (context.packageManager.getLaunchIntentForPackage(context.packageName)
             ?: Intent(Intent.ACTION_MAIN).setPackage(context.packageName)).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -65,7 +74,10 @@ class FriendsWidget : GlanceAppWidget() {
         provideContent {
             val size = LocalSize.current
             val wide = size.width >= 250.dp
-            val rows = (((size.height.value - 40) / 22).toInt()).coerceIn(1, 8)
+            var rows = (((size.height.value - 40) / 22).toInt()).coerceIn(1, 8)
+            // 夠高才多一行挑戰進度，不擠掉好友。
+            val showChallenge = challenge != null && rows >= 3
+            if (showChallenge) rows -= 1
             Column(
                 modifier = GlanceModifier
                     .fillMaxSize()
@@ -80,6 +92,13 @@ class FriendsWidget : GlanceAppWidget() {
                     "好友今天"
                 }
                 Text(title, style = TextStyle(color = InkSoft, fontSize = 11.sp), maxLines = 1)
+                if (showChallenge && challenge != null) {
+                    Text(
+                        challenge.widgetLine(today),
+                        style = TextStyle(color = Sage, fontSize = 11.sp, fontWeight = FontWeight.Medium),
+                        maxLines = 1,
+                    )
+                }
                 Spacer(GlanceModifier.height(4.dp))
                 when {
                     !signedIn -> Hint("登入好友功能後顯示")

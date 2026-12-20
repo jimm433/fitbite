@@ -48,6 +48,14 @@ data class Challenge(
         return members.sumOf { doneCount(it) }.toFloat() / total
     }
 
+    /** 今天完成的人數。 */
+    fun doneTodayCount(today: Long): Int = members.count { today in it.doneDays }
+
+    /** 小工具用的一行：「一起喝水 第 3 天 · 今天 2/3 人」。 */
+    fun widgetLine(today: Long): String =
+        "${type.label} 第 ${dayNumber(today)} 天 · 今天 ${doneTodayCount(today)}/${members.size} 人" +
+            if (everyoneDone(today)) " 🙌" else ""
+
     /** 今天大家都完成了沒。 */
     fun everyoneDone(today: Long): Boolean = members.isNotEmpty() && members.all { today in it.doneDays }
 

@@ -69,3 +69,21 @@ class ChallengeNoteTest {
         org.junit.Assert.assertEquals("", Challenge.cleanNote("   "))
     }
 }
+
+class ChallengeWidgetLineTest {
+    @org.junit.Test
+    fun widgetLine() {
+        val today = 20_002L
+        val c = Challenge(
+            id = "c", type = Challenge.Type.WATER, startDay = 20_000L, days = 7, ownerUid = "a",
+            members = listOf(
+                Challenge.Member("a", "我", setOf(today)),
+                Challenge.Member("b", "阿明", setOf(today)),
+                Challenge.Member("c", "小美", emptySet()),
+            ),
+        )
+        org.junit.Assert.assertEquals("一起喝水 第 3 天 · 今天 2/3 人", c.widgetLine(today))
+        val all = c.copy(members = c.members.map { it.copy(doneDays = setOf(today)) })
+        org.junit.Assert.assertEquals("一起喝水 第 3 天 · 今天 3/3 人 🙌", all.widgetLine(today))
+    }
+}
