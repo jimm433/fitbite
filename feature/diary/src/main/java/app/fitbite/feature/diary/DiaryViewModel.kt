@@ -7,7 +7,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.fitbite.core.data.DiaryRepository
+import app.fitbite.core.data.MealTemplate
 import app.fitbite.core.data.ProfileRepository
+import app.fitbite.core.data.TemplateRepository
 import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.domain.NutritionCalculator
 import app.fitbite.core.domain.WeeklyReport
@@ -43,7 +45,33 @@ data class DiaryUiState(
 class DiaryViewModel(
     private val diary: DiaryRepository,
     profile: ProfileRepository,
+    private val templateRepository: TemplateRepository,
 ) : ViewModel() {
+
+    val templates: StateFlow<List<MealTemplate>> = templateRepository.templates
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** 把目前這天某一餐存成常用組合。 */
+    fun saveTemplate(name: String, meal: MealType) {
+        val items = uiState.value?.byMeal?.get(meal).orEmpty()
+        if (items.isEmpty() || name.isBlank()) return
+        viewModelScope.launch { templateRepository.save(name.trim().take(20), items) }
+    }
+
+    fun deleteTemplate(template: MealTemplate) {
+        viewModelScope.launch { templateRepository.delete(template.id) }
+    }
+
+    /** 把常用組合加到目前這天的某一餐。 */
+    fun useTemplate(template: MealTemplate, meal: MealType) {
+        val day = (uiState.value?.date ?: LocalDate.now()).toEpochDay()
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            template.items.forEachIndexed { i, e ->
+                diary.add(e.copy(id = 0, epochDay = day, mealType = meal, createdAtMillis = now + i))
+            }
+        }
+    }
 
     private val date = MutableStateFlow(LocalDate.now())
 
@@ -133,7 +161,11 @@ class DiaryViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY]!!
-                DiaryViewModel(DiaryRepository.getInstance(app), ProfileRepository.getInstance(app))
+                DiaryViewModel(
+                    DiaryRepository.getInstance(app),
+                    ProfileRepository.getInstance(app),
+                    TemplateRepository.getInstance(app),
+                )
             }
         }
     }
