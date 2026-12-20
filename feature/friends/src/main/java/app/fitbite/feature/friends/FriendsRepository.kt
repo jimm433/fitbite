@@ -258,6 +258,12 @@ class FriendsRepository private constructor(private val context: Context) {
 
     val signedIn: Boolean get() = auth?.currentUser != null
 
+    /** 今天有沒有送出任何好友互動。 */
+    fun sentAnyToday(): Boolean {
+        val today = LocalDate.now().toEpochDay()
+        return sentLog.all.values.any { it == today }
+    }
+
     fun sentToday(friendUid: String, type: FriendInteraction): Boolean =
         sentLog.getLong("$friendUid/${type.name}", -1) == LocalDate.now().toEpochDay()
 
