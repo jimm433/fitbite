@@ -12,6 +12,9 @@ import app.fitbite.core.domain.NextMeal
 import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.data.ProfileRepository
+import app.fitbite.core.data.WaterRepository
+import app.fitbite.core.domain.Hydration
+import java.time.LocalDate
 import app.fitbite.core.domain.MascotMood
 import app.fitbite.core.domain.NutritionCalculator
 import app.fitbite.core.domain.Streak
@@ -44,6 +47,8 @@ data class DashboardUiState(
     val streakDays: Int = 0,
     val hour: Int = 12,
     val nextMeal: NextMeal.Plan? = null,
+    val waterMl: Int = 0,
+    val waterGoalMl: Int = 2000,
 )
 
 /**
@@ -55,6 +60,7 @@ class DashboardViewModel(
     private val mascotRepository: MascotRepository,
     diary: DiaryRepository,
     foods: FoodRepository,
+    private val water: WaterRepository,
 ) : ViewModel() {
 
     private val candidates = flow { emit(runCatching { foods.getByIds(NextMeal.candidateIds) }.getOrDefault(emptyList())) }
@@ -79,6 +85,11 @@ class DashboardViewModel(
         .distinctUntilChanged()
         .flatMapLatest { day -> diary.loggedDays(day - 400).map { Streak.current(it, day) } }
 
+    private val todayWater = clock
+        .map { it.first }
+        .distinctUntilChanged()
+        .flatMapLatest { day -> water.mlFor(day) }
+
     val uiState: StateFlow<DashboardUiState?> = combine(
         repository.profile.filterNotNull(),
         mascotRepository.preference,
@@ -99,6 +110,7 @@ class DashboardViewModel(
             mood = MascotMood.pick(hour, consumed, target.kcal),
             streakDays = streakDays,
             hour = hour,
+            waterGoalMl = Hydration.goalMl(settings.weightKg),
         )
     }.combine(candidates) { state, foods ->
         state.copy(
@@ -109,7 +121,12 @@ class DashboardViewModel(
                 hour = state.hour,
             ),
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }.combine(todayWater) { state, ml -> state.copy(waterMl = ml) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun addWater(deltaMl: Int) {
+        viewModelScope.launch { water.add(LocalDate.now().toEpochDay(), deltaMl) }
+    }
 
     fun chooseMascot(mascot: Mascot) {
         viewModelScope.launch { mascotRepository.setMascot(mascot) }
@@ -128,6 +145,7 @@ class DashboardViewModel(
                     MascotRepository.getInstance(app),
                     DiaryRepository.getInstance(app),
                     FoodRepository.getInstance(app),
+                    WaterRepository.getInstance(app),
                 )
             }
         }
