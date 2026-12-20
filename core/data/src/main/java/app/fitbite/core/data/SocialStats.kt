@@ -12,7 +12,24 @@ object SocialStats {
 
     fun recordSent(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        prefs.edit().putInt(KEY_SENT, prefs.getInt(KEY_SENT, 0) + 1).apply()
+        val today = java.time.LocalDate.now().toEpochDay()
+        val dayKey = "$KEY_DAY_PREFIX$today"
+        val edit = prefs.edit()
+            .putInt(KEY_SENT, prefs.getInt(KEY_SENT, 0) + 1)
+            .putInt(dayKey, prefs.getInt(dayKey, 0) + 1)
+        // 只留最近兩週的每日計數。
+        prefs.all.keys.filter { it.startsWith(KEY_DAY_PREFIX) }
+            .filter { (it.removePrefix(KEY_DAY_PREFIX).toLongOrNull() ?: 0L) < today - 14 }
+            .forEach { edit.remove(it) }
+        edit.apply()
+    }
+
+    private const val KEY_DAY_PREFIX = "sent_day_"
+
+    /** [from]..[to]（epoch day）之間送出的好友互動次數。 */
+    fun sentBetween(context: Context, from: Long, to: Long): Int {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return (from..to).sumOf { prefs.getInt("$KEY_DAY_PREFIX$it", 0) }
     }
 
     private const val KEY_QUEST_DAYS = "quest_complete_days"
