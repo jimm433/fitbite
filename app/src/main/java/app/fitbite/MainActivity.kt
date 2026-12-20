@@ -4,11 +4,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,16 +35,17 @@ class MainActivity : ComponentActivity() {
         setContent {
             FitBiteTheme {
                 val state by launchState.collectAsStateWithLifecycle(initialValue = LaunchState.Loading)
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.background),
+                // Surface 會同時設定背景與預設文字顏色，避免深色模式出現黑字。
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background,
+                    contentColor = MaterialTheme.colorScheme.onBackground,
                 ) {
                     when (state) {
                         LaunchState.Loading -> Unit
                         LaunchState.NeedsOnboarding -> OnboardingRoute(
                             onFinished = {},
-                            modifier = Modifier.safeDrawingPadding(),
+                            modifier = Modifier.statusBarsPadding(),
                         )
                         LaunchState.Ready -> FitBiteApp()
                     }

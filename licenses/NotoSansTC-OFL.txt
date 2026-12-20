@@ -1,0 +1,4 @@
+Noto Sans TC
+Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+Licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).
+App 內含的字型檔為依常用字子集化後的版本（core/designsystem/src/main/res/font）。

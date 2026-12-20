@@ -2,15 +2,41 @@ package app.fitbite.core.designsystem.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import app.fitbite.core.designsystem.R
 
-// 先使用系統字體（中文為 Noto Sans CJK），字重與字級拉開層級。
+/** 內建 Noto Sans TC（常用字子集）；缺字時由系統字型補上。 */
+val NotoSansTc = FontFamily(
+    Font(R.font.noto_sans_tc_regular, FontWeight.Normal),
+    Font(R.font.noto_sans_tc_medium, FontWeight.Medium),
+    Font(R.font.noto_sans_tc_semibold, FontWeight.SemiBold),
+)
+
+private fun style(weight: FontWeight, size: Int, line: Int, spacing: Double = 0.0) = TextStyle(
+    fontFamily = NotoSansTc,
+    fontWeight = weight,
+    fontSize = size.sp,
+    lineHeight = line.sp,
+    letterSpacing = spacing.sp,
+)
+
 internal val FitBiteTypography = Typography(
-    displayLarge = TextStyle(fontWeight = FontWeight.Light, fontSize = 48.sp, lineHeight = 52.sp, letterSpacing = (-1).sp),
-    headlineMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 32.sp),
-    titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 24.sp),
-    bodyLarge = TextStyle(fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 24.sp),
-    bodyMedium = TextStyle(fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp),
-    labelMedium = TextStyle(fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp),
+    displayLarge = style(FontWeight.Medium, 52, 56, -1.5),
+    displayMedium = style(FontWeight.Medium, 40, 46, -1.0),
+    displaySmall = style(FontWeight.Medium, 32, 38, -0.5),
+    headlineLarge = style(FontWeight.SemiBold, 30, 38, -0.3),
+    headlineMedium = style(FontWeight.SemiBold, 26, 34, -0.2),
+    headlineSmall = style(FontWeight.SemiBold, 22, 30),
+    titleLarge = style(FontWeight.SemiBold, 20, 28),
+    titleMedium = style(FontWeight.Medium, 16, 24),
+    titleSmall = style(FontWeight.Medium, 14, 20),
+    bodyLarge = style(FontWeight.Normal, 16, 24),
+    bodyMedium = style(FontWeight.Normal, 14, 22),
+    bodySmall = style(FontWeight.Normal, 12, 18),
+    labelLarge = style(FontWeight.Medium, 15, 20, 0.2),
+    labelMedium = style(FontWeight.Medium, 13, 18, 0.3),
+    labelSmall = style(FontWeight.Medium, 11, 16, 0.4),
 )
