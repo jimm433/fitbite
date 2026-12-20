@@ -1,1 +1,33 @@
-# fitbite
+# FitBite 輕食日記
+
+個人自用的 Android 飲食管理 App：快速記錄飲食、個人化熱量目標、Samsung Health（Health Connect）同步、桌面 Widget 與虛擬寵物。
+
+- 產品需求與架構文件：[PRD 與開發架構 v0.1](https://claude.ai/artifact/LVMwZ6wEiEWn9BRnFFPJAW)
+- 測試裝置：Galaxy S24+
+
+## 專案結構
+
+| 模組 | 內容 |
+| --- | --- |
+| `app` | 進入點、底部導航 |
+| `core:model` | 純 Kotlin 資料模型 |
+| `core:domain` | 熱量與營養素計算（BMI、BMR、TDEE、安全下限） |
+| `core:designsystem` | 主題、配色、字體、共用元件（熱量圓環、營養素進度條） |
+| `feature:dashboard` | 首頁儀表板 |
+
+技術：Kotlin、Jetpack Compose、Material 3、MVVM。minSdk 28、targetSdk 36。
+
+## 安裝到手機
+
+每次推送後，GitHub Actions 會建置 debug APK：
+
+1. 到 repository 的 **Actions** 分頁，點最新一次成功的「Android CI」。
+2. 在 **Artifacts** 下載 `fitbite-debug-apk`，解壓縮後把 `.apk` 傳到手機安裝（需允許「安裝未知應用程式」）。
+
+## 本機建置
+
+需要 JDK 17 以上與 Android SDK（API 36）。用 Android Studio 開啟資料夾，或執行：
+
+```
+./gradlew assembleDebug test
+```
