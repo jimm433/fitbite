@@ -1,0 +1,178 @@
+package app.fitbite.core.data
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.Cursor
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+import app.fitbite.core.model.Food
+import app.fitbite.core.model.FoodSource
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** 食物搜尋。資料來自 App 內建的食藥署資料，存在本機 SQLite，離線可用。 */
+interface FoodRepository {
+    suspend fun search(query: String, limit: Int = 50): List<Food>
+
+    companion object {
+        @Volatile
+        private var instance: FoodRepository? = null
+
+        fun getInstance(context: Context): FoodRepository =
+            instance ?: synchronized(this) {
+                instance ?: SqliteFoodRepository(FoodDatabaseHelper(context.applicationContext)).also { instance = it }
+            }
+    }
+}
+
+/**
+ * 食物資料庫。版本號跟著內建資料走：更新 foods_tfda.csv 時遞增 [DATA_VERSION]，
+ * App 啟動後會重建資料表並重新匯入。
+ */
+internal class FoodDatabaseHelper(private val context: Context) :
+    SQLiteOpenHelper(context, "foods.db", null, DATA_VERSION) {
+
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE food (
+                id TEXT PRIMARY KEY,
+                name_zh TEXT NOT NULL,
+                alias TEXT NOT NULL,
+                name_en TEXT NOT NULL,
+                category TEXT NOT NULL,
+                kcal REAL NOT NULL,
+                protein_g REAL,
+                fat_g REAL,
+                carb_g REAL,
+                sugar_g REAL,
+                fiber_g REAL,
+                sodium_mg REAL,
+                source TEXT NOT NULL
+            )
+            """.trimIndent(),
+        )
+        importAsset(db)
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // 只有內建參考資料，直接重建。使用者自訂食物日後放在另一個資料表。
+        db.execSQL("DROP TABLE IF EXISTS food")
+        onCreate(db)
+    }
+
+    private fun importAsset(db: SQLiteDatabase) {
+        db.beginTransaction()
+        try {
+            context.assets.open(ASSET_NAME).bufferedReader(Charsets.UTF_8).useLines { lines ->
+                var header: List<String>? = null
+                lines.forEach { line ->
+                    if (line.isBlank()) return@forEach
+                    val fields = CsvParser.parseLine(line)
+                    if (header == null) {
+                        header = fields
+                        return@forEach
+                    }
+                    val row = header!!.zip(fields).toMap()
+                    val kcal = row["kcal"]?.toDoubleOrNull() ?: return@forEach
+                    val values = ContentValues().apply {
+                        put("id", row["id"].orEmpty())
+                        put("name_zh", row["name_zh"].orEmpty())
+                        put("alias", row["alias"].orEmpty())
+                        put("name_en", row["name_en"].orEmpty())
+                        put("category", row["category"].orEmpty())
+                        put("kcal", kcal)
+                        putNullable("protein_g", row["protein_g"])
+                        putNullable("fat_g", row["fat_g"])
+                        putNullable("carb_g", row["carb_g"])
+                        putNullable("sugar_g", row["sugar_g"])
+                        putNullable("fiber_g", row["fiber_g"])
+                        putNullable("sodium_mg", row["sodium_mg"])
+                        put("source", FoodSource.TFDA.name)
+                    }
+                    db.insertWithOnConflict("food", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+                }
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    private fun ContentValues.putNullable(key: String, text: String?) {
+        val value = text?.toDoubleOrNull()
+        if (value == null) putNull(key) else put(key, value)
+    }
+
+    companion object {
+        const val ASSET_NAME = "foods_tfda.csv"
+        const val DATA_VERSION = 1
+    }
+}
+
+internal class SqliteFoodRepository(private val helper: FoodDatabaseHelper) : FoodRepository {
+
+    override suspend fun search(query: String, limit: Int): List<Food> = withContext(Dispatchers.IO) {
+        val q = FoodQuery.normalize(query)
+        if (q.isEmpty()) return@withContext emptyList()
+        val like = "%${FoodQuery.escapeLike(q)}%"
+        val prefix = "${FoodQuery.escapeLike(q)}%"
+        // 排序：名稱完全相同 > 名稱開頭相同 > 名稱包含 > 俗名或英文名包含；同級以名稱長度短者優先。
+        val sql = """
+            SELECT * FROM food
+            WHERE name_zh LIKE ? ESCAPE '\' OR alias LIKE ? ESCAPE '\' OR name_en LIKE ? ESCAPE '\'
+            ORDER BY
+                CASE
+                    WHEN name_zh = ? THEN 0
+                    WHEN name_zh LIKE ? ESCAPE '\' THEN 1
+                    WHEN name_zh LIKE ? ESCAPE '\' THEN 2
+                    ELSE 3
+                END,
+                length(name_zh)
+            LIMIT ?
+        """.trimIndent()
+        helper.readableDatabase.rawQuery(sql, arrayOf(like, like, like, q, prefix, like, limit.toString())).use { c ->
+            buildList { while (c.moveToNext()) add(c.toFood()) }
+        }
+    }
+
+    private fun Cursor.toFood() = Food(
+        id = getString(getColumnIndexOrThrow("id")),
+        nameZh = getString(getColumnIndexOrThrow("name_zh")),
+        alias = getString(getColumnIndexOrThrow("alias")),
+        nameEn = getString(getColumnIndexOrThrow("name_en")),
+        category = getString(getColumnIndexOrThrow("category")),
+        kcalPer100g = getDouble(getColumnIndexOrThrow("kcal")),
+        proteinG = doubleOrNull("protein_g"),
+        fatG = doubleOrNull("fat_g"),
+        carbG = doubleOrNull("carb_g"),
+        sugarG = doubleOrNull("sugar_g"),
+        fiberG = doubleOrNull("fiber_g"),
+        sodiumMg = doubleOrNull("sodium_mg"),
+        source = FoodSource.valueOf(getString(getColumnIndexOrThrow("source"))),
+    )
+
+    private fun Cursor.doubleOrNull(column: String): Double? {
+        val i = getColumnIndexOrThrow(column)
+        return if (isNull(i)) null else getDouble(i)
+    }
+}
+
+/** 搜尋字串的前處理，抽出來方便單元測試。 */
+internal object FoodQuery {
+    /** 去除前後空白、全形英數轉半形。 */
+    fun normalize(input: String): String = buildString {
+        input.trim().forEach { ch ->
+            append(
+                when {
+                    ch == '\u3000' -> ' '
+                    ch in '\uFF01'..'\uFF5E' -> (ch.code - 0xFEE0).toChar()
+                    else -> ch
+                },
+            )
+        }
+    }.trim()
+
+    fun escapeLike(text: String): String =
+        text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+}

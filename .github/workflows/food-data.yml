@@ -1,0 +1,49 @@
+name: Update food data
+
+# 從食藥署下載食品營養成分資料集，轉成 app/src/main/assets/foods_tfda.csv 並提交回同一個分支。
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - tools/food-data/**
+      - .github/workflows/food-data.yml
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download TFDA dataset
+        run: |
+          curl -fsSL --retry 3 -o /tmp/tfda.download "https://data.fda.gov.tw/data/opendata/export/20/csv"
+          # 食藥署回傳的是內含 CSV 的 zip 檔
+          if unzip -tq /tmp/tfda.download >/dev/null 2>&1; then
+            mkdir -p /tmp/tfda && unzip -o -q /tmp/tfda.download -d /tmp/tfda
+            ls -l /tmp/tfda
+            mv "$(ls -S /tmp/tfda/*.csv | head -1)" /tmp/tfda.csv
+          else
+            mv /tmp/tfda.download /tmp/tfda.csv
+          fi
+          file /tmp/tfda.csv
+          head -n 3 /tmp/tfda.csv | iconv -f utf-8 -t utf-8 -c | head -c 800; echo
+
+      - name: Build app asset
+        run: python3 tools/food-data/build_food_db.py /tmp/tfda.csv app/src/main/assets/foods_tfda.csv
+
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/assets/foods_tfda.csv
+          if git diff --cached --quiet; then
+            echo "資料沒有變更"
+          else
+            git commit -m "chore: 更新食藥署食物營養資料"
+            git push
+          fi
