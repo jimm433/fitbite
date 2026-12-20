@@ -89,6 +89,16 @@ class FriendsViewModel(private val repo: FriendsRepository) : ViewModel() {
         _sentVersion.value++
     }
 
+    /** 一次戳所有今天還沒記錄、今天還沒戳過的好友。 */
+    fun pokeAll(uids: List<String>) {
+        val targets = uids.filterNot { repo.sentToday(it, FriendInteraction.POKE) }
+        if (targets.isEmpty()) return
+        run("已提醒 ${targets.size} 位好友記得記錄") {
+            targets.forEach { repo.send(it, FriendInteraction.POKE) }
+            _sentVersion.value++
+        }
+    }
+
     fun createChallenge(type: Challenge.Type, days: Int, friends: List<FriendStatus>) =
         run("挑戰開始了！${type.label} $days 天") { repo.createChallenge(type, days, friends) }
 

@@ -1,0 +1,45 @@
+package app.fitbite.core.domain
+
+/**
+ * 好友小隊今天的整體狀況，只看「有沒有記錄、有沒有喝水」，不看吃多少。
+ */
+data class FriendSquad(
+    /** 有分享狀態的好友人數（暫停分享的不算）。 */
+    val sharing: Int,
+    val logged: Int,
+    val water: Int,
+    /** 今天還沒記錄的好友 uid。 */
+    val notLoggedUids: List<String>,
+    /** 今天剛好達成連續天數里程碑的好友：uid → 天數。 */
+    val milestones: Map<String, Int>,
+) {
+    val allLogged: Boolean get() = sharing > 0 && logged == sharing
+
+    /** 卡片上的一句話。 */
+    fun headline(): String = when {
+        sharing == 0 -> "好友都在休息中"
+        allLogged -> "全員到齊！今天大家都記錄了"
+        logged == 0 -> "今天還沒有人記錄，當第一個吧"
+        else -> "今天 $logged / $sharing 位好友記錄了"
+    }
+
+    companion object {
+        /** 會特別慶祝的連續天數。 */
+        val MILESTONES = listOf(7, 14, 21, 30, 50, 100, 150, 200, 365)
+
+        fun of(friends: List<FriendStatus>, today: Long): FriendSquad {
+            val active = friends.filterNot { it.paused }
+            return FriendSquad(
+                sharing = active.size,
+                logged = active.count { it.loggedOn(today) },
+                water = active.count { it.waterDoneOn(today) },
+                notLoggedUids = active.filterNot { it.loggedOn(today) }.map { it.uid },
+                milestones = active.mapNotNull { f -> milestoneOf(f, today)?.let { f.uid to it } }.toMap(),
+            )
+        }
+
+        /** 好友今天有記錄、且連續天數剛好是里程碑時回傳天數。 */
+        fun milestoneOf(friend: FriendStatus, today: Long): Int? =
+            friend.streak.takeIf { !friend.paused && friend.loggedOn(today) && it in MILESTONES }
+    }
+}

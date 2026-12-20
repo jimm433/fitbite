@@ -30,6 +30,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
@@ -62,6 +63,7 @@ import app.fitbite.core.designsystem.component.PrimaryButton
 import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendInteraction
+import app.fitbite.core.domain.FriendSquad
 import app.fitbite.core.domain.FriendStatus
 import app.fitbite.core.mascot.MascotAnimation
 import app.fitbite.core.model.Mascot
@@ -123,6 +125,7 @@ fun FriendsRoute(
                 onSetPaused = viewModel::setPaused,
                 onError = viewModel::showError,
                 onDeleteChallenge = viewModel::deleteChallenge,
+                onPokeAll = viewModel::pokeAll,
             )
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
@@ -231,6 +234,7 @@ fun FriendsScreen(
     onThank: (InboxItem) -> Unit = {},
     onSetPaused: (Boolean) -> Unit = {},
     onError: (String) -> Unit = {},
+    onPokeAll: (List<String>) -> Unit = {},
 ) {
     val today = LocalDate.now().toEpochDay()
     var renaming by remember { mutableStateOf(false) }
@@ -297,6 +301,15 @@ fun FriendsScreen(
                 onSignOut = onSignOut,
                 onSetPaused = onSetPaused,
             )
+        }
+        if (state.friends.isNotEmpty()) {
+            item {
+                val squad = remember(state.friends, today) { FriendSquad.of(state.friends, today) }
+                val pokeable = remember(sentVersion, squad) {
+                    squad.notLoggedUids.filterNot { sentToday(it, FriendInteraction.POKE) }
+                }
+                SquadCard(squad, busy = busy, pokeable = pokeable.size, onPokeAll = { onPokeAll(pokeable) })
+            }
         }
         val unread = state.inbox.filter { !it.read }
         if (state.inbox.isNotEmpty()) {
@@ -384,6 +397,7 @@ fun FriendsScreen(
                 onSend = { onSend(friend, it) },
                 onRemove = { state.friendshipByUid[friend.uid]?.let { removing = it } },
                 onChat = { chatWith = friend },
+                milestone = FriendSquad.milestoneOf(friend, today),
             )
         }
     }
@@ -473,6 +487,7 @@ private fun FriendCard(
     onSend: (FriendInteraction) -> Unit,
     onRemove: () -> Unit,
     onChat: () -> Unit = {},
+    milestone: Int? = null,
 ) {
     val mascot = Mascot.entries.firstOrNull { it.name == friend.mascot } ?: Mascot.KAKA
     val action = if (friend.loggedOn(today)) MascotAction.CHEER else MascotAction.WAVE
@@ -502,6 +517,15 @@ private fun FriendCard(
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = 8.dp),
             )
+            if (milestone != null) {
+                Text(
+                    "🎉 今天達成連續 $milestone 天！送個擊掌慶祝吧",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 10.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FriendInteraction.suggestedFor(friend, today).forEach { type ->
@@ -511,6 +535,35 @@ private fun FriendCard(
                         Text(if (sent) "${type.label} ✓" else type.label)
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SquadCard(squad: FriendSquad, busy: Boolean, pokeable: Int, onPokeAll: () -> Unit) {
+    FriendsPanel {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text("今日好友小隊", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(squad.headline(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp))
+            if (squad.sharing > 0) {
+                LinearProgressIndicator(
+                    progress = { squad.logged.toFloat() / squad.sharing },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                )
+                Text(
+                    "喝水達標 ${squad.water} 位" +
+                        if (squad.milestones.isNotEmpty()) " · ${squad.milestones.size} 位今天達成里程碑" else "",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (pokeable > 0) {
+                FilledTonalButton(
+                    onClick = onPokeAll,
+                    enabled = !busy,
+                    modifier = Modifier.padding(top = 10.dp),
+                ) { Text("一鍵提醒還沒記錄的 $pokeable 位") }
             }
         }
     }
