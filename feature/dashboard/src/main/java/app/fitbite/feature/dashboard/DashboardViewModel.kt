@@ -6,7 +6,9 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.MascotRepository
+import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.domain.MascotMood
 import app.fitbite.core.domain.NutritionCalculator
@@ -17,7 +19,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
-import java.time.LocalTime
+import java.time.LocalDateTime
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -36,34 +41,44 @@ data class DashboardUiState(
 )
 
 /**
- * 首頁儀表板。目標來自個人資料；攝取量在 M2 飲食紀錄完成前為 0。
+ * 首頁儀表板。目標來自個人資料，攝取量來自今天的飲食紀錄。
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class DashboardViewModel(
     repository: ProfileRepository,
     private val mascotRepository: MascotRepository,
+    diary: DiaryRepository,
 ) : ViewModel() {
 
-    /** 每分鐘檢查一次目前的小時，讓角色跟著時段換動作。 */
-    private val hour = flow {
+    /** 每分鐘檢查一次日期與小時，讓跨日與角色動作自動更新。 */
+    private val clock = flow {
         while (true) {
-            emit(LocalTime.now().hour)
+            val now = LocalDateTime.now()
+            emit(now.toLocalDate().toEpochDay() to now.hour)
             delay(60_000)
         }
     }.distinctUntilChanged()
 
+    private val todayTotals = clock
+        .map { it.first }
+        .distinctUntilChanged()
+        .flatMapLatest { day -> diary.entriesFor(day) }
+        .map { DiaryMath.totals(it) }
+
     val uiState: StateFlow<DashboardUiState?> = combine(
         repository.profile.filterNotNull(),
         mascotRepository.preference,
-        hour,
-    ) { settings, pref, hour ->
+        clock,
+        todayTotals,
+    ) { settings, pref, (_, hour), totals ->
         val target = NutritionCalculator.dailyTarget(settings.toUserProfile(Year.now().value))
-        val consumed = 0
+        val consumed = totals.kcal
         DashboardUiState(
             target = target,
             consumedKcal = consumed,
-            consumedProteinG = 0,
-            consumedCarbG = 0,
-            consumedFatG = 0,
+            consumedProteinG = totals.proteinG,
+            consumedCarbG = totals.carbG,
+            consumedFatG = totals.fatG,
             mascot = pref.mascot,
             mascotVisible = pref.visible,
             mood = MascotMood.pick(hour, consumed, target.kcal),
@@ -82,7 +97,11 @@ class DashboardViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY]!!
-                DashboardViewModel(ProfileRepository.getInstance(app), MascotRepository.getInstance(app))
+                DashboardViewModel(
+                    ProfileRepository.getInstance(app),
+                    MascotRepository.getInstance(app),
+                    DiaryRepository.getInstance(app),
+                )
             }
         }
     }

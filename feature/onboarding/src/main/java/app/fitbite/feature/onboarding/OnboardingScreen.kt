@@ -15,7 +15,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,6 +47,7 @@ fun OnboardingRoute(
     onFinished: () -> Unit,
     modifier: Modifier = Modifier,
     isEditing: Boolean = false,
+    onBack: (() -> Unit)? = null,
     viewModel: OnboardingViewModel = viewModel(factory = OnboardingViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -52,6 +57,7 @@ fun OnboardingRoute(
         onSave = { viewModel.save(onFinished) },
         modifier = modifier,
         isEditing = isEditing,
+        onBack = onBack,
     )
 }
 
@@ -62,8 +68,14 @@ fun OnboardingScreen(
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
     isEditing: Boolean = false,
+    onBack: (() -> Unit)? = null,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
+        if (onBack != null) {
+            IconButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp, top = 4.dp)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+            }
+        }
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -72,11 +84,11 @@ fun OnboardingScreen(
             verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
             Column(
-                modifier = Modifier.padding(top = 32.dp),
+                modifier = Modifier.padding(top = if (onBack != null) 4.dp else 32.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = if (isEditing) "個人資料" else "先認識你",
+                    text = if (isEditing) "身體資料與目標" else "先認識你",
                     style = MaterialTheme.typography.headlineLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                 )

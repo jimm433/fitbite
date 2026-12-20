@@ -1,0 +1,236 @@
+package app.fitbite.feature.profile
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.fitbite.core.designsystem.component.SectionLabel
+import app.fitbite.core.mascot.mascotPortrait
+import app.fitbite.core.model.ActivityLevel
+import app.fitbite.core.model.GoalType
+import app.fitbite.core.model.Sex
+
+/** 「我的」概覽：目標摘要、身體資料摘要與設定入口；編輯在子頁進行。 */
+@Composable
+fun ProfileRoute(
+    onEditBody: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    state?.let { ProfileScreen(it, onEditBody, viewModel::setMascotVisible, modifier) }
+}
+
+@Composable
+fun ProfileScreen(
+    state: ProfileUiState,
+    onEditBody: () -> Unit,
+    onMascotVisibleChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val s = state.settings
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp)
+            .padding(top = 24.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(
+                painter = painterResource(mascotPortrait(state.mascot.mascot)),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainer),
+            )
+            Spacer(Modifier.width(16.dp))
+            Column {
+                Text(text = "我的", style = MaterialTheme.typography.headlineLarge)
+                Text(
+                    text = "和${state.mascot.mascot.nameZh}一起${goalLabel(s.goalType, s.weightGoalRestricted)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        // 每日目標摘要
+        Panel {
+            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SectionLabel("每日目標")
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(text = "${state.target.kcal}", style = MaterialTheme.typography.displaySmall)
+                    Text(
+                        text = " 大卡",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 6.dp),
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                    Macro("蛋白質", state.target.proteinG)
+                    Macro("碳水", state.target.carbG)
+                    Macro("脂肪", state.target.fatG)
+                }
+            }
+        }
+
+        // 身體資料與目標：點進子頁編輯
+        Panel {
+            Column {
+                NavRow(
+                    title = "身體資料",
+                    value = "${if (s.sex == Sex.MALE) "男" else "女"} · ${state.age} 歲 · ${s.heightCm.clean()} cm · ${s.weightKg.clean()} kg",
+                    onClick = onEditBody,
+                )
+                Divider()
+                NavRow(title = "活動量", value = activityLabel(s.activityLevel), onClick = onEditBody)
+                Divider()
+                NavRow(title = "目標", value = goalLabel(s.goalType, s.weightGoalRestricted), onClick = onEditBody)
+            }
+        }
+
+        SectionLabel("偏好設定", modifier = Modifier.padding(top = 4.dp))
+        Panel {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onMascotVisibleChange(!state.mascot.visible) }
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = "在首頁顯示夥伴", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        text = "目前的夥伴：${state.mascot.mascot.nameZh}，可在「今天」頁更換",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = state.mascot.visible,
+                    onCheckedChange = onMascotVisibleChange,
+                    colors = SwitchDefaults.colors(
+                        checkedTrackColor = MaterialTheme.colorScheme.secondary,
+                        checkedThumbColor = MaterialTheme.colorScheme.onSecondary,
+                    ),
+                )
+            }
+        }
+
+        SectionLabel("關於", modifier = Modifier.padding(top = 4.dp))
+        Panel {
+            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(text = "資料都存在這支手機", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    text = "食物營養資料來自衛福部食藥署「食品營養成分資料庫」（政府資料開放授權條款第 1 版）。字型為 Noto Sans TC（SIL OFL）。",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NavRow(title: String, value: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(start = 20.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun Divider() {
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(start = 20.dp))
+}
+
+@Composable
+private fun Macro(label: String, grams: Int) {
+    Column {
+        Text(text = "$grams g", style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun Panel(content: @Composable () -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+        content = content,
+    )
+}
+
+private fun goalLabel(goal: GoalType, restricted: Boolean): String = when {
+    restricted -> "維持體重"
+    goal == GoalType.LOSE -> "減重"
+    goal == GoalType.GAIN -> "增重"
+    else -> "維持體重"
+}
+
+private fun activityLabel(level: ActivityLevel): String = when (level) {
+    ActivityLevel.SEDENTARY -> "久坐"
+    ActivityLevel.LIGHT -> "輕度活動"
+    ActivityLevel.MODERATE -> "中度活動"
+    ActivityLevel.ACTIVE -> "高度活動"
+    ActivityLevel.VERY_ACTIVE -> "非常活躍"
+}
+
+private fun Double.clean(): String = if (this % 1.0 == 0.0) toInt().toString() else "%.1f".format(this)

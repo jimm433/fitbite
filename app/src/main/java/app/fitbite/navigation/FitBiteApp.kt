@@ -1,8 +1,7 @@
 package app.fitbite.navigation
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
@@ -23,7 +22,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -33,8 +31,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.fitbite.feature.dashboard.DashboardRoute
+import app.fitbite.feature.diary.DiaryRoute
 import app.fitbite.feature.onboarding.OnboardingRoute
+import app.fitbite.feature.profile.ProfileRoute
 import app.fitbite.feature.search.SearchRoute
+
+/** 「我的」底下編輯身體資料與目標的子頁。 */
+private const val EDIT_BODY_ROUTE = "me/edit"
 
 /** 底部導航的四個主要分頁。 */
 enum class TopLevelDestination(
@@ -58,7 +61,8 @@ fun FitBiteApp() {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            Column {
+            // 編輯子頁全螢幕，避免底部導航擠壓表單。
+            if (currentRoute != EDIT_BODY_ROUTE) Column {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             NavigationBar(containerColor = MaterialTheme.colorScheme.background, tonalElevation = 0.dp) {
                 TopLevelDestination.entries.forEach { destination ->
@@ -95,29 +99,32 @@ fun FitBiteApp() {
         NavHost(
             navController = navController,
             startDestination = TopLevelDestination.TODAY.route,
-            modifier = Modifier.padding(padding),
+            // 消耗 Scaffold 已處理的系統列內距，子頁的 navigationBarsPadding 才不會重複。
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             composable(TopLevelDestination.TODAY.route) { DashboardRoute() }
-            composable(TopLevelDestination.DIARY.route) { ComingSoon("飲食紀錄即將推出") }
-            composable(TopLevelDestination.SEARCH.route) { SearchRoute() }
-            composable(TopLevelDestination.ME.route) {
-                OnboardingRoute(
-                    isEditing = true,
-                    onFinished = {
-                        navController.navigate(TopLevelDestination.TODAY.route) {
-                            popUpTo(navController.graph.findStartDestination().id)
+            composable(TopLevelDestination.DIARY.route) {
+                DiaryRoute(
+                    onSearchFood = {
+                        navController.navigate(TopLevelDestination.SEARCH.route) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                             launchSingleTop = true
+                            restoreState = true
                         }
                     },
                 )
             }
+            composable(TopLevelDestination.SEARCH.route) { SearchRoute() }
+            composable(TopLevelDestination.ME.route) {
+                ProfileRoute(onEditBody = { navController.navigate(EDIT_BODY_ROUTE) })
+            }
+            composable(EDIT_BODY_ROUTE) {
+                OnboardingRoute(
+                    isEditing = true,
+                    onBack = { navController.popBackStack() },
+                    onFinished = { navController.popBackStack() },
+                )
+            }
         }
-    }
-}
-
-@Composable
-private fun ComingSoon(message: String) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(text = message, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
