@@ -79,6 +79,9 @@ class FriendsViewModel(private val repo: FriendsRepository) : ViewModel() {
 
     fun remove(f: Friendship, done: String) = run(done) { repo.remove(f.id) }
 
+    fun setPaused(paused: Boolean) =
+        run(if (paused) "已暫停分享，好友只看得到你的名稱和夥伴" else "已恢復分享") { repo.setPaused(paused) }
+
     fun rename(name: String) = run("已更新名稱") { repo.rename(name) }
 
     fun send(friend: FriendStatus, type: FriendInteraction) = run("已送給 ${friend.name}：${type.label}") {

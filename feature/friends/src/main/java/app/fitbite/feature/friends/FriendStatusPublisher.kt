@@ -46,15 +46,16 @@ object FriendStatusPublisher {
                     mascot.preference,
                     // 新的挑戰加入時也要同步一次自己的進度。
                     repo.challenges.map { list -> list.map { it.id }.toSet() }.distinctUntilChanged(),
-                ) { days, _, pref, _ -> days to pref.mascot }
+                    repo.account.map { it?.paused == true }.distinctUntilChanged(),
+                ) { days, _, pref, _, paused -> Triple(days, pref.mascot, paused) }
             }
                 .debounce(1500)
                 .collect { data ->
-                    val (days, pet) = data ?: return@collect
+                    val (days, pet, paused) = data ?: return@collect
                     val today = LocalDate.now().toEpochDay()
                     val weight = profile.profile.first()?.weightKg ?: 60.0
                     val waterDone = water.mlFor(today).first() >= Hydration.goalMl(weight)
-                    val status = buildMap<String, Any?> {
+                    val status = if (paused) mapOf("mascot" to pet.name) else buildMap<String, Any?> {
                         put("mascot", pet.name)
                         put("petLevel", PetGrowth.of(days.size).level)
                         put("streak", Streak.current(days, today))

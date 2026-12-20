@@ -43,6 +43,13 @@ class FriendsTest {
     }
 
     @Test
+    fun pausedFriendShowsLittle() {
+        val paused = status(today, water = today).copy(paused = true)
+        assertEquals("暫停分享中", paused.summary(today))
+        assertEquals(listOf(FriendInteraction.CHEER, FriendInteraction.VISIT), FriendInteraction.suggestedFor(paused, today))
+    }
+
+    @Test
     fun suggestions() {
         val notYet = FriendInteraction.suggestedFor(status(today - 1), today)
         assertTrue(FriendInteraction.POKE in notYet)

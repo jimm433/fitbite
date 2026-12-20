@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.tasks.await
 import java.time.LocalDate
 
-data class MyAccount(val uid: String, val name: String, val code: String?)
+data class MyAccount(val uid: String, val name: String, val code: String?, val paused: Boolean = false)
 
 data class Friendship(
     val id: String,
@@ -107,7 +107,12 @@ class FriendsRepository private constructor(private val context: Context) {
     @OptIn(ExperimentalCoroutinesApi::class)
     val account: Flow<MyAccount?> = user.flatMapLatest { u ->
         if (u == null) flowOf(null) else docFlow("users", u.uid) { snap ->
-            MyAccount(u.uid, snap?.getString("name") ?: u.displayName ?: "朋友", snap?.getString("friendCode"))
+            MyAccount(
+                u.uid,
+                snap?.getString("name") ?: u.displayName ?: "朋友",
+                snap?.getString("friendCode"),
+                snap?.getBoolean("paused") == true,
+            )
         }
     }
 
@@ -127,6 +132,23 @@ class FriendsRepository private constructor(private val context: Context) {
         db!!.collection("users").document(u.uid)
             .set(status + ("updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge())
             .await()
+    }
+
+    /** 暫停分享：清掉好友看得到的進度，只留名稱與夥伴。 */
+    suspend fun setPaused(paused: Boolean) {
+        val u = auth?.currentUser ?: return
+        val update: Map<String, Any?> = if (paused) {
+            mapOf(
+                "paused" to true,
+                "streak" to FieldValue.delete(),
+                "lastLoggedDay" to FieldValue.delete(),
+                "waterDoneDay" to FieldValue.delete(),
+                "petLevel" to FieldValue.delete(),
+            )
+        } else {
+            mapOf("paused" to false)
+        }
+        db!!.collection("users").document(u.uid).set(update, SetOptions.merge()).await()
     }
 
     /** 用代碼送出好友邀請，回傳對方名稱。 */
@@ -207,6 +229,7 @@ class FriendsRepository private constructor(private val context: Context) {
                         streak = snap?.getLong("streak")?.toInt() ?: 0,
                         lastLoggedDay = snap?.getLong("lastLoggedDay"),
                         waterDoneDay = snap?.getLong("waterDoneDay"),
+                        paused = snap?.getBoolean("paused") == true,
                     )
                 }
             },
