@@ -21,3 +21,11 @@ class WeeklyRecapTest {
         assertEquals("這週比較忙吧？下週從一餐開始就好。", WeeklyRecap.message(0, 0, 0))
     }
 }
+
+class WeeklyRecapSocialTest {
+    @org.junit.Test
+    fun mentionsCheersOnlyWhenAny() {
+        org.junit.Assert.assertTrue(WeeklyRecap.message(5, 0, 0, cheersSent = 4).endsWith("你還給好友送了 4 次鼓勵 💛"))
+        org.junit.Assert.assertFalse(WeeklyRecap.message(5, 0, 0).contains("鼓勵"))
+    }
+}

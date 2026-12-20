@@ -17,6 +17,7 @@ import androidx.work.WorkerParameters
 import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.data.ProfileRepository
+import app.fitbite.core.data.SocialStats
 import app.fitbite.core.data.ReminderRepository
 import app.fitbite.core.data.WaterRepository
 import app.fitbite.core.domain.Hydration
@@ -46,7 +47,9 @@ class WeeklyRecapWorker(context: Context, params: WorkerParameters) : CoroutineW
         val goal = Hydration.goalMl(ProfileRepository.getInstance(ctx).profile.first()?.weightKg ?: 60.0)
         val waterDays = (weekStart..today).count { water.mlFor(it).first() >= goal }
         val mascot = MascotRepository.getInstance(ctx).preference.first().mascot
-        if (notify(ctx, "${mascot.nameZh}的一週回顧", WeeklyRecap.message(logged, waterDays, Streak.current(days, today)))) {
+        val cheers = SocialStats.sentBetween(ctx, weekStart, today)
+        val text = WeeklyRecap.message(logged, waterDays, Streak.current(days, today), cheers)
+        if (notify(ctx, "${mascot.nameZh}的一週回顧", text)) {
             prefs.edit().putLong(KEY_LAST_WEEK, weekStart).apply()
         }
         return Result.success()
