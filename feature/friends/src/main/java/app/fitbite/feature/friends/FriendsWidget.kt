@@ -28,7 +28,10 @@ import androidx.glance.layout.padding
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import app.fitbite.core.domain.FriendSquad
 import app.fitbite.core.domain.FriendStatus
+import androidx.glance.LocalSize
+import androidx.glance.appwidget.SizeMode
 import java.time.LocalDate
 
 private val Bg = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF161819))
@@ -38,6 +41,9 @@ private val Sage = ColorProvider(day = Color(0xFF5F7F6A), night = Color(0xFF9CB8
 
 /** 好友小工具：桌面上看朋友今天記錄了沒、連續幾天。 */
 class FriendsWidget : GlanceAppWidget() {
+    // 依實際大小排版：越高顯示越多位，夠寬時多一行小隊進度與心情。
+    override val sizeMode = SizeMode.Exact
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val repo = FriendsRepository.getInstance(context)
         val signedIn = repo.available && repo.signedIn
@@ -57,6 +63,9 @@ class FriendsWidget : GlanceAppWidget() {
             putExtra("app.fitbite.OPEN_TAB", "friends")
         }
         provideContent {
+            val size = LocalSize.current
+            val wide = size.width >= 250.dp
+            val rows = (((size.height.value - 40) / 22).toInt()).coerceIn(1, 8)
             Column(
                 modifier = GlanceModifier
                     .fillMaxSize()
@@ -65,12 +74,28 @@ class FriendsWidget : GlanceAppWidget() {
                     .padding(horizontal = 14.dp, vertical = 10.dp)
                     .clickable(actionStartActivity(open)),
             ) {
-                Text("好友今天", style = TextStyle(color = InkSoft, fontSize = 11.sp), maxLines = 1)
+                val title = if (wide && friends.isNotEmpty()) {
+                    "好友今天 · " + FriendSquad.of(friends, today).headline()
+                } else {
+                    "好友今天"
+                }
+                Text(title, style = TextStyle(color = InkSoft, fontSize = 11.sp), maxLines = 1)
                 Spacer(GlanceModifier.height(4.dp))
                 when {
                     !signedIn -> Hint("登入好友功能後顯示")
                     friends.isEmpty() -> Hint("還沒有好友，去加一個吧")
-                    else -> friends.take(4).forEach { FriendRow(it, today) }
+                    else -> {
+                        // 還沒記錄的排前面，方便提醒。
+                        val ordered = friends.sortedBy { it.loggedOn(today) }
+                        ordered.take(rows).forEach { FriendRow(it, today, showMood = wide) }
+                        if (ordered.size > rows) {
+                            Text(
+                                "還有 ${ordered.size - rows} 位",
+                                style = TextStyle(color = InkSoft, fontSize = 11.sp),
+                                maxLines = 1,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -91,11 +116,12 @@ private fun Hint(text: String) {
 }
 
 @androidx.compose.runtime.Composable
-private fun FriendRow(f: FriendStatus, today: Long) {
+private fun FriendRow(f: FriendStatus, today: Long, showMood: Boolean = false) {
     val logged = f.loggedOn(today)
+    val mood = if (showMood) f.moodOn(today) else null
     Row(modifier = GlanceModifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            f.name,
+            if (mood != null) "${f.name} ${mood.emoji}" else f.name,
             style = TextStyle(color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium),
             maxLines = 1,
             modifier = GlanceModifier.defaultWeight(),
