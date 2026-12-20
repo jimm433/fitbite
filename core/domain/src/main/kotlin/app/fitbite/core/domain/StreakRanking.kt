@@ -8,9 +8,9 @@ object StreakRanking {
 
     data class Entry(val uid: String, val name: String, val streak: Int, val rank: Int, val isMe: Boolean)
 
-    /** 最後記錄日超過昨天就不算連續。 */
+    /** 最後記錄日超過前天（含一天休息日）就不算連續。 */
     fun activeStreak(streak: Int, lastLoggedDay: Long?, today: Long): Int =
-        if (lastLoggedDay != null && lastLoggedDay >= today - 1) streak else 0
+        if (Streak.stillActive(lastLoggedDay, today)) streak else 0
 
     fun of(me: FriendStatus?, friends: List<FriendStatus>, today: Long): List<Entry> {
         val people = buildList {
