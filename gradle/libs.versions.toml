@@ -1,4 +1,5 @@
 [versions]
+glance = "1.2.0"
 agp = "9.5.3"
 kotlin = "2.5.0"
 composeBom = "2026.12.00"
@@ -12,6 +13,8 @@ datastore = "1.1.7"
 coroutines = "1.10.2"
 
 [libraries]
+androidx-glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glance" }
+androidx-glance-material3 = { group = "androidx.glance", name = "glance-material3", version.ref = "glance" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" }

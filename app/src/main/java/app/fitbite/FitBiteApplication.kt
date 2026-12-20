@@ -1,0 +1,36 @@
+package app.fitbite
+
+import android.app.Application
+import app.fitbite.core.data.DiaryRepository
+import app.fitbite.core.data.MascotRepository
+import app.fitbite.core.data.ProfileRepository
+import app.fitbite.feature.widget.TodayWidget
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
+
+class FitBiteApplication : Application() {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    @OptIn(FlowPreview::class)
+    override fun onCreate() {
+        super.onCreate()
+        // 紀錄、個人資料或夥伴變動時，讓桌面小工具跟著更新。
+        scope.launch {
+            combine(
+                DiaryRepository.getInstance(this@FitBiteApplication).changes,
+                ProfileRepository.getInstance(this@FitBiteApplication).profile,
+                MascotRepository.getInstance(this@FitBiteApplication).preference,
+            ) { _, _, _ -> }
+                .drop(1)
+                .debounce(500)
+                .collect { runCatching { TodayWidget.refresh(this@FitBiteApplication) } }
+        }
+    }
+}

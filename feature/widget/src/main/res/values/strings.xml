@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_today_label">今日熱量</string>
+    <string name="widget_today_description">剩餘熱量、三大營養素，和你的夥伴</string>
+</resources>
