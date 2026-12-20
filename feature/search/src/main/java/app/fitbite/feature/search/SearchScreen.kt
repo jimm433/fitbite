@@ -51,7 +51,8 @@ fun SearchRoute(
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()
     val results by viewModel.results.collectAsStateWithLifecycle()
-    var selected by remember { mutableStateOf<Food?>(null) }
+    val recent by viewModel.recent.collectAsStateWithLifecycle()
+    var selected by remember { mutableStateOf<RecentFood?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -60,14 +61,18 @@ fun SearchRoute(
             query = query,
             results = results,
             onQueryChange = viewModel::onQueryChange,
-            onFoodClick = { selected = it },
+            onFoodClick = { selected = RecentFood(it, 100.0) },
+            recent = recent,
+            onRecentClick = { selected = it },
         )
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
     }
 
-    selected?.let { food ->
+    selected?.let { pick ->
+        val food = pick.food
         AddFoodSheet(
             food = food,
+            initialGrams = pick.lastGrams,
             onDismiss = { selected = null },
             onAdd = { grams, meal ->
                 viewModel.addToDiary(food, grams, meal)
@@ -85,6 +90,8 @@ fun SearchScreen(
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     onFoodClick: (Food) -> Unit = {},
+    recent: List<RecentFood> = emptyList(),
+    onRecentClick: (RecentFood) -> Unit = {},
 ) {
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = 24.dp)) {
         Text(text = "搜尋食物", style = MaterialTheme.typography.headlineLarge)
@@ -94,6 +101,20 @@ fun SearchScreen(
             modifier = Modifier.padding(top = 16.dp, bottom = 12.dp),
         )
         when {
+            query.isBlank() && recent.isNotEmpty() -> LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+                item {
+                    Text(
+                        text = "最近吃過",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+                    )
+                }
+                items(recent, key = { "recent-" + it.food.id }) { r ->
+                    FoodRow(r.food, onClick = { onRecentClick(r) }, lastGrams = r.lastGrams)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
+            }
             query.isBlank() -> Hint("熱量與營養素皆以每 100 公克計。資料來源：衛福部食藥署食品營養成分資料庫。")
             results.isEmpty() -> Hint("找不到「$query」。試試更短的關鍵字，例如「雞肉」。")
             else -> LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -146,7 +167,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier
 }
 
 @Composable
-private fun FoodRow(food: Food, onClick: () -> Unit) {
+private fun FoodRow(food: Food, onClick: () -> Unit, lastGrams: Double? = null) {
     Row(
         modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "加入紀錄", onClick = onClick).padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -155,6 +176,7 @@ private fun FoodRow(food: Food, onClick: () -> Unit) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(text = food.nameZh, style = MaterialTheme.typography.titleMedium)
             val sub = listOfNotNull(
+                lastGrams?.let { "上次 ${it.roundToInt()} g" },
                 food.alias.takeIf { it.isNotBlank() && it != food.nameZh },
                 food.category.takeIf { it.isNotBlank() },
             ).joinToString(" · ")
