@@ -10,6 +10,8 @@ data class FriendSquad(
     val water: Int,
     /** 今天還沒記錄的好友 uid。 */
     val notLoggedUids: List<String>,
+    /** 今天喝水還沒達標的好友 uid。 */
+    val notWaterUids: List<String> = emptyList(),
     /** 今天剛好達成連續天數里程碑的好友：uid → 天數。 */
     val milestones: Map<String, Int>,
 ) {
@@ -34,6 +36,7 @@ data class FriendSquad(
                 logged = active.count { it.loggedOn(today) },
                 water = active.count { it.waterDoneOn(today) },
                 notLoggedUids = active.filterNot { it.loggedOn(today) }.map { it.uid },
+                notWaterUids = active.filterNot { it.waterDoneOn(today) }.map { it.uid },
                 milestones = active.mapNotNull { f -> milestoneOf(f, today)?.let { f.uid to it } }.toMap(),
             )
         }
