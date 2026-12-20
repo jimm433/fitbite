@@ -52,7 +52,13 @@ data class FriendStatus(
     val mealsDay: Long? = null,
     /** 成為好友的日子（epoch day），來自 friendships.since。 */
     val friendSinceDay: Long? = null,
+    /** 今日一問的回答與回答的日子。 */
+    val answer: String? = null,
+    val answerDay: Long? = null,
 ) {
+    fun answerOn(today: Long): String? =
+        if (paused || answerDay != today) null else answer?.takeIf { it.isNotBlank() }
+
     fun mealsOn(today: Long): List<String> = if (paused || mealsDay != today) emptyList() else meals
 
     fun moodOn(today: Long): Mood? = if (paused) null else Mood.today(mood, moodDay, today)

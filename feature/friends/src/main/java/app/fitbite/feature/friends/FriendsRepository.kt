@@ -5,6 +5,7 @@ import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.data.SocialStats
 import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendCode
+import app.fitbite.core.domain.DailyQuestion
 import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.domain.FriendStatus
 import app.fitbite.core.domain.Mood
@@ -39,7 +40,11 @@ data class MyAccount(
     val moodDay: Long? = null,
     val meals: List<String> = emptyList(),
     val mealsDay: Long? = null,
+    val answer: String? = null,
+    val answerDay: Long? = null,
 ) {
+    fun answerOn(today: Long): String? = if (answerDay == today) answer?.takeIf { it.isNotBlank() } else null
+
     /** 用來和好友放在一起排行的自己。 */
     fun asStatus(): FriendStatus = FriendStatus(uid, name, "KAKA", 1, streak, lastLoggedDay, null)
 }
@@ -148,6 +153,8 @@ class FriendsRepository private constructor(private val context: Context) {
                 snap?.getLong("moodDay"),
                 snap.stringList("meals"),
                 snap?.getLong("mealsDay"),
+                snap?.getString("answer"),
+                snap?.getLong("answerDay"),
             )
         }
     }
@@ -192,6 +199,18 @@ class FriendsRepository private constructor(private val context: Context) {
         db!!.collection("users").document(u.uid).set(update, SetOptions.merge()).await()
     }
 
+    /** 回答今日一問；傳空字串取消。 */
+    suspend fun setAnswer(answer: String, today: Long) {
+        val u = auth?.currentUser ?: return
+        val clean = DailyQuestion.cleanAnswer(answer)
+        val update: Map<String, Any?> = if (clean.isEmpty()) {
+            mapOf("answer" to FieldValue.delete(), "answerDay" to FieldValue.delete())
+        } else {
+            mapOf("answer" to clean, "answerDay" to today)
+        }
+        db!!.collection("users").document(u.uid).set(update, SetOptions.merge()).await()
+    }
+
     /** 暫停分享：清掉好友看得到的進度，只留名稱與夥伴。 */
     suspend fun setPaused(paused: Boolean) {
         val u = auth?.currentUser ?: return
@@ -206,6 +225,8 @@ class FriendsRepository private constructor(private val context: Context) {
                 "moodDay" to FieldValue.delete(),
                 "meals" to FieldValue.delete(),
                 "mealsDay" to FieldValue.delete(),
+                "answer" to FieldValue.delete(),
+                "answerDay" to FieldValue.delete(),
             )
         } else {
             mapOf("paused" to false)
@@ -299,6 +320,8 @@ class FriendsRepository private constructor(private val context: Context) {
                         meals = snap.stringList("meals"),
                         mealsDay = snap?.getLong("mealsDay"),
                         friendSinceDay = f.sinceDay,
+                        answer = snap?.getString("answer"),
+                        answerDay = snap?.getLong("answerDay"),
                     )
                 }
             },
