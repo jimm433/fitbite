@@ -26,7 +26,17 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.tasks.await
 import java.time.LocalDate
 
-data class MyAccount(val uid: String, val name: String, val code: String?, val paused: Boolean = false)
+data class MyAccount(
+    val uid: String,
+    val name: String,
+    val code: String?,
+    val paused: Boolean = false,
+    val streak: Int = 0,
+    val lastLoggedDay: Long? = null,
+) {
+    /** 用來和好友放在一起排行的自己。 */
+    fun asStatus(): FriendStatus = FriendStatus(uid, name, "KAKA", 1, streak, lastLoggedDay, null)
+}
 
 data class Friendship(
     val id: String,
@@ -114,6 +124,8 @@ class FriendsRepository private constructor(private val context: Context) {
                 snap?.getString("name") ?: u.displayName ?: "朋友",
                 snap?.getString("friendCode"),
                 snap?.getBoolean("paused") == true,
+                snap?.getLong("streak")?.toInt() ?: 0,
+                snap?.getLong("lastLoggedDay"),
             )
         }
     }

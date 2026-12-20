@@ -64,6 +64,7 @@ import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.domain.FriendSquad
+import app.fitbite.core.domain.StreakRanking
 import app.fitbite.core.domain.FriendStatus
 import app.fitbite.core.mascot.MascotAnimation
 import app.fitbite.core.model.Mascot
@@ -319,6 +320,12 @@ fun FriendsScreen(
                     squad.notLoggedUids.filterNot { sentToday(it, FriendInteraction.POKE) }
                 }
                 SquadCard(squad, busy = busy, pokeable = pokeable.size, onPokeAll = { onPokeAll(pokeable) })
+            }
+            item {
+                val ranking = remember(state.account, state.friends, today) {
+                    StreakRanking.of(state.account?.asStatus(), state.friends, today)
+                }
+                RankingCard(ranking)
             }
         }
         val unread = state.inbox.filter { !it.read }
@@ -579,6 +586,50 @@ private fun SquadCard(squad: FriendSquad, busy: Boolean, pokeable: Int, onPokeAl
                     enabled = !busy,
                     modifier = Modifier.padding(top = 10.dp),
                 ) { Text("一鍵提醒還沒記錄的 $pokeable 位") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RankingCard(ranking: List<StreakRanking.Entry>) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val shown = if (expanded) ranking else ranking.take(5)
+    FriendsPanel {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text("連續記錄排行", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "比的是習慣，不是吃多少",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            shown.forEach { e ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val medal = when (e.rank) {
+                        1 -> "🥇"
+                        2 -> "🥈"
+                        3 -> "🥉"
+                        else -> "${e.rank}."
+                    }
+                    Text(medal, modifier = Modifier.padding(end = 8.dp))
+                    Text(
+                        if (e.isMe) "${e.name}（我）" else e.name,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = if (e.isMe) FontWeight.SemiBold else FontWeight.Normal,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        if (e.streak > 0) "${e.streak} 天" else "重新開始",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (ranking.size > 5) {
+                TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "收起" else "看全部 ${ranking.size} 位") }
             }
         }
     }
