@@ -83,6 +83,7 @@ fun DiaryRoute(
                 onQuickAdd = { quickAddMeal = it },
                 onDelete = deleteWithUndo,
                 onEdit = { editing = it },
+                onCopyPrevious = viewModel::copyFromPreviousDay,
             )
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
@@ -125,6 +126,7 @@ fun DiaryScreen(
     onDelete: (DiaryEntry) -> Unit,
     modifier: Modifier = Modifier,
     onEdit: (DiaryEntry) -> Unit = {},
+    onCopyPrevious: (MealType) -> Unit = {},
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -142,6 +144,8 @@ fun DiaryScreen(
                     onQuickAdd = { onQuickAdd(meal) },
                     onDelete = onDelete,
                     onEdit = onEdit,
+                    previous = state.previousByMeal[meal].orEmpty(),
+                    onCopyPrevious = { onCopyPrevious(meal) },
                 )
             }
         }
@@ -225,6 +229,8 @@ private fun MealSection(
     onQuickAdd: () -> Unit,
     onDelete: (DiaryEntry) -> Unit,
     onEdit: (DiaryEntry) -> Unit,
+    previous: List<DiaryEntry> = emptyList(),
+    onCopyPrevious: () -> Unit = {},
 ) {
     Panel {
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
@@ -242,6 +248,11 @@ private fun MealSection(
                     modifier = Modifier.padding(top = 12.dp),
                 )
                 EntryRow(entry, onDelete = { onDelete(entry) }, onClick = { onEdit(entry) })
+            }
+            if (entries.isEmpty() && previous.isNotEmpty()) {
+                TextButton(onClick = onCopyPrevious, modifier = Modifier.padding(top = 4.dp)) {
+                    Text("照前一天的（${previous.size} 項 · ${previous.sumOf { it.kcal }.roundToInt()} 大卡）")
+                }
             }
             Row(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (onSearchFood != null) {

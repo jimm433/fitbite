@@ -31,7 +31,10 @@ data class DiaryUiState(
     val totals: DiaryMath.Totals,
     val targetKcal: Int?,
     val week: WeeklyReport.Summary? = null,
+    /** 前一天的紀錄，用來「照前一天吃的」一鍵帶入。 */
+    val previousDay: List<DiaryEntry> = emptyList(),
 ) {
+    val previousByMeal: Map<MealType, List<DiaryEntry>> get() = previousDay.groupBy { it.mealType }
     val byMeal: Map<MealType, List<DiaryEntry>> get() = entries.groupBy { it.mealType }
     val isToday: Boolean get() = date == LocalDate.now()
 }
@@ -57,13 +60,15 @@ class DiaryViewModel(
         date.flatMapLatest { d -> diary.entriesFor(d.toEpochDay()).map { d to it } },
         target,
         weekKcal,
-    ) { (d, entries), targetKcal, (end, kcalByDay) ->
+        date.flatMapLatest { d -> diary.entriesFor(d.toEpochDay() - 1) },
+    ) { (d, entries), targetKcal, (end, kcalByDay), previous ->
         DiaryUiState(
             date = d,
             entries = entries,
             totals = DiaryMath.totals(entries),
             targetKcal = targetKcal,
             week = targetKcal?.let { WeeklyReport.summarize(kcalByDay, end, it) },
+            previousDay = previous,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -81,6 +86,18 @@ class DiaryViewModel(
 
     fun restore(entry: DiaryEntry) {
         viewModelScope.launch { diary.add(entry.copy(id = 0)) }
+    }
+
+    /** 把前一天同一餐的內容複製到目前這一天。 */
+    fun copyFromPreviousDay(meal: MealType) {
+        val state = uiState.value ?: return
+        val source = state.previousByMeal[meal].orEmpty()
+        if (source.isEmpty()) return
+        val day = state.date.toEpochDay()
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            source.forEachIndexed { i, e -> diary.add(e.copy(id = 0, epochDay = day, createdAtMillis = now + i)) }
+        }
     }
 
     fun quickAdd(name: String, kcal: Double, mealType: MealType) {
