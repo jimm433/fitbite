@@ -28,6 +28,10 @@ interface ReminderRepository {
     val waterEnabled: Flow<Boolean>
     suspend fun setWaterEnabled(enabled: Boolean)
 
+    /** 週日晚上的一週回顧通知。預設開啟（沒有通知權限時不會送）。 */
+    val weeklyEnabled: Flow<Boolean>
+    suspend fun setWeeklyEnabled(enabled: Boolean)
+
     companion object {
         @Volatile
         private var instance: ReminderRepository? = null
@@ -63,5 +67,11 @@ internal class DataStoreReminderRepository(private val dataStore: DataStore<Pref
     override val waterEnabled: Flow<Boolean> = dataStore.data.map { it[waterKey] ?: false }
     override suspend fun setWaterEnabled(enabled: Boolean) {
         dataStore.edit { it[waterKey] = enabled }
+    }
+
+    private val weeklyKey = booleanPreferencesKey("weekly_recap")
+    override val weeklyEnabled: Flow<Boolean> = dataStore.data.map { it[weeklyKey] ?: true }
+    override suspend fun setWeeklyEnabled(enabled: Boolean) {
+        dataStore.edit { it[weeklyKey] = enabled }
     }
 }
