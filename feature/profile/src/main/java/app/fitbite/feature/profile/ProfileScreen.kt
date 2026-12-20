@@ -223,22 +223,26 @@ fun ProfileScreen(
 
         SectionLabel("資料", modifier = Modifier.padding(top = 4.dp))
         Panel {
-            NavRow(
-                title = "匯出紀錄（CSV）",
-                value = "飲食與體重，可用 Excel 開啟",
-                onClick = {
-                    scope.launch {
-                        runCatching { DiaryExport.shareIntent(context) }
-                            .onSuccess { context.startActivity(it) }
-                    }
-                },
-            )
+            Column {
+                NavRow(
+                    title = "匯出紀錄（CSV）",
+                    value = "飲食與體重，可用 Excel 開啟",
+                    onClick = {
+                        scope.launch {
+                            runCatching { DiaryExport.shareIntent(context) }
+                                .onSuccess { context.startActivity(it) }
+                        }
+                    },
+                )
+                Divider()
+                BackupRows(divider = { Divider() })
+            }
         }
 
         SectionLabel("關於", modifier = Modifier.padding(top = 4.dp))
         Panel {
             Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(text = "資料都存在這支手機", style = MaterialTheme.typography.bodyLarge)
+                Text(text = "資料都存在這支手機，記得偶爾備份", style = MaterialTheme.typography.bodyLarge)
                 Text(
                     text = "食物營養資料來自衛福部食藥署「食品營養成分資料庫」（政府資料開放授權條款第 1 版）。字型為 Noto Sans TC（SIL OFL）。",
                     style = MaterialTheme.typography.labelMedium,
@@ -278,7 +282,7 @@ private fun SwitchRow(title: String, description: String, checked: Boolean, onCh
 }
 
 @Composable
-private fun NavRow(title: String, value: String, onClick: () -> Unit) {
+internal fun NavRow(title: String, value: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
