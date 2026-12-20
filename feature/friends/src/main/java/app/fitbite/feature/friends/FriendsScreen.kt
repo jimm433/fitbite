@@ -65,6 +65,7 @@ import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.fitbite.core.data.SocialStats
 import app.fitbite.core.designsystem.component.PrimaryButton
 import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.domain.Challenge
@@ -341,6 +342,10 @@ fun FriendsScreen(
         )
     }
 
+    val appContext = LocalContext.current.applicationContext
+    LaunchedEffect(state.friends.size) {
+        SocialStats.recordFriendCount(appContext, state.friends.size)
+    }
     LaunchedEffect(state.inbox) {
         delay(2_000)
         onInboxSeen(state.inbox)

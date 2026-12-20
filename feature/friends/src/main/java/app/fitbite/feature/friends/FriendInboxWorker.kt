@@ -111,6 +111,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         } catch (_: Exception) {
             return
         }
+        app.fitbite.core.data.SocialStats.recordFriendCount(applicationContext, friends.size)
         val notified = prefs.getStringSet(KEY_MILESTONES, emptySet()).orEmpty()
             .filter { it.substringAfterLast('@').toLongOrNull()?.let { d -> d >= today - 7 } == true }
             .toSet()

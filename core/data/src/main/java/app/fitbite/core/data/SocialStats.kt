@@ -45,4 +45,15 @@ object SocialStats {
         if (epochDay.toString() in days) return
         prefs.edit().putStringSet(KEY_QUEST_DAYS, days + epochDay.toString()).apply()
     }
+
+    private const val KEY_MAX_FRIENDS = "max_friends"
+
+    /** 曾經同時有過的最多好友人數（徽章用）。 */
+    fun maxFriends(context: Context): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_MAX_FRIENDS, 0)
+
+    fun recordFriendCount(context: Context, count: Int) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (count > prefs.getInt(KEY_MAX_FRIENDS, 0)) prefs.edit().putInt(KEY_MAX_FRIENDS, count).apply()
+    }
 }
