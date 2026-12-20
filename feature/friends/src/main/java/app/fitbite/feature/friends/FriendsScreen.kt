@@ -71,7 +71,9 @@ import app.fitbite.core.domain.FriendStatus
 import app.fitbite.core.mascot.MascotAnimation
 import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.MascotAction
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import android.util.Log
+import androidx.credentials.exceptions.GetCredentialException
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -88,23 +90,36 @@ fun FriendsRoute(
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var signInError by rememberSaveable { mutableStateOf<String?>(null) }
+    var signingIn by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        viewModel.messages.collect { snackbar.showSnackbar(it) }
+        viewModel.messages.collect { msg ->
+            // 還沒登入時，錯誤直接寫在登入按鈕下面，不只閃一下。
+            if (!viewModel.uiState.value.signedIn && msg != SIGNED_IN_MESSAGE) signInError = msg
+            snackbar.showSnackbar(msg)
+        }
     }
 
     Box(modifier = modifier.fillMaxSize()) {
         when {
             !viewModel.available -> NotConfigured()
             state.loading -> Unit
-            !state.signedIn -> SignIn(busy = busy) {
+            !state.signedIn -> SignIn(busy = busy || signingIn, error = signInError) {
+                signInError = null
                 scope.launch {
                     val clientId = viewModel.webClientId
                     if (clientId == null) {
-                        viewModel.showError("Firebase 還沒啟用 Google 登入")
+                        signInError = "Firebase 還沒啟用 Google 登入（設定檔裡沒有網頁用戶端 ID）"
                         return@launch
                     }
-                    googleIdToken(context, clientId, viewModel::showError)?.let(viewModel::onGoogleIdToken)
+                    signingIn = true
+                    val token = try {
+                        googleIdToken(context, clientId) { signInError = it }
+                    } finally {
+                        signingIn = false
+                    }
+                    token?.let(viewModel::onGoogleIdToken)
                 }
             }
             else -> FriendsScreen(
@@ -146,29 +161,37 @@ fun FriendsRoute(
 }
 
 private suspend fun googleIdToken(context: Context, clientId: String, onError: (String) -> Unit): String? {
-    val option = GetGoogleIdOption.Builder()
-        .setFilterByAuthorizedAccounts(false)
-        .setServerClientId(clientId)
-        .build()
+    // 用「Sign in with Google」按鈕流程：每次都會跳出帳號選擇，不會因為之前關掉過而被系統冷卻、默默沒反應。
+    val option = GetSignInWithGoogleOption.Builder(clientId).build()
     val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
     return try {
         val credential = CredentialManager.create(context).getCredential(context, request).credential
         if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
             GoogleIdTokenCredential.createFrom(credential.data).idToken
         } else {
-            onError("登入方式不支援")
+            onError("登入方式不支援（${credential.type}）")
             null
         }
-    } catch (_: GetCredentialCancellationException) {
+    } catch (e: GetCredentialCancellationException) {
+        Log.w(TAG, "Google sign-in cancelled", e)
+        onError("登入已取消。如果你沒有按取消，請確認手機有登入 Google 帳號，再試一次。")
         null
-    } catch (_: NoCredentialException) {
-        onError("這支手機找不到可用的 Google 帳號")
+    } catch (e: NoCredentialException) {
+        Log.w(TAG, "No Google credential", e)
+        onError("這支手機找不到可用的 Google 帳號，請先到「設定 → 帳戶」加入 Google 帳號。")
+        null
+    } catch (e: GetCredentialException) {
+        Log.w(TAG, "Google sign-in failed", e)
+        onError("登入失敗（${e.type}）：${e.errorMessage ?: e.javaClass.simpleName}")
         null
     } catch (e: Exception) {
-        onError("登入失敗：${e.javaClass.simpleName}")
+        Log.w(TAG, "Google sign-in failed", e)
+        onError("登入失敗：${e.message ?: e.javaClass.simpleName}")
         null
     }
 }
+
+private const val TAG = "FitBiteSignIn"
 
 private fun shareCode(context: Context, code: String) {
     val text = "一起用 FitBite 記錄吃什麼吧！打開「好友」輸入我的代碼：$code"
@@ -188,7 +211,7 @@ private fun NotConfigured() {
 }
 
 @Composable
-private fun SignIn(busy: Boolean, onSignIn: () -> Unit) {
+private fun SignIn(busy: Boolean, error: String?, onSignIn: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().padding(32.dp),
         verticalArrangement = Arrangement.Center,
@@ -203,6 +226,14 @@ private fun SignIn(busy: Boolean, onSignIn: () -> Unit) {
             modifier = Modifier.padding(vertical = 16.dp),
         )
         PrimaryButton(text = if (busy) "登入中…" else "用 Google 登入", enabled = !busy, onClick = onSignIn)
+        if (error != null) {
+            Text(
+                error,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 16.dp),
+            )
+        }
     }
 }
 

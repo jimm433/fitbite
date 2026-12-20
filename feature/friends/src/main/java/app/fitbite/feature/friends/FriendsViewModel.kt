@@ -33,6 +33,8 @@ data class FriendsUiState(
     val challenges: List<Challenge> = emptyList(),
 )
 
+internal const val SIGNED_IN_MESSAGE = "登入完成"
+
 class FriendsViewModel(private val repo: FriendsRepository) : ViewModel() {
 
     val available: Boolean = repo.available
@@ -70,7 +72,16 @@ class FriendsViewModel(private val repo: FriendsRepository) : ViewModel() {
 
     fun sentToday(uid: String, type: FriendInteraction) = repo.sentToday(uid, type)
 
-    fun onGoogleIdToken(token: String) = run("登入完成") { repo.signInWithGoogleIdToken(token) }
+    fun onGoogleIdToken(token: String) = run(SIGNED_IN_MESSAGE) {
+        try {
+            repo.signInWithGoogleIdToken(token)
+        } catch (e: FriendError) {
+            throw e
+        } catch (e: Exception) {
+            // 例如 Firebase 沒開 Google 登入、SHA-1 沒登記：把原因顯示出來方便排查。
+            throw FriendError("Firebase 登入失敗：${e.message ?: e.javaClass.simpleName}")
+        }
+    }
 
     fun signOut() = repo.signOut()
 
