@@ -67,6 +67,7 @@ fun DiaryRoute(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var quickAddMeal by rememberSaveable { mutableStateOf<MealType?>(null) }
+    var drinkMeal by rememberSaveable { mutableStateOf<MealType?>(null) }
     var editing by remember { mutableStateOf<DiaryEntry?>(null) }
     val templates by viewModel.templates.collectAsStateWithLifecycle()
     var savingTemplateFor by remember { mutableStateOf<MealType?>(null) }
@@ -92,6 +93,7 @@ fun DiaryRoute(
                 onNext = viewModel::nextDay,
                 onSearchFood = onSearchFood,
                 onQuickAdd = { quickAddMeal = it },
+                onDrink = { drinkMeal = it },
                 onDelete = deleteWithUndo,
                 onEdit = { editing = it },
                 onCopyPrevious = viewModel::copyFromPreviousDay,
@@ -145,6 +147,18 @@ fun DiaryRoute(
         )
     }
 
+    drinkMeal?.let { meal ->
+        DrinkSheet(
+            initialMeal = meal,
+            onDismiss = { drinkMeal = null },
+            onAdd = { name, kcal, mealType ->
+                viewModel.quickAdd(name, kcal, mealType)
+                drinkMeal = null
+                scope.launch { snackbar.showSnackbar("已記錄 $name") }
+            },
+        )
+    }
+
     quickAddMeal?.let { meal ->
         QuickAddSheet(
             initialMeal = meal,
@@ -173,6 +187,7 @@ fun DiaryScreen(
     hasTemplates: Boolean = false,
     onSaveTemplate: (MealType) -> Unit = {},
     onUseTemplate: (MealType) -> Unit = {},
+    onDrink: (MealType) -> Unit = {},
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -188,6 +203,7 @@ fun DiaryScreen(
                     entries = state.byMeal[meal].orEmpty(),
                     onSearchFood = onSearchFood.takeIf { state.isToday },
                     onQuickAdd = { onQuickAdd(meal) },
+                    onDrink = { onDrink(meal) },
                     onDelete = onDelete,
                     onEdit = onEdit,
                     previous = state.previousByMeal[meal].orEmpty(),
@@ -296,6 +312,7 @@ private fun MealSection(
     onQuickAdd: () -> Unit,
     onDelete: (DiaryEntry) -> Unit,
     onEdit: (DiaryEntry) -> Unit,
+    onDrink: () -> Unit = {},
     previous: List<DiaryEntry> = emptyList(),
     onCopyPrevious: () -> Unit = {},
     onSaveTemplate: () -> Unit = {},
@@ -328,6 +345,7 @@ private fun MealSection(
                     TextButton(onClick = onSearchFood) { Text("搜尋食物") }
                 }
                 TextButton(onClick = onQuickAdd) { Text("快速輸入熱量") }
+                TextButton(onClick = onDrink) { Text("手搖飲") }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (onUseTemplate != null) {

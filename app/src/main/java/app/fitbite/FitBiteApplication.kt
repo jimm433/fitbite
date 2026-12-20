@@ -38,7 +38,13 @@ class FitBiteApplication : Application() {
             ) { _, _, _, _ -> }
                 .drop(1)
                 .debounce(500)
-                .collect { runCatching { TodayWidget.refresh(this@FitBiteApplication) } }
+                .collect {
+                    try {
+                        TodayWidget.refresh(this@FitBiteApplication)
+                    } catch (_: Exception) {
+                        // 小工具更新失敗不影響 App。
+                    }
+                }
         }
         // 用餐提醒開關或時間改變：打開就（重新）排下一次，關掉就取消。
         scope.launch {
