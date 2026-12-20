@@ -6,6 +6,7 @@ import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.data.ReminderRepository
+import app.fitbite.core.data.WaterRepository
 import app.fitbite.feature.reminder.MealReminders
 import app.fitbite.feature.widget.TodayWidget
 import kotlinx.coroutines.CoroutineScope
@@ -33,7 +34,8 @@ class FitBiteApplication : Application() {
                 DiaryRepository.getInstance(this@FitBiteApplication).changes,
                 ProfileRepository.getInstance(this@FitBiteApplication).profile,
                 MascotRepository.getInstance(this@FitBiteApplication).preference,
-            ) { _, _, _ -> }
+                WaterRepository.getInstance(this@FitBiteApplication).changes,
+            ) { _, _, _, _ -> }
                 .drop(1)
                 .debounce(500)
                 .collect { runCatching { TodayWidget.refresh(this@FitBiteApplication) } }

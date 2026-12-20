@@ -5,6 +5,8 @@ import android.content.Intent
 import androidx.compose.ui.graphics.Color
 import androidx.glance.color.ColorProvider
 import app.fitbite.core.data.DiaryRepository
+import app.fitbite.core.data.WaterRepository
+import app.fitbite.core.domain.Hydration
 import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.domain.DiaryMath
@@ -44,6 +46,8 @@ internal data class WidgetData(
     val action: MascotAction,
     val message: String,
     val streakDays: Int,
+    val waterMl: Int = 0,
+    val waterGoalMl: Int = Hydration.goalMl(60.0),
 ) {
     /** 動作畫格挑中間那張，姿勢通常最明顯。 */
     val frame: Int get() = mascotFrames(mascot, action).let { it[it.size / 2].resId }
@@ -71,6 +75,8 @@ internal suspend fun loadWidgetData(context: Context): WidgetData {
         action = mood.action,
         message = mood.message,
         streakDays = streak,
+        waterMl = WaterRepository.getInstance(context).mlFor(today).first(),
+        waterGoalMl = Hydration.goalMl(settings?.weightKg ?: 60.0),
     )
 }
 
