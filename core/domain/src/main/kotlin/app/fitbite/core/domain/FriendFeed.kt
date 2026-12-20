@@ -1,0 +1,22 @@
+package app.fitbite.core.domain
+
+/**
+ * 好友今天的動態：從好友狀態整理成一則則短句（不含任何數字型的飲食資料）。
+ */
+object FriendFeed {
+
+    data class Item(val uid: String, val name: String, val mascot: String, val text: String, val highlight: Boolean = false)
+
+    fun today(friends: List<FriendStatus>, today: Long): List<Item> = buildList {
+        friends.filterNot { it.paused }.forEach { f ->
+            FriendSquad.milestoneOf(f, today)?.let { add(Item(f.uid, f.name, f.mascot, "連續記錄 $it 天了 🎉", highlight = true)) }
+            val meals = f.mealsOn(today)
+            if (meals.isNotEmpty()) add(Item(f.uid, f.name, f.mascot, MealShare.summary(meals)))
+            f.moodOn(today)?.let { add(Item(f.uid, f.name, f.mascot, "今天心情 ${it.emoji} ${it.label}")) }
+            if (f.waterDoneOn(today)) add(Item(f.uid, f.name, f.mascot, "喝水達標了 💧"))
+            if (f.loggedOn(today) && FriendSquad.milestoneOf(f, today) == null && meals.isEmpty()) {
+                add(Item(f.uid, f.name, f.mascot, "今天有記錄 ✓"))
+            }
+        }
+    }.sortedByDescending { it.highlight }
+}
