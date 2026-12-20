@@ -126,3 +126,17 @@ enum class FriendInteraction(val label: String, val message: String) {
         }
     }
 }
+
+/** 好友清單的排序方式。 */
+enum class FriendSort(val label: String) {
+    NAME("名稱"),
+    NOT_LOGGED("還沒記錄"),
+    RECENT("最近活躍"),
+    ;
+
+    fun apply(friends: List<FriendStatus>, today: Long): List<FriendStatus> = when (this) {
+        NAME -> friends.sortedBy { it.name }
+        NOT_LOGGED -> friends.sortedWith(compareBy<FriendStatus> { it.paused || it.loggedOn(today) }.thenBy { it.name })
+        RECENT -> friends.sortedByDescending { it.updatedAtMillis ?: 0L }
+    }
+}

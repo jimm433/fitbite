@@ -74,6 +74,7 @@ import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendCode
 import app.fitbite.core.domain.FriendDays
 import app.fitbite.core.domain.FriendInteraction
+import app.fitbite.core.domain.FriendSort
 import app.fitbite.core.domain.FriendFeed
 import app.fitbite.core.domain.FriendSquad
 import app.fitbite.core.domain.Mood
@@ -317,6 +318,7 @@ fun FriendsScreen(
     var chatWith by remember { mutableStateOf<FriendStatus?>(null) }
     var recommendTo by remember { mutableStateOf<FriendStatus?>(null) }
     var pickedSection by rememberSaveable { mutableStateOf<FriendsSection?>(null) }
+    var sort by rememberSaveable { mutableStateOf(FriendSort.NAME) }
     // 還沒選過時：有好友先看「今天」，沒好友先看「好友」去加人。
     val section = pickedSection ?: if (state.friends.isEmpty()) FriendsSection.FRIENDS else FriendsSection.TODAY
 
@@ -577,7 +579,12 @@ fun FriendsScreen(
                     Text("朋友還沒裝？直接把 App 傳給他")
                 }
             }
-            items(state.friends, key = { "f-${it.uid}" }) { friend ->
+            if (state.friends.size >= 3) {
+                item {
+                    SegmentedSelector(FriendSort.entries.map { it to it.label }, sort, { sort = it })
+                }
+            }
+            items(sort.apply(state.friends, today), key = { "f-${it.uid}" }) { friend ->
                 FriendCard(
                     friend = friend,
                     today = today,
