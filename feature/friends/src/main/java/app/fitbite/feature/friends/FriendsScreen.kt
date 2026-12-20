@@ -351,6 +351,9 @@ fun FriendsScreen(
     LaunchedEffect(state.friends.size) {
         SocialStats.recordFriendCount(appContext, state.friends.size)
     }
+    LaunchedEffect(state.challenges) {
+        SocialStats.recordChallengesFinished(appContext, state.challenges.filter { it.isFinished(today) }.map { it.id })
+    }
     // 切到「今天」看得到收到的互動時才算已讀。
     LaunchedEffect(state.inbox, section) {
         if (section != FriendsSection.TODAY) return@LaunchedEffect

@@ -56,4 +56,18 @@ object SocialStats {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (count > prefs.getInt(KEY_MAX_FRIENDS, 0)) prefs.edit().putInt(KEY_MAX_FRIENDS, count).apply()
     }
+
+    private const val KEY_CHALLENGES_DONE = "challenges_finished"
+
+    /** 走完的好友挑戰 id（徽章用）。 */
+    fun challengesFinished(context: Context): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(KEY_CHALLENGES_DONE, emptySet()).orEmpty().size
+
+    fun recordChallengesFinished(context: Context, ids: Collection<String>) {
+        if (ids.isEmpty()) return
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val done = prefs.getStringSet(KEY_CHALLENGES_DONE, emptySet()).orEmpty()
+        if (done.containsAll(ids)) return
+        prefs.edit().putStringSet(KEY_CHALLENGES_DONE, done + ids).apply()
+    }
 }

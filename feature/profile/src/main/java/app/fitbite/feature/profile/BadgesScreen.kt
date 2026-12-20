@@ -51,6 +51,7 @@ internal suspend fun loadBadges(context: android.content.Context): List<Achievem
         interactionsSent = SocialStats.interactionsSent(context),
         questDays = SocialStats.questCompleteDays(context).size,
         friendCount = SocialStats.maxFriends(context),
+        challengesFinished = SocialStats.challengesFinished(context),
     )
     return Achievements.evaluate(stats)
 }
