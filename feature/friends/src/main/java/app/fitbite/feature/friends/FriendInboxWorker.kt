@@ -58,8 +58,11 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
                 emptyList()
             }
             if (messages.isNotEmpty()) {
+                messages.filter { it.fromUid.isNotEmpty() }.forEach {
+                    ChatReadState.markIncoming(applicationContext, it.fromUid, it.message.createdAtMillis)
+                }
                 notifyMessages(applicationContext, messages)
-                prefs.edit().putLong(KEY_LAST_MSG, messages.maxOf { it.second.createdAtMillis }).apply()
+                prefs.edit().putLong(KEY_LAST_MSG, messages.maxOf { it.message.createdAtMillis }).apply()
             }
         }
         notifyFinishedChallenges(repo, prefs)
@@ -179,11 +182,12 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
         }
 
-        private fun notifyMessages(context: Context, messages: List<Pair<String, ChatMessage>>) {
-            val (name, latest) = messages.last()
-            val senders = messages.map { it.first }.distinct()
+        private fun notifyMessages(context: Context, messages: List<IncomingMessage>) {
+            val last = messages.last()
+            val name = last.fromName
+            val senders = messages.map { it.fromName }.distinct()
             val title = if (senders.size == 1) "$name 留言給你" else "${senders.size} 位好友留言給你"
-            val text = if (messages.size == 1) latest.text else messages.takeLast(3).joinToString("\n") { "${it.first}：${it.second.text}" }
+            val text = if (messages.size == 1) last.message.text else messages.takeLast(3).joinToString("\n") { "${it.fromName}：${it.message.text}" }
             post(context, MESSAGE_NOTIFICATION_ID, title, text)
         }
 

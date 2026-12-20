@@ -353,6 +353,8 @@ fun FriendsScreen(
 
     val appContext = LocalContext.current.applicationContext
     var pinned by remember { mutableStateOf(PinnedFriends.get(appContext)) }
+    // 關掉聊天或好友狀態更新時重新看一次有沒有新留言。
+    val unreadChats = remember(chatWith, state.friends) { ChatReadState.unreadUids(appContext) }
     LaunchedEffect(state.friends.size) {
         SocialStats.recordFriendCount(appContext, state.friends.size)
     }
@@ -619,6 +621,7 @@ fun FriendsScreen(
                     onSend = { onSend(friend, it) },
                     onRemove = { state.friendshipByUid[friend.uid]?.let { removing = it } },
                     onChat = { chatWith = friend },
+                    unreadChat = friend.uid in unreadChats,
                     milestone = FriendSquad.milestoneOf(friend, today),
                     onRecommend = { recommendTo = friend },
                     pinned = friend.uid in pinned,
@@ -770,6 +773,7 @@ private fun FriendCard(
     onSend: (FriendInteraction) -> Unit,
     onRemove: () -> Unit,
     onChat: () -> Unit = {},
+    unreadChat: Boolean = false,
     milestone: Int? = null,
     onRecommend: () -> Unit = {},
     pinned: Boolean = false,
@@ -793,7 +797,7 @@ private fun FriendCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                TextButton(onClick = onChat) { Text("聊天") }
+                TextButton(onClick = onChat) { Text(if (unreadChat) "聊天 · 新留言" else "聊天") }
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "更多") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
