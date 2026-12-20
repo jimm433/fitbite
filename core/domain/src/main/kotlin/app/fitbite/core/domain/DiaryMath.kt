@@ -47,6 +47,23 @@ object DiaryMath {
         createdAtMillis = nowMillis,
     )
 
+    /** 改份量：營養素依新舊克數等比例換算；沒有克數的手動紀錄則直接換成新熱量。 */
+    fun rescale(entry: DiaryEntry, newGrams: Double?, newKcal: Double?, mealType: MealType): DiaryEntry {
+        val old = entry.grams
+        if (old != null && old > 0 && newGrams != null) {
+            val f = newGrams / old
+            return entry.copy(
+                mealType = mealType,
+                grams = newGrams,
+                kcal = entry.kcal * f,
+                proteinG = entry.proteinG?.times(f),
+                carbG = entry.carbG?.times(f),
+                fatG = entry.fatG?.times(f),
+            )
+        }
+        return entry.copy(mealType = mealType, kcal = newKcal ?: entry.kcal)
+    }
+
     /** 加總；營養素缺值當 0。 */
     fun totals(entries: List<DiaryEntry>) = Totals(
         kcal = entries.sumOf { it.kcal }.roundToInt(),

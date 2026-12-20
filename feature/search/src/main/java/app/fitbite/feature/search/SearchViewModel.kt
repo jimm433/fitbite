@@ -50,6 +50,14 @@ class SearchViewModel(
         _query.value = value
     }
 
+    /** 存自訂食物，存好後交給 [then]（例如接著打開加入紀錄的面板）。 */
+    fun saveCustom(food: Food, servingGrams: Double, then: (RecentFood) -> Unit) {
+        viewModelScope.launch {
+            val saved = repository.addCustom(food)
+            then(RecentFood(saved, servingGrams))
+        }
+    }
+
     /** 把食物以指定克數與餐別記到今天。 */
     fun addToDiary(food: Food, grams: Double, mealType: MealType) {
         viewModelScope.launch {

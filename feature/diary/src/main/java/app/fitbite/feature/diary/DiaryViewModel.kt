@@ -75,6 +75,10 @@ class DiaryViewModel(
         viewModelScope.launch { diary.delete(entry.id) }
     }
 
+    fun update(entry: DiaryEntry) {
+        viewModelScope.launch { diary.update(entry) }
+    }
+
     fun restore(entry: DiaryEntry) {
         viewModelScope.launch { diary.add(entry.copy(id = 0)) }
     }

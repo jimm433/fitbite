@@ -14,6 +14,9 @@ import kotlinx.coroutines.withContext
 interface FoodRepository {
     suspend fun search(query: String, limit: Int = 50): List<Food>
 
+    /** 新增自訂食物（營養素以每 100 g 存），回傳存好的食物。 */
+    suspend fun addCustom(food: Food): Food
+
     /** 依 id 取出多筆食物，找不到的略過。 */
     suspend fun getByIds(ids: List<String>): List<Food>
 
@@ -59,9 +62,9 @@ internal class FoodDatabaseHelper(private val context: Context) :
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // 只有內建參考資料，直接重建。使用者自訂食物日後放在另一個資料表。
-        db.execSQL("DROP TABLE IF EXISTS food")
-        onCreate(db)
+        // 只重新匯入內建資料，保留使用者自訂食物（source = USER）。
+        db.execSQL("DELETE FROM food WHERE source = '${FoodSource.TFDA.name}'")
+        importAsset(db)
     }
 
     private fun importAsset(db: SQLiteDatabase) {
@@ -109,7 +112,7 @@ internal class FoodDatabaseHelper(private val context: Context) :
 
     companion object {
         const val ASSET_NAME = "foods_tfda.csv"
-        const val DATA_VERSION = 1
+        const val DATA_VERSION = 2
     }
 }
 
@@ -131,12 +134,34 @@ internal class SqliteFoodRepository(private val helper: FoodDatabaseHelper) : Fo
                     WHEN name_zh LIKE ? ESCAPE '\' THEN 2
                     ELSE 3
                 END,
+                CASE WHEN source = 'USER' THEN 0 ELSE 1 END,
                 length(name_zh)
             LIMIT ?
         """.trimIndent()
         helper.readableDatabase.rawQuery(sql, arrayOf(like, like, like, q, prefix, like, limit.toString())).use { c ->
             buildList { while (c.moveToNext()) add(c.toFood()) }
         }
+    }
+
+    override suspend fun addCustom(food: Food): Food = withContext(Dispatchers.IO) {
+        val saved = food.copy(id = "U" + System.currentTimeMillis(), source = FoodSource.USER)
+        val values = ContentValues().apply {
+            put("id", saved.id)
+            put("name_zh", saved.nameZh)
+            put("alias", saved.alias)
+            put("name_en", saved.nameEn)
+            put("category", saved.category)
+            put("kcal", saved.kcalPer100g)
+            put("protein_g", saved.proteinG)
+            put("fat_g", saved.fatG)
+            put("carb_g", saved.carbG)
+            put("sugar_g", saved.sugarG)
+            put("fiber_g", saved.fiberG)
+            put("sodium_mg", saved.sodiumMg)
+            put("source", saved.source.name)
+        }
+        helper.writableDatabase.insertOrThrow("food", null, values)
+        saved
     }
 
     override suspend fun getByIds(ids: List<String>): List<Food> = withContext(Dispatchers.IO) {

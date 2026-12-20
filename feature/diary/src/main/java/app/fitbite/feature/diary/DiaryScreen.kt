@@ -1,6 +1,7 @@
 package app.fitbite.feature.diary
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,6 +59,19 @@ fun DiaryRoute(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var quickAddMeal by rememberSaveable { mutableStateOf<MealType?>(null) }
+    var editing by remember { mutableStateOf<DiaryEntry?>(null) }
+
+    val deleteWithUndo: (DiaryEntry) -> Unit = { entry ->
+        viewModel.delete(entry)
+        scope.launch {
+            val result = snackbar.showSnackbar(
+                message = "已刪除 ${entry.name}",
+                actionLabel = "復原",
+                duration = SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) viewModel.restore(entry)
+        }
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         state?.let { s ->
@@ -67,20 +81,26 @@ fun DiaryRoute(
                 onNext = viewModel::nextDay,
                 onSearchFood = onSearchFood,
                 onQuickAdd = { quickAddMeal = it },
-                onDelete = { entry ->
-                    viewModel.delete(entry)
-                    scope.launch {
-                        val result = snackbar.showSnackbar(
-                            message = "已刪除 ${entry.name}",
-                            actionLabel = "復原",
-                            duration = SnackbarDuration.Short,
-                        )
-                        if (result == SnackbarResult.ActionPerformed) viewModel.restore(entry)
-                    }
-                },
+                onDelete = deleteWithUndo,
+                onEdit = { editing = it },
             )
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
+    }
+
+    editing?.let { entry ->
+        EditEntrySheet(
+            entry = entry,
+            onDismiss = { editing = null },
+            onSave = {
+                viewModel.update(it)
+                editing = null
+            },
+            onDelete = {
+                editing = null
+                deleteWithUndo(entry)
+            },
+        )
     }
 
     quickAddMeal?.let { meal ->
@@ -104,6 +124,7 @@ fun DiaryScreen(
     onQuickAdd: (MealType) -> Unit,
     onDelete: (DiaryEntry) -> Unit,
     modifier: Modifier = Modifier,
+    onEdit: (DiaryEntry) -> Unit = {},
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -120,6 +141,7 @@ fun DiaryScreen(
                     onSearchFood = onSearchFood.takeIf { state.isToday },
                     onQuickAdd = { onQuickAdd(meal) },
                     onDelete = onDelete,
+                    onEdit = onEdit,
                 )
             }
         }
@@ -202,6 +224,7 @@ private fun MealSection(
     onSearchFood: (() -> Unit)?,
     onQuickAdd: () -> Unit,
     onDelete: (DiaryEntry) -> Unit,
+    onEdit: (DiaryEntry) -> Unit,
 ) {
     Panel {
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
@@ -218,7 +241,7 @@ private fun MealSection(
                     color = MaterialTheme.colorScheme.outlineVariant,
                     modifier = Modifier.padding(top = 12.dp),
                 )
-                EntryRow(entry, onDelete = { onDelete(entry) })
+                EntryRow(entry, onDelete = { onDelete(entry) }, onClick = { onEdit(entry) })
             }
             Row(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (onSearchFood != null) {
@@ -231,9 +254,9 @@ private fun MealSection(
 }
 
 @Composable
-private fun EntryRow(entry: DiaryEntry, onDelete: () -> Unit) {
+private fun EntryRow(entry: DiaryEntry, onDelete: () -> Unit, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "修改", onClick = onClick).padding(top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
