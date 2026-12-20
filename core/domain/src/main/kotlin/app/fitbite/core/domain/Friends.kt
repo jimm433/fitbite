@@ -134,9 +134,13 @@ enum class FriendSort(val label: String) {
     RECENT("最近活躍"),
     ;
 
-    fun apply(friends: List<FriendStatus>, today: Long): List<FriendStatus> = when (this) {
-        NAME -> friends.sortedBy { it.name }
-        NOT_LOGGED -> friends.sortedWith(compareBy<FriendStatus> { it.paused || it.loggedOn(today) }.thenBy { it.name })
-        RECENT -> friends.sortedByDescending { it.updatedAtMillis ?: 0L }
+    /** 依選的方式排序；置頂的好友永遠排最前面（彼此之間照同樣方式排）。 */
+    fun apply(friends: List<FriendStatus>, today: Long, pinned: Set<String> = emptySet()): List<FriendStatus> {
+        val sorted = when (this) {
+            NAME -> friends.sortedBy { it.name }
+            NOT_LOGGED -> friends.sortedWith(compareBy<FriendStatus> { it.paused || it.loggedOn(today) }.thenBy { it.name })
+            RECENT -> friends.sortedByDescending { it.updatedAtMillis ?: 0L }
+        }
+        return if (pinned.isEmpty()) sorted else sorted.sortedBy { it.uid !in pinned }
     }
 }
