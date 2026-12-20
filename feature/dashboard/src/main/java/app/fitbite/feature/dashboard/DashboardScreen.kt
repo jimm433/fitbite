@@ -35,6 +35,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import app.fitbite.core.domain.MascotMood
 import app.fitbite.core.domain.NextMeal
+import app.fitbite.core.domain.Hydration
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import app.fitbite.core.mascot.MascotAnimation
 import app.fitbite.core.mascot.mascotPortrait
 import app.fitbite.core.model.Mascot
@@ -86,6 +89,7 @@ fun DashboardRoute(
             healthState = healthState,
             onConnectHealth = { permissionLauncher.launch(health.permissions) },
             onChooseMascot = viewModel::chooseMascot,
+            onAddWater = viewModel::addWater,
             onMascotVisibleChange = viewModel::setMascotVisible,
             modifier = modifier,
         )
@@ -98,6 +102,7 @@ fun DashboardScreen(
     modifier: Modifier = Modifier,
     healthState: HealthState? = null,
     onConnectHealth: () -> Unit = {},
+    onAddWater: (Int) -> Unit = {},
     onChooseMascot: (Mascot) -> Unit = {},
     onMascotVisibleChange: (Boolean) -> Unit = {},
 ) {
@@ -154,6 +159,8 @@ fun DashboardScreen(
                 MacroBar("脂肪", state.consumedFatG, state.target.fatG, macro.fat)
             }
         }
+
+        WaterPanel(ml = state.waterMl, goalMl = state.waterGoalMl, onAdd = onAddWater)
 
         when (healthState) {
             is HealthState.Connected -> ActivityPanel(healthState.today)
@@ -272,6 +279,48 @@ private fun MascotCard(
                     TextButton(onClick = { picking = false; onHide() }) {
                         Text("先隱藏夥伴", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WaterPanel(ml: Int, goalMl: Int, onAdd: (Int) -> Unit) {
+    val cups = (goalMl + Hydration.CUP_ML - 1) / Hydration.CUP_ML
+    val filled = ml / Hydration.CUP_ML
+    Panel {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    SectionLabel("喝水")
+                    Text(text = "%,d / %,d ml".format(ml, goalMl), style = MaterialTheme.typography.titleLarge)
+                }
+                TextButton(onClick = { onAdd(-Hydration.CUP_ML) }, enabled = ml > 0) { Text("−") }
+                Text(
+                    text = "+1 杯",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier
+                        .clip(MaterialTheme.shapes.small)
+                        .background(MaterialTheme.colorScheme.primary)
+                        .clickable(onClickLabel = "喝了一杯 250 毫升") { onAdd(Hydration.CUP_ML) }
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                )
+            }
+            // 一格一杯（250 ml）。
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                repeat(cups) { i ->
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(8.dp)
+                            .clip(MaterialTheme.shapes.extraSmall)
+                            .background(
+                                if (i < filled) MaterialTheme.colorScheme.secondary
+                                else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            ),
+                    )
                 }
             }
         }

@@ -33,6 +33,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.fitbite.core.designsystem.component.SectionLabel
+import kotlinx.coroutines.launch
 import app.fitbite.core.mascot.mascotPortrait
 import app.fitbite.core.model.ActivityLevel
 import app.fitbite.core.model.GoalType
@@ -52,6 +54,7 @@ import app.fitbite.core.model.Sex
 fun ProfileRoute(
     onEditBody: () -> Unit,
     onOpenWeight: () -> Unit = {},
+    onOpenHealthSync: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory),
 ) {
@@ -65,6 +68,7 @@ fun ProfileRoute(
             state = it,
             onEditBody = onEditBody,
             onOpenWeight = onOpenWeight,
+            onOpenHealthSync = onOpenHealthSync,
             onMascotVisibleChange = viewModel::setMascotVisible,
             onRemindersChange = { on ->
                 val needsPermission = on && Build.VERSION.SDK_INT >= 33 &&
@@ -89,8 +93,11 @@ fun ProfileScreen(
     modifier: Modifier = Modifier,
     onRemindersChange: (Boolean) -> Unit = {},
     onOpenWeight: () -> Unit = {},
+    onOpenHealthSync: () -> Unit = {},
 ) {
     val s = state.settings
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -154,6 +161,8 @@ fun ProfileScreen(
                 NavRow(title = "目標", value = goalLabel(s.goalType, s.weightGoalRestricted), onClick = onEditBody)
                 Divider()
                 NavRow(title = "體重紀錄", value = "記錄體重、看趨勢", onClick = onOpenWeight)
+                Divider()
+                NavRow(title = "健康資料同步", value = "Samsung Health／Health Connect", onClick = onOpenHealthSync)
             }
         }
 
@@ -174,6 +183,20 @@ fun ProfileScreen(
                     onCheckedChange = onMascotVisibleChange,
                 )
             }
+        }
+
+        SectionLabel("資料", modifier = Modifier.padding(top = 4.dp))
+        Panel {
+            NavRow(
+                title = "匯出紀錄（CSV）",
+                value = "飲食與體重，可用 Excel 開啟",
+                onClick = {
+                    scope.launch {
+                        runCatching { DiaryExport.shareIntent(context) }
+                            .onSuccess { context.startActivity(it) }
+                    }
+                },
+            )
         }
 
         SectionLabel("關於", modifier = Modifier.padding(top = 4.dp))

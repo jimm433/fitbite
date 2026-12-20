@@ -19,6 +19,9 @@ interface DiaryRepository {
     /** 某一天的紀錄，資料變動時會重新發送。 */
     fun entriesFor(epochDay: Long): Flow<List<DiaryEntry>>
 
+    /** 全部紀錄（由舊到新），匯出用。 */
+    suspend fun all(): List<DiaryEntry>
+
     /** 最近記錄過的資料庫食物（每種一筆，最新的那筆），手動輸入的熱量不算。 */
     fun recentFoods(limit: Int = 12): Flow<List<DiaryEntry>>
 
@@ -46,7 +49,7 @@ interface DiaryRepository {
 }
 
 internal class DiaryDatabaseHelper private constructor(context: Context) :
-    SQLiteOpenHelper(context, "diary.db", null, 2) {
+    SQLiteOpenHelper(context, "diary.db", null, 3) {
 
     companion object {
         @Volatile
@@ -78,11 +81,17 @@ internal class DiaryDatabaseHelper private constructor(context: Context) :
         )
         db.execSQL("CREATE INDEX entry_day ON entry(epoch_day)")
         createWeightTable(db)
+        createWaterTable(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         // 使用者資料：只做增量遷移，不能直接重建。
         if (oldVersion < 2) createWeightTable(db)
+        if (oldVersion < 3) createWaterTable(db)
+    }
+
+    private fun createWaterTable(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS water (epoch_day INTEGER PRIMARY KEY, ml INTEGER NOT NULL)")
     }
 
     private fun createWeightTable(db: SQLiteDatabase) {
@@ -111,6 +120,11 @@ internal class SqliteDiaryRepository(private val helper: DiaryDatabaseHelper) : 
             ).use { c -> buildSet { while (c.moveToNext()) add(c.getLong(0)) } }
         }
         .flowOn(Dispatchers.IO)
+
+    override suspend fun all(): List<DiaryEntry> = withContext(Dispatchers.IO) {
+        helper.readableDatabase.rawQuery("SELECT * FROM entry ORDER BY epoch_day, created_at", null)
+            .use { c -> buildList { while (c.moveToNext()) add(c.toEntry()) } }
+    }
 
     override fun recentFoods(limit: Int): Flow<List<DiaryEntry>> = version
         .mapLatest {
