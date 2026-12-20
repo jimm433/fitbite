@@ -23,6 +23,7 @@ class FriendSquadTest {
         assertEquals(1, s.logged)
         assertEquals(1, s.water)
         assertEquals(listOf("b"), s.notLoggedUids)
+        assertEquals(listOf("b"), s.notWaterUids)
         assertFalse(s.allLogged)
         assertEquals("今天 1 / 2 位好友記錄了", s.headline())
     }

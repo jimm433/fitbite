@@ -134,6 +134,16 @@ class FriendsViewModel(
         }
     }
 
+    /** 一次提醒所有今天喝水還沒達標、今天還沒提醒過的好友。 */
+    fun waterAll(uids: List<String>) {
+        val targets = uids.filterNot { repo.sentToday(it, FriendInteraction.WATER) }
+        if (targets.isEmpty()) return
+        run("已提醒 ${targets.size} 位好友喝水") {
+            targets.forEach { repo.send(it, FriendInteraction.WATER) }
+            _sentVersion.value++
+        }
+    }
+
     fun createChallenge(type: Challenge.Type, days: Int, friends: List<FriendStatus>) =
         run("挑戰開始了！${type.label} $days 天") { repo.createChallenge(type, days, friends) }
 

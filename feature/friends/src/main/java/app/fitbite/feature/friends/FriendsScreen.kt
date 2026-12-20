@@ -157,6 +157,7 @@ fun FriendsRoute(
                 onError = viewModel::showError,
                 onDeleteChallenge = viewModel::deleteChallenge,
                 onPokeAll = viewModel::pokeAll,
+                onWaterAll = viewModel::waterAll,
                 onSetMood = viewModel::setMood,
                 onShareMeals = viewModel::shareMeals,
                 onUnshareMeals = viewModel::unshareMeals,
@@ -286,6 +287,7 @@ fun FriendsScreen(
     onError: (String) -> Unit = {},
     onShareApp: () -> Unit = {},
     onPokeAll: (List<String>) -> Unit = {},
+    onWaterAll: (List<String>) -> Unit = {},
     onSetMood: (Mood?) -> Unit = {},
     onShareMeals: () -> Unit = {},
     onUnshareMeals: () -> Unit = {},
@@ -367,7 +369,17 @@ fun FriendsScreen(
                 val pokeable = remember(sentVersion, squad) {
                     squad.notLoggedUids.filterNot { sentToday(it, FriendInteraction.POKE) }
                 }
-                SquadCard(squad, busy = busy, pokeable = pokeable.size, onPokeAll = { onPokeAll(pokeable) })
+                val waterable = remember(sentVersion, squad) {
+                    squad.notWaterUids.filterNot { sentToday(it, FriendInteraction.WATER) }
+                }
+                SquadCard(
+                    squad,
+                    busy = busy,
+                    pokeable = pokeable.size,
+                    onPokeAll = { onPokeAll(pokeable) },
+                    waterable = waterable.size,
+                    onWaterAll = { onWaterAll(waterable) },
+                )
             }
             item {
                 val ranking = remember(state.account, state.friends, today) {
@@ -677,7 +689,14 @@ private fun FriendCard(
 }
 
 @Composable
-private fun SquadCard(squad: FriendSquad, busy: Boolean, pokeable: Int, onPokeAll: () -> Unit) {
+private fun SquadCard(
+    squad: FriendSquad,
+    busy: Boolean,
+    pokeable: Int,
+    onPokeAll: () -> Unit,
+    waterable: Int = 0,
+    onWaterAll: () -> Unit = {},
+) {
     FriendsPanel {
         Column(modifier = Modifier.padding(16.dp)) {
             Text("今日好友小隊", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -700,6 +719,13 @@ private fun SquadCard(squad: FriendSquad, busy: Boolean, pokeable: Int, onPokeAl
                     enabled = !busy,
                     modifier = Modifier.padding(top = 10.dp),
                 ) { Text("一鍵提醒還沒記錄的 $pokeable 位") }
+            }
+            if (waterable > 0) {
+                OutlinedButton(
+                    onClick = onWaterAll,
+                    enabled = !busy,
+                    modifier = Modifier.padding(top = 6.dp),
+                ) { Text("邀還沒喝夠水的 $waterable 位一起喝水") }
             }
         }
     }
