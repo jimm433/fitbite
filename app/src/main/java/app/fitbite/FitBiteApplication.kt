@@ -9,6 +9,7 @@ import app.fitbite.core.data.ReminderRepository
 import app.fitbite.core.data.WaterRepository
 import app.fitbite.feature.friends.FriendStatusPublisher
 import app.fitbite.feature.reminder.MealReminders
+import app.fitbite.feature.reminder.WaterReminderWorker
 import app.fitbite.feature.widget.TodayWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,6 +46,15 @@ class FitBiteApplication : Application() {
                     } catch (_: Exception) {
                         // 小工具更新失敗不影響 App。
                     }
+                }
+        }
+        // 喝水提醒開關。
+        scope.launch {
+            ReminderRepository.getInstance(this@FitBiteApplication).waterEnabled
+                .distinctUntilChanged()
+                .collect { on ->
+                    if (on) WaterReminderWorker.schedule(this@FitBiteApplication)
+                    else WaterReminderWorker.cancel(this@FitBiteApplication)
                 }
         }
         // 登入好友功能後，同步好友看得到的狀態（未開通時什麼都不做）。

@@ -31,6 +31,7 @@ data class ProfileUiState(
     val mascot: MascotPreference,
     val remindersOn: Boolean,
     val reminderTimes: Map<MealType, LocalTime> = ReminderSchedule.defaultTimes,
+    val waterRemindersOn: Boolean = false,
 )
 
 class ProfileViewModel(
@@ -44,7 +45,8 @@ class ProfileViewModel(
         mascots.preference,
         reminders.enabled,
         reminders.times,
-    ) { s, m, r, times ->
+        reminders.waterEnabled,
+    ) { s, m, r, times, water ->
         val year = Year.now().value
         ProfileUiState(
             settings = s,
@@ -53,11 +55,16 @@ class ProfileViewModel(
             mascot = m,
             remindersOn = r,
             reminderTimes = times,
+            waterRemindersOn = water,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun setRemindersOn(on: Boolean) {
         viewModelScope.launch { reminders.setEnabled(on) }
+    }
+
+    fun setWaterRemindersOn(on: Boolean) {
+        viewModelScope.launch { reminders.setWaterEnabled(on) }
     }
 
     fun setReminderTime(meal: MealType, time: LocalTime) {

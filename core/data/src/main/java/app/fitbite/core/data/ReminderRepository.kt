@@ -24,6 +24,10 @@ interface ReminderRepository {
     val times: Flow<Map<MealType, LocalTime>>
     suspend fun setTime(meal: MealType, time: LocalTime)
 
+    /** 喝水提醒（9:00～21:00，落後才提醒）。預設關閉。 */
+    val waterEnabled: Flow<Boolean>
+    suspend fun setWaterEnabled(enabled: Boolean)
+
     companion object {
         @Volatile
         private var instance: ReminderRepository? = null
@@ -53,5 +57,11 @@ internal class DataStoreReminderRepository(private val dataStore: DataStore<Pref
 
     override suspend fun setTime(meal: MealType, time: LocalTime) {
         dataStore.edit { it[timeKey(meal)] = time.hour * 60 + time.minute }
+    }
+
+    private val waterKey = booleanPreferencesKey("water_reminder")
+    override val waterEnabled: Flow<Boolean> = dataStore.data.map { it[waterKey] ?: false }
+    override suspend fun setWaterEnabled(enabled: Boolean) {
+        dataStore.edit { it[waterKey] = enabled }
     }
 }
