@@ -39,7 +39,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.runtime.Composable
+import com.journeyapps.barcodescanner.ScanContract
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +65,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.fitbite.core.designsystem.component.PrimaryButton
 import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.domain.Challenge
+import app.fitbite.core.domain.FriendCode
 import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.domain.FriendSquad
 import app.fitbite.core.domain.Mood
@@ -364,7 +367,7 @@ fun FriendsScreen(
                 }
             }
         }
-        item { AddFriendCard(busy = busy, onAdd = onAdd) }
+        item { AddFriendCard(busy = busy, onAdd = onAdd, onError = onError) }
         if (state.outgoing.isNotEmpty()) {
             items(state.outgoing, key = { "out-${it.id}" }) { f ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -484,7 +487,12 @@ private fun MyCard(
                 )
             }
             if (code != null) {
-                OutlinedButton(onClick = { onShare(code) }) { Text("分享代碼給朋友") }
+                var showQr by remember { mutableStateOf(false) }
+                if (showQr) MyQrDialog(code, onDismiss = { showQr = false })
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { onShare(code) }) { Text("分享代碼") }
+                    OutlinedButton(onClick = { showQr = true }) { Text("顯示 QR code") }
+                }
             }
             if (account != null && !account.paused) {
                 val current = Mood.today(account.mood, account.moodDay, today)
@@ -512,8 +520,13 @@ private fun MyCard(
 }
 
 @Composable
-private fun AddFriendCard(busy: Boolean, onAdd: (String) -> Unit) {
+private fun AddFriendCard(busy: Boolean, onAdd: (String) -> Unit, onError: (String) -> Unit = {}) {
     var code by rememberSaveable { mutableStateOf("") }
+    val scanner = rememberLauncherForActivityResult(ScanContract()) { result ->
+        val contents = result.contents ?: return@rememberLauncherForActivityResult
+        val scanned = FriendCode.fromQr(contents)
+        if (scanned == null) onError("這不是 FitBite 的好友 QR code") else onAdd(scanned)
+    }
     FriendsPanel {
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("加好友", style = MaterialTheme.typography.titleMedium)
@@ -526,6 +539,11 @@ private fun AddFriendCard(busy: Boolean, onAdd: (String) -> Unit) {
                     code = ""
                 },
             )
+            OutlinedButton(
+                onClick = { scanner.launch(friendScanOptions()) },
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("掃描朋友的 QR code") }
         }
     }
 }

@@ -15,6 +15,17 @@ object FriendCode {
         val code = input.uppercase().filterNot { it.isWhitespace() || it == '-' }
         return code.takeIf { c -> c.length == LENGTH && c.all { it in ALPHABET } }
     }
+
+    private const val QR_PREFIX = "fitbite:friend:"
+
+    /** 面對面加好友時 QR code 的內容。 */
+    fun qrPayload(code: String): String = QR_PREFIX + code
+
+    /** 從掃到的內容取出代碼；也接受直接掃到 6 碼代碼。 */
+    fun fromQr(text: String?): String? {
+        val raw = text?.trim() ?: return null
+        return normalize(if (raw.startsWith(QR_PREFIX, ignoreCase = true)) raw.substring(QR_PREFIX.length) else raw)
+    }
 }
 
 /** 兩人好友關係的文件 ID：兩個 uid 排序後以底線相接，雙方算出來一樣。 */
