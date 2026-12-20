@@ -31,6 +31,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import app.fitbite.feature.aiscan.AiScanRoute
 import app.fitbite.feature.dashboard.DashboardRoute
 import app.fitbite.feature.diary.DiaryRoute
 import app.fitbite.feature.onboarding.OnboardingRoute
@@ -43,7 +44,8 @@ import app.fitbite.feature.search.SearchRoute
 private const val EDIT_BODY_ROUTE = "me/edit"
 private const val WEIGHT_ROUTE = "me/weight"
 private const val HEALTH_SYNC_ROUTE = "me/health"
-private val FULL_SCREEN_ROUTES = setOf(EDIT_BODY_ROUTE, WEIGHT_ROUTE, HEALTH_SYNC_ROUTE)
+private const val SCAN_ROUTE = "search/scan"
+private val FULL_SCREEN_ROUTES = setOf(EDIT_BODY_ROUTE, WEIGHT_ROUTE, HEALTH_SYNC_ROUTE, SCAN_ROUTE)
 
 /** 底部導航的四個主要分頁。 */
 enum class TopLevelDestination(
@@ -129,7 +131,21 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                     },
                 )
             }
-            composable(TopLevelDestination.SEARCH.route) { SearchRoute() }
+            composable(TopLevelDestination.SEARCH.route) {
+                SearchRoute(onScanPhoto = { navController.navigate(SCAN_ROUTE) })
+            }
+            composable(SCAN_ROUTE) {
+                AiScanRoute(
+                    onBack = { navController.popBackStack() },
+                    onOpenDiary = {
+                        navController.navigate(TopLevelDestination.DIARY.route) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                )
+            }
             composable(TopLevelDestination.ME.route) {
                 ProfileRoute(
                     onEditBody = { navController.navigate(EDIT_BODY_ROUTE) },
