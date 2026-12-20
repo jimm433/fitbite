@@ -490,6 +490,13 @@ class FriendsRepository private constructor(private val context: Context) {
             .filter { it.isFinished(today) && today - it.endDay <= withinDays }
     }
 
+    /** 進行中的挑戰（背景通知用，一次性讀取）。 */
+    suspend fun activeChallengesOnce(today: Long): List<Challenge> {
+        val u = auth?.currentUser ?: return emptyList()
+        val snap = db!!.collection("challenges").whereArrayContains("memberUids", u.uid).get().await()
+        return snap.documents.mapNotNull { it.toChallenge() }.filter { it.isActive(today) }
+    }
+
     val myUid: String? get() = auth?.currentUser?.uid
 
     private fun DocumentSnapshot?.stringList(field: String): List<String> =

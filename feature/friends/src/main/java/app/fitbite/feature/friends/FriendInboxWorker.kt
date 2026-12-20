@@ -62,6 +62,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         }
         notifyFinishedChallenges(repo, prefs)
         notifyFriendMilestones(repo, prefs)
+        notifyTeamDoneToday(repo, prefs)
         return Result.success()
     }
 
@@ -79,6 +80,27 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         val c = fresh.first()
         post(applicationContext, CHALLENGE_NOTIFICATION_ID, "挑戰完成 🎉", c.finishMessage(repo.myUid))
         prefs.edit().putStringSet(KEY_CHALLENGES, notified + fresh.map { it.id }).apply()
+    }
+
+    /** 挑戰裡今天全員都完成時通知一次（每個挑戰每天最多一次）。 */
+    private suspend fun notifyTeamDoneToday(repo: FriendsRepository, prefs: android.content.SharedPreferences) {
+        val today = java.time.LocalDate.now().toEpochDay()
+        val active = try {
+            repo.activeChallengesOnce(today)
+        } catch (_: Exception) {
+            return
+        }
+        val notified = prefs.getStringSet(KEY_TEAM_DONE, emptySet()).orEmpty()
+            .filter { it.substringAfterLast('@').toLongOrNull() == today }
+            .toSet()
+        val fresh = active.filter { it.members.size >= 2 && it.everyoneDone(today) }
+            .map { it to "${it.id}@$today" }
+            .filter { it.second !in notified }
+        if (fresh.isEmpty()) return
+        val text = fresh.joinToString("、") { (c, _) -> "「${c.type.label}」第 ${c.dayNumber(today)} 天" } +
+            " 今天全員都完成了！"
+        post(applicationContext, TEAM_DONE_NOTIFICATION_ID, "大家一起做到了 🙌", text)
+        prefs.edit().putStringSet(KEY_TEAM_DONE, notified + fresh.map { it.second }).apply()
     }
 
     /** 好友今天達成連續記錄里程碑時通知一次，提醒去擊掌。 */
@@ -102,6 +124,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
     }
 
     companion object {
+        private const val KEY_TEAM_DONE = "team_done"
+        private const val TEAM_DONE_NOTIFICATION_ID = 4104
         private const val KEY_MILESTONES = "friend_milestones"
         private const val MILESTONE_NOTIFICATION_ID = 4103
         private const val KEY_CHALLENGES = "finished_challenges"
