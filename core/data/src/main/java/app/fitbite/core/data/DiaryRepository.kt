@@ -1,0 +1,123 @@
+package app.fitbite.core.data
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.Cursor
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+import app.fitbite.core.model.DiaryEntry
+import app.fitbite.core.model.MealType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.withContext
+
+/** 飲食紀錄。只存在本機。 */
+interface DiaryRepository {
+    /** 某一天的紀錄，資料變動時會重新發送。 */
+    fun entriesFor(epochDay: Long): Flow<List<DiaryEntry>>
+    suspend fun add(entry: DiaryEntry): Long
+    suspend fun delete(id: Long)
+
+    companion object {
+        @Volatile
+        private var instance: DiaryRepository? = null
+
+        fun getInstance(context: Context): DiaryRepository =
+            instance ?: synchronized(this) {
+                instance ?: SqliteDiaryRepository(DiaryDatabaseHelper(context.applicationContext)).also { instance = it }
+            }
+    }
+}
+
+internal class DiaryDatabaseHelper(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 1) {
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE entry (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                epoch_day INTEGER NOT NULL,
+                meal_type TEXT NOT NULL,
+                food_id TEXT,
+                name TEXT NOT NULL,
+                grams REAL,
+                kcal REAL NOT NULL,
+                protein_g REAL,
+                carb_g REAL,
+                fat_g REAL,
+                created_at INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX entry_day ON entry(epoch_day)")
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // 使用者資料，日後升級要寫遷移，不能直接重建。
+    }
+}
+
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+internal class SqliteDiaryRepository(private val helper: DiaryDatabaseHelper) : DiaryRepository {
+
+    /** 每次寫入後遞增，讓觀察中的查詢重新執行。 */
+    private val version = MutableStateFlow(0)
+
+    override fun entriesFor(epochDay: Long): Flow<List<DiaryEntry>> = version
+        .mapLatest { query(epochDay) }
+        .flowOn(Dispatchers.IO)
+
+    private fun query(epochDay: Long): List<DiaryEntry> =
+        helper.readableDatabase.rawQuery(
+            "SELECT * FROM entry WHERE epoch_day = ? ORDER BY created_at",
+            arrayOf(epochDay.toString()),
+        ).use { c -> buildList { while (c.moveToNext()) add(c.toEntry()) } }
+
+    override suspend fun add(entry: DiaryEntry): Long = withContext(Dispatchers.IO) {
+        val values = ContentValues().apply {
+            put("epoch_day", entry.epochDay)
+            put("meal_type", entry.mealType.name)
+            put("food_id", entry.foodId)
+            put("name", entry.name)
+            put("grams", entry.grams)
+            put("kcal", entry.kcal)
+            put("protein_g", entry.proteinG)
+            put("carb_g", entry.carbG)
+            put("fat_g", entry.fatG)
+            put("created_at", entry.createdAtMillis)
+        }
+        helper.writableDatabase.insertOrThrow("entry", null, values).also { version.value++ }
+    }
+
+    override suspend fun delete(id: Long) = withContext(Dispatchers.IO) {
+        helper.writableDatabase.delete("entry", "id = ?", arrayOf(id.toString()))
+        version.value++
+    }
+
+    private fun Cursor.toEntry() = DiaryEntry(
+        id = getLong(getColumnIndexOrThrow("id")),
+        epochDay = getLong(getColumnIndexOrThrow("epoch_day")),
+        mealType = runCatching { MealType.valueOf(getString(getColumnIndexOrThrow("meal_type"))) }
+            .getOrDefault(MealType.SNACK),
+        foodId = stringOrNull("food_id"),
+        name = getString(getColumnIndexOrThrow("name")),
+        grams = doubleOrNull("grams"),
+        kcal = getDouble(getColumnIndexOrThrow("kcal")),
+        proteinG = doubleOrNull("protein_g"),
+        carbG = doubleOrNull("carb_g"),
+        fatG = doubleOrNull("fat_g"),
+        createdAtMillis = getLong(getColumnIndexOrThrow("created_at")),
+    )
+
+    private fun Cursor.doubleOrNull(column: String): Double? {
+        val i = getColumnIndexOrThrow(column)
+        return if (isNull(i)) null else getDouble(i)
+    }
+
+    private fun Cursor.stringOrNull(column: String): String? {
+        val i = getColumnIndexOrThrow(column)
+        return if (isNull(i)) null else getString(i)
+    }
+}

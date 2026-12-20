@@ -6,8 +6,13 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.FoodRepository
+import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.model.Food
+import app.fitbite.core.model.MealType
+import kotlinx.coroutines.launch
+import java.time.LocalDate
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -18,7 +23,10 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 
 @OptIn(FlowPreview::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-class SearchViewModel(private val repository: FoodRepository) : ViewModel() {
+class SearchViewModel(
+    private val repository: FoodRepository,
+    private val diary: DiaryRepository,
+) : ViewModel() {
 
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
@@ -32,9 +40,27 @@ class SearchViewModel(private val repository: FoodRepository) : ViewModel() {
         _query.value = value
     }
 
+    /** 把食物以指定克數與餐別記到今天。 */
+    fun addToDiary(food: Food, grams: Double, mealType: MealType) {
+        viewModelScope.launch {
+            diary.add(
+                DiaryMath.entryFor(
+                    food = food,
+                    grams = grams,
+                    mealType = mealType,
+                    epochDay = LocalDate.now().toEpochDay(),
+                    nowMillis = System.currentTimeMillis(),
+                ),
+            )
+        }
+    }
+
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { SearchViewModel(FoodRepository.getInstance(this[APPLICATION_KEY]!!)) }
+            initializer {
+                val app = this[APPLICATION_KEY]!!
+                SearchViewModel(FoodRepository.getInstance(app), DiaryRepository.getInstance(app))
+            }
         }
     }
 }

@@ -1,6 +1,7 @@
 package app.fitbite.feature.search
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
@@ -22,9 +23,15 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -34,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.fitbite.core.model.Food
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @Composable
@@ -43,7 +51,31 @@ fun SearchRoute(
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()
     val results by viewModel.results.collectAsStateWithLifecycle()
-    SearchScreen(query = query, results = results, onQueryChange = viewModel::onQueryChange, modifier = modifier)
+    var selected by remember { mutableStateOf<Food?>(null) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    Box(modifier = modifier.fillMaxSize()) {
+        SearchScreen(
+            query = query,
+            results = results,
+            onQueryChange = viewModel::onQueryChange,
+            onFoodClick = { selected = it },
+        )
+        SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
+    }
+
+    selected?.let { food ->
+        AddFoodSheet(
+            food = food,
+            onDismiss = { selected = null },
+            onAdd = { grams, meal ->
+                viewModel.addToDiary(food, grams, meal)
+                selected = null
+                scope.launch { snackbar.showSnackbar("已把 ${food.nameZh} 加入${meal.labelZh}") }
+            },
+        )
+    }
 }
 
 @Composable
@@ -52,6 +84,7 @@ fun SearchScreen(
     results: List<Food>,
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onFoodClick: (Food) -> Unit = {},
 ) {
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = 24.dp)) {
         Text(text = "搜尋食物", style = MaterialTheme.typography.headlineLarge)
@@ -65,7 +98,7 @@ fun SearchScreen(
             results.isEmpty() -> Hint("找不到「$query」。試試更短的關鍵字，例如「雞肉」。")
             else -> LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
                 items(results, key = { it.id }) { food ->
-                    FoodRow(food)
+                    FoodRow(food, onClick = { onFoodClick(food) })
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
             }
@@ -113,9 +146,9 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier
 }
 
 @Composable
-private fun FoodRow(food: Food) {
+private fun FoodRow(food: Food, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "加入紀錄", onClick = onClick).padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

@@ -1,0 +1,273 @@
+package app.fitbite.feature.diary
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.fitbite.core.designsystem.component.SectionLabel
+import app.fitbite.core.model.DiaryEntry
+import app.fitbite.core.model.MealType
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.roundToInt
+
+@Composable
+fun DiaryRoute(
+    onSearchFood: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: DiaryViewModel = viewModel(factory = DiaryViewModel.Factory),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    var quickAddMeal by rememberSaveable { mutableStateOf<MealType?>(null) }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        state?.let { s ->
+            DiaryScreen(
+                state = s,
+                onPrevious = viewModel::previousDay,
+                onNext = viewModel::nextDay,
+                onSearchFood = onSearchFood,
+                onQuickAdd = { quickAddMeal = it },
+                onDelete = { entry ->
+                    viewModel.delete(entry)
+                    scope.launch {
+                        val result = snackbar.showSnackbar(
+                            message = "已刪除 ${entry.name}",
+                            actionLabel = "復原",
+                            duration = SnackbarDuration.Short,
+                        )
+                        if (result == SnackbarResult.ActionPerformed) viewModel.restore(entry)
+                    }
+                },
+            )
+        }
+        SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
+    }
+
+    quickAddMeal?.let { meal ->
+        QuickAddSheet(
+            initialMeal = meal,
+            onDismiss = { quickAddMeal = null },
+            onAdd = { name, kcal, mealType ->
+                viewModel.quickAdd(name, kcal, mealType)
+                quickAddMeal = null
+            },
+        )
+    }
+}
+
+@Composable
+fun DiaryScreen(
+    state: DiaryUiState,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onSearchFood: () -> Unit,
+    onQuickAdd: (MealType) -> Unit,
+    onDelete: (DiaryEntry) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        item { DateHeader(state.date, state.isToday, onPrevious, onNext) }
+        item { SummaryPanel(state) }
+        MealType.entries.forEach { meal ->
+            item(key = meal.name) {
+                MealSection(
+                    meal = meal,
+                    entries = state.byMeal[meal].orEmpty(),
+                    onSearchFood = onSearchFood.takeIf { state.isToday },
+                    onQuickAdd = { onQuickAdd(meal) },
+                    onDelete = onDelete,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DateHeader(date: LocalDate, isToday: Boolean, onPrevious: () -> Unit, onNext: () -> Unit) {
+    val today = LocalDate.now()
+    val title = when (date) {
+        today -> "今天"
+        today.minusDays(1) -> "昨天"
+        else -> date.format(DateTimeFormatter.ofPattern("M 月 d 日", Locale.TRADITIONAL_CHINESE))
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = date.format(DateTimeFormatter.ofPattern("yyyy 年 M 月 d 日 EEEE", Locale.TRADITIONAL_CHINESE)),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(text = "$title 的紀錄", style = MaterialTheme.typography.headlineLarge)
+        }
+        IconButton(onClick = onPrevious) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "前一天")
+        }
+        IconButton(onClick = onNext, enabled = !isToday) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "後一天")
+        }
+    }
+}
+
+@Composable
+private fun SummaryPanel(state: DiaryUiState) {
+    Panel {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(20.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Column {
+                SectionLabel("已攝取")
+                Text(text = "${state.totals.kcal} 大卡", style = MaterialTheme.typography.headlineMedium)
+                state.targetKcal?.let { target ->
+                    val remaining = target - state.totals.kcal
+                    Text(
+                        text = if (remaining >= 0) "目標 $target，還可以吃 $remaining" else "目標 $target，超過 ${-remaining}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                MacroLine("蛋白質", state.totals.proteinG)
+                MacroLine("碳水", state.totals.carbG)
+                MacroLine("脂肪", state.totals.fatG)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MacroLine(label: String, grams: Int) {
+    Text(
+        text = "$label $grams g",
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun MealSection(
+    meal: MealType,
+    entries: List<DiaryEntry>,
+    onSearchFood: (() -> Unit)?,
+    onQuickAdd: () -> Unit,
+    onDelete: (DiaryEntry) -> Unit,
+) {
+    Panel {
+        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(text = meal.labelZh, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(
+                    text = "${entries.sumOf { it.kcal }.roundToInt()} 大卡",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            entries.forEach { entry ->
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+                EntryRow(entry, onDelete = { onDelete(entry) })
+            }
+            Row(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (onSearchFood != null) {
+                    TextButton(onClick = onSearchFood) { Text("搜尋食物") }
+                }
+                TextButton(onClick = onQuickAdd) { Text("快速輸入熱量") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EntryRow(entry: DiaryEntry, onDelete: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = entry.name,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val detail = listOfNotNull(
+                entry.grams?.let { "${it.roundToInt()} g" },
+                entry.proteinG?.let { "蛋白質 ${"%.1f".format(it)} g" },
+            ).joinToString(" · ")
+            if (detail.isNotEmpty()) {
+                Text(
+                    text = detail,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Text(text = "${entry.kcal.roundToInt()}", style = MaterialTheme.typography.titleMedium)
+        IconButton(onClick = onDelete) {
+            Icon(
+                Icons.Filled.Close,
+                contentDescription = "刪除 ${entry.name}",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun Panel(content: @Composable () -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+        content = content,
+    )
+}
