@@ -80,6 +80,7 @@ import app.fitbite.core.domain.FriendSquad
 import app.fitbite.core.domain.Mood
 import app.fitbite.core.domain.MealShare
 import app.fitbite.core.domain.StreakRanking
+import app.fitbite.core.domain.WeeklyWarmth
 import app.fitbite.core.domain.FriendStatus
 import app.fitbite.core.mascot.MascotAnimation
 import app.fitbite.core.model.DiaryEntry
@@ -482,6 +483,28 @@ fun FriendsScreen(
                     busy = busy,
                     onAnswer = onAnswerQuestion,
                 )
+            }
+        }
+        if (section == FriendsSection.TODAY && (state.friends.isNotEmpty() || state.inbox.isNotEmpty())) {
+            item {
+                val warmth = remember(state.inbox, sentVersion, today) {
+                    WeeklyWarmth.line(
+                        WeeklyWarmth.of(
+                            received = state.inbox.map { WeeklyWarmth.Received(it.fromName, it.createdAtMillis) },
+                            sent = SocialStats.sentBetween(appContext, today - 6, today),
+                            nowMillis = System.currentTimeMillis(),
+                            limit = 30,
+                        ),
+                    )
+                }
+                warmth?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
             }
         }
         val unread = state.inbox.filter { !it.read }
