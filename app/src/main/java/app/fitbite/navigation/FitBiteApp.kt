@@ -6,10 +6,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.HorizontalDivider
@@ -33,6 +35,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.fitbite.feature.dashboard.DashboardRoute
 import app.fitbite.feature.diary.DiaryRoute
+import app.fitbite.feature.friends.FriendsRoute
 import app.fitbite.feature.onboarding.OnboardingRoute
 import app.fitbite.feature.health.HealthSyncRoute
 import app.fitbite.feature.profile.CustomFoodsRoute
@@ -47,7 +50,7 @@ private const val HEALTH_SYNC_ROUTE = "me/health"
 private const val CUSTOM_FOODS_ROUTE = "me/foods"
 private val FULL_SCREEN_ROUTES = setOf(EDIT_BODY_ROUTE, WEIGHT_ROUTE, HEALTH_SYNC_ROUTE, CUSTOM_FOODS_ROUTE)
 
-/** 底部導航的四個主要分頁。 */
+/** 底部導航的主要分頁。 */
 enum class TopLevelDestination(
     val route: String,
     val label: String,
@@ -57,6 +60,7 @@ enum class TopLevelDestination(
     TODAY("today", "今天", Icons.Outlined.Home, Icons.Filled.Home),
     DIARY("diary", "記錄", Icons.Outlined.Add, Icons.Filled.Add),
     SEARCH("search", "搜尋", Icons.Outlined.Search, Icons.Filled.Search),
+    FRIENDS("friends", "好友", Icons.Outlined.Face, Icons.Filled.Face),
     ME("me", "我的", Icons.Outlined.AccountCircle, Icons.Filled.AccountCircle),
 }
 
@@ -132,6 +136,7 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                 )
             }
             composable(TopLevelDestination.SEARCH.route) { SearchRoute() }
+            composable(TopLevelDestination.FRIENDS.route) { FriendsRoute() }
             composable(TopLevelDestination.ME.route) {
                 ProfileRoute(
                     onEditBody = { navController.navigate(EDIT_BODY_ROUTE) },

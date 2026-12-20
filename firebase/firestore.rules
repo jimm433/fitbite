@@ -1,0 +1,62 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function pairId(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+    function areFriends(a, b) {
+      let path = /databases/$(database)/documents/friendships/$(pairId(a, b));
+      return exists(path) && get(path).data.status == 'accepted';
+    }
+
+    // 好友看得到的公開狀態（不含體重、熱量明細）
+    match /users/{uid} {
+      allow read: if signedIn() && (uid == me() || areFriends(uid, me()));
+      allow write: if signedIn() && uid == me();
+
+      // 好友送來的互動（加油、戳一下、喝水提醒…）
+      match /inbox/{msgId} {
+        allow read, delete: if signedIn() && uid == me();
+        allow update: if signedIn() && uid == me()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+        allow create: if signedIn() && uid != me() && areFriends(uid, me())
+          && request.resource.data.from == me();
+      }
+    }
+
+    // 好友代碼 → uid，用來加好友
+    match /friendCodes/{code} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == me();
+      allow update: if signedIn() && resource.data.uid == me() && request.resource.data.uid == me();
+      allow delete: if signedIn() && resource.data.uid == me();
+    }
+
+    // 好友關係：pending（邀請中）/ accepted
+    match /friendships/{id} {
+      allow read: if signedIn() && me() in resource.data.members;
+      allow create: if signedIn()
+        && request.resource.data.requester == me()
+        && request.resource.data.status == 'pending'
+        && me() in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && id == pairId(request.resource.data.members[0], request.resource.data.members[1]);
+      allow update: if signedIn() && me() in resource.data.members
+        && resource.data.requester != me()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'since'])
+        && request.resource.data.status == 'accepted';
+      allow delete: if signedIn() && me() in resource.data.members;
+    }
+
+    // 好友挑戰（一起記錄、一起喝水）
+    match /challenges/{id} {
+      allow read: if signedIn() && me() in resource.data.members;
+      allow create: if signedIn() && request.resource.data.owner == me()
+        && me() in request.resource.data.members;
+      allow update: if signedIn() && me() in resource.data.members
+        && request.resource.data.members == resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['progress']);
+      allow delete: if signedIn() && resource.data.owner == me();
+    }
+  }
+}
