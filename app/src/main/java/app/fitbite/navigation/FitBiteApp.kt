@@ -37,6 +37,7 @@ import app.fitbite.feature.dashboard.DashboardRoute
 import app.fitbite.feature.diary.DiaryRoute
 import app.fitbite.feature.friends.DailyQuestsCard
 import app.fitbite.feature.friends.FriendVisitBanner
+import app.fitbite.feature.friends.HomeQuestionPrompt
 import app.fitbite.feature.friends.FriendsRoute
 import app.fitbite.feature.onboarding.OnboardingRoute
 import app.fitbite.feature.health.HealthSyncRoute
@@ -130,14 +131,16 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
             composable(TopLevelDestination.TODAY.route) {
                 DashboardRoute(
                     topSlot = {
-                        FriendVisitBanner(onOpen = {
+                        val openFriends = {
                             navController.navigate(TopLevelDestination.FRIENDS.route) {
                                 popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                                 launchSingleTop = true
                                 restoreState = true
                             }
-                        })
+                        }
+                        FriendVisitBanner(onOpen = openFriends)
                         DailyQuestsCard()
+                        HomeQuestionPrompt(onOpen = openFriends)
                     },
                 )
             }
