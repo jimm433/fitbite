@@ -74,6 +74,7 @@ import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendCode
 import app.fitbite.core.domain.FriendDays
 import app.fitbite.core.domain.FriendInteraction
+import app.fitbite.core.domain.FriendNickname
 import app.fitbite.core.domain.FriendSort
 import app.fitbite.core.domain.FriendFeed
 import app.fitbite.core.domain.FriendSquad
@@ -175,6 +176,7 @@ fun FriendsRoute(
                 onUnshareMeals = viewModel::unshareMeals,
                 recentFoods = recentFoods,
                 onRecommend = viewModel::recommend,
+                onSetNickname = viewModel::setNickname,
                 onSaveFood = viewModel::saveRecommendedFood,
                 onAnswerQuestion = viewModel::answerQuestion,
             )
@@ -311,6 +313,7 @@ fun FriendsScreen(
     onRecommend: (FriendStatus, DiaryEntry) -> Unit = { _, _ -> },
     onSaveFood: (InboxItem) -> Unit = {},
     onAnswerQuestion: (String) -> Unit = {},
+    onSetNickname: (String, String?) -> Unit = { _, _ -> },
 ) {
     val today = LocalDate.now().toEpochDay()
     var renaming by remember { mutableStateOf(false) }
@@ -318,10 +321,23 @@ fun FriendsScreen(
     var creatingChallenge by remember { mutableStateOf(false) }
     var chatWith by remember { mutableStateOf<FriendStatus?>(null) }
     var recommendTo by remember { mutableStateOf<FriendStatus?>(null) }
+    var nicknaming by remember { mutableStateOf<FriendStatus?>(null) }
     var pickedSection by rememberSaveable { mutableStateOf<FriendsSection?>(null) }
     var sort by rememberSaveable { mutableStateOf(FriendSort.NAME) }
     // 還沒選過時：有好友先看「今天」，沒好友先看「好友」去加人。
     val section = pickedSection ?: if (state.friends.isEmpty()) FriendsSection.FRIENDS else FriendsSection.TODAY
+
+    nicknaming?.let { f ->
+        NicknameDialog(
+            friend = f,
+            originalName = state.friendshipByUid[f.uid]?.otherName,
+            onDismiss = { nicknaming = null },
+            onSave = {
+                onSetNickname(f.uid, it)
+                nicknaming = null
+            },
+        )
+    }
 
     recommendTo?.let { f ->
         RecommendFoodDialog(
@@ -619,6 +635,7 @@ fun FriendsScreen(
                     onChat = { chatWith = friend },
                     milestone = FriendSquad.milestoneOf(friend, today),
                     onRecommend = { recommendTo = friend },
+                    onNickname = { nicknaming = friend },
                 )
             }
         }
@@ -768,6 +785,7 @@ private fun FriendCard(
     onChat: () -> Unit = {},
     milestone: Int? = null,
     onRecommend: () -> Unit = {},
+    onNickname: () -> Unit = {},
 ) {
     val mascot = Mascot.entries.firstOrNull { it.name == friend.mascot } ?: Mascot.KAKA
     val action = if (friend.loggedOn(today)) MascotAction.CHEER else MascotAction.WAVE
@@ -791,6 +809,7 @@ private fun FriendCard(
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "更多") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text("設定暱稱") }, onClick = { menu = false; onNickname() })
                         DropdownMenuItem(text = { Text("推薦食物給 ${friend.name}") }, onClick = { menu = false; onRecommend() })
                         DropdownMenuItem(text = { Text("移除好友") }, onClick = { menu = false; onRemove() })
                     }
@@ -1021,6 +1040,27 @@ private fun RenameDialog(initial: String, onDismiss: () -> Unit, onSave: (String
         title = { Text("朋友看到的名稱") },
         text = { TextBox(value = name, onValueChange = { name = it.take(20) }, placeholder = "暱稱") },
         confirmButton = { TextButton(onClick = { onSave(name) }, enabled = name.isNotBlank()) { Text("儲存") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+    )
+}
+
+@Composable
+private fun NicknameDialog(friend: FriendStatus, originalName: String?, onDismiss: () -> Unit, onSave: (String?) -> Unit) {
+    var name by rememberSaveable { mutableStateOf(friend.name) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("幫好友取暱稱") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "暱稱只有你看得到${originalName?.let { "，對方自己取的名稱是「$it」" } ?: ""}。留空就用回原本的名稱。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextBox(value = name, onValueChange = { name = it.take(FriendNickname.MAX) }, placeholder = "暱稱")
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(name) }) { Text("儲存") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
     )
 }
