@@ -50,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -245,14 +246,26 @@ fun ProfileScreen(
         }
 
         SectionLabel("關於", modifier = Modifier.padding(top = 4.dp))
+        val versionName = remember {
+            runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
+        }
+        val uriHandler = LocalUriHandler.current
         Panel {
-            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(text = "資料都存在這支手機，記得偶爾備份", style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    text = "食物營養資料來自衛福部食藥署「食品營養成分資料庫」（政府資料開放授權條款第 1 版）。字型為 Noto Sans TC（SIL OFL）。",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Column {
+                NavRow(
+                    title = "更新 App",
+                    value = "目前版本 ${versionName ?: "—"}，點這裡下載最新版",
+                    onClick = { uriHandler.openUri(LATEST_APK_URL) },
                 )
+                Divider()
+                Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(text = "資料都存在這支手機，記得偶爾備份", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        text = "食物營養資料來自衛福部食藥署「食品營養成分資料庫」（政府資料開放授權條款第 1 版）。字型為 Noto Sans TC（SIL OFL）。",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
@@ -355,6 +368,8 @@ private fun activityLabel(level: ActivityLevel): String = when (level) {
 }
 
 private fun Double.clean(): String = if (this % 1.0 == 0.0) toInt().toString() else "%.1f".format(this)
+
+private const val LATEST_APK_URL = "https://github.com/jimm433/fitbite/releases/latest/download/FitBite.apk"
 
 private val TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm")
 
