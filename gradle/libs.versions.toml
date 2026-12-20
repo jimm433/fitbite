@@ -1,4 +1,5 @@
 [versions]
+healthConnect = "1.1.0"
 glance = "1.2.0"
 agp = "9.5.3"
 kotlin = "2.5.0"
@@ -13,6 +14,7 @@ datastore = "1.1.7"
 coroutines = "1.10.2"
 
 [libraries]
+androidx-health-connect = { group = "androidx.health.connect", name = "connect-client", version.ref = "healthConnect" }
 androidx-glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glance" }
 androidx-glance-material3 = { group = "androidx.glance", name = "glance-material3", version.ref = "glance" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
