@@ -34,12 +34,13 @@ import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
+import app.fitbite.core.domain.DailyQuests
 import androidx.glance.text.TextStyle
 
 /** 桌面小工具：今日剩餘熱量＋夥伴；寬版另外顯示三大營養素。 */
 class TodayWidget : GlanceAppWidget() {
 
-    override val sizeMode = SizeMode.Responsive(setOf(SMALL, WIDE))
+    override val sizeMode = SizeMode.Responsive(setOf(SMALL, WIDE, WIDE_TALL))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val data = loadWidgetData(context)
@@ -50,6 +51,7 @@ class TodayWidget : GlanceAppWidget() {
     companion object {
         private val SMALL = DpSize(110.dp, 110.dp)
         private val WIDE = DpSize(250.dp, 110.dp)
+        private val WIDE_TALL = DpSize(250.dp, 200.dp)
 
         /** 資料變動後呼叫，重新繪製所有放在桌面上的今日小工具。 */
         suspend fun refresh(context: Context) {
@@ -69,6 +71,7 @@ class TodayWidgetReceiver : GlanceAppWidgetReceiver() {
 @Composable
 private fun Content(data: WidgetData, launch: Intent) {
     val wide = LocalSize.current.width >= 250.dp
+    val tall = LocalSize.current.height >= 180.dp
     val frame = data.frame
     val remaining = data.remaining
     val progress = if (data.targetKcal <= 0) 0f else (data.consumed.kcal.toFloat() / data.targetKcal).coerceIn(0f, 1f)
@@ -90,7 +93,8 @@ private fun Content(data: WidgetData, launch: Intent) {
         contentAlignment = Alignment.Center,
     ) {
         if (wide) {
-            // 寬版：左邊夥伴＋剩餘熱量，右邊三大營養素。
+            // 寬版：左邊夥伴＋剩餘熱量，右邊三大營養素；夠高時下面多一行每日小任務。
+            Column(modifier = GlanceModifier.fillMaxWidth()) {
             Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Image(
                     provider = ImageProvider(frame),
@@ -118,6 +122,21 @@ private fun Content(data: WidgetData, launch: Intent) {
                     Spacer(GlanceModifier.height(6.dp))
                     MacroLine("脂肪", data.consumed.fatG, data.targetFat)
                 }
+            }
+            if (tall && data.quests.isNotEmpty()) {
+                Spacer(GlanceModifier.height(12.dp))
+                Text(
+                    text = DailyQuests.headline(data.quests),
+                    style = TextStyle(color = WidgetInkSoft, fontSize = 12.sp),
+                    maxLines = 1,
+                )
+                Spacer(GlanceModifier.height(4.dp))
+                Text(
+                    text = data.quests.joinToString("　") { (if (it.done) "✓ " else "○ ") + it.title },
+                    style = TextStyle(color = WidgetInk, fontSize = 13.sp),
+                    maxLines = 2,
+                )
+            }
             }
         } else {
             // 2×2：上面夥伴與標籤，數字獨立一行，不會被擠到折行。

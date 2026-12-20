@@ -9,7 +9,9 @@ import app.fitbite.core.data.WaterRepository
 import app.fitbite.core.domain.Hydration
 import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.data.ProfileRepository
+import app.fitbite.core.domain.DailyQuests
 import app.fitbite.core.domain.DiaryMath
+import app.fitbite.core.model.MealType
 import app.fitbite.core.domain.MascotMood
 import app.fitbite.core.domain.NutritionCalculator
 import app.fitbite.core.domain.Streak
@@ -48,6 +50,8 @@ internal data class WidgetData(
     val streakDays: Int,
     val waterMl: Int = 0,
     val waterGoalMl: Int = Hydration.goalMl(60.0),
+    /** 每日小任務（小工具不含好友任務）。 */
+    val quests: List<DailyQuests.Quest> = emptyList(),
 ) {
     /** 動作畫格挑中間那張，姿勢通常最明顯。 */
     val frame: Int get() = mascotFrames(mascot, action).let { it[it.size / 2].resId }
@@ -60,9 +64,12 @@ internal suspend fun loadWidgetData(context: Context): WidgetData {
     val settings = ProfileRepository.getInstance(context).profile.first()
     val pref = MascotRepository.getInstance(context).preference.first()
     val diary = DiaryRepository.getInstance(context)
-    val totals = DiaryMath.totals(diary.entriesFor(today).first())
+    val entries = diary.entriesFor(today).first()
+    val totals = DiaryMath.totals(entries)
     val streak = Streak.current(diary.loggedDays(today - 400).first(), today)
     val target = settings?.let { NutritionCalculator.dailyTarget(it.toUserProfile(Year.now().value)) }
+    val water = WaterRepository.getInstance(context).mlFor(today).first()
+    val waterGoal = Hydration.goalMl(settings?.weightKg ?: 60.0)
     val mood = MascotMood.pick(now.hour, totals.kcal, target?.kcal ?: 0)
     return WidgetData(
         hasProfile = settings != null,
@@ -75,8 +82,15 @@ internal suspend fun loadWidgetData(context: Context): WidgetData {
         action = mood.action,
         message = mood.message,
         streakDays = streak,
-        waterMl = WaterRepository.getInstance(context).mlFor(today).first(),
-        waterGoalMl = Hydration.goalMl(settings?.weightKg ?: 60.0),
+        waterMl = water,
+        waterGoalMl = waterGoal,
+        quests = DailyQuests.of(
+            loggedBreakfast = entries.any { it.mealType == MealType.BREAKFAST },
+            loggedMeals = entries.map { it.mealType }.distinct().size,
+            waterDone = water >= waterGoal,
+            sentFriendInteraction = false,
+            hasFriends = false,
+        ),
     )
 }
 
