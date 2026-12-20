@@ -62,6 +62,7 @@ dependencies {
     implementation(project(":feature:profile"))
     implementation(project(":feature:widget"))
     implementation(project(":feature:reminder"))
+    implementation(project(":feature:health"))
     implementation(project(":core:data"))
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.core.ktx)

@@ -34,6 +34,7 @@ import androidx.navigation.compose.rememberNavController
 import app.fitbite.feature.dashboard.DashboardRoute
 import app.fitbite.feature.diary.DiaryRoute
 import app.fitbite.feature.onboarding.OnboardingRoute
+import app.fitbite.feature.health.HealthSyncRoute
 import app.fitbite.feature.profile.ProfileRoute
 import app.fitbite.feature.profile.WeightRoute
 import app.fitbite.feature.search.SearchRoute
@@ -41,7 +42,8 @@ import app.fitbite.feature.search.SearchRoute
 /** 「我的」底下編輯身體資料與目標的子頁。 */
 private const val EDIT_BODY_ROUTE = "me/edit"
 private const val WEIGHT_ROUTE = "me/weight"
-private val FULL_SCREEN_ROUTES = setOf(EDIT_BODY_ROUTE, WEIGHT_ROUTE)
+private const val HEALTH_SYNC_ROUTE = "me/health"
+private val FULL_SCREEN_ROUTES = setOf(EDIT_BODY_ROUTE, WEIGHT_ROUTE, HEALTH_SYNC_ROUTE)
 
 /** 底部導航的四個主要分頁。 */
 enum class TopLevelDestination(
@@ -132,7 +134,11 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                 ProfileRoute(
                     onEditBody = { navController.navigate(EDIT_BODY_ROUTE) },
                     onOpenWeight = { navController.navigate(WEIGHT_ROUTE) },
+                    onOpenHealthSync = { navController.navigate(HEALTH_SYNC_ROUTE) },
                 )
+            }
+            composable(HEALTH_SYNC_ROUTE) {
+                HealthSyncRoute(onBack = { navController.popBackStack() })
             }
             composable(WEIGHT_ROUTE) {
                 WeightRoute(onBack = { navController.popBackStack() })
