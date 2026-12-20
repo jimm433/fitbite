@@ -30,3 +30,13 @@ class DailyQuestionTest {
         assertNull(s.copy(paused = true).answerOn(today))
     }
 }
+
+class AnswerLikeTest {
+    @org.junit.Test
+    fun suggestedOnlyWhenAnsweredToday() {
+        val today = 20_000L
+        val s = FriendStatus("a", "阿明", "KAKA", 1, 0, null, null, answer = "牛肉麵", answerDay = today)
+        org.junit.Assert.assertTrue(FriendInteraction.ANSWER_LIKE in FriendInteraction.suggestedFor(s, today))
+        org.junit.Assert.assertFalse(FriendInteraction.ANSWER_LIKE in FriendInteraction.suggestedFor(s, today + 1))
+    }
+}
