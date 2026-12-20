@@ -51,6 +51,7 @@ import app.fitbite.core.model.Sex
 @Composable
 fun ProfileRoute(
     onEditBody: () -> Unit,
+    onOpenWeight: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory),
 ) {
@@ -63,6 +64,7 @@ fun ProfileRoute(
         ProfileScreen(
             state = it,
             onEditBody = onEditBody,
+            onOpenWeight = onOpenWeight,
             onMascotVisibleChange = viewModel::setMascotVisible,
             onRemindersChange = { on ->
                 val needsPermission = on && Build.VERSION.SDK_INT >= 33 &&
@@ -86,6 +88,7 @@ fun ProfileScreen(
     onMascotVisibleChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     onRemindersChange: (Boolean) -> Unit = {},
+    onOpenWeight: () -> Unit = {},
 ) {
     val s = state.settings
     Column(
@@ -149,6 +152,8 @@ fun ProfileScreen(
                 NavRow(title = "活動量", value = activityLabel(s.activityLevel), onClick = onEditBody)
                 Divider()
                 NavRow(title = "目標", value = goalLabel(s.goalType, s.weightGoalRestricted), onClick = onEditBody)
+                Divider()
+                NavRow(title = "體重紀錄", value = "記錄體重、看趨勢", onClick = onOpenWeight)
             }
         }
 
@@ -256,7 +261,7 @@ private fun Macro(label: String, grams: Int) {
 }
 
 @Composable
-private fun Panel(content: @Composable () -> Unit) {
+internal fun Panel(content: @Composable () -> Unit) {
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,

@@ -1,4 +1,8 @@
 <resources>
     <string name="widget_today_label">今日熱量</string>
     <string name="widget_today_description">剩餘熱量、三大營養素，和你的夥伴</string>
+    <string name="widget_quick_label">快速記錄</string>
+    <string name="widget_quick_description">剩餘熱量，一鍵打開搜尋或今天的紀錄</string>
+    <string name="widget_buddy_label">我的夥伴</string>
+    <string name="widget_buddy_description">夥伴會依時段和你吃的狀況換動作</string>
 </resources>

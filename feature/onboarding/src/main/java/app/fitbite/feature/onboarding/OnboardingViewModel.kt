@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.fitbite.core.data.ProfileRepository
+import app.fitbite.core.data.WeightRepository
 import app.fitbite.core.domain.NutritionCalculator
 import app.fitbite.core.model.ActivityLevel
 import app.fitbite.core.model.GoalType
@@ -58,6 +59,7 @@ data class OnboardingUiState(
 
 class OnboardingViewModel(
     private val repository: ProfileRepository,
+    private val weights: WeightRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(OnboardingUiState())
@@ -86,13 +88,18 @@ class OnboardingViewModel(
         val settings = _uiState.value.toSettings() ?: return
         viewModelScope.launch {
             repository.save(settings)
+            // 填寫或修改體重時順便記一筆，體重紀錄才有起點。
+            weights.record(java.time.LocalDate.now().toEpochDay(), settings.weightKg)
             onSaved()
         }
     }
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { OnboardingViewModel(ProfileRepository.getInstance(this[APPLICATION_KEY]!!)) }
+            initializer {
+                val app = this[APPLICATION_KEY]!!
+                OnboardingViewModel(ProfileRepository.getInstance(app), WeightRepository.getInstance(app))
+            }
         }
     }
 }
