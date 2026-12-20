@@ -39,12 +39,24 @@ interface DiaryRepository {
 
         fun getInstance(context: Context): DiaryRepository =
             instance ?: synchronized(this) {
-                instance ?: SqliteDiaryRepository(DiaryDatabaseHelper(context.applicationContext)).also { instance = it }
+                instance ?: SqliteDiaryRepository(DiaryDatabaseHelper.getInstance(context)).also { instance = it }
             }
     }
 }
 
-internal class DiaryDatabaseHelper(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 1) {
+internal class DiaryDatabaseHelper private constructor(context: Context) :
+    SQLiteOpenHelper(context, "diary.db", null, 2) {
+
+    companion object {
+        @Volatile
+        private var instance: DiaryDatabaseHelper? = null
+
+        fun getInstance(context: Context): DiaryDatabaseHelper =
+            instance ?: synchronized(this) {
+                instance ?: DiaryDatabaseHelper(context.applicationContext).also { instance = it }
+            }
+    }
+
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """
@@ -64,10 +76,17 @@ internal class DiaryDatabaseHelper(context: Context) : SQLiteOpenHelper(context,
             """.trimIndent(),
         )
         db.execSQL("CREATE INDEX entry_day ON entry(epoch_day)")
+        createWeightTable(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // 使用者資料，日後升級要寫遷移，不能直接重建。
+        // 使用者資料：只做增量遷移，不能直接重建。
+        if (oldVersion < 2) createWeightTable(db)
+    }
+
+    private fun createWeightTable(db: SQLiteDatabase) {
+        // 一天一筆，同一天再記會覆蓋。
+        db.execSQL("CREATE TABLE IF NOT EXISTS weight (epoch_day INTEGER PRIMARY KEY, kg REAL NOT NULL)")
     }
 }
 

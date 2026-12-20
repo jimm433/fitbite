@@ -35,10 +35,13 @@ import app.fitbite.feature.dashboard.DashboardRoute
 import app.fitbite.feature.diary.DiaryRoute
 import app.fitbite.feature.onboarding.OnboardingRoute
 import app.fitbite.feature.profile.ProfileRoute
+import app.fitbite.feature.profile.WeightRoute
 import app.fitbite.feature.search.SearchRoute
 
 /** 「我的」底下編輯身體資料與目標的子頁。 */
 private const val EDIT_BODY_ROUTE = "me/edit"
+private const val WEIGHT_ROUTE = "me/weight"
+private val FULL_SCREEN_ROUTES = setOf(EDIT_BODY_ROUTE, WEIGHT_ROUTE)
 
 /** 底部導航的四個主要分頁。 */
 enum class TopLevelDestination(
@@ -72,7 +75,7 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             // 編輯子頁全螢幕，避免底部導航擠壓表單。
-            if (currentRoute != EDIT_BODY_ROUTE) Column {
+            if (currentRoute !in FULL_SCREEN_ROUTES) Column {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             NavigationBar(containerColor = MaterialTheme.colorScheme.background, tonalElevation = 0.dp) {
                 TopLevelDestination.entries.forEach { destination ->
@@ -126,7 +129,13 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
             }
             composable(TopLevelDestination.SEARCH.route) { SearchRoute() }
             composable(TopLevelDestination.ME.route) {
-                ProfileRoute(onEditBody = { navController.navigate(EDIT_BODY_ROUTE) })
+                ProfileRoute(
+                    onEditBody = { navController.navigate(EDIT_BODY_ROUTE) },
+                    onOpenWeight = { navController.navigate(WEIGHT_ROUTE) },
+                )
+            }
+            composable(WEIGHT_ROUTE) {
+                WeightRoute(onBack = { navController.popBackStack() })
             }
             composable(EDIT_BODY_ROUTE) {
                 OnboardingRoute(
