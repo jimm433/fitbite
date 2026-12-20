@@ -47,6 +47,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import app.fitbite.core.domain.PetGrowth
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -132,6 +135,7 @@ fun DashboardScreen(
                 mascot = state.mascot,
                 mood = state.mood,
                 streakDays = state.streakDays,
+                growth = state.growth,
                 onChooseMascot = onChooseMascot,
                 onHide = { onMascotVisibleChange(false) },
             )
@@ -187,10 +191,36 @@ fun DashboardScreen(
 }
 
 @Composable
+private fun GrowthLine(growth: PetGrowth.Level) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = "Lv.${growth.level}",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.width(8.dp))
+        LinearProgressIndicator(
+            progress = { growth.fraction },
+            modifier = Modifier.weight(1f).height(4.dp).clip(CircleShape),
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            drawStopIndicator = {},
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = growth.daysToNext?.let { "再記 $it 天升級" } ?: "最高等級",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
 private fun MascotCard(
     mascot: Mascot,
     mood: MascotMood.Mood,
     streakDays: Int,
+    growth: PetGrowth.Level,
     onChooseMascot: (Mascot) -> Unit,
     onHide: () -> Unit,
 ) {
@@ -232,6 +262,7 @@ private fun MascotCard(
                             )
                         }
                     }
+                    GrowthLine(growth)
                     Text(
                         text = if (tappedAction == null) mood.message else "${mascot.nameZh}正在${action.labelZh}。",
                         style = MaterialTheme.typography.bodyMedium,
