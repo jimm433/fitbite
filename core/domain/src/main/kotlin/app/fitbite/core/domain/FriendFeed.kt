@@ -10,6 +10,11 @@ object FriendFeed {
     fun today(friends: List<FriendStatus>, today: Long): List<Item> = buildList {
         friends.filterNot { it.paused }.forEach { f ->
             FriendSquad.milestoneOf(f, today)?.let { add(Item(f.uid, f.name, f.mascot, "連續記錄 $it 天了 🎉", highlight = true)) }
+            val days = FriendDays.daysTogether(f.friendSinceDay, today)
+            if (FriendDays.isAnniversary(days)) {
+                FriendDays.label(days)?.let { add(Item(f.uid, f.name, f.mascot, it, highlight = true)) }
+            }
+            f.answerOn(today)?.let { add(Item(f.uid, f.name, f.mascot, "回答今日一問：$it")) }
             val meals = f.mealsOn(today)
             if (meals.isNotEmpty()) add(Item(f.uid, f.name, f.mascot, MealShare.summary(meals)))
             f.moodOn(today)?.let { add(Item(f.uid, f.name, f.mascot, "今天心情 ${it.emoji} ${it.label}")) }

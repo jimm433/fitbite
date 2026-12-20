@@ -19,3 +19,18 @@ class FriendFeedTest {
         assertTrue(feed.any { it.uid == "b" && it.text == "今天吃了：沙拉" })
     }
 }
+
+class FriendFeedExtrasTest {
+    private val today = 20_000L
+
+    @org.junit.Test
+    fun includesAnswerAndAnniversary() {
+        val a = FriendStatus("a", "阿明", "KAKA", 1, 0, null, null, friendSinceDay = today - 29, answer = "牛肉麵", answerDay = today)
+        val feed = FriendFeed.today(listOf(a), today)
+        org.junit.Assert.assertEquals("🎉 今天是你們成為好友第 30 天！", feed.first().text)
+        org.junit.Assert.assertTrue(feed.first().highlight)
+        org.junit.Assert.assertTrue(feed.any { it.text == "回答今日一問：牛肉麵" })
+        val plain = a.copy(friendSinceDay = today - 10, answerDay = today - 1)
+        org.junit.Assert.assertTrue(FriendFeed.today(listOf(plain), today).isEmpty())
+    }
+}
