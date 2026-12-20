@@ -132,6 +132,10 @@ class FriendsViewModel(
         repo.setMood(mood, java.time.LocalDate.now().toEpochDay())
     }
 
+    fun answerQuestion(answer: String) = run(if (answer.isBlank()) "已清除今天的回答" else "已分享你的回答") {
+        repo.setAnswer(answer, java.time.LocalDate.now().toEpochDay())
+    }
+
     /** 分享今天記錄的餐點名稱給好友（不含熱量）。 */
     fun shareMeals() = runMsg {
         val today = java.time.LocalDate.now().toEpochDay()

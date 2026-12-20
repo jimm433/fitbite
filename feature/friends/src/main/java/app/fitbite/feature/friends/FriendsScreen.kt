@@ -171,6 +171,7 @@ fun FriendsRoute(
                 recentFoods = recentFoods,
                 onRecommend = viewModel::recommend,
                 onSaveFood = viewModel::saveRecommendedFood,
+                onAnswerQuestion = viewModel::answerQuestion,
             )
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
@@ -304,6 +305,7 @@ fun FriendsScreen(
     recentFoods: List<DiaryEntry> = emptyList(),
     onRecommend: (FriendStatus, DiaryEntry) -> Unit = { _, _ -> },
     onSaveFood: (InboxItem) -> Unit = {},
+    onAnswerQuestion: (String) -> Unit = {},
 ) {
     val today = LocalDate.now().toEpochDay()
     var renaming by remember { mutableStateOf(false) }
@@ -416,6 +418,15 @@ fun FriendsScreen(
             item {
                 val feed = remember(state.friends, today) { FriendFeed.today(state.friends, today) }
                 if (feed.isNotEmpty()) FeedCard(feed)
+            }
+            item {
+                QuestionCard(
+                    today = today,
+                    myAnswer = state.account?.answerOn(today),
+                    friends = state.friends,
+                    busy = busy,
+                    onAnswer = onAnswerQuestion,
+                )
             }
         }
         val unread = state.inbox.filter { !it.read }
