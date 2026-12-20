@@ -18,6 +18,9 @@ import kotlinx.coroutines.withContext
 interface DiaryRepository {
     /** 某一天的紀錄，資料變動時會重新發送。 */
     fun entriesFor(epochDay: Long): Flow<List<DiaryEntry>>
+
+    /** 每次新增或刪除後遞增，給小工具等需要知道「有變動」的地方。 */
+    val changes: Flow<Int>
     suspend fun add(entry: DiaryEntry): Long
     suspend fun delete(id: Long)
 
@@ -64,6 +67,8 @@ internal class SqliteDiaryRepository(private val helper: DiaryDatabaseHelper) : 
 
     /** 每次寫入後遞增，讓觀察中的查詢重新執行。 */
     private val version = MutableStateFlow(0)
+
+    override val changes: Flow<Int> = version
 
     override fun entriesFor(epochDay: Long): Flow<List<DiaryEntry>> = version
         .mapLatest { query(epochDay) }

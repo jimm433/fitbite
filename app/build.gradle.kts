@@ -60,6 +60,7 @@ dependencies {
     implementation(project(":feature:search"))
     implementation(project(":feature:diary"))
     implementation(project(":feature:profile"))
+    implementation(project(":feature:widget"))
     implementation(project(":core:data"))
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.core.ktx)
