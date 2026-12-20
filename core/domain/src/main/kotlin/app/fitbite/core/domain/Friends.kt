@@ -47,8 +47,8 @@ data class FriendStatus(
         if (paused) return "暫停分享中"
         val parts = mutableListOf<String>()
         parts += if (loggedOn(today)) "今天記錄了" else "今天還沒記錄"
-        // 連續天數以對方最後記錄日為準；超過一天沒記就不算連續。
-        val activeStreak = if (lastLoggedDay != null && lastLoggedDay >= today - 1) streak else 0
+        // 連續天數以對方最後記錄日為準；超過一天休息日沒記就不算連續。
+        val activeStreak = if (Streak.stillActive(lastLoggedDay, today)) streak else 0
         if (activeStreak > 0) parts += "連續 $activeStreak 天"
         if (waterDoneOn(today)) parts += "喝水達標"
         moodOn(today)?.let { parts += "心情 ${it.emoji} ${it.label}" }
