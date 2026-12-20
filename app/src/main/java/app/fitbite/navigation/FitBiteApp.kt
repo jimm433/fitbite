@@ -35,6 +35,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.fitbite.feature.dashboard.DashboardRoute
 import app.fitbite.feature.diary.DiaryRoute
+import app.fitbite.feature.friends.DailyQuestsCard
 import app.fitbite.feature.friends.FriendVisitBanner
 import app.fitbite.feature.friends.FriendsRoute
 import app.fitbite.feature.onboarding.OnboardingRoute
@@ -136,6 +137,7 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                                 restoreState = true
                             }
                         })
+                        DailyQuestsCard()
                     },
                 )
             }

@@ -1,0 +1,78 @@
+package app.fitbite.feature.friends
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.fitbite.core.data.DiaryRepository
+import app.fitbite.core.data.ProfileRepository
+import app.fitbite.core.data.WaterRepository
+import app.fitbite.core.domain.DailyQuests
+import app.fitbite.core.domain.Hydration
+import app.fitbite.core.model.MealType
+import kotlinx.coroutines.flow.flowOf
+import java.time.LocalDate
+
+/** 首頁的每日小任務：記錄早餐、記錄兩餐、喝水達標、幫朋友加油（有好友才出現）。 */
+@Composable
+fun DailyQuestsCard(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val today = LocalDate.now().toEpochDay()
+    val diary = remember { DiaryRepository.getInstance(context) }
+    val water = remember { WaterRepository.getInstance(context) }
+    val profile = remember { ProfileRepository.getInstance(context) }
+    val friends = remember { FriendsRepository.getInstance(context) }
+    val entries by remember(today) { diary.entriesFor(today) }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val ml by remember(today) { water.mlFor(today) }.collectAsStateWithLifecycle(initialValue = 0)
+    val settings by profile.profile.collectAsStateWithLifecycle(initialValue = null)
+    val friendList by remember { if (friends.available) friends.friendStatuses else flowOf(emptyList()) }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    // 送出互動後回到首頁會重組，直接讀本機紀錄即可。
+    val sentAny = friends.available && friends.sentAnyToday()
+
+    val quests = DailyQuests.of(
+        loggedBreakfast = entries.any { it.mealType == MealType.BREAKFAST },
+        loggedMeals = entries.map { it.mealType }.distinct().size,
+        waterDone = ml >= Hydration.goalMl(settings?.weightKg ?: 60.0),
+        sentFriendInteraction = sentAny,
+        hasFriends = friendList.isNotEmpty(),
+    )
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(DailyQuests.headline(quests), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            quests.forEach { q ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (q.done) "✓" else "○",
+                        color = if (q.done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(end = 10.dp),
+                    )
+                    Text(
+                        q.title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (q.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        }
+    }
+}
