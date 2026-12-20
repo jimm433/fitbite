@@ -5,6 +5,7 @@ import android.content.Intent
 import android.text.format.DateUtils
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -464,7 +465,9 @@ fun FriendsScreen(
             }
             item {
                 val feed = remember(state.friends, today) { FriendFeed.today(state.friends, today) }
-                if (feed.isNotEmpty()) FeedCard(feed)
+                if (feed.isNotEmpty()) {
+                    FeedCard(feed) { uid -> chatWith = state.friends.firstOrNull { it.uid == uid } }
+                }
             }
             item {
                 QuestionCard(
@@ -835,16 +838,20 @@ private fun SquadCard(
 }
 
 @Composable
-private fun FeedCard(feed: List<FriendFeed.Item>) {
+private fun FeedCard(feed: List<FriendFeed.Item>, onOpen: (String) -> Unit = {}) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val shown = if (expanded) feed else feed.take(6)
     FriendsPanel {
         Column(modifier = Modifier.padding(16.dp)) {
             Text("好友今天的動態", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("點一則就能跟他聊聊", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             shown.forEach { item ->
                 val mascot = Mascot.entries.firstOrNull { it.name == item.mascot } ?: Mascot.KAKA
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpen(item.uid) }
+                        .padding(top = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Image(
