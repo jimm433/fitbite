@@ -68,6 +68,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.fitbite.core.data.SocialStats
 import app.fitbite.core.designsystem.component.PrimaryButton
 import app.fitbite.core.designsystem.component.SectionLabel
+import app.fitbite.core.designsystem.component.SegmentedSelector
 import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendCode
 import app.fitbite.core.domain.FriendDays
@@ -314,6 +315,9 @@ fun FriendsScreen(
     var creatingChallenge by remember { mutableStateOf(false) }
     var chatWith by remember { mutableStateOf<FriendStatus?>(null) }
     var recommendTo by remember { mutableStateOf<FriendStatus?>(null) }
+    var pickedSection by rememberSaveable { mutableStateOf<FriendsSection?>(null) }
+    // 還沒選過時：有好友先看「今天」，沒好友先看「好友」去加人。
+    val section = pickedSection ?: if (state.friends.isEmpty()) FriendsSection.FRIENDS else FriendsSection.TODAY
 
     recommendTo?.let { f ->
         RecommendFoodDialog(
@@ -346,7 +350,9 @@ fun FriendsScreen(
     LaunchedEffect(state.friends.size) {
         SocialStats.recordFriendCount(appContext, state.friends.size)
     }
-    LaunchedEffect(state.inbox) {
+    // 切到「今天」看得到收到的互動時才算已讀。
+    LaunchedEffect(state.inbox, section) {
+        if (section != FriendsSection.TODAY) return@LaunchedEffect
         delay(2_000)
         onInboxSeen(state.inbox)
     }
@@ -396,7 +402,43 @@ fun FriendsScreen(
                 onUnshareMeals = onUnshareMeals,
             )
         }
-        if (state.friends.isNotEmpty()) {
+        if (state.incoming.isNotEmpty()) {
+            item { SectionLabel("好友邀請") }
+            items(state.incoming, key = { "in-${it.id}" }) { f ->
+                FriendsPanel {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("${f.otherName} 想加你好友", modifier = Modifier.weight(1f))
+                        TextButton(onClick = { onDecline(f) }, enabled = !busy) { Text("婉拒") }
+                        FilledTonalButton(onClick = { onAccept(f) }, enabled = !busy) { Text("接受") }
+                    }
+                }
+            }
+        }
+        item {
+            val unreadCount = state.inbox.count { !it.read }
+            SegmentedSelector(
+                listOf(
+                    FriendsSection.TODAY to if (unreadCount > 0) "今天（$unreadCount）" else "今天",
+                    FriendsSection.FRIENDS to "好友",
+                    FriendsSection.CHALLENGES to "挑戰",
+                ),
+                section,
+                { pickedSection = it },
+            )
+        }
+        if (section == FriendsSection.TODAY && state.friends.isEmpty() && state.inbox.isEmpty()) {
+            item {
+                Text(
+                    "加好友之後，這裡會出現大家今天的動態、今日一問和收到的互動。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (section == FriendsSection.TODAY && state.friends.isNotEmpty()) {
             item {
                 val squad = remember(state.friends, today) { FriendSquad.of(state.friends, today) }
                 val pokeable = remember(sentVersion, squad) {
@@ -435,7 +477,7 @@ fun FriendsScreen(
             }
         }
         val unread = state.inbox.filter { !it.read }
-        if (state.inbox.isNotEmpty()) {
+        if (section == FriendsSection.TODAY && state.inbox.isNotEmpty()) {
             item { SectionLabel(if (unread.isEmpty()) "收到的互動" else "收到的互動（${unread.size} 則新的）") }
             items(state.inbox.take(10), key = { "inbox-${it.id}" }) { item ->
                 val thanked = remember(sentVersion, item.fromUid) { sentToday(item.fromUid, FriendInteraction.THANKS) }
@@ -453,23 +495,10 @@ fun FriendsScreen(
                 )
             }
         }
-        if (state.incoming.isNotEmpty()) {
-            item { SectionLabel("好友邀請") }
-            items(state.incoming, key = { "in-${it.id}" }) { f ->
-                FriendsPanel {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("${f.otherName} 想加你好友", modifier = Modifier.weight(1f))
-                        TextButton(onClick = { onDecline(f) }, enabled = !busy) { Text("婉拒") }
-                        FilledTonalButton(onClick = { onAccept(f) }, enabled = !busy) { Text("接受") }
-                    }
-                }
-            }
+        if (section == FriendsSection.FRIENDS) {
+            item { AddFriendCard(busy = busy, onAdd = onAdd, onError = onError) }
         }
-        item { AddFriendCard(busy = busy, onAdd = onAdd, onError = onError) }
-        if (state.outgoing.isNotEmpty()) {
+        if (section == FriendsSection.FRIENDS && state.outgoing.isNotEmpty()) {
             items(state.outgoing, key = { "out-${it.id}" }) { f ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -482,7 +511,7 @@ fun FriendsScreen(
                 }
             }
         }
-        if (state.friends.isNotEmpty() || state.challenges.isNotEmpty()) {
+        if (section == FriendsSection.CHALLENGES) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SectionLabel("一起挑戰", modifier = Modifier.weight(1f))
@@ -495,7 +524,11 @@ fun FriendsScreen(
             if (visible.isEmpty()) {
                 item {
                     Text(
-                        "約好友一起連續記錄 7 天，或一起每天喝水達標。",
+                        if (state.friends.isEmpty()) {
+                            "先加好友，就能約大家一起連續記錄、喝水或規律三餐。"
+                        } else {
+                            "約好友一起連續記錄 7 天，或一起每天喝水達標。"
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -505,34 +538,36 @@ fun FriendsScreen(
                 ChallengeCard(c, today, state.account?.uid, onDelete = { onDeleteChallenge(c) })
             }
         }
-        item { SectionLabel(if (state.friends.isEmpty()) "還沒有好友" else "我的好友（${state.friends.size}）") }
-        if (state.friends.isEmpty()) {
+        if (section == FriendsSection.FRIENDS) {
+            item { SectionLabel(if (state.friends.isEmpty()) "還沒有好友" else "我的好友（${state.friends.size}）") }
+            if (state.friends.isEmpty()) {
+                item {
+                    Text(
+                        "把你的代碼分享給朋友，或輸入朋友的代碼。朋友也要先安裝 FitBite 並用 Google 登入。",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             item {
-                Text(
-                    "把你的代碼分享給朋友，或輸入朋友的代碼。朋友也要先安裝 FitBite 並用 Google 登入。",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                OutlinedButton(onClick = onShareApp, modifier = Modifier.fillMaxWidth()) {
+                    Text("朋友還沒裝？直接把 App 傳給他")
+                }
+            }
+            items(state.friends, key = { "f-${it.uid}" }) { friend ->
+                FriendCard(
+                    friend = friend,
+                    today = today,
+                    busy = busy,
+                    sentVersion = sentVersion,
+                    sentToday = sentToday,
+                    onSend = { onSend(friend, it) },
+                    onRemove = { state.friendshipByUid[friend.uid]?.let { removing = it } },
+                    onChat = { chatWith = friend },
+                    milestone = FriendSquad.milestoneOf(friend, today),
+                    onRecommend = { recommendTo = friend },
                 )
             }
-        }
-        item {
-            OutlinedButton(onClick = onShareApp, modifier = Modifier.fillMaxWidth()) {
-                Text("朋友還沒裝？直接把 App 傳給他")
-            }
-        }
-        items(state.friends, key = { "f-${it.uid}" }) { friend ->
-            FriendCard(
-                friend = friend,
-                today = today,
-                busy = busy,
-                sentVersion = sentVersion,
-                sentToday = sentToday,
-                onSend = { onSend(friend, it) },
-                onRemove = { state.friendshipByUid[friend.uid]?.let { removing = it } },
-                onChat = { chatWith = friend },
-                milestone = FriendSquad.milestoneOf(friend, today),
-                onRecommend = { recommendTo = friend },
-            )
         }
     }
 }
@@ -966,3 +1001,6 @@ internal fun FriendsPanel(content: @Composable () -> Unit) {
         content = content,
     )
 }
+
+/** 好友分頁的三個區塊。 */
+internal enum class FriendsSection { TODAY, FRIENDS, CHALLENGES }
