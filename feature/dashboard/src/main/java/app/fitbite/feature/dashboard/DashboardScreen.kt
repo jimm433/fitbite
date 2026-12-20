@@ -101,6 +101,7 @@ fun DashboardScreen(
             MascotCard(
                 mascot = state.mascot,
                 mood = state.mood,
+                streakDays = state.streakDays,
                 onChooseMascot = onChooseMascot,
                 onHide = { onMascotVisibleChange(false) },
             )
@@ -157,6 +158,7 @@ fun DashboardScreen(
 private fun MascotCard(
     mascot: Mascot,
     mood: MascotMood.Mood,
+    streakDays: Int,
     onChooseMascot: (Mascot) -> Unit,
     onHide: () -> Unit,
 ) {
@@ -183,7 +185,21 @@ private fun MascotCard(
                 )
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(text = mascot.nameZh, style = MaterialTheme.typography.titleMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(text = mascot.nameZh, style = MaterialTheme.typography.titleMedium)
+                        if (streakDays > 0) {
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "連續記錄 $streakDays 天",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier
+                                    .clip(MaterialTheme.shapes.extraSmall)
+                                    .background(MaterialTheme.colorScheme.secondaryContainer)
+                                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
                     Text(
                         text = if (tappedAction == null) mood.message else "${mascot.nameZh}正在${action.labelZh}。",
                         style = MaterialTheme.typography.bodyMedium,

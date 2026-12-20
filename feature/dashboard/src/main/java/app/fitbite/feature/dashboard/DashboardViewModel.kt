@@ -12,6 +12,7 @@ import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.domain.MascotMood
 import app.fitbite.core.domain.NutritionCalculator
+import app.fitbite.core.domain.Streak
 import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.NutritionTarget
 import kotlinx.coroutines.delay
@@ -38,6 +39,7 @@ data class DashboardUiState(
     val mascot: Mascot = Mascot.KAKA,
     val mascotVisible: Boolean = true,
     val mood: MascotMood.Mood = MascotMood.pick(12, 0, 0),
+    val streakDays: Int = 0,
 )
 
 /**
@@ -65,12 +67,18 @@ class DashboardViewModel(
         .flatMapLatest { day -> diary.entriesFor(day) }
         .map { DiaryMath.totals(it) }
 
+    private val streak = clock
+        .map { it.first }
+        .distinctUntilChanged()
+        .flatMapLatest { day -> diary.loggedDays(day - 400).map { Streak.current(it, day) } }
+
     val uiState: StateFlow<DashboardUiState?> = combine(
         repository.profile.filterNotNull(),
         mascotRepository.preference,
         clock,
         todayTotals,
-    ) { settings, pref, (_, hour), totals ->
+        streak,
+    ) { settings, pref, (_, hour), totals, streakDays ->
         val target = NutritionCalculator.dailyTarget(settings.toUserProfile(Year.now().value))
         val consumed = totals.kcal
         DashboardUiState(
@@ -82,6 +90,7 @@ class DashboardViewModel(
             mascot = pref.mascot,
             mascotVisible = pref.visible,
             mood = MascotMood.pick(hour, consumed, target.kcal),
+            streakDays = streakDays,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

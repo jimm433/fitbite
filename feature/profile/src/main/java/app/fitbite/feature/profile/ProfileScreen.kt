@@ -1,5 +1,11 @@
 package app.fitbite.feature.profile
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -30,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,7 +55,28 @@ fun ProfileRoute(
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    state?.let { ProfileScreen(it, onEditBody, viewModel::setMascotVisible, modifier) }
+    val context = LocalContext.current
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        viewModel.setRemindersOn(granted)
+    }
+    state?.let {
+        ProfileScreen(
+            state = it,
+            onEditBody = onEditBody,
+            onMascotVisibleChange = viewModel::setMascotVisible,
+            onRemindersChange = { on ->
+                val needsPermission = on && Build.VERSION.SDK_INT >= 33 &&
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                    PackageManager.PERMISSION_GRANTED
+                if (needsPermission) {
+                    permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    viewModel.setRemindersOn(on)
+                }
+            },
+            modifier = modifier,
+        )
+    }
 }
 
 @Composable
@@ -57,6 +85,7 @@ fun ProfileScreen(
     onEditBody: () -> Unit,
     onMascotVisibleChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    onRemindersChange: (Boolean) -> Unit = {},
 ) {
     val s = state.settings
     Column(
@@ -125,28 +154,19 @@ fun ProfileScreen(
 
         SectionLabel("偏好設定", modifier = Modifier.padding(top = 4.dp))
         Panel {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onMascotVisibleChange(!state.mascot.visible) }
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "在首頁顯示夥伴", style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        text = "目前的夥伴：${state.mascot.mascot.nameZh}，可在「今天」頁更換",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Switch(
+            Column {
+                SwitchRow(
+                    title = "用餐提醒",
+                    description = "8:30、12:30、18:30，那一餐還沒記錄才提醒",
+                    checked = state.remindersOn,
+                    onCheckedChange = onRemindersChange,
+                )
+                Divider()
+                SwitchRow(
+                    title = "在首頁顯示夥伴",
+                    description = "目前的夥伴：${state.mascot.mascot.nameZh}，可在「今天」頁更換",
                     checked = state.mascot.visible,
                     onCheckedChange = onMascotVisibleChange,
-                    colors = SwitchDefaults.colors(
-                        checkedTrackColor = MaterialTheme.colorScheme.secondary,
-                        checkedThumbColor = MaterialTheme.colorScheme.onSecondary,
-                    ),
                 )
             }
         }
@@ -162,6 +182,34 @@ fun ProfileScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun SwitchRow(title: String, description: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = description,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = MaterialTheme.colorScheme.secondary,
+                checkedThumbColor = MaterialTheme.colorScheme.onSecondary,
+            ),
+        )
     }
 }
 
