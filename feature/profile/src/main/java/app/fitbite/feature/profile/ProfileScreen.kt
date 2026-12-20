@@ -67,6 +67,7 @@ fun ProfileRoute(
     onEditBody: () -> Unit,
     onOpenWeight: () -> Unit = {},
     onOpenHealthSync: () -> Unit = {},
+    onOpenCustomFoods: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory),
 ) {
@@ -81,6 +82,7 @@ fun ProfileRoute(
             onEditBody = onEditBody,
             onOpenWeight = onOpenWeight,
             onOpenHealthSync = onOpenHealthSync,
+            onOpenCustomFoods = onOpenCustomFoods,
             onMascotVisibleChange = viewModel::setMascotVisible,
             onReminderTimeChange = viewModel::setReminderTime,
             onRemindersChange = { on ->
@@ -108,6 +110,7 @@ fun ProfileScreen(
     onReminderTimeChange: (MealType, LocalTime) -> Unit = { _, _ -> },
     onOpenWeight: () -> Unit = {},
     onOpenHealthSync: () -> Unit = {},
+    onOpenCustomFoods: () -> Unit = {},
 ) {
     val s = state.settings
     val context = LocalContext.current
@@ -234,6 +237,8 @@ fun ProfileScreen(
                         }
                     },
                 )
+                Divider()
+                NavRow(title = "自訂食物", value = "查看或刪除自己新增的食物", onClick = onOpenCustomFoods)
                 Divider()
                 BackupRows(divider = { Divider() })
             }
