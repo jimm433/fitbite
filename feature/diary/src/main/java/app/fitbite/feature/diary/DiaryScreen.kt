@@ -68,6 +68,9 @@ fun DiaryRoute(
     val scope = rememberCoroutineScope()
     var quickAddMeal by rememberSaveable { mutableStateOf<MealType?>(null) }
     var editing by remember { mutableStateOf<DiaryEntry?>(null) }
+    val templates by viewModel.templates.collectAsStateWithLifecycle()
+    var savingTemplateFor by remember { mutableStateOf<MealType?>(null) }
+    var pickingTemplateFor by remember { mutableStateOf<MealType?>(null) }
 
     val deleteWithUndo: (DiaryEntry) -> Unit = { entry ->
         viewModel.delete(entry)
@@ -94,6 +97,9 @@ fun DiaryRoute(
                 onCopyPrevious = viewModel::copyFromPreviousDay,
                 onReportLengthChange = viewModel::setReportLength,
                 onPickDate = viewModel::goTo,
+                hasTemplates = templates.isNotEmpty(),
+                onSaveTemplate = { savingTemplateFor = it },
+                onUseTemplate = { pickingTemplateFor = it },
             )
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
@@ -111,6 +117,31 @@ fun DiaryRoute(
                 editing = null
                 deleteWithUndo(entry)
             },
+        )
+    }
+
+    savingTemplateFor?.let { meal ->
+        SaveTemplateDialog(
+            meal = meal,
+            onDismiss = { savingTemplateFor = null },
+            onSave = { name ->
+                viewModel.saveTemplate(name, meal)
+                savingTemplateFor = null
+                scope.launch { snackbar.showSnackbar("已存成常用組合「$name」") }
+            },
+        )
+    }
+
+    pickingTemplateFor?.let { meal ->
+        TemplatePickerSheet(
+            meal = meal,
+            templates = templates,
+            onDismiss = { pickingTemplateFor = null },
+            onPick = {
+                viewModel.useTemplate(it, meal)
+                pickingTemplateFor = null
+            },
+            onDelete = viewModel::deleteTemplate,
         )
     }
 
@@ -139,6 +170,9 @@ fun DiaryScreen(
     onCopyPrevious: (MealType) -> Unit = {},
     onReportLengthChange: (Int) -> Unit = {},
     onPickDate: (LocalDate) -> Unit = {},
+    hasTemplates: Boolean = false,
+    onSaveTemplate: (MealType) -> Unit = {},
+    onUseTemplate: (MealType) -> Unit = {},
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -158,6 +192,8 @@ fun DiaryScreen(
                     onEdit = onEdit,
                     previous = state.previousByMeal[meal].orEmpty(),
                     onCopyPrevious = { onCopyPrevious(meal) },
+                    onSaveTemplate = { onSaveTemplate(meal) },
+                    onUseTemplate = if (hasTemplates) ({ onUseTemplate(meal) }) else null,
                 )
             }
         }
@@ -262,6 +298,8 @@ private fun MealSection(
     onEdit: (DiaryEntry) -> Unit,
     previous: List<DiaryEntry> = emptyList(),
     onCopyPrevious: () -> Unit = {},
+    onSaveTemplate: () -> Unit = {},
+    onUseTemplate: (() -> Unit)? = null,
 ) {
     Panel {
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
@@ -290,6 +328,14 @@ private fun MealSection(
                     TextButton(onClick = onSearchFood) { Text("搜尋食物") }
                 }
                 TextButton(onClick = onQuickAdd) { Text("快速輸入熱量") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (onUseTemplate != null) {
+                    TextButton(onClick = onUseTemplate) { Text("加入常用組合") }
+                }
+                if (entries.size >= 2) {
+                    TextButton(onClick = onSaveTemplate) { Text("存成常用組合") }
+                }
             }
         }
     }
