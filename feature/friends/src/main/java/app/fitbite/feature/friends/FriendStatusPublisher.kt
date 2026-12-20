@@ -5,6 +5,7 @@ import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.data.WaterRepository
+import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.Hydration
 import app.fitbite.core.domain.PetGrowth
 import app.fitbite.core.domain.Streak
@@ -55,6 +56,7 @@ object FriendStatusPublisher {
                     val today = LocalDate.now().toEpochDay()
                     val weight = profile.profile.first()?.weightKg ?: 60.0
                     val waterDone = water.mlFor(today).first() >= Hydration.goalMl(weight)
+                    val threeMeals = Challenge.threeMealsLogged(diary.entriesFor(today).first().map { it.mealType })
                     val status = if (paused) mapOf("mascot" to pet.name) else buildMap<String, Any?> {
                         put("mascot", pet.name)
                         put("petLevel", PetGrowth.of(days.size).level)
@@ -64,7 +66,7 @@ object FriendStatusPublisher {
                     }
                     try {
                         repo.publish(status)
-                        repo.syncChallengeProgress(days, waterDone)
+                        repo.syncChallengeProgress(days, waterDone, threeMeals)
                     } catch (_: Exception) {
                         // 離線或權限問題：下次變動再同步。
                     }
