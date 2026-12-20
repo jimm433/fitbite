@@ -8,7 +8,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.BorderStroke
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.fitbite.feature.health.HealthRepository
+import app.fitbite.feature.health.HealthState
+import app.fitbite.feature.health.HealthToday
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -59,9 +67,23 @@ fun DashboardRoute(
     viewModel: DashboardViewModel = viewModel(factory = DashboardViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val health = remember { HealthRepository(context.applicationContext) }
+    var healthState by remember { mutableStateOf<HealthState?>(null) }
+    val scope = rememberCoroutineScope()
+    val reload: () -> Unit = { scope.launch { healthState = runCatching { health.load() }.getOrNull() } }
+    val permissionLauncher = rememberLauncherForActivityResult(health.permissionContract()) { reload() }
+    // 每次回到首頁重新讀取，步數才會跟上。
+    LifecycleResumeEffect(Unit) {
+        reload()
+        onPauseOrDispose { }
+    }
+
     state?.let {
         DashboardScreen(
             state = it,
+            healthState = healthState,
+            onConnectHealth = { permissionLauncher.launch(health.permissions) },
             onChooseMascot = viewModel::chooseMascot,
             onMascotVisibleChange = viewModel::setMascotVisible,
             modifier = modifier,
@@ -73,6 +95,8 @@ fun DashboardRoute(
 fun DashboardScreen(
     state: DashboardUiState,
     modifier: Modifier = Modifier,
+    healthState: HealthState? = null,
+    onConnectHealth: () -> Unit = {},
     onChooseMascot: (Mascot) -> Unit = {},
     onMascotVisibleChange: (Boolean) -> Unit = {},
 ) {
@@ -128,6 +152,12 @@ fun DashboardScreen(
                 MacroBar("碳水化合物", state.consumedCarbG, state.target.carbG, macro.carb)
                 MacroBar("脂肪", state.consumedFatG, state.target.fatG, macro.fat)
             }
+        }
+
+        when (healthState) {
+            is HealthState.Connected -> ActivityPanel(healthState.today)
+            HealthState.NeedsPermission -> ConnectHealthPanel(onConnectHealth)
+            else -> Unit
         }
 
         Surface(
@@ -249,6 +279,52 @@ private fun MascotCard(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ActivityPanel(today: HealthToday) {
+    Panel {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            SectionLabel("今天的活動 · Health Connect")
+            Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                Metric(value = "%,d".format(today.steps), label = "步")
+                Metric(value = "${today.activeKcal}", label = "活動消耗 大卡")
+                today.latestWeightKg?.let { Metric(value = "%.1f".format(it), label = "最近體重 kg") }
+            }
+            Text(
+                text = "活動消耗只供參考，不會加進每日熱量目標。",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Metric(value: String, label: String) {
+    Column {
+        Text(text = value, style = MaterialTheme.typography.titleLarge)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun ConnectHealthPanel(onConnect: () -> Unit) {
+    Panel {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(text = "連接 Health Connect", style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = "顯示 Samsung Health 記錄的步數、活動消耗和體重。只讀取、不上傳。",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TextButton(onClick = onConnect) { Text("連接") }
         }
     }
 }
