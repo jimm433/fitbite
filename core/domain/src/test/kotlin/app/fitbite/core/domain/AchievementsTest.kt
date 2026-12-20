@@ -39,6 +39,12 @@ class AchievementsTest {
     }
 
     @Test
+    fun questBadge() {
+        val badges = Achievements.evaluate(Achievements.Stats(0, emptySet(), 0, 0, questDays = 7)).associateBy { it.id }
+        assertTrue(badges.getValue("quest_7").unlocked)
+    }
+
+    @Test
     fun emptyStatsUnlockNothing() {
         val badges = Achievements.evaluate(Achievements.Stats(0, emptySet(), 0, 0))
         assertTrue(badges.none { it.unlocked })
