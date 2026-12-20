@@ -1,0 +1,83 @@
+package app.fitbite.feature.widget
+
+import android.content.Context
+import android.content.Intent
+import androidx.compose.ui.graphics.Color
+import androidx.glance.color.ColorProvider
+import app.fitbite.core.data.DiaryRepository
+import app.fitbite.core.data.MascotRepository
+import app.fitbite.core.data.ProfileRepository
+import app.fitbite.core.domain.DiaryMath
+import app.fitbite.core.domain.MascotMood
+import app.fitbite.core.domain.NutritionCalculator
+import app.fitbite.core.domain.Streak
+import app.fitbite.core.mascot.mascotFrames
+import app.fitbite.core.model.Mascot
+import app.fitbite.core.model.MascotAction
+import kotlinx.coroutines.flow.first
+import java.time.LocalDateTime
+import java.time.Year
+
+/** 開啟 App 的指定分頁（MainActivity 讀這個 extra）。 */
+internal object WidgetActions {
+    const val EXTRA_OPEN_TAB = "app.fitbite.OPEN_TAB"
+
+    fun openIntent(context: Context, tab: String? = null): Intent {
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?: Intent(Intent.ACTION_MAIN).setPackage(context.packageName)
+        return launch.apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            if (tab != null) putExtra(EXTRA_OPEN_TAB, tab)
+        }
+    }
+}
+
+/** 三種小工具共用的今日資料。 */
+internal data class WidgetData(
+    val hasProfile: Boolean,
+    val consumed: DiaryMath.Totals,
+    val targetKcal: Int,
+    val targetProtein: Int,
+    val targetCarb: Int,
+    val targetFat: Int,
+    val mascot: Mascot,
+    val action: MascotAction,
+    val message: String,
+    val streakDays: Int,
+) {
+    /** 動作畫格挑中間那張，姿勢通常最明顯。 */
+    val frame: Int get() = mascotFrames(mascot, action).let { it[it.size / 2].resId }
+    val remaining: Int get() = targetKcal - consumed.kcal
+}
+
+internal suspend fun loadWidgetData(context: Context): WidgetData {
+    val now = LocalDateTime.now()
+    val today = now.toLocalDate().toEpochDay()
+    val settings = ProfileRepository.getInstance(context).profile.first()
+    val pref = MascotRepository.getInstance(context).preference.first()
+    val diary = DiaryRepository.getInstance(context)
+    val totals = DiaryMath.totals(diary.entriesFor(today).first())
+    val streak = Streak.current(diary.loggedDays(today - 400).first(), today)
+    val target = settings?.let { NutritionCalculator.dailyTarget(it.toUserProfile(Year.now().value)) }
+    val mood = MascotMood.pick(now.hour, totals.kcal, target?.kcal ?: 0)
+    return WidgetData(
+        hasProfile = settings != null,
+        consumed = totals,
+        targetKcal = target?.kcal ?: 0,
+        targetProtein = target?.proteinG ?: 0,
+        targetCarb = target?.carbG ?: 0,
+        targetFat = target?.fatG ?: 0,
+        mascot = pref.mascot,
+        action = mood.action,
+        message = mood.message,
+        streakDays = streak,
+    )
+}
+
+internal val WidgetBg = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF161819))
+internal val WidgetInk = ColorProvider(day = Color(0xFF141617), night = Color(0xFFF2F2EF))
+internal val WidgetInkSoft = ColorProvider(day = Color(0xFF5E6468), night = Color(0xFFA7ADB1))
+internal val WidgetTrack = ColorProvider(day = Color(0xFFE4E6E2), night = Color(0xFF26292C))
+internal val WidgetSage = ColorProvider(day = Color(0xFF5F7F6A), night = Color(0xFF9CB8A5))
+internal val WidgetSageContainer = ColorProvider(day = Color(0xFFE1EBE3), night = Color(0xFF243329))
+internal val WidgetOnSage = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF141617))

@@ -21,6 +21,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -53,8 +54,17 @@ enum class TopLevelDestination(
 }
 
 @Composable
-fun FitBiteApp() {
+fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
     val navController = rememberNavController()
+    LaunchedEffect(requestedTab) {
+        val target = TopLevelDestination.entries.firstOrNull { it.route == requestedTab } ?: return@LaunchedEffect
+        navController.navigate(target.route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+        onTabOpened()
+    }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
