@@ -19,6 +19,9 @@ interface DiaryRepository {
     /** 某一天的紀錄，資料變動時會重新發送。 */
     fun entriesFor(epochDay: Long): Flow<List<DiaryEntry>>
 
+    /** [sinceEpochDay] 以後有紀錄的日期（epochDay）。 */
+    fun loggedDays(sinceEpochDay: Long): Flow<Set<Long>>
+
     /** 每次新增或刪除後遞增，給小工具等需要知道「有變動」的地方。 */
     val changes: Flow<Int>
     suspend fun add(entry: DiaryEntry): Long
@@ -72,6 +75,15 @@ internal class SqliteDiaryRepository(private val helper: DiaryDatabaseHelper) : 
 
     override fun entriesFor(epochDay: Long): Flow<List<DiaryEntry>> = version
         .mapLatest { query(epochDay) }
+        .flowOn(Dispatchers.IO)
+
+    override fun loggedDays(sinceEpochDay: Long): Flow<Set<Long>> = version
+        .mapLatest {
+            helper.readableDatabase.rawQuery(
+                "SELECT DISTINCT epoch_day FROM entry WHERE epoch_day >= ?",
+                arrayOf(sinceEpochDay.toString()),
+            ).use { c -> buildSet { while (c.moveToNext()) add(c.getLong(0)) } }
+        }
         .flowOn(Dispatchers.IO)
 
     private fun query(epochDay: Long): List<DiaryEntry> =

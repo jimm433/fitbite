@@ -4,6 +4,8 @@ import android.app.Application
 import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.data.ProfileRepository
+import app.fitbite.core.data.ReminderRepository
+import app.fitbite.feature.reminder.MealReminders
 import app.fitbite.feature.widget.TodayWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -11,6 +13,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
@@ -31,6 +34,15 @@ class FitBiteApplication : Application() {
                 .drop(1)
                 .debounce(500)
                 .collect { runCatching { TodayWidget.refresh(this@FitBiteApplication) } }
+        }
+        // 用餐提醒開關：打開就排下一次，關掉就取消。
+        scope.launch {
+            ReminderRepository.getInstance(this@FitBiteApplication).enabled
+                .distinctUntilChanged()
+                .collect { on ->
+                    if (on) MealReminders.scheduleNext(this@FitBiteApplication)
+                    else MealReminders.cancel(this@FitBiteApplication)
+                }
         }
     }
 }
