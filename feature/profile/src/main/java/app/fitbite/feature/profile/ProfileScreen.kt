@@ -77,6 +77,14 @@ fun ProfileRoute(
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         viewModel.setRemindersOn(granted)
     }
+    val waterPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        viewModel.setWaterRemindersOn(granted)
+    }
+    val needsNotificationPermission: () -> Boolean = {
+        Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+    }
     state?.let {
         ProfileScreen(
             state = it,
@@ -96,6 +104,13 @@ fun ProfileRoute(
                     viewModel.setRemindersOn(on)
                 }
             },
+            onWaterRemindersChange = { on ->
+                if (on && needsNotificationPermission()) {
+                    waterPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    viewModel.setWaterRemindersOn(on)
+                }
+            },
             modifier = modifier,
         )
     }
@@ -108,6 +123,7 @@ fun ProfileScreen(
     onMascotVisibleChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     onRemindersChange: (Boolean) -> Unit = {},
+    onWaterRemindersChange: (Boolean) -> Unit = {},
     onReminderTimeChange: (MealType, LocalTime) -> Unit = { _, _ -> },
     onOpenWeight: () -> Unit = {},
     onOpenHealthSync: () -> Unit = {},
@@ -215,6 +231,13 @@ fun ProfileScreen(
                         )
                     }
                 }
+                Divider()
+                SwitchRow(
+                    title = "喝水提醒",
+                    description = "9:00～21:00 之間，喝水進度落後才提醒",
+                    checked = state.waterRemindersOn,
+                    onCheckedChange = onWaterRemindersChange,
+                )
                 Divider()
                 SwitchRow(
                     title = "在首頁顯示夥伴",
