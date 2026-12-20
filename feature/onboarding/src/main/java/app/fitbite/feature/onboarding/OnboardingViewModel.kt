@@ -1,0 +1,101 @@
+package app.fitbite.feature.onboarding
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import app.fitbite.core.data.ProfileRepository
+import app.fitbite.core.domain.NutritionCalculator
+import app.fitbite.core.model.ActivityLevel
+import app.fitbite.core.model.GoalType
+import app.fitbite.core.model.NutritionTarget
+import app.fitbite.core.model.ProfileSettings
+import app.fitbite.core.model.Sex
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.Year
+
+data class OnboardingUiState(
+    val sex: Sex = Sex.FEMALE,
+    val birthYear: String = "",
+    val heightCm: String = "",
+    val weightKg: String = "",
+    val activityLevel: ActivityLevel = ActivityLevel.LIGHT,
+    val goalType: GoalType = GoalType.LOSE,
+    val weightGoalRestricted: Boolean = false,
+) {
+    private val currentYear: Int get() = Year.now().value
+
+    val birthYearValue: Int? get() = birthYear.toIntOrNull()?.takeIf { it in 1920..currentYear }
+    val heightValue: Double? get() = heightCm.toDoubleOrNull()?.takeIf { it in 100.0..250.0 }
+    val weightValue: Double? get() = weightKg.toDoubleOrNull()?.takeIf { it in 25.0..300.0 }
+
+    val isValid: Boolean get() = birthYearValue != null && heightValue != null && weightValue != null
+
+    fun toSettings(): ProfileSettings? {
+        if (!isValid) return null
+        return ProfileSettings(
+            sex = sex,
+            birthYear = birthYearValue!!,
+            heightCm = heightValue!!,
+            weightKg = weightValue!!,
+            activityLevel = activityLevel,
+            goalType = goalType,
+            weightGoalRestricted = weightGoalRestricted || (currentYear - birthYearValue!!) < 18,
+        )
+    }
+
+    /** 即時預覽每日目標，讓使用者在送出前看到結果。 */
+    val preview: NutritionTarget?
+        get() = toSettings()?.let { NutritionCalculator.dailyTarget(it.toUserProfile(currentYear)) }
+}
+
+class OnboardingViewModel(
+    private val repository: ProfileRepository,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(OnboardingUiState())
+    val uiState: StateFlow<OnboardingUiState> = _uiState.asStateFlow()
+
+    init {
+        // 重新設定時帶入既有資料。
+        viewModelScope.launch {
+            repository.profile.first()?.let { saved ->
+                _uiState.value = OnboardingUiState(
+                    sex = saved.sex,
+                    birthYear = saved.birthYear.toString(),
+                    heightCm = saved.heightCm.toCleanString(),
+                    weightKg = saved.weightKg.toCleanString(),
+                    activityLevel = saved.activityLevel,
+                    goalType = saved.goalType,
+                    weightGoalRestricted = saved.weightGoalRestricted,
+                )
+            }
+        }
+    }
+
+    fun update(transform: (OnboardingUiState) -> OnboardingUiState) = _uiState.update(transform)
+
+    fun save(onSaved: () -> Unit) {
+        val settings = _uiState.value.toSettings() ?: return
+        viewModelScope.launch {
+            repository.save(settings)
+            onSaved()
+        }
+    }
+
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer { OnboardingViewModel(ProfileRepository.getInstance(this[APPLICATION_KEY]!!)) }
+        }
+    }
+}
+
+private fun Double.toCleanString(): String =
+    if (this % 1.0 == 0.0) toInt().toString() else toString()

@@ -1,0 +1,25 @@
+package app.fitbite.core.model
+
+/**
+ * 使用者在引導流程填寫並儲存的資料。
+ * 年齡以出生年儲存，計算時才換算成歲數。
+ */
+data class ProfileSettings(
+    val sex: Sex,
+    val birthYear: Int,
+    val heightCm: Double,
+    val weightKg: Double,
+    val activityLevel: ActivityLevel,
+    val goalType: GoalType,
+    /** 未滿 18 歲、懷孕或哺乳中：不提供減重或增重目標，只做紀錄。 */
+    val weightGoalRestricted: Boolean,
+) {
+    fun toUserProfile(currentYear: Int): UserProfile = UserProfile(
+        sex = sex,
+        ageYears = (currentYear - birthYear).coerceAtLeast(0),
+        heightCm = heightCm,
+        weightKg = weightKg,
+        activityLevel = activityLevel,
+        goalType = if (weightGoalRestricted) GoalType.MAINTAIN else goalType,
+    )
+}
