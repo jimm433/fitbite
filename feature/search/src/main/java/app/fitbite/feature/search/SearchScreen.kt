@@ -48,6 +48,7 @@ import kotlin.math.roundToInt
 @Composable
 fun SearchRoute(
     modifier: Modifier = Modifier,
+    onScanPhoto: () -> Unit = {},
     viewModel: SearchViewModel = viewModel(factory = SearchViewModel.Factory),
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()
@@ -67,6 +68,7 @@ fun SearchRoute(
             recent = recent,
             onRecentClick = { selected = it },
             onCreateCustom = { creating = true },
+            onScanPhoto = onScanPhoto,
         )
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
     }
@@ -107,9 +109,13 @@ fun SearchScreen(
     recent: List<RecentFood> = emptyList(),
     onRecentClick: (RecentFood) -> Unit = {},
     onCreateCustom: () -> Unit = {},
+    onScanPhoto: () -> Unit = {},
 ) {
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = 24.dp)) {
-        Text(text = "搜尋食物", style = MaterialTheme.typography.headlineLarge)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(text = "搜尋食物", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.weight(1f))
+            TextButton(onClick = onScanPhoto) { Text("拍照記錄") }
+        }
         SearchField(
             query = query,
             onQueryChange = onQueryChange,

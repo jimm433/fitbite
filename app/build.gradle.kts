@@ -63,6 +63,7 @@ dependencies {
     implementation(project(":feature:widget"))
     implementation(project(":feature:reminder"))
     implementation(project(":feature:health"))
+    implementation(project(":feature:aiscan"))
     implementation(project(":core:data"))
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.core.ktx)
