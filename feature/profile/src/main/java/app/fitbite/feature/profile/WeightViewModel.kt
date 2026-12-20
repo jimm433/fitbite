@@ -6,7 +6,9 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.fitbite.core.data.GoalWeightRepository
 import app.fitbite.core.data.ProfileRepository
+import app.fitbite.core.data.WeightGoal
 import app.fitbite.core.data.WeighIn
 import app.fitbite.core.domain.WeightPace
 import app.fitbite.core.data.WeightRepository
@@ -18,7 +20,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-data class WeightUiState(val history: List<WeighIn>, val heightCm: Double? = null) {
+data class WeightUiState(
+    val history: List<WeighIn>,
+    val heightCm: Double? = null,
+    val goal: WeightGoal? = null,
+    /** 未滿 18 歲、懷孕或哺乳中：不提供目標體重。 */
+    val goalRestricted: Boolean = false,
+) {
     val latest: WeighIn? get() = history.lastOrNull()
 
     /** 近 4 週減得太快時的提醒資料。 */
@@ -36,12 +44,16 @@ data class WeightUiState(val history: List<WeighIn>, val heightCm: Double? = nul
 class WeightViewModel(
     private val weights: WeightRepository,
     private val profile: ProfileRepository,
+    private val goals: GoalWeightRepository,
 ) : ViewModel() {
 
     val uiState: StateFlow<WeightUiState> = combine(
         weights.history(LocalDate.now().toEpochDay() - 180),
         profile.profile,
-    ) { history, settings -> WeightUiState(history, settings?.heightCm) }
+        goals.goal,
+    ) { history, settings, goal ->
+        WeightUiState(history, settings?.heightCm, goal, settings?.weightGoalRestricted == true)
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WeightUiState(emptyList()))
 
     /** 記錄今天的體重，並同步更新個人資料（每日目標跟著重算）。 */
@@ -52,6 +64,18 @@ class WeightViewModel(
         }
     }
 
+    /** 設定目標體重；起點用目前最新體重。 */
+    fun setGoal(goalKg: Double) {
+        viewModelScope.launch {
+            val current = uiState.value.latest?.kg ?: profile.profile.first()?.weightKg ?: goalKg
+            goals.set(goalKg, current)
+        }
+    }
+
+    fun clearGoal() {
+        viewModelScope.launch { goals.clear() }
+    }
+
     fun delete(entry: WeighIn) {
         viewModelScope.launch { weights.delete(entry.epochDay) }
     }
@@ -60,7 +84,11 @@ class WeightViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY]!!
-                WeightViewModel(WeightRepository.getInstance(app), ProfileRepository.getInstance(app))
+                WeightViewModel(
+                    WeightRepository.getInstance(app),
+                    ProfileRepository.getInstance(app),
+                    GoalWeightRepository.getInstance(app),
+                )
             }
         }
     }
