@@ -44,6 +44,9 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.RadioButton
+import app.fitbite.core.data.AppearanceRepository
+import app.fitbite.core.data.ThemeMode
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -75,6 +78,9 @@ fun ProfileRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val appearance = remember { AppearanceRepository.getInstance(context) }
+    val themeMode by appearance.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
+    val scope = rememberCoroutineScope()
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         viewModel.setRemindersOn(granted)
     }
@@ -94,6 +100,8 @@ fun ProfileRoute(
             onOpenHealthSync = onOpenHealthSync,
             onOpenCustomFoods = onOpenCustomFoods,
             onOpenBadges = onOpenBadges,
+            themeMode = themeMode,
+            onThemeModeChange = { mode -> scope.launch { appearance.setThemeMode(mode) } },
             onMascotVisibleChange = viewModel::setMascotVisible,
             onReminderTimeChange = viewModel::setReminderTime,
             onRemindersChange = { on ->
@@ -131,11 +139,40 @@ fun ProfileScreen(
     onOpenHealthSync: () -> Unit = {},
     onOpenCustomFoods: () -> Unit = {},
     onOpenBadges: () -> Unit = {},
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    onThemeModeChange: (ThemeMode) -> Unit = {},
 ) {
     val s = state.settings
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var editingMeal by remember { mutableStateOf<MealType?>(null) }
+    var choosingTheme by remember { mutableStateOf(false) }
+    if (choosingTheme) {
+        AlertDialog(
+            onDismissRequest = { choosingTheme = false },
+            title = { Text("外觀") },
+            text = {
+                Column {
+                    ThemeMode.entries.forEach { mode ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    onThemeModeChange(mode)
+                                    choosingTheme = false
+                                }
+                                .padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = mode == themeMode, onClick = null)
+                            Text(mode.label, modifier = Modifier.padding(start = 12.dp))
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { choosingTheme = false }) { Text("關閉") } },
+        )
+    }
     editingMeal?.let { meal ->
         ReminderTimeDialog(
             meal = meal,
@@ -250,6 +287,8 @@ fun ProfileScreen(
                     checked = state.mascot.visible,
                     onCheckedChange = onMascotVisibleChange,
                 )
+                Divider()
+                NavRow(title = "外觀", value = themeMode.label, onClick = { choosingTheme = true })
             }
         }
 
