@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.fitbite.core.data.DiaryRepository
+import app.fitbite.core.data.FoodRepository
+import app.fitbite.core.domain.NextMeal
 import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.data.ProfileRepository
@@ -40,6 +42,8 @@ data class DashboardUiState(
     val mascotVisible: Boolean = true,
     val mood: MascotMood.Mood = MascotMood.pick(12, 0, 0),
     val streakDays: Int = 0,
+    val hour: Int = 12,
+    val nextMeal: NextMeal.Plan? = null,
 )
 
 /**
@@ -50,7 +54,10 @@ class DashboardViewModel(
     repository: ProfileRepository,
     private val mascotRepository: MascotRepository,
     diary: DiaryRepository,
+    foods: FoodRepository,
 ) : ViewModel() {
+
+    private val candidates = flow { emit(runCatching { foods.getByIds(NextMeal.candidateIds) }.getOrDefault(emptyList())) }
 
     /** 每分鐘檢查一次日期與小時，讓跨日與角色動作自動更新。 */
     private val clock = flow {
@@ -91,6 +98,16 @@ class DashboardViewModel(
             mascotVisible = pref.visible,
             mood = MascotMood.pick(hour, consumed, target.kcal),
             streakDays = streakDays,
+            hour = hour,
+        )
+    }.combine(candidates) { state, foods ->
+        state.copy(
+            nextMeal = NextMeal.plan(
+                candidates = foods,
+                remainingKcal = state.target.kcal - state.consumedKcal,
+                proteinGapG = state.target.proteinG - state.consumedProteinG,
+                hour = state.hour,
+            ),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -110,6 +127,7 @@ class DashboardViewModel(
                     ProfileRepository.getInstance(app),
                     MascotRepository.getInstance(app),
                     DiaryRepository.getInstance(app),
+                    FoodRepository.getInstance(app),
                 )
             }
         }

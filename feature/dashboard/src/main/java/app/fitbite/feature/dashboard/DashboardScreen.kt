@@ -34,6 +34,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import app.fitbite.core.domain.MascotMood
+import app.fitbite.core.domain.NextMeal
 import app.fitbite.core.mascot.MascotAnimation
 import app.fitbite.core.mascot.mascotPortrait
 import app.fitbite.core.model.Mascot
@@ -166,13 +167,7 @@ fun DashboardScreen(
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(text = "下一餐建議", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = "開始記錄飲食後，這裡會依剩餘熱量與蛋白質缺口推薦餐點。",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
+            NextMealContent(state.nextMeal)
         }
 
         if (!state.mascotVisible) {
@@ -278,6 +273,38 @@ private fun MascotCard(
                         Text("先隱藏夥伴", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NextMealContent(plan: NextMeal.Plan?) {
+    Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(text = if (plan?.light == true) "想吃點東西的話" else "下一餐建議", style = MaterialTheme.typography.titleMedium)
+        if (plan == null || plan.suggestions.isEmpty()) {
+            Text(text = "記錄幾餐之後，這裡會依剩餘熱量推薦吃什麼。", style = MaterialTheme.typography.bodyMedium)
+            return@Column
+        }
+        Text(
+            text = buildString {
+                append("這餐大約 ${plan.mealBudgetKcal} 大卡")
+                if (plan.proteinGapG > 10 && !plan.light) append("，蛋白質今天還差 ${plan.proteinGapG} g")
+                append("。可以從這些開始：")
+            },
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        plan.suggestions.forEach { s ->
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = s.label,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = "${s.grams} g · ${s.kcal} 大卡 · 蛋白質 ${s.proteinG} g",
+                    style = MaterialTheme.typography.labelMedium,
+                )
             }
         }
     }
