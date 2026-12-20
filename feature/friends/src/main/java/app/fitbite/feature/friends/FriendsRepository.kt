@@ -64,7 +64,17 @@ data class InboxItem(
     val type: FriendInteraction,
     val createdAtMillis: Long,
     val read: Boolean,
-)
+    /** 推薦食物時的食物名稱與 id。 */
+    val food: String? = null,
+    val foodId: String? = null,
+) {
+    val text: String
+        get() = if (type == FriendInteraction.RECOMMEND && !food.isNullOrBlank()) {
+            "$fromName 推薦你：$food"
+        } else {
+            "$fromName ${type.message}"
+        }
+}
 
 data class ChatMessage(val id: String, val mine: Boolean, val text: String, val createdAtMillis: Long)
 
@@ -324,7 +334,7 @@ class FriendsRepository private constructor(private val context: Context) {
     fun sentToday(friendUid: String, type: FriendInteraction): Boolean =
         sentLog.getLong("$friendUid/${type.name}", -1) == LocalDate.now().toEpochDay()
 
-    suspend fun send(friendUid: String, type: FriendInteraction) {
+    suspend fun send(friendUid: String, type: FriendInteraction, extra: Map<String, Any> = emptyMap()) {
         val u = auth?.currentUser ?: throw FriendError("請先登入")
         if (sentToday(friendUid, type)) throw FriendError("今天已經送過了，明天再來")
         val myName = ensureAccount().name
@@ -336,7 +346,7 @@ class FriendsRepository private constructor(private val context: Context) {
                 "type" to type.name,
                 "createdAt" to FieldValue.serverTimestamp(),
                 "read" to false,
-            ),
+            ) + extra,
         ).await()
         sentLog.edit().putLong("$friendUid/${type.name}", LocalDate.now().toEpochDay()).apply()
         SocialStats.recordSent(context)
@@ -541,6 +551,8 @@ class FriendsRepository private constructor(private val context: Context) {
         type = FriendInteraction.fromKey(getString("type")) ?: return null,
         createdAtMillis = getTimestamp("createdAt")?.toDate()?.time ?: System.currentTimeMillis(),
         read = getBoolean("read") == true,
+        food = getString("food")?.let(FriendInteraction::cleanFoodName),
+        foodId = getString("foodId"),
     )
 
     private fun <T> docFlow(collection: String, id: String, map: (DocumentSnapshot?) -> T): Flow<T> = callbackFlow {

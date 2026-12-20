@@ -48,7 +48,7 @@ fun FriendVisitBanner(onOpen: () -> Unit) {
     val text = if (latest.type == FriendInteraction.VISIT) {
         "${latest.fromName}帶著${mascot.nameZh}來找你玩！"
     } else {
-        "${latest.fromName} ${latest.type.message}"
+        latest.text
     }
     Surface(
         shape = MaterialTheme.shapes.large,

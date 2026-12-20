@@ -13,6 +13,8 @@ import app.fitbite.core.domain.FriendStatus
 import app.fitbite.core.domain.Mood
 import app.fitbite.core.domain.MealShare
 import app.fitbite.core.data.DiaryRepository
+import app.fitbite.core.data.FavoriteRepository
+import app.fitbite.core.model.DiaryEntry
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +23,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -41,6 +44,7 @@ internal const val SIGNED_IN_MESSAGE = "登入完成"
 class FriendsViewModel(
     private val repo: FriendsRepository,
     private val diary: DiaryRepository? = null,
+    private val favorites: FavoriteRepository? = null,
 ) : ViewModel() {
 
     val available: Boolean = repo.available
@@ -77,6 +81,30 @@ class FriendsViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FriendsUiState(loading = available))
 
     fun sentToday(uid: String, type: FriendInteraction) = repo.sentToday(uid, type)
+
+    /** 推薦食物時可以挑的最近吃過的食物。 */
+    val recentFoods: StateFlow<List<DiaryEntry>> = (diary?.recentFoods(12) ?: flowOf(emptyList()))
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun recommend(friend: FriendStatus, entry: DiaryEntry) {
+        val name = FriendInteraction.cleanFoodName(entry.name)
+        run("已推薦 $name 給 ${friend.name}") {
+            repo.send(
+                friend.uid,
+                FriendInteraction.RECOMMEND,
+                buildMap {
+                    put("food", name)
+                    entry.foodId?.let { put("foodId", it) }
+                },
+            )
+            _sentVersion.value++
+        }
+    }
+
+    fun saveRecommendedFood(item: InboxItem) {
+        val id = item.foodId ?: return
+        run("已收藏 ${item.food}") { favorites?.set(id, 100.0) }
+    }
 
     fun onGoogleIdToken(token: String) = run(SIGNED_IN_MESSAGE) {
         try {
@@ -202,7 +230,11 @@ class FriendsViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as Application
-                FriendsViewModel(FriendsRepository.getInstance(app), DiaryRepository.getInstance(app))
+                FriendsViewModel(
+                    FriendsRepository.getInstance(app),
+                    DiaryRepository.getInstance(app),
+                    FavoriteRepository.getInstance(app),
+                )
             }
         }
     }

@@ -84,12 +84,20 @@ enum class FriendInteraction(val label: String, val message: String) {
     HUG("抱抱", "給你一個抱抱，辛苦了"),
     /** 好友分享了今天的餐點時才出現。只誇「有好好吃飯」，不評論份量或熱量。 */
     MEAL_LIKE("讚餐點", "看到你今天的餐點，有好好吃飯真棒！"),
+    /** 從最近吃過的食物挑一道推薦給好友；從好友卡選單送，不出現在建議按鈕裡。 */
+    RECOMMEND("推薦食物", "推薦你一道食物"),
     /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
     THANKS("回謝", "謝謝你！"),
     ;
 
     companion object {
         fun fromKey(key: String?): FriendInteraction? = entries.firstOrNull { it.name == key }
+
+        /** 推薦食物的名稱最多 30 字，不帶熱量。 */
+        fun cleanFoodName(raw: String): String = raw.replace(Regex("\\s+"), " ").trim().take(30)
+
+        /** 食藥署資料庫的食物大家都有，可以直接收藏；自訂食物（U 開頭）只在對方手機上。 */
+        fun canFavorite(foodId: String?): Boolean = !foodId.isNullOrBlank() && !foodId.startsWith("U")
 
         /** 依好友今天的狀態，建議可以送什麼（還沒記錄才戳、有連續才擊掌）。 */
         fun suggestedFor(status: FriendStatus, today: Long): List<FriendInteraction> = buildList {
