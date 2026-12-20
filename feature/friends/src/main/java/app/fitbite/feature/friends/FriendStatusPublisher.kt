@@ -44,7 +44,9 @@ object FriendStatusPublisher {
                     diary.loggedDays(0),
                     water.changes,
                     mascot.preference,
-                ) { days, _, pref -> days to pref.mascot }
+                    // 新的挑戰加入時也要同步一次自己的進度。
+                    repo.challenges.map { list -> list.map { it.id }.toSet() }.distinctUntilChanged(),
+                ) { days, _, pref, _ -> days to pref.mascot }
             }
                 .debounce(1500)
                 .collect { data ->
@@ -61,6 +63,7 @@ object FriendStatusPublisher {
                     }
                     try {
                         repo.publish(status)
+                        repo.syncChallengeProgress(days, waterDone)
                     } catch (_: Exception) {
                         // 離線或權限問題：下次變動再同步。
                     }

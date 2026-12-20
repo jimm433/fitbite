@@ -1,0 +1,129 @@
+package app.fitbite.feature.friends
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import app.fitbite.core.designsystem.component.SectionLabel
+import app.fitbite.core.designsystem.component.SegmentedSelector
+import app.fitbite.core.domain.Challenge
+import app.fitbite.core.domain.FriendStatus
+
+@Composable
+internal fun ChallengeCard(challenge: Challenge, today: Long, myUid: String?, onDelete: () -> Unit) {
+    var confirm by remember { mutableStateOf(false) }
+    if (confirm) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { Text("刪除這個挑戰？") },
+            text = { Text("所有成員都會看不到這個挑戰。") },
+            confirmButton = { TextButton(onClick = { confirm = false; onDelete() }) { Text("刪除") } },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text("取消") } },
+        )
+    }
+    val finished = challenge.isFinished(today)
+    FriendsPanel {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("${challenge.type.label} ${challenge.days} 天", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        when {
+                            finished -> "已結束 · 團隊完成 ${(challenge.teamProgress() * 100).toInt()}%"
+                            challenge.everyoneDone(today) -> "第 ${challenge.dayNumber(today)} 天 · 今天大家都完成了！"
+                            else -> "第 ${challenge.dayNumber(today)} 天 · 團隊完成 ${(challenge.teamProgress() * 100).toInt()}%"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (challenge.ownerUid == myUid) {
+                    TextButton(onClick = { confirm = true }) { Text("刪除") }
+                }
+            }
+            challenge.members.forEach { m ->
+                val done = challenge.doneCount(m)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        (if (m.uid == myUid) "我" else m.name) + if (today in m.doneDays) " ✓" else "",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.width(96.dp),
+                        maxLines = 1,
+                    )
+                    LinearProgressIndicator(
+                        progress = { done.toFloat() / challenge.days },
+                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                    )
+                    Text("$done/${challenge.days}", style = MaterialTheme.typography.labelMedium)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun CreateChallengeDialog(
+    friends: List<FriendStatus>,
+    onDismiss: () -> Unit,
+    onCreate: (Challenge.Type, Int, List<FriendStatus>) -> Unit,
+) {
+    var type by remember { mutableStateOf(Challenge.Type.LOG) }
+    var days by remember { mutableStateOf(Challenge.LENGTH_OPTIONS.first()) }
+    var picked by remember { mutableStateOf(emptySet<String>()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("發起挑戰") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    "從今天開始，大家每天${type.verb}就打勾。是一起完成，不是比賽。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SegmentedSelector(Challenge.Type.entries.map { it to it.label }, type, { type = it })
+                SegmentedSelector(Challenge.LENGTH_OPTIONS.map { it to "$it 天" }, days, { days = it })
+                SectionLabel("邀請好友")
+                friends.forEach { f ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Checkbox(
+                            checked = f.uid in picked,
+                            onCheckedChange = { picked = if (it) picked + f.uid else picked - f.uid },
+                        )
+                        Text(f.name)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onCreate(type, days, friends.filter { it.uid in picked }) },
+                enabled = picked.isNotEmpty() && picked.size <= 9,
+            ) { Text("開始") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+    )
+}

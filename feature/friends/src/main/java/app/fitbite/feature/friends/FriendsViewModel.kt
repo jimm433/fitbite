@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.domain.FriendStatus
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -28,6 +29,7 @@ data class FriendsUiState(
     val outgoing: List<Friendship> = emptyList(),
     val friendshipByUid: Map<String, Friendship> = emptyMap(),
     val inbox: List<InboxItem> = emptyList(),
+    val challenges: List<Challenge> = emptyList(),
 )
 
 class FriendsViewModel(private val repo: FriendsRepository) : ViewModel() {
@@ -50,7 +52,8 @@ class FriendsViewModel(private val repo: FriendsRepository) : ViewModel() {
         repo.friendships,
         repo.friendStatuses,
         repo.inbox,
-    ) { account, friendships, statuses, inbox ->
+        repo.challenges,
+    ) { account, friendships, statuses, inbox, challenges ->
         FriendsUiState(
             loading = false,
             signedIn = account != null,
@@ -60,6 +63,7 @@ class FriendsViewModel(private val repo: FriendsRepository) : ViewModel() {
             outgoing = friendships.filter { !it.accepted && !it.incoming },
             friendshipByUid = friendships.filter { it.accepted }.associateBy { it.otherUid },
             inbox = inbox,
+            challenges = challenges,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FriendsUiState(loading = available))
 
@@ -81,6 +85,11 @@ class FriendsViewModel(private val repo: FriendsRepository) : ViewModel() {
         repo.send(friend.uid, type)
         _sentVersion.value++
     }
+
+    fun createChallenge(type: Challenge.Type, days: Int, friends: List<FriendStatus>) =
+        run("挑戰開始了！${type.label} $days 天") { repo.createChallenge(type, days, friends) }
+
+    fun deleteChallenge(c: Challenge) = run("已刪除挑戰") { repo.deleteChallenge(c.id) }
 
     fun markRead(items: List<InboxItem>) {
         val ids = items.filter { !it.read }.map { it.id }
