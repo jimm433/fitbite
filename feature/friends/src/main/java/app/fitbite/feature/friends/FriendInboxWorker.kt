@@ -77,6 +77,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         } catch (_: Exception) {
             return
         }
+        app.fitbite.core.data.SocialStats.recordChallengesFinished(applicationContext, finished.map { it.id })
         val notified = prefs.getStringSet(KEY_CHALLENGES, emptySet()).orEmpty()
         val fresh = finished.filter { it.id !in notified }
         if (fresh.isEmpty()) return

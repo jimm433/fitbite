@@ -60,3 +60,12 @@ class FriendBadgesTest {
         org.junit.Assert.assertFalse(badges.getValue("friends_8").unlocked)
     }
 }
+
+class ChallengeBadgesTest {
+    @org.junit.Test
+    fun challengeBadges() {
+        val badges = Achievements.evaluate(Achievements.Stats(0, emptySet(), 0, 0, challengesFinished = 1)).associateBy { it.id }
+        org.junit.Assert.assertTrue(badges.getValue("challenge_1").unlocked)
+        org.junit.Assert.assertFalse(badges.getValue("challenge_5").unlocked)
+    }
+}
