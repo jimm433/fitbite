@@ -33,3 +33,6 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# 固定的 debug 簽章（個人自用，見 app/build.gradle.kts）
+!app/debug.keystore

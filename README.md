@@ -23,10 +23,11 @@
 
 ## 安裝到手機
 
-每次推送後，GitHub Actions 會建置 debug APK：
+用手機瀏覽器（已登入 GitHub）打開：
 
-1. 到 repository 的 **Actions** 分頁，點最新一次成功的「Android CI」。
-2. 在 **Artifacts** 下載 `fitbite-debug-apk`，解壓縮後把 `.apk` 傳到手機安裝（需允許「安裝未知應用程式」）。
+**https://github.com/jimm433/fitbite/releases/latest/download/FitBite.apk**
+
+下載完點開安裝即可。main 每次更新都會自動發佈新版，同一個連結永遠是最新版，直接安裝會覆蓋舊版並保留資料。第一次安裝需要允許瀏覽器「安裝未知應用程式」。
 
 ## 本機建置
 
