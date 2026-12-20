@@ -27,6 +27,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -64,6 +65,7 @@ import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.domain.FriendSquad
+import app.fitbite.core.domain.Mood
 import app.fitbite.core.domain.StreakRanking
 import app.fitbite.core.domain.FriendStatus
 import app.fitbite.core.mascot.MascotAnimation
@@ -136,6 +138,7 @@ fun FriendsRoute(
                 onError = viewModel::showError,
                 onDeleteChallenge = viewModel::deleteChallenge,
                 onPokeAll = viewModel::pokeAll,
+                onSetMood = viewModel::setMood,
             )
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
@@ -246,6 +249,7 @@ fun FriendsScreen(
     onError: (String) -> Unit = {},
     onShareApp: () -> Unit = {},
     onPokeAll: (List<String>) -> Unit = {},
+    onSetMood: (Mood?) -> Unit = {},
 ) {
     val today = LocalDate.now().toEpochDay()
     var renaming by remember { mutableStateOf(false) }
@@ -311,6 +315,9 @@ fun FriendsScreen(
                 onRename = { renaming = true },
                 onSignOut = onSignOut,
                 onSetPaused = onSetPaused,
+                today = today,
+                busy = busy,
+                onSetMood = onSetMood,
             )
         }
         if (state.friends.isNotEmpty()) {
@@ -425,6 +432,7 @@ fun FriendsScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MyCard(
     account: MyAccount?,
@@ -432,6 +440,9 @@ private fun MyCard(
     onRename: () -> Unit,
     onSignOut: () -> Unit,
     onSetPaused: (Boolean) -> Unit,
+    today: Long = 0,
+    busy: Boolean = false,
+    onSetMood: (Mood?) -> Unit = {},
 ) {
     var menu by remember { mutableStateOf(false) }
     FriendsPanel {
@@ -474,6 +485,27 @@ private fun MyCard(
             }
             if (code != null) {
                 OutlinedButton(onClick = { onShare(code) }) { Text("分享代碼給朋友") }
+            }
+            if (account != null && !account.paused) {
+                val current = Mood.today(account.mood, account.moodDay, today)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 12.dp))
+                Text(
+                    if (current == null) "今天心情如何？分享給好友" else "今天的心情：${current.emoji} ${current.label}",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(top = 8.dp),
+                ) {
+                    Mood.entries.forEach { m ->
+                        FilterChip(
+                            selected = m == current,
+                            enabled = !busy,
+                            onClick = { onSetMood(if (m == current) null else m) },
+                            label = { Text("${m.emoji} ${m.label}") },
+                        )
+                    }
+                }
             }
         }
     }

@@ -33,7 +33,12 @@ data class FriendStatus(
     val waterDoneDay: Long?,
     /** 對方暫停分享狀態時，只顯示名稱與夥伴。 */
     val paused: Boolean = false,
+    /** 今天的心情（Mood 名稱）與設定的日子。 */
+    val mood: String? = null,
+    val moodDay: Long? = null,
 ) {
+    fun moodOn(today: Long): Mood? = if (paused) null else Mood.today(mood, moodDay, today)
+
     fun loggedOn(today: Long): Boolean = lastLoggedDay == today
     fun waterDoneOn(today: Long): Boolean = waterDoneDay == today
 
@@ -46,6 +51,7 @@ data class FriendStatus(
         val activeStreak = if (lastLoggedDay != null && lastLoggedDay >= today - 1) streak else 0
         if (activeStreak > 0) parts += "連續 $activeStreak 天"
         if (waterDoneOn(today)) parts += "喝水達標"
+        moodOn(today)?.let { parts += "心情 ${it.emoji} ${it.label}" }
         return parts.joinToString(" · ")
     }
 }
@@ -57,6 +63,7 @@ enum class FriendInteraction(val label: String, val message: String) {
     WATER("喝水", "提醒你起來喝杯水"),
     VISIT("拜訪", "帶著夥伴來找你玩"),
     HIGH_FIVE("擊掌", "跟你擊掌，恭喜連續記錄！"),
+    HUG("抱抱", "給你一個抱抱，辛苦了"),
     /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
     THANKS("回謝", "謝謝你！"),
     ;
@@ -73,6 +80,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             }
             if (!status.loggedOn(today)) add(POKE)
             if (!status.waterDoneOn(today)) add(WATER)
+            if (status.moodOn(today) in setOf(Mood.TIRED, Mood.STRESSED)) add(HUG)
             add(VISIT)
             if (status.loggedOn(today) && status.streak >= 3) add(HIGH_FIVE)
         }
