@@ -538,7 +538,20 @@ fun FriendsScreen(
                 }
             }
             items(visible, key = { "c-${it.id}" }) { c ->
-                ChallengeCard(c, today, state.account?.uid, onDelete = { onDeleteChallenge(c) })
+                val reminderType = if (c.type == Challenge.Type.WATER) FriendInteraction.WATER else FriendInteraction.POKE
+                val remindable = remember(c, sentVersion, state.friendshipByUid) {
+                    c.pendingToday(today, state.account?.uid).map { it.uid }
+                        .filter { it in state.friendshipByUid && !sentToday(it, reminderType) }
+                }
+                ChallengeCard(
+                    c,
+                    today,
+                    state.account?.uid,
+                    onDelete = { onDeleteChallenge(c) },
+                    remindable = remindable,
+                    busy = busy,
+                    onRemind = { uids -> if (c.type == Challenge.Type.WATER) onWaterAll(uids) else onPokeAll(uids) },
+                )
             }
         }
         if (section == FriendsSection.FRIENDS) {

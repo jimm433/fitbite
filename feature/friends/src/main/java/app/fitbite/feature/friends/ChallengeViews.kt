@@ -28,7 +28,16 @@ import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendStatus
 
 @Composable
-internal fun ChallengeCard(challenge: Challenge, today: Long, myUid: String?, onDelete: () -> Unit) {
+internal fun ChallengeCard(
+    challenge: Challenge,
+    today: Long,
+    myUid: String?,
+    onDelete: () -> Unit,
+    /** 可以送提醒的對象（必須是自己的好友）。 */
+    remindable: List<String> = emptyList(),
+    busy: Boolean = false,
+    onRemind: (List<String>) -> Unit = {},
+) {
     var confirm by remember { mutableStateOf(false) }
     if (confirm) {
         AlertDialog(
@@ -76,6 +85,11 @@ internal fun ChallengeCard(challenge: Challenge, today: Long, myUid: String?, on
                         modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                     )
                     Text("$done/${challenge.days}", style = MaterialTheme.typography.labelMedium)
+                }
+            }
+            if (remindable.isNotEmpty()) {
+                TextButton(onClick = { onRemind(remindable) }, enabled = !busy) {
+                    Text("提醒還沒完成的 ${remindable.size} 位")
                 }
             }
         }
