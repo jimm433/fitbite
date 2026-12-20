@@ -27,7 +27,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 
 /**
- * 用餐提醒：每天三個固定時段，該餐還沒記錄才通知。
+ * 用餐提醒：每天三個時段（可在「我的」調整），該餐還沒記錄才通知。
  * 用不精確的 AlarmManager 鬧鐘（不需要精確鬧鐘權限），每次響完再排下一次。
  */
 object MealReminders {
@@ -36,8 +36,9 @@ object MealReminders {
     private const val EXTRA_MEAL = "meal"
     private const val REQUEST_CODE = 1001
 
-    fun scheduleNext(context: Context) {
-        val (at, meal) = ReminderSchedule.next(LocalDateTime.now())
+    suspend fun scheduleNext(context: Context) {
+        val times = ReminderRepository.getInstance(context).times.first()
+        val (at, meal) = ReminderSchedule.next(LocalDateTime.now(), times)
         val millis = at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         val alarm = context.getSystemService(AlarmManager::class.java) ?: return
         alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pendingIntent(context, meal))

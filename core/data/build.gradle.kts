@@ -22,6 +22,7 @@ android {
 
 dependencies {
     api(project(":core:model"))
+    implementation(project(":core:domain"))
     implementation(libs.androidx.datastore.preferences)
     testImplementation(libs.junit)
 }

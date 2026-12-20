@@ -4,17 +4,21 @@ import app.fitbite.core.model.MealType
 import java.time.LocalDateTime
 import java.time.LocalTime
 
-/** 用餐提醒的固定時段，以及下一次該在什麼時候提醒。 */
+/** 用餐提醒的時段（可自訂），以及下一次該在什麼時候提醒。 */
 object ReminderSchedule {
 
-    val slots: List<Pair<LocalTime, MealType>> = listOf(
-        LocalTime.of(8, 30) to MealType.BREAKFAST,
-        LocalTime.of(12, 30) to MealType.LUNCH,
-        LocalTime.of(18, 30) to MealType.DINNER,
+    val defaultTimes: Map<MealType, LocalTime> = mapOf(
+        MealType.BREAKFAST to LocalTime.of(8, 30),
+        MealType.LUNCH to LocalTime.of(12, 30),
+        MealType.DINNER to LocalTime.of(18, 30),
     )
 
-    /** 嚴格晚於 [now] 的下一個時段；今天都過了就排明天早餐。 */
-    fun next(now: LocalDateTime): Pair<LocalDateTime, MealType> {
+    /** 會提醒的三餐。 */
+    val meals: List<MealType> = listOf(MealType.BREAKFAST, MealType.LUNCH, MealType.DINNER)
+
+    /** 嚴格晚於 [now] 的下一個時段；今天都過了就排明天最早的那一個。 */
+    fun next(now: LocalDateTime, times: Map<MealType, LocalTime> = defaultTimes): Pair<LocalDateTime, MealType> {
+        val slots = meals.map { (times[it] ?: defaultTimes.getValue(it)) to it }.sortedBy { it.first }
         val today = now.toLocalDate()
         slots.forEach { (time, meal) ->
             val at = today.atTime(time)

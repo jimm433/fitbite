@@ -19,6 +19,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import app.fitbite.core.domain.ReminderSchedule
+import app.fitbite.core.model.MealType
+import java.time.LocalTime
 import java.time.Year
 
 data class ProfileUiState(
@@ -27,6 +30,7 @@ data class ProfileUiState(
     val age: Int,
     val mascot: MascotPreference,
     val remindersOn: Boolean,
+    val reminderTimes: Map<MealType, LocalTime> = ReminderSchedule.defaultTimes,
 )
 
 class ProfileViewModel(
@@ -39,7 +43,8 @@ class ProfileViewModel(
         profile.profile.filterNotNull(),
         mascots.preference,
         reminders.enabled,
-    ) { s, m, r ->
+        reminders.times,
+    ) { s, m, r, times ->
         val year = Year.now().value
         ProfileUiState(
             settings = s,
@@ -47,11 +52,16 @@ class ProfileViewModel(
             age = (year - s.birthYear).coerceAtLeast(0),
             mascot = m,
             remindersOn = r,
+            reminderTimes = times,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun setRemindersOn(on: Boolean) {
         viewModelScope.launch { reminders.setEnabled(on) }
+    }
+
+    fun setReminderTime(meal: MealType, time: LocalTime) {
+        viewModelScope.launch { reminders.setTime(meal, time) }
     }
 
     fun setMascotVisible(visible: Boolean) {

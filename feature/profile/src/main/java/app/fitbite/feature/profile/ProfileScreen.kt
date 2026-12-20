@@ -32,6 +32,18 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import java.time.format.DateTimeFormatter
+import java.time.LocalTime
+import app.fitbite.core.model.MealType
+import app.fitbite.core.domain.ReminderSchedule
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -70,6 +82,7 @@ fun ProfileRoute(
             onOpenWeight = onOpenWeight,
             onOpenHealthSync = onOpenHealthSync,
             onMascotVisibleChange = viewModel::setMascotVisible,
+            onReminderTimeChange = viewModel::setReminderTime,
             onRemindersChange = { on ->
                 val needsPermission = on && Build.VERSION.SDK_INT >= 33 &&
                     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
@@ -92,12 +105,25 @@ fun ProfileScreen(
     onMascotVisibleChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     onRemindersChange: (Boolean) -> Unit = {},
+    onReminderTimeChange: (MealType, LocalTime) -> Unit = { _, _ -> },
     onOpenWeight: () -> Unit = {},
     onOpenHealthSync: () -> Unit = {},
 ) {
     val s = state.settings
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var editingMeal by remember { mutableStateOf<MealType?>(null) }
+    editingMeal?.let { meal ->
+        ReminderTimeDialog(
+            meal = meal,
+            initial = state.reminderTimes[meal] ?: ReminderSchedule.defaultTimes.getValue(meal),
+            onDismiss = { editingMeal = null },
+            onConfirm = {
+                onReminderTimeChange(meal, it)
+                editingMeal = null
+            },
+        )
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -171,10 +197,20 @@ fun ProfileScreen(
             Column {
                 SwitchRow(
                     title = "用餐提醒",
-                    description = "8:30、12:30、18:30，那一餐還沒記錄才提醒",
+                    description = "那一餐還沒記錄才提醒",
                     checked = state.remindersOn,
                     onCheckedChange = onRemindersChange,
                 )
+                if (state.remindersOn) {
+                    ReminderSchedule.meals.forEach { meal ->
+                        Divider()
+                        NavRow(
+                            title = "${meal.labelZh}提醒",
+                            value = state.reminderTimes[meal]?.format(TIME_FORMAT).orEmpty(),
+                            onClick = { editingMeal = meal },
+                        )
+                    }
+                }
                 Divider()
                 SwitchRow(
                     title = "在首頁顯示夥伴",
@@ -310,3 +346,25 @@ private fun activityLabel(level: ActivityLevel): String = when (level) {
 }
 
 private fun Double.clean(): String = if (this % 1.0 == 0.0) toInt().toString() else "%.1f".format(this)
+
+private val TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm")
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReminderTimeDialog(
+    meal: MealType,
+    initial: LocalTime,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalTime) -> Unit,
+) {
+    val pickerState = rememberTimePickerState(initialHour = initial.hour, initialMinute = initial.minute, is24Hour = true)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("${meal.labelZh}提醒時間") },
+        text = { TimePicker(state = pickerState) },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(LocalTime.of(pickerState.hour, pickerState.minute)) }) { Text("確定") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+    )
+}
