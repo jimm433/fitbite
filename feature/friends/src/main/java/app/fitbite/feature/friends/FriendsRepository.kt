@@ -364,6 +364,26 @@ class FriendsRepository private constructor(private val context: Context) {
         }
     }
 
+    /** 背景檢查用：各好友傳來、時間晚於 [sinceMillis] 的留言（對方名稱 to 內容）。 */
+    suspend fun newMessagesSince(sinceMillis: Long): List<Pair<String, ChatMessage>> {
+        val u = auth?.currentUser ?: return emptyList()
+        val store = db!!
+        val friendships = store.collection("friendships").whereArrayContains("members", u.uid).get().await()
+        return friendships.documents.filter { it.getString("status") == "accepted" }.flatMap { f ->
+            @Suppress("UNCHECKED_CAST")
+            val names = f.get("names") as? Map<String, String>
+            @Suppress("UNCHECKED_CAST")
+            val other = (f.get("members") as? List<String>)?.firstOrNull { it != u.uid }
+            val name = other?.let { names?.get(it) } ?: "朋友"
+            f.reference.collection("messages").orderBy("createdAt", Query.Direction.DESCENDING).limit(5).get().await()
+                .documents.mapNotNull { d ->
+                    val at = d.getTimestamp("createdAt")?.toDate()?.time ?: return@mapNotNull null
+                    if (d.getString("from") == u.uid || at <= sinceMillis) return@mapNotNull null
+                    name to ChatMessage(d.id, false, d.getString("text").orEmpty(), at)
+                }
+        }.sortedBy { it.second.createdAtMillis }
+    }
+
     suspend fun sendMessage(friendUid: String, text: String) {
         val u = auth?.currentUser ?: throw FriendError("請先登入")
         val clean = text.trim().take(200)
