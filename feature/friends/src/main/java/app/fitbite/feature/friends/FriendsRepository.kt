@@ -322,6 +322,7 @@ class FriendsRepository private constructor(private val context: Context) {
                         friendSinceDay = f.sinceDay,
                         answer = snap?.getString("answer"),
                         answerDay = snap?.getLong("answerDay"),
+                        updatedAtMillis = snap?.getTimestamp("updatedAt")?.toDate()?.time,
                     )
                 }
             },

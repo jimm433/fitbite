@@ -725,8 +725,11 @@ private fun FriendCard(
                 MascotAnimation(mascot, action, modifier = Modifier.size(56.dp))
                 Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(friend.name, style = MaterialTheme.typography.titleMedium)
+                    val seen = friend.updatedAtMillis?.takeIf { !friend.paused }?.let {
+                        " · " + DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
+                    }.orEmpty()
                     Text(
-                        "${mascot.nameZh} Lv.${friend.petLevel}",
+                        "${mascot.nameZh} Lv.${friend.petLevel}$seen",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

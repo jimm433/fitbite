@@ -55,6 +55,8 @@ data class FriendStatus(
     /** 今日一問的回答與回答的日子。 */
     val answer: String? = null,
     val answerDay: Long? = null,
+    /** 對方 App 最後一次同步狀態的時間（毫秒）。 */
+    val updatedAtMillis: Long? = null,
 ) {
     fun answerOn(today: Long): String? =
         if (paused || answerDay != today) null else answer?.takeIf { it.isNotBlank() }
