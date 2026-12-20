@@ -29,4 +29,11 @@ class WeeklyReportTest {
         val s = WeeklyReport.summarize(mapOf(100L to 300.0), 100, 1500)
         assertEquals(0, s.daysTooLow)
     }
+
+    @Test fun thirtyDayWindow() {
+        val s = WeeklyReport.summarize(mapOf(100L to 2000.0, 71L to 2000.0, 70L to 2000.0), endDay = 100, targetKcal = 2000, length = 30)
+        assertEquals(30, s.days.size)
+        assertEquals(71L, s.days.first().epochDay)
+        assertEquals(2, s.loggedDays)
+    }
 }

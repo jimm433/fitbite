@@ -51,9 +51,12 @@ class DiaryViewModel(
         settings?.let { NutritionCalculator.dailyTarget(it.toUserProfile(Year.now().value)).kcal }
     }
 
-    private val weekKcal = date.flatMapLatest { d ->
+    /** 報表天數：7 或 30。 */
+    val reportLength = MutableStateFlow(7)
+
+    private val weekKcal = combine(date, reportLength) { d, len -> d to len }.flatMapLatest { (d, len) ->
         val end = d.toEpochDay()
-        diary.dailyKcal(end - 6, end).map { end to it }
+        diary.dailyKcal(end - (len - 1), end).map { Triple(end, len, it) }
     }
 
     val uiState: StateFlow<DiaryUiState?> = combine(
@@ -61,16 +64,20 @@ class DiaryViewModel(
         target,
         weekKcal,
         date.flatMapLatest { d -> diary.entriesFor(d.toEpochDay() - 1) },
-    ) { (d, entries), targetKcal, (end, kcalByDay), previous ->
+    ) { (d, entries), targetKcal, (end, len, kcalByDay), previous ->
         DiaryUiState(
             date = d,
             entries = entries,
             totals = DiaryMath.totals(entries),
             targetKcal = targetKcal,
-            week = targetKcal?.let { WeeklyReport.summarize(kcalByDay, end, it) },
+            week = targetKcal?.let { WeeklyReport.summarize(kcalByDay, end, it, len) },
             previousDay = previous,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun setReportLength(days: Int) {
+        reportLength.value = days
+    }
 
     fun previousDay() = date.update { it.minusDays(1) }
 

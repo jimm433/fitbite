@@ -20,15 +20,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.fitbite.core.designsystem.component.SectionLabel
+import app.fitbite.core.designsystem.component.SegmentedSelector
 import app.fitbite.core.domain.WeeklyReport
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.max
 
-/** 近 7 天熱量長條圖：虛線為目標，落在目標範圍內的長條用主色。 */
+/** 近 7／30 天熱量長條圖：虛線為目標，落在目標範圍內的長條用主色。 */
 @Composable
-internal fun WeeklyPanel(week: WeeklyReport.Summary, targetKcal: Int) {
+internal fun WeeklyPanel(week: WeeklyReport.Summary, targetKcal: Int, onLengthChange: (Int) -> Unit = {}) {
+    val length = week.days.size
     val sage = MaterialTheme.colorScheme.secondary
     val muted = MaterialTheme.colorScheme.surfaceContainerHigh
     val over = MaterialTheme.colorScheme.onSurfaceVariant
@@ -37,9 +39,14 @@ internal fun WeeklyPanel(week: WeeklyReport.Summary, targetKcal: Int) {
 
     Panel {
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            SegmentedSelector(
+                options = listOf(7 to "近 7 天", 30 to "近 30 天"),
+                selected = length,
+                onSelect = onLengthChange,
+            )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
-                    SectionLabel("近 7 天平均")
+                    SectionLabel("平均")
                     Text(
                         text = week.averageKcal?.let { "$it 大卡" } ?: "還沒有紀錄",
                         style = MaterialTheme.typography.titleLarge,
@@ -47,7 +54,7 @@ internal fun WeeklyPanel(week: WeeklyReport.Summary, targetKcal: Int) {
                 }
                 Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
                     SectionLabel("在目標範圍內")
-                    Text(text = "${week.daysInRange} / 7 天", style = MaterialTheme.typography.titleLarge)
+                    Text(text = "${week.daysInRange} / $length 天", style = MaterialTheme.typography.titleLarge)
                 }
             }
 
@@ -56,11 +63,11 @@ internal fun WeeklyPanel(week: WeeklyReport.Summary, targetKcal: Int) {
                     .fillMaxWidth()
                     .height(120.dp)
                     .semantics {
-                        contentDescription = week.days.joinToString("，") { "${weekday(it.epochDay)} ${it.kcal} 大卡" }
+                        contentDescription = week.days.joinToString("，") { "${shortDate(it.epochDay)} ${it.kcal} 大卡" }
                     },
             ) {
                 val slot = size.width / week.days.size
-                val barWidth = slot * 0.5f
+                val barWidth = slot * if (length > 7) 0.6f else 0.5f
                 week.days.forEachIndexed { i, day ->
                     val h = size.height * day.kcal / maxKcal
                     val ratio = day.kcal.toDouble() / targetKcal
@@ -86,15 +93,28 @@ internal fun WeeklyPanel(week: WeeklyReport.Summary, targetKcal: Int) {
                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f)),
                 )
             }
-            Row(modifier = Modifier.fillMaxWidth()) {
-                week.days.forEach { day ->
-                    Text(
-                        text = weekday(day.epochDay),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.weight(1f),
-                    )
+            if (length <= 7) {
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    week.days.forEach { day ->
+                        Text(
+                            text = weekday(day.epochDay),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            } else {
+                // 30 天時只標頭、中、尾三個日期，避免擠在一起。
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    listOf(0, length / 2, length - 1).forEach { i ->
+                        Text(
+                            text = shortDate(week.days[i].epochDay),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             if (week.daysTooLow > 0) {
@@ -110,3 +130,5 @@ internal fun WeeklyPanel(week: WeeklyReport.Summary, targetKcal: Int) {
 
 private fun weekday(epochDay: Long): String =
     LocalDate.ofEpochDay(epochDay).dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.TRADITIONAL_CHINESE)
+
+private fun shortDate(epochDay: Long): String = LocalDate.ofEpochDay(epochDay).let { "${it.monthValue}/${it.dayOfMonth}" }
