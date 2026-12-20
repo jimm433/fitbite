@@ -60,6 +60,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.fitbite.core.designsystem.component.PrimaryButton
 import app.fitbite.core.designsystem.component.SectionLabel
+import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.domain.FriendStatus
 import app.fitbite.core.mascot.MascotAnimation
@@ -117,6 +118,8 @@ fun FriendsRoute(
                 onSignOut = viewModel::signOut,
                 onInboxSeen = viewModel::markRead,
                 onDeleteInbox = viewModel::deleteInbox,
+                onCreateChallenge = viewModel::createChallenge,
+                onDeleteChallenge = viewModel::deleteChallenge,
             )
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
@@ -220,10 +223,24 @@ fun FriendsScreen(
     onInboxSeen: (List<InboxItem>) -> Unit,
     onDeleteInbox: (InboxItem) -> Unit,
     modifier: Modifier = Modifier,
+    onCreateChallenge: (Challenge.Type, Int, List<FriendStatus>) -> Unit = { _, _, _ -> },
+    onDeleteChallenge: (Challenge) -> Unit = {},
 ) {
     val today = LocalDate.now().toEpochDay()
     var renaming by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<Friendship?>(null) }
+    var creatingChallenge by remember { mutableStateOf(false) }
+
+    if (creatingChallenge) {
+        CreateChallengeDialog(
+            friends = state.friends,
+            onDismiss = { creatingChallenge = false },
+            onCreate = { type, days, friends ->
+                onCreateChallenge(type, days, friends)
+                creatingChallenge = false
+            },
+        )
+    }
 
     LaunchedEffect(state.inbox) {
         delay(2_000)
@@ -279,7 +296,7 @@ fun FriendsScreen(
         if (state.incoming.isNotEmpty()) {
             item { SectionLabel("好友邀請") }
             items(state.incoming, key = { "in-${it.id}" }) { f ->
-                Panel {
+                FriendsPanel {
                     Row(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -303,6 +320,29 @@ fun FriendsScreen(
                     )
                     TextButton(onClick = { onCancel(f) }, enabled = !busy) { Text("取消") }
                 }
+            }
+        }
+        if (state.friends.isNotEmpty() || state.challenges.isNotEmpty()) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SectionLabel("一起挑戰", modifier = Modifier.weight(1f))
+                    if (state.friends.isNotEmpty()) {
+                        TextButton(onClick = { creatingChallenge = true }, enabled = !busy) { Text("發起挑戰") }
+                    }
+                }
+            }
+            val visible = state.challenges.filter { it.endDay >= today - 7 }
+            if (visible.isEmpty()) {
+                item {
+                    Text(
+                        "約好友一起連續記錄 7 天，或一起每天喝水達標。",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            items(visible, key = { "c-${it.id}" }) { c ->
+                ChallengeCard(c, today, state.account?.uid, onDelete = { onDeleteChallenge(c) })
             }
         }
         item { SectionLabel(if (state.friends.isEmpty()) "還沒有好友" else "我的好友（${state.friends.size}）") }
@@ -332,7 +372,7 @@ fun FriendsScreen(
 @Composable
 private fun MyCard(account: MyAccount?, onShare: (String) -> Unit, onRename: () -> Unit, onSignOut: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
-    Panel {
+    FriendsPanel {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -367,7 +407,7 @@ private fun MyCard(account: MyAccount?, onShare: (String) -> Unit, onRename: () 
 @Composable
 private fun AddFriendCard(busy: Boolean, onAdd: (String) -> Unit) {
     var code by rememberSaveable { mutableStateOf("") }
-    Panel {
+    FriendsPanel {
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("加好友", style = MaterialTheme.typography.titleMedium)
             TextBox(value = code, onValueChange = { code = it.uppercase().take(8) }, placeholder = "輸入朋友的 6 碼代碼")
@@ -397,7 +437,7 @@ private fun FriendCard(
     val mascot = Mascot.entries.firstOrNull { it.name == friend.mascot } ?: Mascot.KAKA
     val action = if (friend.loggedOn(today)) MascotAction.CHEER else MascotAction.WAVE
     var menu by remember { mutableStateOf(false) }
-    Panel {
+    FriendsPanel {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MascotAnimation(mascot, action, modifier = Modifier.size(56.dp))
@@ -437,7 +477,7 @@ private fun FriendCard(
 
 @Composable
 private fun InboxRow(item: InboxItem, onDelete: () -> Unit) {
-    Panel {
+    FriendsPanel {
         Row(
             modifier = Modifier.padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -501,7 +541,7 @@ private fun TextBox(value: String, onValueChange: (String) -> Unit, placeholder:
 }
 
 @Composable
-private fun Panel(content: @Composable () -> Unit) {
+internal fun FriendsPanel(content: @Composable () -> Unit) {
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,

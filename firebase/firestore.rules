@@ -48,14 +48,15 @@ service cloud.firestore {
       allow delete: if signedIn() && me() in resource.data.members;
     }
 
-    // 好友挑戰（一起記錄、一起喝水）
+    // 好友挑戰（一起記錄、一起喝水）：每個人只能更新自己的進度
     match /challenges/{id} {
-      allow read: if signedIn() && me() in resource.data.members;
+      allow read: if signedIn() && me() in resource.data.memberUids;
       allow create: if signedIn() && request.resource.data.owner == me()
-        && me() in request.resource.data.members;
-      allow update: if signedIn() && me() in resource.data.members
-        && request.resource.data.members == resource.data.members
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['progress']);
+        && me() in request.resource.data.memberUids
+        && request.resource.data.memberUids.size() <= 10;
+      allow update: if signedIn() && me() in resource.data.memberUids
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['progress'])
+        && request.resource.data.progress.diff(resource.data.progress).affectedKeys().hasOnly([me()]);
       allow delete: if signedIn() && resource.data.owner == me();
     }
   }

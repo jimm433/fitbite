@@ -1,6 +1,7 @@
 package app.fitbite.feature.friends
 
 import android.content.Context
+import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendCode
 import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.domain.FriendStatus
@@ -258,6 +259,79 @@ class FriendsRepository private constructor(private val context: Context) {
     suspend fun deleteInbox(id: String) {
         val u = auth?.currentUser ?: return
         db!!.collection("users").document(u.uid).collection("inbox").document(id).delete().await()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val challenges: Flow<List<Challenge>> = user.flatMapLatest { u ->
+        if (u == null) flowOf(emptyList()) else queryFlow(
+            db!!.collection("challenges").whereArrayContains("memberUids", u.uid),
+        ) { docs -> docs.mapNotNull { it.toChallenge() }.sortedByDescending { it.startDay } }
+    }
+
+    /** 發起挑戰：從今天開始，自己加上選的好友。 */
+    suspend fun createChallenge(type: Challenge.Type, days: Int, friends: List<FriendStatus>) {
+        val u = auth?.currentUser ?: throw FriendError("請先登入")
+        if (friends.isEmpty()) throw FriendError("至少選一位好友")
+        val me = ensureAccount()
+        val uids = listOf(u.uid) + friends.map { it.uid }
+        db!!.collection("challenges").add(
+            mapOf(
+                "type" to type.name,
+                "startDay" to LocalDate.now().toEpochDay(),
+                "days" to days,
+                "owner" to u.uid,
+                "memberUids" to uids,
+                "names" to (mapOf(u.uid to me.name) + friends.associate { it.uid to it.name }),
+                "progress" to uids.associateWith { emptyList<Long>() },
+                "createdAt" to FieldValue.serverTimestamp(),
+            ),
+        ).await()
+    }
+
+    suspend fun deleteChallenge(id: String) {
+        db?.collection("challenges")?.document(id)?.delete()?.await()
+    }
+
+    /** 更新自己在進行中挑戰的進度。 */
+    suspend fun syncChallengeProgress(loggedDays: Set<Long>, waterDoneToday: Boolean) {
+        val u = auth?.currentUser ?: return
+        val store = db!!
+        val today = LocalDate.now().toEpochDay()
+        val snap = store.collection("challenges").whereArrayContains("memberUids", u.uid).get().await()
+        snap.documents.mapNotNull { it.toChallenge() }.filter { it.isActive(today) }.forEach { c ->
+            val ref = store.collection("challenges").document(c.id)
+            when (c.type) {
+                Challenge.Type.LOG -> {
+                    val days = Challenge.logDaysInWindow(loggedDays, c.startDay, c.days)
+                    val current = c.members.firstOrNull { it.uid == u.uid }?.doneDays.orEmpty()
+                    if (days.toSet() != current) ref.update("progress.${u.uid}", days).await()
+                }
+                Challenge.Type.WATER -> if (waterDoneToday) {
+                    val current = c.members.firstOrNull { it.uid == u.uid }?.doneDays.orEmpty()
+                    if (today !in current) ref.update("progress.${u.uid}", FieldValue.arrayUnion(today)).await()
+                }
+            }
+        }
+    }
+
+    private fun DocumentSnapshot.toChallenge(): Challenge? {
+        val type = Challenge.Type.fromKey(getString("type")) ?: return null
+        @Suppress("UNCHECKED_CAST")
+        val uids = get("memberUids") as? List<String> ?: return null
+        @Suppress("UNCHECKED_CAST")
+        val names = get("names") as? Map<String, String> ?: emptyMap()
+        @Suppress("UNCHECKED_CAST")
+        val progress = get("progress") as? Map<String, List<Number>> ?: emptyMap()
+        return Challenge(
+            id = id,
+            type = type,
+            startDay = getLong("startDay") ?: return null,
+            days = getLong("days")?.toInt() ?: 7,
+            ownerUid = getString("owner").orEmpty(),
+            members = uids.map { uid ->
+                Challenge.Member(uid, names[uid] ?: "朋友", progress[uid].orEmpty().map { it.toLong() }.toSet())
+            },
+        )
     }
 
     private fun DocumentSnapshot.toInboxItem(): InboxItem? = InboxItem(
