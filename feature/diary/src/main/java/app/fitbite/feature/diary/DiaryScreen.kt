@@ -123,6 +123,11 @@ fun DiaryScreen(
                 )
             }
         }
+        val week = state.week
+        val target = state.targetKcal
+        if (week != null && target != null) {
+            item { WeeklyPanel(week, target) }
+        }
     }
 }
 

@@ -19,6 +19,9 @@ interface DiaryRepository {
     /** 某一天的紀錄，資料變動時會重新發送。 */
     fun entriesFor(epochDay: Long): Flow<List<DiaryEntry>>
 
+    /** [fromEpochDay]～[toEpochDay] 每天的熱量合計，沒有紀錄的日子不會出現。 */
+    fun dailyKcal(fromEpochDay: Long, toEpochDay: Long): Flow<Map<Long, Double>>
+
     /** [sinceEpochDay] 以後有紀錄的日期（epochDay）。 */
     fun loggedDays(sinceEpochDay: Long): Flow<Set<Long>>
 
@@ -83,6 +86,15 @@ internal class SqliteDiaryRepository(private val helper: DiaryDatabaseHelper) : 
                 "SELECT DISTINCT epoch_day FROM entry WHERE epoch_day >= ?",
                 arrayOf(sinceEpochDay.toString()),
             ).use { c -> buildSet { while (c.moveToNext()) add(c.getLong(0)) } }
+        }
+        .flowOn(Dispatchers.IO)
+
+    override fun dailyKcal(fromEpochDay: Long, toEpochDay: Long): Flow<Map<Long, Double>> = version
+        .mapLatest {
+            helper.readableDatabase.rawQuery(
+                "SELECT epoch_day, SUM(kcal) FROM entry WHERE epoch_day BETWEEN ? AND ? GROUP BY epoch_day",
+                arrayOf(fromEpochDay.toString(), toEpochDay.toString()),
+            ).use { c -> buildMap { while (c.moveToNext()) put(c.getLong(0), c.getDouble(1)) } }
         }
         .flowOn(Dispatchers.IO)
 
