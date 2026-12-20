@@ -40,11 +40,12 @@ private val QUICK_GRAMS = listOf(50, 100, 150, 200, 300)
 @Composable
 fun AddFoodSheet(
     food: Food,
+    initialGrams: Double = 100.0,
     onDismiss: () -> Unit,
     onAdd: (grams: Double, mealType: MealType) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var gramsText by rememberSaveable(food.id) { mutableStateOf("100") }
+    var gramsText by rememberSaveable(food.id) { mutableStateOf(initialGrams.cleanGrams()) }
     var meal by rememberSaveable(food.id) { mutableStateOf(DiaryMath.defaultMealType(LocalTime.now().hour)) }
     val grams = gramsText.toDoubleOrNull()?.takeIf { it > 0 && it <= 3000 }
     val factor = (grams ?: 0.0) / 100.0
@@ -147,3 +148,5 @@ private fun MacroText(label: String, per100: Double?, factor: Double) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
+
+private fun Double.cleanGrams(): String = if (this % 1.0 == 0.0) toInt().toString() else toString()

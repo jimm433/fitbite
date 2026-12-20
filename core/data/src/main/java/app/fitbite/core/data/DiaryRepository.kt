@@ -19,6 +19,9 @@ interface DiaryRepository {
     /** 某一天的紀錄，資料變動時會重新發送。 */
     fun entriesFor(epochDay: Long): Flow<List<DiaryEntry>>
 
+    /** 最近記錄過的資料庫食物（每種一筆，最新的那筆），手動輸入的熱量不算。 */
+    fun recentFoods(limit: Int = 12): Flow<List<DiaryEntry>>
+
     /** [fromEpochDay]～[toEpochDay] 每天的熱量合計，沒有紀錄的日子不會出現。 */
     fun dailyKcal(fromEpochDay: Long, toEpochDay: Long): Flow<Map<Long, Double>>
 
@@ -86,6 +89,21 @@ internal class SqliteDiaryRepository(private val helper: DiaryDatabaseHelper) : 
                 "SELECT DISTINCT epoch_day FROM entry WHERE epoch_day >= ?",
                 arrayOf(sinceEpochDay.toString()),
             ).use { c -> buildSet { while (c.moveToNext()) add(c.getLong(0)) } }
+        }
+        .flowOn(Dispatchers.IO)
+
+    override fun recentFoods(limit: Int): Flow<List<DiaryEntry>> = version
+        .mapLatest {
+            helper.readableDatabase.rawQuery(
+                """
+                SELECT e.* FROM entry e
+                JOIN (SELECT food_id, MAX(created_at) AS latest FROM entry WHERE food_id IS NOT NULL GROUP BY food_id) r
+                  ON e.food_id = r.food_id AND e.created_at = r.latest
+                ORDER BY e.created_at DESC
+                LIMIT ?
+                """.trimIndent(),
+                arrayOf(limit.toString()),
+            ).use { c -> buildList { while (c.moveToNext()) add(c.toEntry()) } }.distinctBy { it.foodId }
         }
         .flowOn(Dispatchers.IO)
 

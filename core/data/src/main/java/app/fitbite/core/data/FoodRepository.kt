@@ -14,6 +14,9 @@ import kotlinx.coroutines.withContext
 interface FoodRepository {
     suspend fun search(query: String, limit: Int = 50): List<Food>
 
+    /** 依 id 取出多筆食物，找不到的略過。 */
+    suspend fun getByIds(ids: List<String>): List<Food>
+
     companion object {
         @Volatile
         private var instance: FoodRepository? = null
@@ -132,6 +135,14 @@ internal class SqliteFoodRepository(private val helper: FoodDatabaseHelper) : Fo
             LIMIT ?
         """.trimIndent()
         helper.readableDatabase.rawQuery(sql, arrayOf(like, like, like, q, prefix, like, limit.toString())).use { c ->
+            buildList { while (c.moveToNext()) add(c.toFood()) }
+        }
+    }
+
+    override suspend fun getByIds(ids: List<String>): List<Food> = withContext(Dispatchers.IO) {
+        if (ids.isEmpty()) return@withContext emptyList()
+        val placeholders = ids.joinToString(",") { "?" }
+        helper.readableDatabase.rawQuery("SELECT * FROM food WHERE id IN ($placeholders)", ids.toTypedArray()).use { c ->
             buildList { while (c.moveToNext()) add(c.toFood()) }
         }
     }
