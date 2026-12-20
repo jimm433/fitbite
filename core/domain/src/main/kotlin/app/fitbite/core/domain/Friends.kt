@@ -47,7 +47,12 @@ data class FriendStatus(
     /** 今天的心情（Mood 名稱）與設定的日子。 */
     val mood: String? = null,
     val moodDay: Long? = null,
+    /** 對方自己選擇分享的今天餐點名稱（不含熱量）。 */
+    val meals: List<String> = emptyList(),
+    val mealsDay: Long? = null,
 ) {
+    fun mealsOn(today: Long): List<String> = if (paused || mealsDay != today) emptyList() else meals
+
     fun moodOn(today: Long): Mood? = if (paused) null else Mood.today(mood, moodDay, today)
 
     fun loggedOn(today: Long): Boolean = lastLoggedDay == today

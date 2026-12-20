@@ -11,6 +11,9 @@ import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.domain.FriendStatus
 import app.fitbite.core.domain.Mood
+import app.fitbite.core.domain.MealShare
+import app.fitbite.core.data.DiaryRepository
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -35,7 +38,10 @@ data class FriendsUiState(
 
 internal const val SIGNED_IN_MESSAGE = "登入完成"
 
-class FriendsViewModel(private val repo: FriendsRepository) : ViewModel() {
+class FriendsViewModel(
+    private val repo: FriendsRepository,
+    private val diary: DiaryRepository? = null,
+) : ViewModel() {
 
     val available: Boolean = repo.available
     val webClientId: String? = repo.webClientId
@@ -96,6 +102,19 @@ class FriendsViewModel(private val repo: FriendsRepository) : ViewModel() {
 
     fun setMood(mood: Mood?) = run(if (mood == null) "已清除今天的心情" else "已分享心情：${mood.emoji} ${mood.label}") {
         repo.setMood(mood, java.time.LocalDate.now().toEpochDay())
+    }
+
+    /** 分享今天記錄的餐點名稱給好友（不含熱量）。 */
+    fun shareMeals() = runMsg {
+        val today = java.time.LocalDate.now().toEpochDay()
+        val names = MealShare.names(diary?.entriesFor(today)?.first().orEmpty().map { it.name })
+        if (names.isEmpty()) throw FriendError("今天還沒有記錄餐點")
+        repo.setMeals(names, today)
+        "已分享給好友：${names.joinToString("、")}"
+    }
+
+    fun unshareMeals() = run("已取消分享今天的餐點") {
+        repo.setMeals(emptyList(), java.time.LocalDate.now().toEpochDay())
     }
 
     fun rename(name: String) = run("已更新名稱") { repo.rename(name) }
@@ -172,7 +191,8 @@ class FriendsViewModel(private val repo: FriendsRepository) : ViewModel() {
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                FriendsViewModel(FriendsRepository.getInstance(this[APPLICATION_KEY] as Application))
+                val app = this[APPLICATION_KEY] as Application
+                FriendsViewModel(FriendsRepository.getInstance(app), DiaryRepository.getInstance(app))
             }
         }
     }
