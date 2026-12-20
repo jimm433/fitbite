@@ -1,0 +1,30 @@
+package app.fitbite.core.domain
+
+/**
+ * 週日晚上的一週回顧通知。只講記錄與喝水的習慣，不提熱量或體重。
+ */
+object WeeklyRecap {
+
+    /** 週日 19:00 之後才送。 */
+    const val SEND_HOUR = 19
+
+    /**
+     * [dayOfWeek] 1=週一…7=週日；[weekStart] 本週一的 epoch day；
+     * [lastSentWeekStart] 上次送出時那週的週一。
+     */
+    fun shouldSend(dayOfWeek: Int, hour: Int, weekStart: Long, lastSentWeekStart: Long?): Boolean =
+        dayOfWeek == 7 && hour >= SEND_HOUR && lastSentWeekStart != weekStart
+
+    fun message(loggedDays: Int, waterDays: Int, streak: Int): String {
+        val first = when {
+            loggedDays >= 7 -> "這週 7 天全都有記錄，太穩了！"
+            loggedDays >= 4 -> "這週記錄了 $loggedDays 天，節奏很好。"
+            loggedDays >= 1 -> "這週記錄了 $loggedDays 天，下週多記一天就好。"
+            else -> "這週比較忙吧？下週從一餐開始就好。"
+        }
+        val parts = mutableListOf(first)
+        if (waterDays > 0) parts += "喝水達標 $waterDays 天。"
+        if (streak >= 2) parts += "目前連續 $streak 天。"
+        return parts.joinToString(" ")
+    }
+}

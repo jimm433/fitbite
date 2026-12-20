@@ -1,0 +1,100 @@
+package app.fitbite.feature.reminder
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.pm.PackageManager
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import app.fitbite.core.data.DiaryRepository
+import app.fitbite.core.data.MascotRepository
+import app.fitbite.core.data.ProfileRepository
+import app.fitbite.core.data.ReminderRepository
+import app.fitbite.core.data.WaterRepository
+import app.fitbite.core.domain.Hydration
+import app.fitbite.core.domain.Streak
+import app.fitbite.core.domain.WeeklyRecap
+import kotlinx.coroutines.flow.first
+import java.time.LocalDateTime
+import java.util.concurrent.TimeUnit
+
+/** 週日晚上送一則一週回顧（記錄天數、喝水達標天數、連續天數）。 */
+class WeeklyRecapWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+
+    override suspend fun doWork(): Result {
+        val ctx = applicationContext
+        if (!ReminderRepository.getInstance(ctx).weeklyEnabled.first()) return Result.success()
+        val now = LocalDateTime.now()
+        val today = now.toLocalDate().toEpochDay()
+        val dayOfWeek = now.dayOfWeek.value
+        val weekStart = today - (dayOfWeek - 1)
+        val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val lastSent = prefs.getLong(KEY_LAST_WEEK, -1L).takeIf { it >= 0 }
+        if (!WeeklyRecap.shouldSend(dayOfWeek, now.hour, weekStart, lastSent)) return Result.success()
+
+        val days = DiaryRepository.getInstance(ctx).loggedDays(weekStart - 400).first()
+        val logged = days.count { it in weekStart..today }
+        val water = WaterRepository.getInstance(ctx)
+        val goal = Hydration.goalMl(ProfileRepository.getInstance(ctx).profile.first()?.weightKg ?: 60.0)
+        val waterDays = (weekStart..today).count { water.mlFor(it).first() >= goal }
+        val mascot = MascotRepository.getInstance(ctx).preference.first().mascot
+        if (notify(ctx, "${mascot.nameZh}的一週回顧", WeeklyRecap.message(logged, waterDays, Streak.current(days, today)))) {
+            prefs.edit().putLong(KEY_LAST_WEEK, weekStart).apply()
+        }
+        return Result.success()
+    }
+
+    companion object {
+        private const val WORK_NAME = "weekly-recap"
+        private const val CHANNEL_ID = "weekly_recap"
+        private const val NOTIFICATION_ID = 4300
+        private const val PREFS = "weekly_recap"
+        private const val KEY_LAST_WEEK = "last_week_start"
+
+        fun schedule(context: Context) {
+            val request = PeriodicWorkRequestBuilder<WeeklyRecapWorker>(3, TimeUnit.HOURS, 1, TimeUnit.HOURS).build()
+            WorkManager.getInstance(context)
+                .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+        }
+
+        fun cancel(context: Context) {
+            WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
+        }
+
+        private fun notify(context: Context, title: String, text: String): Boolean {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                return false
+            }
+            val manager = context.getSystemService(NotificationManager::class.java) ?: return false
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, "一週回顧", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = "週日晚上回顧這週的記錄與喝水"
+                },
+            )
+            val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            val content = launch?.let {
+                PendingIntent.getActivity(context, 43, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            }
+            val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_fitbite)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setContentIntent(content)
+                .setAutoCancel(true)
+                .build()
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
+            return true
+        }
+    }
+}

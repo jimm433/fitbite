@@ -87,6 +87,9 @@ fun ProfileRoute(
     val waterPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         viewModel.setWaterRemindersOn(granted)
     }
+    val weeklyPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        viewModel.setWeeklyRecapOn(granted)
+    }
     val needsNotificationPermission: () -> Boolean = {
         Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
@@ -121,6 +124,13 @@ fun ProfileRoute(
                     viewModel.setWaterRemindersOn(on)
                 }
             },
+            onWeeklyRecapChange = { on ->
+                if (on && needsNotificationPermission()) {
+                    weeklyPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    viewModel.setWeeklyRecapOn(on)
+                }
+            },
             modifier = modifier,
         )
     }
@@ -134,6 +144,7 @@ fun ProfileScreen(
     modifier: Modifier = Modifier,
     onRemindersChange: (Boolean) -> Unit = {},
     onWaterRemindersChange: (Boolean) -> Unit = {},
+    onWeeklyRecapChange: (Boolean) -> Unit = {},
     onReminderTimeChange: (MealType, LocalTime) -> Unit = { _, _ -> },
     onOpenWeight: () -> Unit = {},
     onOpenHealthSync: () -> Unit = {},
@@ -279,6 +290,13 @@ fun ProfileScreen(
                     description = "9:00～21:00 之間，喝水進度落後才提醒",
                     checked = state.waterRemindersOn,
                     onCheckedChange = onWaterRemindersChange,
+                )
+                Divider()
+                SwitchRow(
+                    title = "一週回顧",
+                    description = "週日晚上回顧這週記錄與喝水的天數",
+                    checked = state.weeklyRecapOn,
+                    onCheckedChange = onWeeklyRecapChange,
                 )
                 Divider()
                 SwitchRow(
