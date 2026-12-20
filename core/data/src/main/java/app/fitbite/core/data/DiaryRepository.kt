@@ -32,6 +32,7 @@ interface DiaryRepository {
     val changes: Flow<Int>
     suspend fun add(entry: DiaryEntry): Long
     suspend fun delete(id: Long)
+    suspend fun update(entry: DiaryEntry)
 
     companion object {
         @Volatile
@@ -155,6 +156,22 @@ internal class SqliteDiaryRepository(private val helper: DiaryDatabaseHelper) : 
             put("created_at", entry.createdAtMillis)
         }
         helper.writableDatabase.insertOrThrow("entry", null, values).also { version.value++ }
+    }
+
+    override suspend fun update(entry: DiaryEntry) {
+        withContext(Dispatchers.IO) {
+            val values = ContentValues().apply {
+                put("meal_type", entry.mealType.name)
+                put("name", entry.name)
+                put("grams", entry.grams)
+                put("kcal", entry.kcal)
+                put("protein_g", entry.proteinG)
+                put("carb_g", entry.carbG)
+                put("fat_g", entry.fatG)
+            }
+            helper.writableDatabase.update("entry", values, "id = ?", arrayOf(entry.id.toString()))
+        }
+        version.value++
     }
 
     override suspend fun delete(id: Long) {

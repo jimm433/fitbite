@@ -42,4 +42,17 @@ class DiaryMathTest {
         assertEquals(MealType.DINNER, DiaryMath.defaultMealType(19))
         assertEquals(MealType.SNACK, DiaryMath.defaultMealType(23))
     }
+
+    @Test fun rescaleByGrams() {
+        val e = DiaryMath.entryFor(rice, 100.0, MealType.LUNCH, 0, 0)
+        val r = DiaryMath.rescale(e, 200.0, null, MealType.DINNER)
+        assertEquals(364.0, r.kcal, 0.001)
+        assertEquals(6.2, r.proteinG!!, 0.001)
+        assertEquals(MealType.DINNER, r.mealType)
+    }
+
+    @Test fun rescaleQuickEntryUsesKcal() {
+        val e = DiaryMath.quickEntry("飯糰", 300.0, MealType.SNACK, 0, 0)
+        assertEquals(250.0, DiaryMath.rescale(e, null, 250.0, MealType.SNACK).kcal, 0.001)
+    }
 }
