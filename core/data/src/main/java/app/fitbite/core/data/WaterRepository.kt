@@ -14,6 +14,9 @@ import kotlinx.coroutines.withContext
 interface WaterRepository {
     fun mlFor(epochDay: Long): Flow<Int>
 
+    /** 每次寫入後遞增，給小工具知道「有變動」。 */
+    val changes: Flow<Int>
+
     /** 加上（或減去）[deltaMl]，不會低於 0。 */
     suspend fun add(epochDay: Long, deltaMl: Int)
 
@@ -31,6 +34,8 @@ interface WaterRepository {
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 internal class SqliteWaterRepository(private val helper: DiaryDatabaseHelper) : WaterRepository {
     private val version = MutableStateFlow(0)
+
+    override val changes: Flow<Int> = version
 
     override fun mlFor(epochDay: Long): Flow<Int> = version
         .mapLatest {

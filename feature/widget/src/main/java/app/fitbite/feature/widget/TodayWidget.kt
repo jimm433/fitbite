@@ -56,6 +56,7 @@ class TodayWidget : GlanceAppWidget() {
             TodayWidget().updateAll(context)
             QuickLogWidget().updateAll(context)
             BuddyWidget().updateAll(context)
+            WaterWidget().updateAll(context)
         }
     }
 }
