@@ -84,6 +84,7 @@ fun DiaryRoute(
                 onDelete = deleteWithUndo,
                 onEdit = { editing = it },
                 onCopyPrevious = viewModel::copyFromPreviousDay,
+                onReportLengthChange = viewModel::setReportLength,
             )
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
@@ -127,6 +128,7 @@ fun DiaryScreen(
     modifier: Modifier = Modifier,
     onEdit: (DiaryEntry) -> Unit = {},
     onCopyPrevious: (MealType) -> Unit = {},
+    onReportLengthChange: (Int) -> Unit = {},
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -152,7 +154,7 @@ fun DiaryScreen(
         val week = state.week
         val target = state.targetKcal
         if (week != null && target != null) {
-            item { WeeklyPanel(week, target) }
+            item { WeeklyPanel(week, target, onLengthChange = onReportLengthChange) }
         }
     }
 }
