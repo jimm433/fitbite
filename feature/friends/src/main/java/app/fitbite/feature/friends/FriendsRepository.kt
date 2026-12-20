@@ -37,6 +37,8 @@ data class MyAccount(
     val lastLoggedDay: Long? = null,
     val mood: String? = null,
     val moodDay: Long? = null,
+    val meals: List<String> = emptyList(),
+    val mealsDay: Long? = null,
 ) {
     /** 用來和好友放在一起排行的自己。 */
     fun asStatus(): FriendStatus = FriendStatus(uid, name, "KAKA", 1, streak, lastLoggedDay, null)
@@ -132,6 +134,8 @@ class FriendsRepository private constructor(private val context: Context) {
                 snap?.getLong("lastLoggedDay"),
                 snap?.getString("mood"),
                 snap?.getLong("moodDay"),
+                snap.stringList("meals"),
+                snap?.getLong("mealsDay"),
             )
         }
     }
@@ -165,6 +169,17 @@ class FriendsRepository private constructor(private val context: Context) {
         db!!.collection("users").document(u.uid).set(update, SetOptions.merge()).await()
     }
 
+    /** 分享今天吃了什麼（只有名稱）；傳空清單取消分享。 */
+    suspend fun setMeals(names: List<String>, today: Long) {
+        val u = auth?.currentUser ?: return
+        val update: Map<String, Any?> = if (names.isEmpty()) {
+            mapOf("meals" to FieldValue.delete(), "mealsDay" to FieldValue.delete())
+        } else {
+            mapOf("meals" to names, "mealsDay" to today)
+        }
+        db!!.collection("users").document(u.uid).set(update, SetOptions.merge()).await()
+    }
+
     /** 暫停分享：清掉好友看得到的進度，只留名稱與夥伴。 */
     suspend fun setPaused(paused: Boolean) {
         val u = auth?.currentUser ?: return
@@ -177,6 +192,8 @@ class FriendsRepository private constructor(private val context: Context) {
                 "petLevel" to FieldValue.delete(),
                 "mood" to FieldValue.delete(),
                 "moodDay" to FieldValue.delete(),
+                "meals" to FieldValue.delete(),
+                "mealsDay" to FieldValue.delete(),
             )
         } else {
             mapOf("paused" to false)
@@ -265,6 +282,8 @@ class FriendsRepository private constructor(private val context: Context) {
                         paused = snap?.getBoolean("paused") == true,
                         mood = snap?.getString("mood"),
                         moodDay = snap?.getLong("moodDay"),
+                        meals = snap.stringList("meals"),
+                        mealsDay = snap?.getLong("mealsDay"),
                     )
                 }
             },
@@ -472,6 +491,9 @@ class FriendsRepository private constructor(private val context: Context) {
     }
 
     val myUid: String? get() = auth?.currentUser?.uid
+
+    private fun DocumentSnapshot?.stringList(field: String): List<String> =
+        (this?.get(field) as? List<*>)?.filterIsInstance<String>().orEmpty()
 
     private fun DocumentSnapshot.toChallenge(): Challenge? {
         val type = Challenge.Type.fromKey(getString("type")) ?: return null

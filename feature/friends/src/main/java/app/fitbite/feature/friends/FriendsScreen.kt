@@ -69,6 +69,7 @@ import app.fitbite.core.domain.FriendCode
 import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.domain.FriendSquad
 import app.fitbite.core.domain.Mood
+import app.fitbite.core.domain.MealShare
 import app.fitbite.core.domain.StreakRanking
 import app.fitbite.core.domain.FriendStatus
 import app.fitbite.core.mascot.MascotAnimation
@@ -157,6 +158,8 @@ fun FriendsRoute(
                 onDeleteChallenge = viewModel::deleteChallenge,
                 onPokeAll = viewModel::pokeAll,
                 onSetMood = viewModel::setMood,
+                onShareMeals = viewModel::shareMeals,
+                onUnshareMeals = viewModel::unshareMeals,
             )
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
@@ -284,6 +287,8 @@ fun FriendsScreen(
     onShareApp: () -> Unit = {},
     onPokeAll: (List<String>) -> Unit = {},
     onSetMood: (Mood?) -> Unit = {},
+    onShareMeals: () -> Unit = {},
+    onUnshareMeals: () -> Unit = {},
 ) {
     val today = LocalDate.now().toEpochDay()
     var renaming by remember { mutableStateOf(false) }
@@ -352,6 +357,8 @@ fun FriendsScreen(
                 today = today,
                 busy = busy,
                 onSetMood = onSetMood,
+                onShareMeals = onShareMeals,
+                onUnshareMeals = onUnshareMeals,
             )
         }
         if (state.friends.isNotEmpty()) {
@@ -477,6 +484,8 @@ private fun MyCard(
     today: Long = 0,
     busy: Boolean = false,
     onSetMood: (Mood?) -> Unit = {},
+    onShareMeals: () -> Unit = {},
+    onUnshareMeals: () -> Unit = {},
 ) {
     var menu by remember { mutableStateOf(false) }
     FriendsPanel {
@@ -543,6 +552,21 @@ private fun MyCard(
                             onClick = { onSetMood(if (m == current) null else m) },
                             label = { Text("${m.emoji} ${m.label}") },
                         )
+                    }
+                }
+                val sharedMeals = if (account.mealsDay == today) account.meals else emptyList()
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 12.dp))
+                Text(
+                    if (sharedMeals.isEmpty()) "想讓好友看看你今天吃什麼嗎？只會分享餐點名稱，不含熱量。"
+                    else MealShare.summary(sharedMeals),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                    OutlinedButton(onClick = onShareMeals, enabled = !busy) {
+                        Text(if (sharedMeals.isEmpty()) "分享今天的餐點" else "更新分享")
+                    }
+                    if (sharedMeals.isNotEmpty()) {
+                        TextButton(onClick = onUnshareMeals, enabled = !busy) { Text("取消分享") }
                     }
                 }
             }
@@ -620,6 +644,15 @@ private fun FriendCard(
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = 8.dp),
             )
+            val meals = friend.mealsOn(today)
+            if (meals.isNotEmpty()) {
+                Text(
+                    MealShare.summary(meals),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
             if (milestone != null) {
                 Text(
                     "🎉 今天達成連續 $milestone 天！送個擊掌慶祝吧",
