@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 健康資料不走 Google 雲端備份，改由 App 自己的 Firebase 同步。 -->
+<!--
+  健康資料不上 Google 雲端備份；換手機時可用 Smart Switch 等「裝置對裝置」直接搬移，
+  或用 App 內「我的 → 資料 → 備份到檔案」。API 金鑰等機密設定一律不搬。
+-->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" />
@@ -8,6 +11,8 @@
         <exclude domain="file" />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="root" />
+        <include domain="database" path="." />
+        <include domain="file" path="datastore/" />
+        <exclude domain="file" path="datastore/ai.preferences_pb" />
     </device-transfer>
 </data-extraction-rules>

@@ -1,0 +1,118 @@
+package app.fitbite.core.data
+
+import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+
+/**
+ * 本機備份：把紀錄資料庫、自訂食物與設定打包成一個 zip，讓使用者自己存到雲端硬碟或電腦。
+ *
+ * 還原不直接覆蓋正在使用的資料庫：先解到 files/pending_restore，
+ * 下次 App 啟動、還沒開任何資料庫前才換上（見 [applyPendingRestore]）。
+ */
+object BackupManager {
+    private const val MARKER = "fitbite-backup.txt"
+    private const val PENDING = "pending_restore"
+    private const val READY = ".ready"
+    private val DATABASES = listOf("diary.db", "foods.db")
+    private val SECRET_STORES = setOf("ai.preferences_pb")
+    private val DB_SUFFIXES = listOf("", "-wal", "-shm", "-journal")
+
+    class InvalidBackup : Exception("這不是 FitBite 的備份檔。")
+
+    suspend fun export(context: Context, out: OutputStream) = withContext(Dispatchers.IO) {
+        // 先把 WAL 寫回主檔，備份才完整。
+        runCatching {
+            DiaryDatabaseHelper.getInstance(context).writableDatabase
+                .rawQuery("PRAGMA wal_checkpoint(FULL)", null).use { it.moveToFirst() }
+        }
+        ZipOutputStream(out.buffered()).use { zip ->
+            zip.putNextEntry(ZipEntry(MARKER))
+            zip.write("FitBite backup v1\n".toByteArray())
+            zip.closeEntry()
+            DATABASES.forEach { name ->
+                DB_SUFFIXES.forEach { suffix ->
+                    val f = context.getDatabasePath(name + suffix)
+                    if (f.isFile) zip.addFile("databases/${f.name}", f)
+                }
+            }
+            // 不備份 API 金鑰之類的機密設定。
+            File(context.filesDir, "datastore").listFiles()?.filter { it.isFile && it.name !in SECRET_STORES }?.forEach {
+                zip.addFile("datastore/${it.name}", it)
+            }
+        }
+    }
+
+    /** 檢查並暫存備份檔；成功後 App 需要重新啟動才會換上。 */
+    suspend fun stageRestore(context: Context, input: InputStream) = withContext(Dispatchers.IO) {
+        val pending = File(context.filesDir, PENDING)
+        pending.deleteRecursively()
+        pending.mkdirs()
+        var valid = false
+        try {
+            ZipInputStream(input.buffered()).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    val name = entry.name
+                    when {
+                        name == MARKER -> valid = true
+                        entry.isDirectory -> Unit
+                        isAllowed(name) -> {
+                            val target = File(pending, name)
+                            target.parentFile?.mkdirs()
+                            target.outputStream().use { zip.copyTo(it) }
+                        }
+                    }
+                }
+            }
+            if (!valid || !File(pending, "databases/diary.db").isFile) throw InvalidBackup()
+            File(pending, READY).createNewFile()
+        } catch (e: Exception) {
+            pending.deleteRecursively()
+            throw if (e is InvalidBackup) e else InvalidBackup()
+        }
+    }
+
+    /** 在 Application.onCreate 最前面呼叫：有待還原的備份就換上。 */
+    fun applyPendingRestore(context: Context) {
+        val pending = File(context.filesDir, PENDING)
+        if (!File(pending, READY).isFile) {
+            if (pending.exists()) pending.deleteRecursively()
+            return
+        }
+        val dbDir = context.getDatabasePath("diary.db").parentFile ?: return
+        dbDir.mkdirs()
+        DATABASES.forEach { name -> DB_SUFFIXES.forEach { File(dbDir, name + it).delete() } }
+        File(pending, "databases").listFiles()?.forEach { it.copyTo(File(dbDir, it.name), overwrite = true) }
+        val storeDir = File(context.filesDir, "datastore")
+        storeDir.listFiles()?.filter { it.name !in SECRET_STORES }?.forEach { it.deleteRecursively() }
+        File(pending, "datastore").listFiles()?.let { files ->
+            storeDir.mkdirs()
+            files.forEach { it.copyTo(File(storeDir, it.name), overwrite = true) }
+        }
+        pending.deleteRecursively()
+    }
+
+    // 只接受預期的檔名，避免 zip 路徑穿越。
+    private fun isAllowed(name: String): Boolean {
+        val parts = name.split('/')
+        if (parts.size != 2 || parts[1].isEmpty() || parts[1].startsWith(".") || parts[1].contains("..")) return false
+        return when (parts[0]) {
+            "databases" -> DATABASES.any { db -> DB_SUFFIXES.any { parts[1] == db + it } }
+            "datastore" -> parts[1].endsWith(".preferences_pb") && parts[1] !in SECRET_STORES
+            else -> false
+        }
+    }
+
+    private fun ZipOutputStream.addFile(path: String, file: File) {
+        putNextEntry(ZipEntry(path))
+        file.inputStream().use { it.copyTo(this) }
+        closeEntry()
+    }
+}

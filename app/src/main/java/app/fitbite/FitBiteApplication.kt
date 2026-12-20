@@ -1,6 +1,7 @@
 package app.fitbite
 
 import android.app.Application
+import app.fitbite.core.data.BackupManager
 import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.data.ProfileRepository
@@ -24,6 +25,8 @@ class FitBiteApplication : Application() {
     @OptIn(FlowPreview::class)
     override fun onCreate() {
         super.onCreate()
+        // 必須在任何資料庫或設定被打開之前。
+        BackupManager.applyPendingRestore(this)
         // 紀錄、個人資料或夥伴變動時，讓桌面小工具跟著更新。
         scope.launch {
             combine(
