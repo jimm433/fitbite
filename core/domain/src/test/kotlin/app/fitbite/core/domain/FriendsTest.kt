@@ -78,3 +78,15 @@ class RecommendFoodTest {
         org.junit.Assert.assertFalse(FriendInteraction.RECOMMEND in FriendInteraction.suggestedFor(s, 20_000L))
     }
 }
+
+class FriendSortTest {
+    @org.junit.Test
+    fun sorts() {
+        val today = 20_000L
+        val a = FriendStatus("a", "阿明", "KAKA", 1, 0, today, null, updatedAtMillis = 1)
+        val b = FriendStatus("b", "小美", "KAKA", 1, 0, null, null, updatedAtMillis = 3)
+        val c = FriendStatus("c", "大雄", "KAKA", 1, 0, null, null, updatedAtMillis = 2)
+        org.junit.Assert.assertEquals(listOf("b", "c", "a"), FriendSort.RECENT.apply(listOf(a, b, c), today).map { it.uid })
+        org.junit.Assert.assertEquals("a", FriendSort.NOT_LOGGED.apply(listOf(a, b, c), today).last().uid)
+    }
+}
