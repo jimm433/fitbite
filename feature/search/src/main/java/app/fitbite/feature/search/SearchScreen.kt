@@ -26,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +54,7 @@ fun SearchRoute(
     val results by viewModel.results.collectAsStateWithLifecycle()
     val recent by viewModel.recent.collectAsStateWithLifecycle()
     var selected by remember { mutableStateOf<RecentFood?>(null) }
+    var creating by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -64,8 +66,20 @@ fun SearchRoute(
             onFoodClick = { selected = RecentFood(it, 100.0) },
             recent = recent,
             onRecentClick = { selected = it },
+            onCreateCustom = { creating = true },
         )
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
+    }
+
+    if (creating) {
+        CustomFoodSheet(
+            initialName = query,
+            onDismiss = { creating = false },
+            onSave = { food, grams ->
+                creating = false
+                viewModel.saveCustom(food, grams) { selected = it }
+            },
+        )
     }
 
     selected?.let { pick ->
@@ -92,6 +106,7 @@ fun SearchScreen(
     onFoodClick: (Food) -> Unit = {},
     recent: List<RecentFood> = emptyList(),
     onRecentClick: (RecentFood) -> Unit = {},
+    onCreateCustom: () -> Unit = {},
 ) {
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = 24.dp)) {
         Text(text = "搜尋食物", style = MaterialTheme.typography.headlineLarge)
@@ -116,11 +131,19 @@ fun SearchScreen(
                 }
             }
             query.isBlank() -> Hint("熱量與營養素皆以每 100 公克計。資料來源：衛福部食藥署食品營養成分資料庫。")
-            results.isEmpty() -> Hint("找不到「$query」。試試更短的關鍵字，例如「雞肉」。")
+            results.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Hint("找不到「$query」。試試更短的關鍵字，例如「雞肉」，或自己新增。")
+                TextButton(onClick = onCreateCustom) { Text("新增自訂食物「$query」") }
+            }
             else -> LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
                 items(results, key = { it.id }) { food ->
                     FoodRow(food, onClick = { onFoodClick(food) })
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
+                item {
+                    TextButton(onClick = onCreateCustom, modifier = Modifier.padding(top = 8.dp)) {
+                        Text("找不到想要的？新增自訂食物")
+                    }
                 }
             }
         }
