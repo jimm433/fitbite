@@ -25,4 +25,13 @@ class MoodTest {
         assertTrue(FriendInteraction.HUG in FriendInteraction.suggestedFor(s("TIRED", today), today))
         assertFalse(FriendInteraction.HUG in FriendInteraction.suggestedFor(s("GREAT", today), today))
     }
+
+    @Test
+    fun suggestsMealLikeOnlyWhenMealsSharedToday() {
+        val shared = s(null, null).copy(meals = listOf("雞胸便當"), mealsDay = today)
+        assertTrue(FriendInteraction.MEAL_LIKE in FriendInteraction.suggestedFor(shared, today))
+        val old = shared.copy(mealsDay = today - 1)
+        assertFalse(FriendInteraction.MEAL_LIKE in FriendInteraction.suggestedFor(old, today))
+        assertFalse(FriendInteraction.MEAL_LIKE in FriendInteraction.suggestedFor(s(null, null), today))
+    }
 }
