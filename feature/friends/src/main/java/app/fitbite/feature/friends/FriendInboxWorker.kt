@@ -38,6 +38,12 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             notify(applicationContext, fresh)
             prefs.edit().putLong(KEY_LAST, fresh.maxOf { it.createdAtMillis }).apply()
         }
+        // 順便更新好友小工具。
+        try {
+            FriendsWidget.refreshAll(applicationContext)
+        } catch (_: Exception) {
+            // 小工具更新失敗不影響通知。
+        }
         // 好友留言：第一次執行只記下時間，不把舊留言全部跳出來。
         val lastMsg = prefs.getLong(KEY_LAST_MSG, 0L)
         if (lastMsg == 0L) {

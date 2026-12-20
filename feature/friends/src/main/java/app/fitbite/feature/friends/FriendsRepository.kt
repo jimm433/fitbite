@@ -364,6 +364,34 @@ class FriendsRepository private constructor(private val context: Context) {
         }
     }
 
+    /** 小工具用：一次讀取好友狀態。 */
+    suspend fun friendStatusesOnce(): List<FriendStatus> {
+        val u = auth?.currentUser ?: return emptyList()
+        val store = db!!
+        val friendships = store.collection("friendships").whereArrayContains("members", u.uid).get().await()
+        return friendships.documents.filter { it.getString("status") == "accepted" }.mapNotNull { f ->
+            @Suppress("UNCHECKED_CAST")
+            val other = (f.get("members") as? List<String>)?.firstOrNull { it != u.uid } ?: return@mapNotNull null
+            @Suppress("UNCHECKED_CAST")
+            val fallbackName = (f.get("names") as? Map<String, String>)?.get(other) ?: "朋友"
+            val snap = try {
+                store.collection("users").document(other).get().await()
+            } catch (_: Exception) {
+                null
+            }
+            FriendStatus(
+                uid = other,
+                name = snap?.getString("name") ?: fallbackName,
+                mascot = snap?.getString("mascot") ?: "KAKA",
+                petLevel = snap?.getLong("petLevel")?.toInt() ?: 1,
+                streak = snap?.getLong("streak")?.toInt() ?: 0,
+                lastLoggedDay = snap?.getLong("lastLoggedDay"),
+                waterDoneDay = snap?.getLong("waterDoneDay"),
+                paused = snap?.getBoolean("paused") == true,
+            )
+        }.sortedBy { it.name }
+    }
+
     /** 背景檢查用：各好友傳來、時間晚於 [sinceMillis] 的留言（對方名稱 to 內容）。 */
     suspend fun newMessagesSince(sinceMillis: Long): List<Pair<String, ChatMessage>> {
         val u = auth?.currentUser ?: return emptyList()
