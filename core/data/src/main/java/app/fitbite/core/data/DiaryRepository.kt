@@ -49,7 +49,7 @@ interface DiaryRepository {
 }
 
 internal class DiaryDatabaseHelper private constructor(context: Context) :
-    SQLiteOpenHelper(context, "diary.db", null, 3) {
+    SQLiteOpenHelper(context, "diary.db", null, 4) {
 
     companion object {
         @Volatile
@@ -82,12 +82,20 @@ internal class DiaryDatabaseHelper private constructor(context: Context) :
         db.execSQL("CREATE INDEX entry_day ON entry(epoch_day)")
         createWeightTable(db)
         createWaterTable(db)
+        createFavoriteTable(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         // 使用者資料：只做增量遷移，不能直接重建。
         if (oldVersion < 2) createWeightTable(db)
         if (oldVersion < 3) createWaterTable(db)
+        if (oldVersion < 4) createFavoriteTable(db)
+    }
+
+    private fun createFavoriteTable(db: SQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS favorite (food_id TEXT PRIMARY KEY, grams REAL NOT NULL, created_at INTEGER NOT NULL)",
+        )
     }
 
     private fun createWaterTable(db: SQLiteDatabase) {

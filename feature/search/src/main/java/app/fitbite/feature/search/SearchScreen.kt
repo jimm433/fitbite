@@ -53,6 +53,7 @@ fun SearchRoute(
     val query by viewModel.query.collectAsStateWithLifecycle()
     val results by viewModel.results.collectAsStateWithLifecycle()
     val recent by viewModel.recent.collectAsStateWithLifecycle()
+    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     var selected by remember { mutableStateOf<RecentFood?>(null) }
     var creating by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
@@ -65,6 +66,7 @@ fun SearchRoute(
             onQueryChange = viewModel::onQueryChange,
             onFoodClick = { selected = RecentFood(it, 100.0) },
             recent = recent,
+            favorites = favorites,
             onRecentClick = { selected = it },
             onCreateCustom = { creating = true },
         )
@@ -87,6 +89,11 @@ fun SearchRoute(
         AddFoodSheet(
             food = food,
             initialGrams = pick.lastGrams,
+            isFavorite = favorites.any { it.food.id == food.id },
+            onFavoriteChange = { fav, grams ->
+                viewModel.setFavorite(food, grams, fav)
+                scope.launch { snackbar.showSnackbar(if (fav) "已收藏 ${food.nameZh}（${grams.roundToInt()} g）" else "已取消收藏") }
+            },
             onDismiss = { selected = null },
             onAdd = { grams, meal ->
                 viewModel.addToDiary(food, grams, meal)
@@ -105,6 +112,7 @@ fun SearchScreen(
     modifier: Modifier = Modifier,
     onFoodClick: (Food) -> Unit = {},
     recent: List<RecentFood> = emptyList(),
+    favorites: List<RecentFood> = emptyList(),
     onRecentClick: (RecentFood) -> Unit = {},
     onCreateCustom: () -> Unit = {},
 ) {
@@ -116,8 +124,17 @@ fun SearchScreen(
             modifier = Modifier.padding(top = 16.dp, bottom = 12.dp),
         )
         when {
-            query.isBlank() && recent.isNotEmpty() -> LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
-                item {
+            query.isBlank() && (recent.isNotEmpty() || favorites.isNotEmpty()) -> LazyColumn(
+                contentPadding = PaddingValues(bottom = 24.dp),
+            ) {
+                if (favorites.isNotEmpty()) {
+                    item { ListLabel("收藏") }
+                    items(favorites, key = { "fav-" + it.food.id }) { r ->
+                        FoodRow(r.food, onClick = { onRecentClick(r) }, lastGrams = r.lastGrams, gramsPrefix = "常用")
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                }
+                if (recent.isNotEmpty()) item {
                     Text(
                         text = "最近吃過",
                         style = MaterialTheme.typography.labelMedium,
@@ -190,7 +207,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier
 }
 
 @Composable
-private fun FoodRow(food: Food, onClick: () -> Unit, lastGrams: Double? = null) {
+private fun FoodRow(food: Food, onClick: () -> Unit, lastGrams: Double? = null, gramsPrefix: String = "上次") {
     Row(
         modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "加入紀錄", onClick = onClick).padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -199,7 +216,7 @@ private fun FoodRow(food: Food, onClick: () -> Unit, lastGrams: Double? = null) 
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(text = food.nameZh, style = MaterialTheme.typography.titleMedium)
             val sub = listOfNotNull(
-                lastGrams?.let { "上次 ${it.roundToInt()} g" },
+                lastGrams?.let { "$gramsPrefix ${it.roundToInt()} g" },
                 food.alias.takeIf { it.isNotBlank() && it != food.nameZh },
                 food.category.takeIf { it.isNotBlank() },
             ).joinToString(" · ")
@@ -227,6 +244,16 @@ private fun FoodRow(food: Food, onClick: () -> Unit, lastGrams: Double? = null) 
             )
         }
     }
+}
+
+@Composable
+private fun ListLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+    )
 }
 
 @Composable

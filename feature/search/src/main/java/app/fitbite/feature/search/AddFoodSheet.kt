@@ -9,7 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -43,6 +47,8 @@ fun AddFoodSheet(
     initialGrams: Double = 100.0,
     onDismiss: () -> Unit,
     onAdd: (grams: Double, mealType: MealType) -> Unit,
+    isFavorite: Boolean = false,
+    onFavoriteChange: ((favorite: Boolean, grams: Double) -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var gramsText by rememberSaveable(food.id) { mutableStateOf(initialGrams.cleanGrams()) }
@@ -65,7 +71,18 @@ fun AddFoodSheet(
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(text = food.nameZh, style = MaterialTheme.typography.headlineSmall)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(text = food.nameZh, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                    if (onFavoriteChange != null) {
+                        IconButton(onClick = { onFavoriteChange(!isFavorite, grams ?: initialGrams) }) {
+                            Icon(
+                                imageVector = Icons.Filled.Star,
+                                contentDescription = if (isFavorite) "取消收藏" else "收藏（記住這個份量）",
+                                tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                            )
+                        }
+                    }
+                }
                 Text(
                     text = "每 100 g ${food.kcalPer100g.roundToInt()} 大卡",
                     style = MaterialTheme.typography.bodyMedium,
