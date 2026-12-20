@@ -144,8 +144,8 @@ class FriendsViewModel(
         }
     }
 
-    fun createChallenge(type: Challenge.Type, days: Int, friends: List<FriendStatus>) =
-        run("挑戰開始了！${type.label} $days 天") { repo.createChallenge(type, days, friends) }
+    fun createChallenge(type: Challenge.Type, days: Int, friends: List<FriendStatus>, note: String) =
+        run("挑戰開始了！${type.label} $days 天") { repo.createChallenge(type, days, friends, note) }
 
     fun deleteChallenge(c: Challenge) = run("已刪除挑戰") { repo.deleteChallenge(c.id) }
 

@@ -60,3 +60,12 @@ class ThreeMealsTest {
         org.junit.Assert.assertFalse(Challenge.threeMealsLogged(emptyList()))
     }
 }
+
+class ChallengeNoteTest {
+    @org.junit.Test
+    fun cleansNote() {
+        org.junit.Assert.assertEquals("一起 撐過期末週！", Challenge.cleanNote("  一起\n\n撐過期末週！ "))
+        org.junit.Assert.assertEquals(Challenge.NOTE_MAX, Challenge.cleanNote("哈".repeat(100)).length)
+        org.junit.Assert.assertEquals("", Challenge.cleanNote("   "))
+    }
+}
