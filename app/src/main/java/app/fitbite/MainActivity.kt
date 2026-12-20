@@ -13,7 +13,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.fitbite.core.data.AppearanceRepository
 import app.fitbite.core.data.ProfileRepository
+import app.fitbite.core.data.ThemeMode
+import androidx.compose.foundation.isSystemInDarkTheme
 import app.fitbite.core.designsystem.theme.FitBiteTheme
 import app.fitbite.core.model.ProfileSettings
 import app.fitbite.feature.onboarding.OnboardingRoute
@@ -48,7 +51,14 @@ class MainActivity : ComponentActivity() {
             if (it == null) LaunchState.NeedsOnboarding else LaunchState.Ready
         }
         setContent {
-            FitBiteTheme {
+            val themeMode by AppearanceRepository.getInstance(this).themeMode
+                .collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
+            val dark = when (themeMode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            FitBiteTheme(darkTheme = dark) {
                 val state by launchState.collectAsStateWithLifecycle(initialValue = LaunchState.Loading)
                 // Surface 會同時設定背景與預設文字顏色，避免深色模式出現黑字。
                 Surface(
