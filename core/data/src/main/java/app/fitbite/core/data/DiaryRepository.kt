@@ -19,6 +19,9 @@ interface DiaryRepository {
     /** 某一天的紀錄，資料變動時會重新發送。 */
     fun entriesFor(epochDay: Long): Flow<List<DiaryEntry>>
 
+    /** 全部紀錄（由舊到新），匯出用。 */
+    suspend fun all(): List<DiaryEntry>
+
     /** 最近記錄過的資料庫食物（每種一筆，最新的那筆），手動輸入的熱量不算。 */
     fun recentFoods(limit: Int = 12): Flow<List<DiaryEntry>>
 
@@ -117,6 +120,11 @@ internal class SqliteDiaryRepository(private val helper: DiaryDatabaseHelper) : 
             ).use { c -> buildSet { while (c.moveToNext()) add(c.getLong(0)) } }
         }
         .flowOn(Dispatchers.IO)
+
+    override suspend fun all(): List<DiaryEntry> = withContext(Dispatchers.IO) {
+        helper.readableDatabase.rawQuery("SELECT * FROM entry ORDER BY epoch_day, created_at", null)
+            .use { c -> buildList { while (c.moveToNext()) add(c.toEntry()) } }
+    }
 
     override fun recentFoods(limit: Int): Flow<List<DiaryEntry>> = version
         .mapLatest {

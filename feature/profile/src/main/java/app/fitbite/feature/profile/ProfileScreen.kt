@@ -33,6 +33,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.fitbite.core.designsystem.component.SectionLabel
+import kotlinx.coroutines.launch
 import app.fitbite.core.mascot.mascotPortrait
 import app.fitbite.core.model.ActivityLevel
 import app.fitbite.core.model.GoalType
@@ -91,6 +93,8 @@ fun ProfileScreen(
     onOpenWeight: () -> Unit = {},
 ) {
     val s = state.settings
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -174,6 +178,20 @@ fun ProfileScreen(
                     onCheckedChange = onMascotVisibleChange,
                 )
             }
+        }
+
+        SectionLabel("資料", modifier = Modifier.padding(top = 4.dp))
+        Panel {
+            NavRow(
+                title = "匯出紀錄（CSV）",
+                value = "飲食與體重，可用 Excel 開啟",
+                onClick = {
+                    scope.launch {
+                        runCatching { DiaryExport.shareIntent(context) }
+                            .onSuccess { context.startActivity(it) }
+                    }
+                },
+            )
         }
 
         SectionLabel("關於", modifier = Modifier.padding(top = 4.dp))
