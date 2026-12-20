@@ -65,6 +65,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         notifyFinishedChallenges(repo, prefs)
         notifyFriendMilestones(repo, prefs)
         notifyTeamDoneToday(repo, prefs)
+        notifyChallengeInvites(repo, prefs)
         return Result.success()
     }
 
@@ -82,6 +83,28 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         val c = fresh.first()
         post(applicationContext, CHALLENGE_NOTIFICATION_ID, "挑戰完成 🎉", c.finishMessage(repo.myUid))
         prefs.edit().putStringSet(KEY_CHALLENGES, notified + fresh.map { it.id }).apply()
+    }
+
+    /** 好友把我加進新挑戰時通知一次；第一次執行只記下現有挑戰，不補發舊的。 */
+    private suspend fun notifyChallengeInvites(repo: FriendsRepository, prefs: android.content.SharedPreferences) {
+        val today = java.time.LocalDate.now().toEpochDay()
+        val myUid = repo.myUid ?: return
+        val active = try {
+            repo.activeChallengesOnce(today)
+        } catch (_: Exception) {
+            return
+        }
+        val firstRun = !prefs.contains(KEY_INVITES)
+        val known = prefs.getStringSet(KEY_INVITES, emptySet()).orEmpty()
+        val fresh = active.filter { it.id !in known && it.ownerUid != myUid }
+        if (!firstRun && fresh.isNotEmpty()) {
+            val c = fresh.first()
+            val owner = c.members.firstOrNull { it.uid == c.ownerUid }?.name ?: "好友"
+            val note = c.note.takeIf { it.isNotBlank() }?.let { "：「$it」" }.orEmpty()
+            post(applicationContext, INVITE_NOTIFICATION_ID, "$owner 邀你一起挑戰", "${c.type.label} ${c.days} 天$note")
+        }
+        // 只留進行中的，避免越存越多。
+        prefs.edit().putStringSet(KEY_INVITES, active.map { it.id }.toSet()).apply()
     }
 
     /** 挑戰裡今天全員都完成時通知一次（每個挑戰每天最多一次）。 */
@@ -127,6 +150,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
     }
 
     companion object {
+        private const val KEY_INVITES = "challenge_invites"
+        private const val INVITE_NOTIFICATION_ID = 4105
         private const val KEY_TEAM_DONE = "team_done"
         private const val TEAM_DONE_NOTIFICATION_ID = 4104
         private const val KEY_MILESTONES = "friend_milestones"
