@@ -1,5 +1,6 @@
 package app.fitbite.feature.profile
 
+import app.fitbite.core.domain.Bmi
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -90,6 +91,22 @@ fun WeightRoute(
                         }
                     }
                     if (state.history.size >= 2) WeightChart(state.history)
+                    val height = state.heightCm
+                    val latestKg = state.latest?.kg
+                    if (height != null && latestKg != null && height > 0) {
+                        val bmi = Bmi.value(latestKg, height)
+                        val range = Bmi.healthyRange(height)
+                        Text(
+                            text = "BMI %.1f · %s\n你身高的健康體重範圍約 %.0f～%.0f kg".format(
+                                bmi,
+                                Bmi.category(bmi).label,
+                                range.start,
+                                range.endInclusive,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     state.tooFast?.let { pace ->
                         Text(
                             text = "最近每週大約少了 %.1f kg（體重的 %.1f%%），比建議的每週 0.5～1%% 快。".format(

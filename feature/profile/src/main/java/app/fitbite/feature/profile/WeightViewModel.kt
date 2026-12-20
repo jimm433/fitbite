@@ -12,13 +12,13 @@ import app.fitbite.core.domain.WeightPace
 import app.fitbite.core.data.WeightRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-data class WeightUiState(val history: List<WeighIn>) {
+data class WeightUiState(val history: List<WeighIn>, val heightCm: Double? = null) {
     val latest: WeighIn? get() = history.lastOrNull()
 
     /** 近 4 週減得太快時的提醒資料。 */
@@ -38,8 +38,10 @@ class WeightViewModel(
     private val profile: ProfileRepository,
 ) : ViewModel() {
 
-    val uiState: StateFlow<WeightUiState> = weights.history(LocalDate.now().toEpochDay() - 180)
-        .map { WeightUiState(it) }
+    val uiState: StateFlow<WeightUiState> = combine(
+        weights.history(LocalDate.now().toEpochDay() - 180),
+        profile.profile,
+    ) { history, settings -> WeightUiState(history, settings?.heightCm) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WeightUiState(emptyList()))
 
     /** 記錄今天的體重，並同步更新個人資料（每日目標跟著重算）。 */
