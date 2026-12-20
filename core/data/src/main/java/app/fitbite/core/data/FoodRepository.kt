@@ -5,6 +5,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import app.fitbite.core.domain.FoodSearchTerms
 import app.fitbite.core.model.Food
 import app.fitbite.core.model.FoodSource
 import kotlinx.coroutines.Dispatchers
@@ -121,12 +122,25 @@ internal class SqliteFoodRepository(private val helper: FoodDatabaseHelper) : Fo
     override suspend fun search(query: String, limit: Int): List<Food> = withContext(Dispatchers.IO) {
         val q = FoodQuery.normalize(query)
         if (q.isEmpty()) return@withContext emptyList()
-        val like = "%${FoodQuery.escapeLike(q)}%"
-        val prefix = "${FoodQuery.escapeLike(q)}%"
-        // 排序：名稱完全相同 > 名稱開頭相同 > 名稱包含 > 俗名或英文名包含；同級以名稱長度短者優先。
+        // 空白分開的每個關鍵字都要符合；每個關鍵字可用任一同義詞比對。
+        val terms = FoodSearchTerms.expand(q)
+        if (terms.isEmpty()) return@withContext emptyList()
+        val where = terms.joinToString(" AND ") { variants ->
+            variants.joinToString(" OR ", prefix = "(", postfix = ")") {
+                "name_zh LIKE ? ESCAPE '\\' OR alias LIKE ? ESCAPE '\\' OR name_en LIKE ? ESCAPE '\\'"
+            }
+        }
+        val whereArgs = terms.flatMap { variants ->
+            variants.flatMap { v -> List(3) { "%${FoodQuery.escapeLike(v)}%" } }
+        }
+        // 排序用第一個關鍵字（含同義詞的第一個，即原詞）：
+        // 名稱完全相同 > 名稱開頭相同 > 名稱包含 > 俗名或英文名包含；同級以名稱長度短者優先。
+        val first = terms.first().first()
+        val like = "%${FoodQuery.escapeLike(first)}%"
+        val prefix = "${FoodQuery.escapeLike(first)}%"
         val sql = """
             SELECT * FROM food
-            WHERE name_zh LIKE ? ESCAPE '\' OR alias LIKE ? ESCAPE '\' OR name_en LIKE ? ESCAPE '\'
+            WHERE $where
             ORDER BY
                 CASE
                     WHEN name_zh = ? THEN 0
@@ -138,7 +152,8 @@ internal class SqliteFoodRepository(private val helper: FoodDatabaseHelper) : Fo
                 length(name_zh)
             LIMIT ?
         """.trimIndent()
-        helper.readableDatabase.rawQuery(sql, arrayOf(like, like, like, q, prefix, like, limit.toString())).use { c ->
+        val args = whereArgs + listOf(q, prefix, like, limit.toString())
+        helper.readableDatabase.rawQuery(sql, args.toTypedArray()).use { c ->
             buildList { while (c.moveToNext()) add(c.toFood()) }
         }
     }
