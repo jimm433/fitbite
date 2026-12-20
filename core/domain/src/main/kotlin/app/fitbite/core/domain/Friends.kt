@@ -50,6 +50,8 @@ data class FriendStatus(
     /** 對方自己選擇分享的今天餐點名稱（不含熱量）。 */
     val meals: List<String> = emptyList(),
     val mealsDay: Long? = null,
+    /** 成為好友的日子（epoch day），來自 friendships.since。 */
+    val friendSinceDay: Long? = null,
 ) {
     fun mealsOn(today: Long): List<String> = if (paused || mealsDay != today) emptyList() else meals
 
