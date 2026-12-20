@@ -8,6 +8,7 @@
 用法：python3 build_food_db.py <原始 CSV> <輸出 CSV>
 """
 import csv
+import os
 import sys
 from collections import Counter, OrderedDict
 
@@ -88,6 +89,7 @@ def main(src, dst):
 
     written = 0
     missing = Counter()
+    os.makedirs(os.path.dirname(dst) or ".", exist_ok=True)
     with open(dst, "w", encoding="utf-8", newline="") as f:
         writer = csv.writer(f, lineterminator="\n")
         writer.writerow(OUT_FIELDS)
