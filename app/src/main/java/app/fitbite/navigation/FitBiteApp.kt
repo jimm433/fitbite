@@ -1,6 +1,7 @@
 package app.fitbite.navigation
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -8,6 +9,11 @@ import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -20,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -30,11 +37,16 @@ import app.fitbite.feature.onboarding.OnboardingRoute
 import app.fitbite.feature.search.SearchRoute
 
 /** 底部導航的四個主要分頁。 */
-enum class TopLevelDestination(val route: String, val label: String, val icon: ImageVector) {
-    TODAY("today", "今天", Icons.Filled.Home),
-    DIARY("diary", "記錄", Icons.Filled.Add),
-    SEARCH("search", "搜尋", Icons.Filled.Search),
-    ME("me", "我的", Icons.Filled.AccountCircle),
+enum class TopLevelDestination(
+    val route: String,
+    val label: String,
+    val icon: ImageVector,
+    val selectedIcon: ImageVector,
+) {
+    TODAY("today", "今天", Icons.Outlined.Home, Icons.Filled.Home),
+    DIARY("diary", "記錄", Icons.Outlined.Add, Icons.Filled.Add),
+    SEARCH("search", "搜尋", Icons.Outlined.Search, Icons.Filled.Search),
+    ME("me", "我的", Icons.Outlined.AccountCircle, Icons.Filled.AccountCircle),
 }
 
 @Composable
@@ -46,10 +58,13 @@ fun FitBiteApp() {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+            Column {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            NavigationBar(containerColor = MaterialTheme.colorScheme.background, tonalElevation = 0.dp) {
                 TopLevelDestination.entries.forEach { destination ->
+                    val selected = currentRoute == destination.route
                     NavigationBarItem(
-                        selected = currentRoute == destination.route,
+                        selected = selected,
                         onClick = {
                             navController.navigate(destination.route) {
                                 popUpTo(navController.graph.findStartDestination().id) { saveState = true }
@@ -57,13 +72,23 @@ fun FitBiteApp() {
                                 restoreState = true
                             }
                         },
-                        icon = { Icon(destination.icon, contentDescription = null) },
-                        label = { Text(destination.label) },
+                        icon = {
+                            Icon(
+                                if (selected) destination.selectedIcon else destination.icon,
+                                contentDescription = null,
+                            )
+                        },
+                        label = { Text(destination.label, style = MaterialTheme.typography.labelMedium) },
                         colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            selectedTextColor = MaterialTheme.colorScheme.onSurface,
                             indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         ),
                     )
                 }
+            }
             }
         },
     ) { padding ->

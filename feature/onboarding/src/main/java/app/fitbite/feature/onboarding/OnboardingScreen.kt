@@ -1,31 +1,39 @@
 package app.fitbite.feature.onboarding
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.fitbite.core.designsystem.component.NumberInputBox
+import app.fitbite.core.designsystem.component.PrimaryButton
+import app.fitbite.core.designsystem.component.SectionLabel
+import app.fitbite.core.designsystem.component.SegmentedSelector
+import app.fitbite.core.designsystem.component.SelectableCard
+import app.fitbite.core.designsystem.component.ToggleRow
+import app.fitbite.core.designsystem.theme.FitBiteTheme
 import app.fitbite.core.model.ActivityLevel
 import app.fitbite.core.model.GoalType
 import app.fitbite.core.model.Sex
@@ -55,142 +63,189 @@ fun OnboardingScreen(
     modifier: Modifier = Modifier,
     isEditing: Boolean = false,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        Text(text = if (isEditing) "個人資料" else "先認識你", style = MaterialTheme.typography.headlineMedium)
-        Text(
-            text = "這些資料只存在你的手機，用來計算每日熱量目標。",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    Column(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(28.dp),
+        ) {
+            Column(
+                modifier = Modifier.padding(top = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = if (isEditing) "個人資料" else "先認識你",
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                Text(
+                    text = "資料只存在你的手機，用來計算每日熱量目標。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
-        Section("生理性別") {
-            ChoiceRow(
-                options = listOf(Sex.FEMALE to "女", Sex.MALE to "男"),
-                selected = state.sex,
-                onSelect = { v -> onChange { it.copy(sex = v) } },
-            )
-        }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionLabel("生理性別")
+                SegmentedSelector(
+                    options = listOf(Sex.FEMALE to "女", Sex.MALE to "男"),
+                    selected = state.sex,
+                    onSelect = { v -> onChange { it.copy(sex = v) } },
+                )
+            }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            NumberField("出生年", state.birthYear, "例：1995", Modifier.weight(1f)) { v -> onChange { it.copy(birthYear = v) } }
-            NumberField("身高 cm", state.heightCm, "例：160", Modifier.weight(1f)) { v -> onChange { it.copy(heightCm = v) } }
-            NumberField("體重 kg", state.weightKg, "例：60", Modifier.weight(1f)) { v -> onChange { it.copy(weightKg = v) } }
-        }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                NumberInputBox(
+                    label = "出生年",
+                    value = state.birthYear,
+                    onValueChange = { v -> onChange { it.copy(birthYear = v) } },
+                    unit = "",
+                    placeholder = "1995",
+                    modifier = Modifier.weight(1.2f),
+                    isError = state.birthYear.length == 4 && state.birthYearValue == null,
+                )
+                NumberInputBox(
+                    label = "身高",
+                    value = state.heightCm,
+                    onValueChange = { v -> onChange { it.copy(heightCm = v) } },
+                    unit = "cm",
+                    placeholder = "160",
+                    modifier = Modifier.weight(1f),
+                    isError = state.heightCm.length >= 3 && state.heightValue == null,
+                )
+                NumberInputBox(
+                    label = "體重",
+                    value = state.weightKg,
+                    onValueChange = { v -> onChange { it.copy(weightKg = v) } },
+                    unit = "kg",
+                    placeholder = "55",
+                    modifier = Modifier.weight(1f),
+                    isError = state.weightKg.length >= 2 && state.weightValue == null,
+                )
+            }
 
-        Section("平常的活動量") {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionLabel("平常的活動量")
                 ActivityLevel.entries.forEach { level ->
-                    FilterChip(
+                    val (title, description) = level.labels()
+                    SelectableCard(
+                        title = title,
+                        description = description,
                         selected = state.activityLevel == level,
                         onClick = { onChange { it.copy(activityLevel = level) } },
-                        label = { Text(level.label()) },
-                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
+
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionLabel("目標")
+                SegmentedSelector(
+                    options = listOf(GoalType.LOSE to "減重", GoalType.MAINTAIN to "維持", GoalType.GAIN to "增重"),
+                    selected = if (state.weightGoalRestricted) GoalType.MAINTAIN else state.goalType,
+                    onSelect = { v -> onChange { it.copy(goalType = v) } },
+                    enabled = !state.weightGoalRestricted,
+                )
+                ToggleRow(
+                    title = "我目前懷孕或哺乳中",
+                    description = "只記錄飲食，不設定減重或增重目標",
+                    checked = state.weightGoalRestricted,
+                    onCheckedChange = { checked -> onChange { it.copy(weightGoalRestricted = checked) } },
+                )
+            }
+
+            Spacer(Modifier.height(8.dp))
         }
 
-        Section("目標") {
-            ChoiceRow(
-                options = listOf(GoalType.LOSE to "減重", GoalType.MAINTAIN to "維持", GoalType.GAIN to "增重"),
-                selected = state.goalType,
-                onSelect = { v -> onChange { it.copy(goalType = v) } },
-                enabled = !state.weightGoalRestricted,
-            )
-        }
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(
-                checked = state.weightGoalRestricted,
-                onCheckedChange = { checked -> onChange { it.copy(weightGoalRestricted = checked) } },
-            )
-            Text(
-                text = "我目前懷孕或哺乳中（只記錄，不設定減重或增重目標）",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-
-        state.preview?.let { target ->
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-                modifier = Modifier.fillMaxWidth(),
+        // 底部固定區：目標預覽 + 主要按鈕
+        Surface(color = MaterialTheme.colorScheme.background) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(horizontal = 24.dp)
+                    .padding(bottom = 16.dp),
             ) {
-                Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(text = "每日目標 ${target.kcal} 大卡", style = MaterialTheme.typography.titleMedium)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                AnimatedVisibility(visible = state.preview != null, enter = fadeIn(), exit = fadeOut()) {
+                    state.preview?.let { target ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
+                            verticalAlignment = Alignment.Bottom,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Column {
+                                SectionLabel("每日目標")
+                                Row(verticalAlignment = Alignment.Bottom) {
+                                    Text(
+                                        text = "${target.kcal}",
+                                        style = MaterialTheme.typography.displaySmall,
+                                        color = MaterialTheme.colorScheme.onBackground,
+                                    )
+                                    Text(
+                                        text = " 大卡",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(bottom = 6.dp),
+                                    )
+                                }
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                MacroLine("蛋白質", target.proteinG)
+                                MacroLine("碳水", target.carbG)
+                                MacroLine("脂肪", target.fatG)
+                            }
+                        }
+                    }
+                }
+                if (state.preview == null) Spacer(Modifier.height(16.dp))
+                PrimaryButton(
+                    text = if (isEditing) "儲存" else "開始使用",
+                    onClick = onSave,
+                    enabled = state.isValid,
+                )
+                if (!state.isValid) {
                     Text(
-                        text = "蛋白質 ${target.proteinG} g · 碳水 ${target.carbG} g · 脂肪 ${target.fatG} g",
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = "填完出生年、身高與體重即可開始",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp),
                     )
                 }
             }
         }
-
-        Button(
-            onClick = onSave,
-            enabled = state.isValid,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-        ) {
-            Text(if (isEditing) "儲存" else "開始使用")
-        }
     }
 }
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(text = title, style = MaterialTheme.typography.titleMedium)
-        content()
-    }
-}
-
-@Composable
-private fun <T> ChoiceRow(
-    options: List<Pair<T, String>>,
-    selected: T,
-    onSelect: (T) -> Unit,
-    enabled: Boolean = true,
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { (value, label) ->
-            FilterChip(
-                selected = selected == value,
-                onClick = { onSelect(value) },
-                label = { Text(label) },
-                enabled = enabled,
-            )
-        }
-    }
-}
-
-@Composable
-private fun NumberField(
-    label: String,
-    value: String,
-    placeholder: String,
-    modifier: Modifier = Modifier,
-    onValueChange: (String) -> Unit,
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = { input -> onValueChange(input.filter { it.isDigit() || it == '.' }.take(6)) },
-        label = { Text(label) },
-        placeholder = { Text(placeholder) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        modifier = modifier,
+private fun MacroLine(label: String, grams: Int) {
+    Text(
+        text = "$label  $grams g",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
-private fun ActivityLevel.label(): String = when (this) {
-    ActivityLevel.SEDENTARY -> "久坐：幾乎不運動"
-    ActivityLevel.LIGHT -> "輕度：每週運動 1～3 天"
-    ActivityLevel.MODERATE -> "中度：每週運動 3～5 天"
-    ActivityLevel.ACTIVE -> "高度：每週運動 6～7 天"
-    ActivityLevel.VERY_ACTIVE -> "非常高：體力勞動或一天兩練"
+private fun ActivityLevel.labels(): Pair<String, String> = when (this) {
+    ActivityLevel.SEDENTARY -> "久坐" to "幾乎不運動，多數時間坐著"
+    ActivityLevel.LIGHT -> "輕度活動" to "每週運動 1～3 天"
+    ActivityLevel.MODERATE -> "中度活動" to "每週運動 3～5 天"
+    ActivityLevel.ACTIVE -> "高度活動" to "每週運動 6～7 天"
+    ActivityLevel.VERY_ACTIVE -> "非常活躍" to "體力勞動，或一天訓練兩次"
+}
+
+@Preview(showBackground = true, heightDp = 1100)
+@Composable
+private fun OnboardingPreview() {
+    FitBiteTheme(darkTheme = true) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            OnboardingScreen(
+                state = OnboardingUiState(birthYear = "1996", heightCm = "160", weightKg = "60"),
+                onChange = {},
+                onSave = {},
+            )
+        }
+    }
 }
