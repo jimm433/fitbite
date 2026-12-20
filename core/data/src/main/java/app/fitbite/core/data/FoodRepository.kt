@@ -86,7 +86,7 @@ internal class FoodDatabaseHelper(private val context: Context) :
                         header = fields
                         return@forEach
                     }
-                    val row = header!!.zip(fields).toMap()
+                    val row = header.zip(fields).toMap()
                     val kcal = row["kcal"]?.toDoubleOrNull() ?: return@forEach
                     val values = ContentValues().apply {
                         put("id", row["id"].orEmpty())

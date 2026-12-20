@@ -28,9 +28,11 @@ object BackupManager {
 
     suspend fun export(context: Context, out: OutputStream) = withContext(Dispatchers.IO) {
         // 先把 WAL 寫回主檔，備份才完整。
-        runCatching {
+        try {
             DiaryDatabaseHelper.getInstance(context).writableDatabase
                 .rawQuery("PRAGMA wal_checkpoint(FULL)", null).use { it.moveToFirst() }
+        } catch (_: Exception) {
+            // 做不到也沒關係，SQLite 檔本身仍可用。
         }
         ZipOutputStream(out.buffered()).use { zip ->
             zip.putNextEntry(ZipEntry(MARKER))
@@ -111,13 +113,15 @@ object BackupManager {
                 storeDir.mkdirs()
                 files.forEach { it.copyTo(File(storeDir, it.name), overwrite = true) }
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             // 換上失敗：還原成原本的資料。
-            runCatching {
+            try {
                 DATABASES.forEach { name -> DB_SUFFIXES.forEach { File(dbDir, name + it).delete() } }
                 oldDb.listFiles()?.forEach { it.copyTo(File(dbDir, it.name), overwrite = true) }
                 storeDir.listFiles()?.filter { it.name !in SECRET_STORES }?.forEach { it.deleteRecursively() }
                 oldStore.listFiles()?.forEach { storeDir.mkdirs(); it.copyTo(File(storeDir, it.name), overwrite = true) }
+            } catch (_: Exception) {
+                // 退回也失敗時，至少別讓 App 每次啟動都當掉。
             }
         } finally {
             pending.deleteRecursively()
