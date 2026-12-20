@@ -161,7 +161,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private fun notify(context: Context, items: List<InboxItem>) {
             val latest = items.maxBy { it.createdAtMillis }
             val title = if (items.size == 1) latest.fromName else "${items.size} 則好友互動"
-            val text = if (items.size == 1) latest.type.message else items.joinToString("、") { "${it.fromName}${it.type.label}" }
+            val text = if (items.size == 1) latest.text.removePrefix(latest.fromName).trim() else items.joinToString("、") { "${it.fromName}${it.type.label}" }
             post(context, NOTIFICATION_ID, title, text)
         }
 

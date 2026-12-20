@@ -61,3 +61,20 @@ class FriendsTest {
         assertFalse(FriendInteraction.THANKS in done)
     }
 }
+
+class RecommendFoodTest {
+    @org.junit.Test
+    fun cleansNameAndChecksFavorite() {
+        org.junit.Assert.assertEquals("雞胸 便當", FriendInteraction.cleanFoodName("  雞胸\n便當 "))
+        org.junit.Assert.assertEquals(30, FriendInteraction.cleanFoodName("飯".repeat(50)).length)
+        org.junit.Assert.assertTrue(FriendInteraction.canFavorite("A0123"))
+        org.junit.Assert.assertFalse(FriendInteraction.canFavorite("U1700000000"))
+        org.junit.Assert.assertFalse(FriendInteraction.canFavorite(null))
+    }
+
+    @org.junit.Test
+    fun recommendIsNeverSuggested() {
+        val s = FriendStatus("a", "阿明", "KAKA", 1, 3, 20_000L, null)
+        org.junit.Assert.assertFalse(FriendInteraction.RECOMMEND in FriendInteraction.suggestedFor(s, 20_000L))
+    }
+}

@@ -78,6 +78,7 @@ import app.fitbite.core.domain.MealShare
 import app.fitbite.core.domain.StreakRanking
 import app.fitbite.core.domain.FriendStatus
 import app.fitbite.core.mascot.MascotAnimation
+import app.fitbite.core.model.DiaryEntry
 import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.MascotAction
 import android.util.Log
@@ -96,6 +97,7 @@ fun FriendsRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val sentVersion by viewModel.sentVersion.collectAsStateWithLifecycle()
+    val recentFoods by viewModel.recentFoods.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -166,6 +168,9 @@ fun FriendsRoute(
                 onSetMood = viewModel::setMood,
                 onShareMeals = viewModel::shareMeals,
                 onUnshareMeals = viewModel::unshareMeals,
+                recentFoods = recentFoods,
+                onRecommend = viewModel::recommend,
+                onSaveFood = viewModel::saveRecommendedFood,
             )
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
@@ -296,12 +301,28 @@ fun FriendsScreen(
     onSetMood: (Mood?) -> Unit = {},
     onShareMeals: () -> Unit = {},
     onUnshareMeals: () -> Unit = {},
+    recentFoods: List<DiaryEntry> = emptyList(),
+    onRecommend: (FriendStatus, DiaryEntry) -> Unit = { _, _ -> },
+    onSaveFood: (InboxItem) -> Unit = {},
 ) {
     val today = LocalDate.now().toEpochDay()
     var renaming by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<Friendship?>(null) }
     var creatingChallenge by remember { mutableStateOf(false) }
     var chatWith by remember { mutableStateOf<FriendStatus?>(null) }
+    var recommendTo by remember { mutableStateOf<FriendStatus?>(null) }
+
+    recommendTo?.let { f ->
+        RecommendFoodDialog(
+            friendName = f.name,
+            foods = recentFoods,
+            onDismiss = { recommendTo = null },
+            onPick = { entry ->
+                onRecommend(f, entry)
+                recommendTo = null
+            },
+        )
+    }
 
     chatWith?.let { f ->
         ChatSheet(friendUid = f.uid, friendName = f.name, onDismiss = { chatWith = null }, onError = onError)
@@ -408,6 +429,11 @@ fun FriendsScreen(
                     item,
                     onDelete = { onDeleteInbox(item) },
                     onThank = if (canThank && !busy) ({ onThank(item) }) else null,
+                    onSaveFood = if (item.type == FriendInteraction.RECOMMEND && FriendInteraction.canFavorite(item.foodId)) {
+                        { onSaveFood(item) }
+                    } else {
+                        null
+                    },
                 )
             }
         }
@@ -489,6 +515,7 @@ fun FriendsScreen(
                 onRemove = { state.friendshipByUid[friend.uid]?.let { removing = it } },
                 onChat = { chatWith = friend },
                 milestone = FriendSquad.milestoneOf(friend, today),
+                onRecommend = { recommendTo = friend },
             )
         }
     }
@@ -636,6 +663,7 @@ private fun FriendCard(
     onRemove: () -> Unit,
     onChat: () -> Unit = {},
     milestone: Int? = null,
+    onRecommend: () -> Unit = {},
 ) {
     val mascot = Mascot.entries.firstOrNull { it.name == friend.mascot } ?: Mascot.KAKA
     val action = if (friend.loggedOn(today)) MascotAction.CHEER else MascotAction.WAVE
@@ -656,6 +684,7 @@ private fun FriendCard(
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "更多") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text("推薦食物給 ${friend.name}") }, onClick = { menu = false; onRecommend() })
                         DropdownMenuItem(text = { Text("移除好友") }, onClick = { menu = false; onRemove() })
                     }
                 }
@@ -836,7 +865,12 @@ private fun RankingCard(ranking: List<StreakRanking.Entry>) {
 }
 
 @Composable
-private fun InboxRow(item: InboxItem, onDelete: () -> Unit, onThank: (() -> Unit)? = null) {
+private fun InboxRow(
+    item: InboxItem,
+    onDelete: () -> Unit,
+    onThank: (() -> Unit)? = null,
+    onSaveFood: (() -> Unit)? = null,
+) {
     FriendsPanel {
         Row(
             modifier = Modifier.padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
@@ -850,12 +884,15 @@ private fun InboxRow(item: InboxItem, onDelete: () -> Unit, onThank: (() -> Unit
                 )
             }
             Column(modifier = Modifier.weight(1f).padding(start = if (item.read) 0.dp else 10.dp)) {
-                Text("${item.fromName} ${item.type.message}", style = MaterialTheme.typography.bodyMedium)
+                Text(item.text, style = MaterialTheme.typography.bodyMedium)
                 Text(
                     DateUtils.getRelativeTimeSpanString(item.createdAtMillis).toString(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            if (onSaveFood != null) {
+                TextButton(onClick = onSaveFood) { Text("收藏") }
             }
             if (onThank != null) {
                 TextButton(onClick = onThank) { Text("回謝") }
