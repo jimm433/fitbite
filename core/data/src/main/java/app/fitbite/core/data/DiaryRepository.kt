@@ -91,8 +91,10 @@ internal class SqliteDiaryRepository(private val helper: DiaryDatabaseHelper) : 
         helper.writableDatabase.insertOrThrow("entry", null, values).also { version.value++ }
     }
 
-    override suspend fun delete(id: Long) = withContext(Dispatchers.IO) {
-        helper.writableDatabase.delete("entry", "id = ?", arrayOf(id.toString()))
+    override suspend fun delete(id: Long) {
+        withContext(Dispatchers.IO) {
+            helper.writableDatabase.delete("entry", "id = ?", arrayOf(id.toString()))
+        }
         version.value++
     }
 
