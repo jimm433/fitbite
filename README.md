@@ -15,7 +15,7 @@
 | `core:designsystem` | 主題、配色、字體、共用元件（熱量圓環、營養素進度條） |
 | `feature:dashboard` | 首頁儀表板 |
 
-技術：Kotlin、Jetpack Compose、Material 3、MVVM。minSdk 28、targetSdk 36。
+技術：Kotlin、Jetpack Compose、Material 3、MVVM。minSdk 28、targetSdk 36、compileSdk 37.1。
 
 ## 安裝到手機
 
@@ -26,7 +26,7 @@
 
 ## 本機建置
 
-需要 JDK 17 以上與 Android SDK（API 36）。用 Android Studio 開啟資料夾，或執行：
+需要 JDK 17 以上與 Android SDK（API 37.1）。用 Android Studio 開啟資料夾，或執行：
 
 ```
 ./gradlew assembleDebug test

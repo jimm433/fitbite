@@ -5,7 +5,12 @@ plugins {
 
 android {
     namespace = "app.fitbite"
-    compileSdk = 36
+    // Compose BOM 2026.12 與 core 1.19 需要以 API 37.1 編譯；targetSdk 仍維持 36。
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "app.fitbite"
