@@ -79,6 +79,10 @@ class DiaryViewModel(
         reportLength.value = days
     }
 
+    fun goTo(day: LocalDate) {
+        date.value = minOf(day, LocalDate.now())
+    }
+
     fun previousDay() = date.update { it.minusDays(1) }
 
     fun nextDay() = date.update { d -> if (d < LocalDate.now()) d.plusDays(1) else d }

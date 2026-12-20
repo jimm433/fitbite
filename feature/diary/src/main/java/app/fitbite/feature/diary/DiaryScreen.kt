@@ -28,6 +28,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import java.time.ZoneOffset
+import java.time.Instant
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePicker
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -85,6 +93,7 @@ fun DiaryRoute(
                 onEdit = { editing = it },
                 onCopyPrevious = viewModel::copyFromPreviousDay,
                 onReportLengthChange = viewModel::setReportLength,
+                onPickDate = viewModel::goTo,
             )
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
@@ -129,13 +138,14 @@ fun DiaryScreen(
     onEdit: (DiaryEntry) -> Unit = {},
     onCopyPrevious: (MealType) -> Unit = {},
     onReportLengthChange: (Int) -> Unit = {},
+    onPickDate: (LocalDate) -> Unit = {},
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item { DateHeader(state.date, state.isToday, onPrevious, onNext) }
+        item { DateHeader(state.date, state.isToday, onPrevious, onNext, onPickDate) }
         item { SummaryPanel(state) }
         MealType.entries.forEach { meal ->
             item(key = meal.name) {
@@ -160,15 +170,34 @@ fun DiaryScreen(
 }
 
 @Composable
-private fun DateHeader(date: LocalDate, isToday: Boolean, onPrevious: () -> Unit, onNext: () -> Unit) {
+private fun DateHeader(
+    date: LocalDate,
+    isToday: Boolean,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onPickDate: (LocalDate) -> Unit = {},
+) {
     val today = LocalDate.now()
+    var picking by remember { mutableStateOf(false) }
+    if (picking) {
+        PickDateDialog(initial = date, onDismiss = { picking = false }, onPick = {
+            picking = false
+            onPickDate(it)
+        })
+    }
     val title = when (date) {
         today -> "今天"
         today.minusDays(1) -> "昨天"
         else -> date.format(DateTimeFormatter.ofPattern("M 月 d 日", Locale.TRADITIONAL_CHINESE))
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .clip(MaterialTheme.shapes.small)
+                .clickable(onClickLabel = "選擇日期") { picking = true },
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             Text(
                 text = date.format(DateTimeFormatter.ofPattern("yyyy 年 M 月 d 日 EEEE", Locale.TRADITIONAL_CHINESE)),
                 style = MaterialTheme.typography.labelLarge,
@@ -311,4 +340,28 @@ internal fun Panel(content: @Composable () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         content = content,
     )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PickDateDialog(initial: LocalDate, onDismiss: () -> Unit, onPick: (LocalDate) -> Unit) {
+    val todayMillis = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= todayMillis
+        },
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = {
+                state.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
+                    ?: onDismiss()
+            }) { Text("前往") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+    ) {
+        DatePicker(state = state)
+    }
 }
