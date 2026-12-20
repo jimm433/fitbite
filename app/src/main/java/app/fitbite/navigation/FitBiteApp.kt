@@ -26,6 +26,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.fitbite.feature.dashboard.DashboardRoute
+import app.fitbite.feature.onboarding.OnboardingRoute
 
 /** 底部導航的四個主要分頁。 */
 enum class TopLevelDestination(val route: String, val label: String, val icon: ImageVector) {
@@ -71,9 +72,19 @@ fun FitBiteApp() {
             modifier = Modifier.padding(padding),
         ) {
             composable(TopLevelDestination.TODAY.route) { DashboardRoute() }
-            composable(TopLevelDestination.DIARY.route) { ComingSoon("飲食紀錄將在 M2 加入") }
-            composable(TopLevelDestination.SEARCH.route) { ComingSoon("食物搜尋將在 M1 加入") }
-            composable(TopLevelDestination.ME.route) { ComingSoon("個人設定將在 M1 加入") }
+            composable(TopLevelDestination.DIARY.route) { ComingSoon("飲食紀錄即將推出") }
+            composable(TopLevelDestination.SEARCH.route) { ComingSoon("食物搜尋即將推出") }
+            composable(TopLevelDestination.ME.route) {
+                OnboardingRoute(
+                    isEditing = true,
+                    onFinished = {
+                        navController.navigate(TopLevelDestination.TODAY.route) {
+                            popUpTo(navController.graph.findStartDestination().id)
+                            launchSingleTop = true
+                        }
+                    },
+                )
+            }
         }
     }
 }

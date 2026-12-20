@@ -28,10 +28,10 @@ import app.fitbite.core.model.NutritionTarget
 @Composable
 fun DashboardRoute(
     modifier: Modifier = Modifier,
-    viewModel: DashboardViewModel = viewModel(),
+    viewModel: DashboardViewModel = viewModel(factory = DashboardViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    DashboardScreen(state = state, modifier = modifier)
+    state?.let { DashboardScreen(state = it, modifier = modifier) }
 }
 
 @Composable
@@ -77,20 +77,12 @@ fun DashboardScreen(state: DashboardUiState, modifier: Modifier = Modifier) {
             Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(text = "下一餐建議", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    text = "記錄幾天後，這裡會依剩餘熱量與蛋白質缺口推薦餐點。",
+                    text = "開始記錄飲食後，這裡會依剩餘熱量與蛋白質缺口推薦餐點。",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
         }
 
-        if (state.isSampleData) {
-            Text(
-                text = "目前顯示示範資料",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.outline,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            )
-        }
     }
 }
 
@@ -105,7 +97,6 @@ private fun DashboardPreview() {
                 consumedProteinG = 42,
                 consumedCarbG = 105,
                 consumedFatG = 24,
-                isSampleData = true,
             ),
         )
     }

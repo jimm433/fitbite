@@ -43,6 +43,9 @@ android {
 dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":feature:dashboard"))
+    implementation(project(":feature:onboarding"))
+    implementation(project(":core:data"))
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigation.compose)
