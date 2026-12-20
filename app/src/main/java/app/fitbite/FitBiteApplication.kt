@@ -35,11 +35,12 @@ class FitBiteApplication : Application() {
                 .debounce(500)
                 .collect { runCatching { TodayWidget.refresh(this@FitBiteApplication) } }
         }
-        // 用餐提醒開關：打開就排下一次，關掉就取消。
+        // 用餐提醒開關或時間改變：打開就（重新）排下一次，關掉就取消。
         scope.launch {
-            ReminderRepository.getInstance(this@FitBiteApplication).enabled
+            val reminders = ReminderRepository.getInstance(this@FitBiteApplication)
+            combine(reminders.enabled, reminders.times) { on, times -> on to times }
                 .distinctUntilChanged()
-                .collect { on ->
+                .collect { (on, _) ->
                     if (on) MealReminders.scheduleNext(this@FitBiteApplication)
                     else MealReminders.cancel(this@FitBiteApplication)
                 }

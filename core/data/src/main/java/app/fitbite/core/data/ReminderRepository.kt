@@ -5,9 +5,13 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import app.fitbite.core.domain.ReminderSchedule
+import app.fitbite.core.model.MealType
 import kotlinx.coroutines.flow.map
+import java.time.LocalTime
 
 private val Context.reminderDataStore: DataStore<Preferences> by preferencesDataStore(name = "reminder")
 
@@ -15,6 +19,10 @@ private val Context.reminderDataStore: DataStore<Preferences> by preferencesData
 interface ReminderRepository {
     val enabled: Flow<Boolean>
     suspend fun setEnabled(enabled: Boolean)
+
+    /** 三餐各自的提醒時間；沒設定的用預設值。 */
+    val times: Flow<Map<MealType, LocalTime>>
+    suspend fun setTime(meal: MealType, time: LocalTime)
 
     companion object {
         @Volatile
@@ -33,5 +41,17 @@ internal class DataStoreReminderRepository(private val dataStore: DataStore<Pref
     override val enabled: Flow<Boolean> = dataStore.data.map { it[key] ?: false }
     override suspend fun setEnabled(enabled: Boolean) {
         dataStore.edit { it[key] = enabled }
+    }
+
+    private fun timeKey(meal: MealType) = intPreferencesKey("time_${meal.name}")
+
+    override val times: Flow<Map<MealType, LocalTime>> = dataStore.data.map { prefs ->
+        ReminderSchedule.meals.associateWith { meal ->
+            prefs[timeKey(meal)]?.let { LocalTime.of(it / 60, it % 60) } ?: ReminderSchedule.defaultTimes.getValue(meal)
+        }
+    }
+
+    override suspend fun setTime(meal: MealType, time: LocalTime) {
+        dataStore.edit { it[timeKey(meal)] = time.hour * 60 + time.minute }
     }
 }
