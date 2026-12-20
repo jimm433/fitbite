@@ -38,6 +38,7 @@ import app.fitbite.feature.diary.DiaryRoute
 import app.fitbite.feature.friends.FriendsRoute
 import app.fitbite.feature.onboarding.OnboardingRoute
 import app.fitbite.feature.health.HealthSyncRoute
+import app.fitbite.feature.profile.BadgesRoute
 import app.fitbite.feature.profile.CustomFoodsRoute
 import app.fitbite.feature.profile.ProfileRoute
 import app.fitbite.feature.profile.WeightRoute
@@ -48,7 +49,8 @@ private const val EDIT_BODY_ROUTE = "me/edit"
 private const val WEIGHT_ROUTE = "me/weight"
 private const val HEALTH_SYNC_ROUTE = "me/health"
 private const val CUSTOM_FOODS_ROUTE = "me/foods"
-private val FULL_SCREEN_ROUTES = setOf(EDIT_BODY_ROUTE, WEIGHT_ROUTE, HEALTH_SYNC_ROUTE, CUSTOM_FOODS_ROUTE)
+private const val BADGES_ROUTE = "me/badges"
+private val FULL_SCREEN_ROUTES = setOf(EDIT_BODY_ROUTE, WEIGHT_ROUTE, HEALTH_SYNC_ROUTE, CUSTOM_FOODS_ROUTE, BADGES_ROUTE)
 
 /** 底部導航的主要分頁。 */
 enum class TopLevelDestination(
@@ -143,7 +145,11 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                     onOpenWeight = { navController.navigate(WEIGHT_ROUTE) },
                     onOpenHealthSync = { navController.navigate(HEALTH_SYNC_ROUTE) },
                     onOpenCustomFoods = { navController.navigate(CUSTOM_FOODS_ROUTE) },
+                    onOpenBadges = { navController.navigate(BADGES_ROUTE) },
                 )
+            }
+            composable(BADGES_ROUTE) {
+                BadgesRoute(onBack = { navController.popBackStack() })
             }
             composable(CUSTOM_FOODS_ROUTE) {
                 CustomFoodsRoute(onBack = { navController.popBackStack() })
