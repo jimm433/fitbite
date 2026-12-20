@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 暫定圖示：一個被咬了一口的圓，待品牌設計定稿後替換。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFA9C2B1"
+        android:pathData="M54,32 A22,22 0 1,0 75.2,59.6 A8,8 0 0,1 68,50 A8,8 0 0,1 63.5,35.5 A22,22 0 0,0 54,32 Z" />
+</vector>
