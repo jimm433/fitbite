@@ -4,6 +4,16 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application>
+        <!-- 分享 App 安裝檔給朋友；用子類別避免與其他 FileProvider 衝突。 -->
+        <provider
+            android:name=".AppShareProvider"
+            android:authorities="${applicationId}.appshare"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/app_share_paths" />
+        </provider>
         <receiver
             android:name=".FriendsWidgetReceiver"
             android:exported="true"

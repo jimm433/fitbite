@@ -114,6 +114,15 @@ fun FriendsRoute(
                 onRemoveFriend = { viewModel.remove(it, "已移除好友") },
                 onSend = viewModel::send,
                 onShareCode = { shareCode(context, it) },
+                onShareApp = {
+                    scope.launch {
+                        try {
+                            context.startActivity(AppShare.shareIntent(context))
+                        } catch (_: Exception) {
+                            viewModel.showError("無法分享安裝檔")
+                        }
+                    }
+                },
                 onRename = viewModel::rename,
                 onSignOut = viewModel::signOut,
                 onInboxSeen = viewModel::markRead,
@@ -231,6 +240,7 @@ fun FriendsScreen(
     onThank: (InboxItem) -> Unit = {},
     onSetPaused: (Boolean) -> Unit = {},
     onError: (String) -> Unit = {},
+    onShareApp: () -> Unit = {},
 ) {
     val today = LocalDate.now().toEpochDay()
     var renaming by remember { mutableStateOf(false) }
@@ -372,6 +382,11 @@ fun FriendsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+        item {
+            OutlinedButton(onClick = onShareApp, modifier = Modifier.fillMaxWidth()) {
+                Text("朋友還沒裝？直接把 App 傳給他")
             }
         }
         items(state.friends, key = { "f-${it.uid}" }) { friend ->
