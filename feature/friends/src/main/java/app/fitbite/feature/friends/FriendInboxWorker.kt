@@ -1,11 +1,13 @@
 package app.fitbite.feature.friends
 
+import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.domain.FriendSquad
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -163,10 +165,31 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             val latest = items.maxBy { it.createdAtMillis }
             val title = if (items.size == 1) latest.fromName else "${items.size} 則好友互動"
             val text = if (items.size == 1) latest.text.removePrefix(latest.fromName).trim() else items.joinToString("、") { "${it.fromName}${it.type.label}" }
-            post(context, NOTIFICATION_ID, title, text)
+            // 只有一則、而且不是對方的回謝時，通知上直接放「回謝」按鈕。
+            val thank = if (items.size == 1 && latest.type != FriendInteraction.THANKS && latest.fromUid.isNotBlank()) {
+                val intent = Intent(context, ThankReceiver::class.java)
+                    .putExtra(ThankReceiver.EXTRA_UID, latest.fromUid)
+                    .putExtra(ThankReceiver.EXTRA_NOTIFICATION_ID, NOTIFICATION_ID)
+                val pending = PendingIntent.getBroadcast(
+                    context,
+                    latest.fromUid.hashCode(),
+                    intent,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+                NotificationCompat.Action(0, "回謝", pending)
+            } else {
+                null
+            }
+            post(context, NOTIFICATION_ID, title, text, thank)
         }
 
-        private fun post(context: Context, id: Int, title: String, text: String) {
+        private fun post(
+            context: Context,
+            id: Int,
+            title: String,
+            text: String,
+            action: NotificationCompat.Action? = null,
+        ) {
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                 PackageManager.PERMISSION_GRANTED
             ) {
@@ -190,6 +213,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setContentIntent(content)
                 .setAutoCancel(true)
+                .apply { action?.let { addAction(it) } }
                 .build()
             NotificationManagerCompat.from(context).notify(id, notification)
         }
