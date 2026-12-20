@@ -13,7 +13,9 @@
 | `core:model` | 純 Kotlin 資料模型 |
 | `core:domain` | 熱量與營養素計算（BMI、BMR、TDEE、安全下限） |
 | `core:designsystem` | 主題、配色、字體、共用元件（熱量圓環、營養素進度條） |
+| `core:data` | 本機資料存取（DataStore 個人資料） |
 | `feature:dashboard` | 首頁儀表板 |
+| `feature:onboarding` | 首次引導與個人資料編輯 |
 
 技術：Kotlin、Jetpack Compose、Material 3、MVVM。minSdk 28、targetSdk 36、compileSdk 37.1。
 
