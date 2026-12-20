@@ -59,10 +59,29 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
                 prefs.edit().putLong(KEY_LAST_MSG, messages.maxOf { it.second.createdAtMillis }).apply()
             }
         }
+        notifyFinishedChallenges(repo, prefs)
         return Result.success()
     }
 
+    /** 挑戰結束後通知一次總結。 */
+    private suspend fun notifyFinishedChallenges(repo: FriendsRepository, prefs: android.content.SharedPreferences) {
+        val today = java.time.LocalDate.now().toEpochDay()
+        val finished = try {
+            repo.recentlyFinishedChallenges(today)
+        } catch (_: Exception) {
+            return
+        }
+        val notified = prefs.getStringSet(KEY_CHALLENGES, emptySet()).orEmpty()
+        val fresh = finished.filter { it.id !in notified }
+        if (fresh.isEmpty()) return
+        val c = fresh.first()
+        post(applicationContext, CHALLENGE_NOTIFICATION_ID, "挑戰完成 🎉", c.finishMessage(repo.myUid))
+        prefs.edit().putStringSet(KEY_CHALLENGES, notified + fresh.map { it.id }).apply()
+    }
+
     companion object {
+        private const val KEY_CHALLENGES = "finished_challenges"
+        private const val CHALLENGE_NOTIFICATION_ID = 4102
         private const val WORK_NAME = "friend-inbox"
         private const val CHANNEL_ID = "friends"
         private const val PREFS = "friends_notify"

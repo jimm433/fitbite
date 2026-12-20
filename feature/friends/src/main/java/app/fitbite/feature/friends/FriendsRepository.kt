@@ -435,6 +435,16 @@ class FriendsRepository private constructor(private val context: Context) {
         ).await()
     }
 
+    /** 背景檢查用：最近 [withinDays] 天內結束的挑戰。 */
+    suspend fun recentlyFinishedChallenges(today: Long, withinDays: Int = 3): List<Challenge> {
+        val u = auth?.currentUser ?: return emptyList()
+        val snap = db!!.collection("challenges").whereArrayContains("memberUids", u.uid).get().await()
+        return snap.documents.mapNotNull { it.toChallenge() }
+            .filter { it.isFinished(today) && today - it.endDay <= withinDays }
+    }
+
+    val myUid: String? get() = auth?.currentUser?.uid
+
     private fun DocumentSnapshot.toChallenge(): Challenge? {
         val type = Challenge.Type.fromKey(getString("type")) ?: return null
         @Suppress("UNCHECKED_CAST")
