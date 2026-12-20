@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.WeightRepository
 import app.fitbite.core.domain.Achievements
+import app.fitbite.core.data.SocialStats
 import app.fitbite.core.model.MealType
 import kotlinx.coroutines.flow.first
 
@@ -47,6 +48,7 @@ internal suspend fun loadBadges(context: android.content.Context): List<Achievem
         loggedDays = entries.map { it.epochDay }.toSet(),
         breakfastDays = entries.filter { it.mealType == MealType.BREAKFAST }.map { it.epochDay }.distinct().size,
         weighIns = weighIns,
+        interactionsSent = SocialStats.interactionsSent(context),
     )
     return Achievements.evaluate(stats)
 }

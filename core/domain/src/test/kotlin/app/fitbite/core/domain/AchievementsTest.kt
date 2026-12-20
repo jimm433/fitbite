@@ -30,6 +30,15 @@ class AchievementsTest {
     }
 
     @Test
+    fun friendInteractionBadges() {
+        val badges = Achievements.evaluate(Achievements.Stats(0, emptySet(), 0, 0, interactionsSent = 30))
+            .associateBy { it.id }
+        assertTrue(badges.getValue("cheer_1").unlocked)
+        assertTrue(badges.getValue("cheer_30").unlocked)
+        assertFalse(badges.getValue("cheer_100").unlocked)
+    }
+
+    @Test
     fun emptyStatsUnlockNothing() {
         val badges = Achievements.evaluate(Achievements.Stats(0, emptySet(), 0, 0))
         assertTrue(badges.none { it.unlocked })

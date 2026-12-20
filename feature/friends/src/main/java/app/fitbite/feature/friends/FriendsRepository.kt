@@ -2,6 +2,7 @@ package app.fitbite.feature.friends
 
 import android.content.Context
 import app.fitbite.core.data.MascotRepository
+import app.fitbite.core.data.SocialStats
 import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendCode
 import app.fitbite.core.domain.FriendInteraction
@@ -276,6 +277,7 @@ class FriendsRepository private constructor(private val context: Context) {
             ),
         ).await()
         sentLog.edit().putLong("$friendUid/${type.name}", LocalDate.now().toEpochDay()).apply()
+        SocialStats.recordSent(context)
     }
 
     suspend fun markRead(ids: List<String>) {
