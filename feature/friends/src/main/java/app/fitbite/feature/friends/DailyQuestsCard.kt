@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -20,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.ProfileRepository
+import app.fitbite.core.data.SocialStats
 import app.fitbite.core.data.WaterRepository
 import app.fitbite.core.domain.DailyQuests
 import app.fitbite.core.domain.Hydration
@@ -51,6 +53,10 @@ fun DailyQuestsCard(modifier: Modifier = Modifier) {
         sentFriendInteraction = sentAny,
         hasFriends = friendList.isNotEmpty(),
     )
+    val allDone = quests.all { it.done }
+    LaunchedEffect(allDone, today) {
+        if (allDone) SocialStats.recordQuestComplete(context, today)
+    }
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,

@@ -49,6 +49,7 @@ internal suspend fun loadBadges(context: android.content.Context): List<Achievem
         breakfastDays = entries.filter { it.mealType == MealType.BREAKFAST }.map { it.epochDay }.distinct().size,
         weighIns = weighIns,
         interactionsSent = SocialStats.interactionsSent(context),
+        questDays = SocialStats.questCompleteDays(context).size,
     )
     return Achievements.evaluate(stats)
 }

@@ -12,6 +12,8 @@ object Achievements {
         val weighIns: Int,
         /** 送出過的好友互動次數（加油、戳一下…）。 */
         val interactionsSent: Int = 0,
+        /** 每日小任務全部完成的天數。 */
+        val questDays: Int = 0,
     ) {
         val totalLoggedDays: Int get() = loggedDays.size
         val bestStreak: Int get() = longestRun(loggedDays)
@@ -37,6 +39,7 @@ object Achievements {
         Badge("cheer_1", "打聲招呼", "送出第一個好友互動", stats.interactionsSent, 1),
         Badge("streak_14", "兩週習慣", "連續記錄 14 天", stats.bestStreak, 14),
         Badge("entries_100", "記錄達人", "累積 100 筆飲食", stats.totalEntries, 100),
+        Badge("quest_7", "任務達人", "有 7 天完成所有每日小任務", stats.questDays, 7),
         Badge("cheer_30", "好友啦啦隊", "送出 30 次好友互動", stats.interactionsSent, 30),
         Badge("streak_30", "一個月", "連續記錄 30 天", stats.bestStreak, 30),
         Badge("weigh_12", "穩定追蹤", "記錄體重 12 次", stats.weighIns, 12),
