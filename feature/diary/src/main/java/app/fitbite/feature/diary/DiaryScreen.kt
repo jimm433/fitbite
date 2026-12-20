@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -68,6 +70,7 @@ fun DiaryRoute(
     val scope = rememberCoroutineScope()
     var quickAddMeal by rememberSaveable { mutableStateOf<MealType?>(null) }
     var drinkMeal by rememberSaveable { mutableStateOf<MealType?>(null) }
+    var eatOutMeal by rememberSaveable { mutableStateOf<MealType?>(null) }
     var editing by remember { mutableStateOf<DiaryEntry?>(null) }
     val templates by viewModel.templates.collectAsStateWithLifecycle()
     var savingTemplateFor by remember { mutableStateOf<MealType?>(null) }
@@ -94,6 +97,7 @@ fun DiaryRoute(
                 onSearchFood = onSearchFood,
                 onQuickAdd = { quickAddMeal = it },
                 onDrink = { drinkMeal = it },
+                onEatOut = { eatOutMeal = it },
                 onDelete = deleteWithUndo,
                 onEdit = { editing = it },
                 onCopyPrevious = viewModel::copyFromPreviousDay,
@@ -147,6 +151,18 @@ fun DiaryRoute(
         )
     }
 
+    eatOutMeal?.let { meal ->
+        EatOutSheet(
+            initialMeal = meal,
+            onDismiss = { eatOutMeal = null },
+            onAdd = { name, kcal, mealType ->
+                viewModel.quickAdd(name, kcal, mealType)
+                eatOutMeal = null
+                scope.launch { snackbar.showSnackbar("已記錄 $name") }
+            },
+        )
+    }
+
     drinkMeal?.let { meal ->
         DrinkSheet(
             initialMeal = meal,
@@ -188,6 +204,7 @@ fun DiaryScreen(
     onSaveTemplate: (MealType) -> Unit = {},
     onUseTemplate: (MealType) -> Unit = {},
     onDrink: (MealType) -> Unit = {},
+    onEatOut: (MealType) -> Unit = {},
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -204,6 +221,7 @@ fun DiaryScreen(
                     onSearchFood = onSearchFood.takeIf { state.isToday },
                     onQuickAdd = { onQuickAdd(meal) },
                     onDrink = { onDrink(meal) },
+                    onEatOut = { onEatOut(meal) },
                     onDelete = onDelete,
                     onEdit = onEdit,
                     previous = state.previousByMeal[meal].orEmpty(),
@@ -304,6 +322,7 @@ private fun MacroLine(label: String, grams: Int) {
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MealSection(
     meal: MealType,
@@ -313,6 +332,7 @@ private fun MealSection(
     onDelete: (DiaryEntry) -> Unit,
     onEdit: (DiaryEntry) -> Unit,
     onDrink: () -> Unit = {},
+    onEatOut: () -> Unit = {},
     previous: List<DiaryEntry> = emptyList(),
     onCopyPrevious: () -> Unit = {},
     onSaveTemplate: () -> Unit = {},
@@ -340,12 +360,13 @@ private fun MealSection(
                     Text("照前一天的（${previous.size} 項 · ${previous.sumOf { it.kcal }.roundToInt()} 大卡）")
                 }
             }
-            Row(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (onSearchFood != null) {
                     TextButton(onClick = onSearchFood) { Text("搜尋食物") }
                 }
                 TextButton(onClick = onQuickAdd) { Text("快速輸入熱量") }
                 TextButton(onClick = onDrink) { Text("手搖飲") }
+                TextButton(onClick = onEatOut) { Text("火鍋／自助餐") }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (onUseTemplate != null) {
