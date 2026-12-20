@@ -42,10 +42,26 @@ def to_number(text):
         return None
 
 
+def detect_encoding(path):
+    with open(path, "rb") as f:
+        sample = f.read(200_000)
+    for enc in ("utf-8-sig", "cp950", "big5hkscs"):
+        try:
+            sample.decode(enc)
+            return enc
+        except UnicodeDecodeError as e:
+            # 取樣可能剛好切在多位元組字元中間
+            if e.start >= len(sample) - 4:
+                return enc
+    return "utf-8-sig"
+
+
 def main(src, dst):
     foods = OrderedDict()
     items = Counter()
-    with open(src, encoding="utf-8-sig", newline="") as f:
+    encoding = detect_encoding(src)
+    print("編碼：", encoding)
+    with open(src, encoding=encoding, newline="") as f:
         reader = csv.DictReader(f)
         print("欄位：", reader.fieldnames)
         for row in reader:

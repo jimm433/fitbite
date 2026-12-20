@@ -21,9 +21,17 @@ jobs:
 
       - name: Download TFDA dataset
         run: |
-          curl -fsSL --retry 3 -o /tmp/tfda.csv "https://data.fda.gov.tw/data/opendata/export/20/csv"
-          ls -l /tmp/tfda.csv
-          head -c 600 /tmp/tfda.csv; echo
+          curl -fsSL --retry 3 -o /tmp/tfda.download "https://data.fda.gov.tw/data/opendata/export/20/csv"
+          # 食藥署回傳的是內含 CSV 的 zip 檔
+          if unzip -tq /tmp/tfda.download >/dev/null 2>&1; then
+            mkdir -p /tmp/tfda && unzip -o -q /tmp/tfda.download -d /tmp/tfda
+            ls -l /tmp/tfda
+            mv "$(ls -S /tmp/tfda/*.csv | head -1)" /tmp/tfda.csv
+          else
+            mv /tmp/tfda.download /tmp/tfda.csv
+          fi
+          file /tmp/tfda.csv
+          head -n 3 /tmp/tfda.csv | iconv -f utf-8 -t utf-8 -c | head -c 800; echo
 
       - name: Build app asset
         run: python3 tools/food-data/build_food_db.py /tmp/tfda.csv app/src/main/assets/foods_tfda.csv
