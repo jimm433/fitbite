@@ -551,6 +551,10 @@ fun FriendsScreen(
                     remindable = remindable,
                     busy = busy,
                     onRemind = { uids -> if (c.type == Challenge.Type.WATER) onWaterAll(uids) else onPokeAll(uids) },
+                    onAgain = run {
+                        val again = state.friends.filter { f -> c.members.any { it.uid == f.uid } }
+                        if (again.isEmpty()) null else ({ onCreateChallenge(c.type, c.days, again, c.note) })
+                    },
                 )
             }
         }

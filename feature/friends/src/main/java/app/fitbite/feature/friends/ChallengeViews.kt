@@ -37,6 +37,8 @@ internal fun ChallengeCard(
     remindable: List<String> = emptyList(),
     busy: Boolean = false,
     onRemind: (List<String>) -> Unit = {},
+    /** 挑戰結束後「再約一次」；null 表示不顯示（例如成員都不是自己的好友）。 */
+    onAgain: (() -> Unit)? = null,
 ) {
     var confirm by remember { mutableStateOf(false) }
     if (confirm) {
@@ -86,6 +88,9 @@ internal fun ChallengeCard(
                     )
                     Text("$done/${challenge.days}", style = MaterialTheme.typography.labelMedium)
                 }
+            }
+            if (finished && onAgain != null) {
+                TextButton(onClick = onAgain, enabled = !busy) { Text("再約一次") }
             }
             if (remindable.isNotEmpty()) {
                 TextButton(onClick = { onRemind(remindable) }, enabled = !busy) {
