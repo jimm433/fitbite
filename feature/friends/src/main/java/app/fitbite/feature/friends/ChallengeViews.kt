@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -25,6 +26,9 @@ import androidx.compose.ui.unit.dp
 import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.designsystem.component.SegmentedSelector
 import app.fitbite.core.domain.Challenge
+import app.fitbite.core.mascot.MascotAnimation
+import app.fitbite.core.model.Mascot
+import app.fitbite.core.model.MascotAction
 import app.fitbite.core.domain.FriendStatus
 
 @Composable
@@ -65,6 +69,10 @@ internal fun ChallengeCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+                if (!finished && challenge.everyoneDone(today)) {
+                    // 今天大家都完成了：卡卡出來歡呼一下。
+                    MascotAnimation(Mascot.KAKA, MascotAction.CHEER, modifier = Modifier.size(48.dp))
                 }
                 if (challenge.ownerUid == myUid) {
                     TextButton(onClick = { confirm = true }) { Text("刪除") }
