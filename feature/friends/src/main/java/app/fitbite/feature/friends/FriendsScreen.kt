@@ -1066,7 +1066,7 @@ private fun FriendCard(
                 } else {
                     emptyList()
                 }
-                (FriendInteraction.suggestedFor(friend, today) + extra).forEachIndexed { i, type ->
+                (FriendInteraction.suggestedFor(friend, today, java.time.LocalTime.now().hour) + extra).forEachIndexed { i, type ->
                     // sentVersion 變動時重新讀取「今天送過了沒」。
                     val sent = remember(sentVersion, type, friend.uid) { sentToday(friend.uid, type) }
                     PillButton(
