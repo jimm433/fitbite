@@ -83,6 +83,7 @@ import app.fitbite.core.domain.FriendSort
 import app.fitbite.core.domain.FriendFeed
 import app.fitbite.core.domain.FriendSquad
 import app.fitbite.core.domain.Mood
+import app.fitbite.core.domain.PetSnack
 import app.fitbite.core.domain.MealShare
 import app.fitbite.core.domain.StreakRanking
 import app.fitbite.core.domain.WeeklyWarmth
@@ -180,6 +181,7 @@ fun FriendsRoute(
                 onUnshareMeals = viewModel::unshareMeals,
                 recentFoods = recentFoods,
                 onRecommend = viewModel::recommend,
+                onSendSnack = viewModel::sendSnack,
                 onSetNickname = viewModel::setNickname,
                 onSaveFood = viewModel::saveRecommendedFood,
                 onAnswerQuestion = viewModel::answerQuestion,
@@ -315,6 +317,7 @@ fun FriendsScreen(
     onUnshareMeals: () -> Unit = {},
     recentFoods: List<DiaryEntry> = emptyList(),
     onRecommend: (FriendStatus, DiaryEntry) -> Unit = { _, _ -> },
+    onSendSnack: (FriendStatus, PetSnack) -> Unit = { _, _ -> },
     onSaveFood: (InboxItem) -> Unit = {},
     onAnswerQuestion: (String) -> Unit = {},
     onSetNickname: (String, String?) -> Unit = { _, _ -> },
@@ -325,6 +328,7 @@ fun FriendsScreen(
     var creatingChallenge by remember { mutableStateOf(false) }
     var chatWith by remember { mutableStateOf<FriendStatus?>(null) }
     var recommendTo by remember { mutableStateOf<FriendStatus?>(null) }
+    var snackTo by remember { mutableStateOf<FriendStatus?>(null) }
     var nicknaming by remember { mutableStateOf<FriendStatus?>(null) }
     var pickedSection by rememberSaveable { mutableStateOf<FriendsSection?>(null) }
     var sort by rememberSaveable { mutableStateOf(FriendSort.NAME) }
@@ -341,6 +345,18 @@ fun FriendsScreen(
             onSave = {
                 onSetNickname(f.uid, it)
                 nicknaming = null
+            },
+        )
+    }
+
+    snackTo?.let { f ->
+        SnackDialog(
+            friendName = f.name,
+            alreadySent = sentToday(f.uid, FriendInteraction.SNACK),
+            onDismiss = { snackTo = null },
+            onPick = { snack ->
+                onSendSnack(f, snack)
+                snackTo = null
             },
         )
     }
@@ -666,6 +682,7 @@ fun FriendsScreen(
                     myMood = state.account?.takeIf { !it.paused }?.let { Mood.today(it.mood, it.moodDay, today) },
                     milestone = FriendSquad.milestoneOf(friend, today),
                     onRecommend = { recommendTo = friend },
+                    onSnack = { snackTo = friend },
                     onNickname = { nicknaming = friend },
                     pinned = friend.uid in pinned,
                     onTogglePin = { pinned = PinnedFriends.toggle(appContext, friend.uid) },
@@ -825,6 +842,7 @@ private fun FriendCard(
     duoStreak: Int = 0,
     milestone: Int? = null,
     onRecommend: () -> Unit = {},
+    onSnack: () -> Unit = {},
     onNickname: () -> Unit = {},
     pinned: Boolean = false,
     onTogglePin: () -> Unit = {},
@@ -857,6 +875,7 @@ private fun FriendCard(
                             onClick = { menu = false; onTogglePin() },
                         )
                         DropdownMenuItem(text = { Text("推薦食物給 ${friend.name}") }, onClick = { menu = false; onRecommend() })
+                        DropdownMenuItem(text = { Text("送點心給夥伴") }, onClick = { menu = false; onSnack() })
                         DropdownMenuItem(text = { Text("移除好友") }, onClick = { menu = false; onRemove() })
                     }
                 }
