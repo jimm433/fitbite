@@ -283,23 +283,32 @@ class FriendsRepository private constructor(private val context: Context) {
         if (u == null) flowOf(emptyList()) else queryFlow(
             db!!.collection("friendships").whereArrayContains("members", u.uid),
         ) { docs ->
-            docs.mapNotNull { d ->
-                @Suppress("UNCHECKED_CAST")
-                val members = d.get("members") as? List<String> ?: return@mapNotNull null
-                val other = members.firstOrNull { it != u.uid } ?: return@mapNotNull null
-                @Suppress("UNCHECKED_CAST")
-                val names = d.get("names") as? Map<String, String>
-                Friendship(
-                    id = d.id,
-                    otherUid = other,
-                    otherName = names?.get(other) ?: "朋友",
-                    accepted = d.getString("status") == "accepted",
-                    incoming = d.getString("requester") != u.uid,
-                    sinceDay = d.getTimestamp("since")?.toDate()?.toInstant()
-                        ?.atZone(java.time.ZoneId.systemDefault())?.toLocalDate()?.toEpochDay(),
-                )
-            }
+            docs.mapNotNull { it.toFriendship(u.uid) }
         }
+    }
+
+    /** 背景檢查用：一次性讀取所有好友關係（含還沒接受的邀請）。 */
+    suspend fun friendshipsOnce(): List<Friendship> {
+        val u = auth?.currentUser ?: return emptyList()
+        return db!!.collection("friendships").whereArrayContains("members", u.uid).get().await()
+            .documents.mapNotNull { it.toFriendship(u.uid) }
+    }
+
+    private fun com.google.firebase.firestore.DocumentSnapshot.toFriendship(myUid: String): Friendship? {
+        @Suppress("UNCHECKED_CAST")
+        val members = get("members") as? List<String> ?: return null
+        val other = members.firstOrNull { it != myUid } ?: return null
+        @Suppress("UNCHECKED_CAST")
+        val names = get("names") as? Map<String, String>
+        return Friendship(
+            id = id,
+            otherUid = other,
+            otherName = names?.get(other) ?: "朋友",
+            accepted = getString("status") == "accepted",
+            incoming = getString("requester") != myUid,
+            sinceDay = getTimestamp("since")?.toDate()?.toInstant()
+                ?.atZone(java.time.ZoneId.systemDefault())?.toLocalDate()?.toEpochDay(),
+        )
     }
 
     /** 已接受好友的即時狀態。 */
