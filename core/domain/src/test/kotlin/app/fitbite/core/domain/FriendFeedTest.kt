@@ -62,4 +62,16 @@ class FriendFeedExtrasTest {
         val other = FriendFeed.today(listOf(f), today, myMood = Mood.OK).map { it.text }
         org.junit.Assert.assertTrue("今天心情 😄 很棒" in other)
     }
+
+    @Test
+    fun missingFriend_gentleNudgeWithinTwoWeeks() {
+        val today = 100L
+        val msg = "好幾天沒看到你了，有空聊聊嗎？"
+        fun texts(last: Long?) = FriendFeed.today(listOf(FriendStatus("x", "X", "KAKA", 1, 0, last, null)), today).map { it.text }
+        org.junit.Assert.assertTrue(msg in texts(97L))
+        org.junit.Assert.assertTrue(msg in texts(86L))
+        org.junit.Assert.assertFalse(msg in texts(98L))
+        org.junit.Assert.assertFalse(msg in texts(85L))
+        org.junit.Assert.assertFalse(msg in texts(null))
+    }
 }
