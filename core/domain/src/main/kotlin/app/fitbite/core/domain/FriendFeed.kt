@@ -11,6 +11,7 @@ object FriendFeed {
         friends.filterNot { it.paused }.forEach { f ->
             FriendSquad.milestoneOf(f, today)?.let { add(Item(f.uid, f.name, f.mascot, "連續記錄 $it 天了 🎉", highlight = true)) }
             val days = FriendDays.daysTogether(f.friendSinceDay, today)
+            if (days == 1) add(Item(f.uid, f.name, f.mascot, "今天成為好友了，打聲招呼吧 👋", highlight = true))
             if (FriendDays.isAnniversary(days)) {
                 FriendDays.label(days)?.let { add(Item(f.uid, f.name, f.mascot, it, highlight = true)) }
             }

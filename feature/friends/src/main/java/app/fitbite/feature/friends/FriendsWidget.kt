@@ -49,7 +49,8 @@ class FriendsWidget : GlanceAppWidget() {
         val signedIn = repo.available && repo.signedIn
         val friends = if (signedIn) {
             try {
-                repo.friendStatusesOnce()
+                val nick = app.fitbite.core.data.FriendNicknames.getInstance(context)
+                repo.friendStatusesOnce().map { it.copy(name = nick.display(it.uid, it.name)) }
             } catch (_: Exception) {
                 emptyList()
             }

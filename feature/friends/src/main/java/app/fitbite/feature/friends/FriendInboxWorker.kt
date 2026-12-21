@@ -37,8 +37,9 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         val prefs = applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val lastSeen = prefs.getLong(KEY_LAST, 0L)
         val fresh = items.filter { !it.read && it.createdAtMillis > lastSeen }
+        val nick = app.fitbite.core.data.FriendNicknames.getInstance(applicationContext)
         if (fresh.isNotEmpty()) {
-            notify(applicationContext, fresh)
+            notify(applicationContext, fresh.map { it.copy(fromName = nick.display(it.fromUid, it.fromName)) })
             prefs.edit().putLong(KEY_LAST, fresh.maxOf { it.createdAtMillis }).apply()
         }
         // 順便更新好友小工具。
@@ -61,7 +62,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
                 messages.filter { it.fromUid.isNotEmpty() }.forEach {
                     ChatReadState.markIncoming(applicationContext, it.fromUid, it.message.createdAtMillis)
                 }
-                notifyMessages(applicationContext, messages)
+                notifyMessages(applicationContext, messages.map { it.copy(fromName = nick.display(it.fromUid, it.fromName)) })
                 prefs.edit().putLong(KEY_LAST_MSG, messages.maxOf { it.message.createdAtMillis }).apply()
             }
         }
@@ -163,8 +164,9 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
     /** 好友今天達成連續記錄里程碑時通知一次，提醒去擊掌。 */
     private suspend fun notifyFriendMilestones(repo: FriendsRepository, prefs: android.content.SharedPreferences) {
         val today = java.time.LocalDate.now().toEpochDay()
+        val nick = app.fitbite.core.data.FriendNicknames.getInstance(applicationContext)
         val friends = try {
-            repo.friendStatusesOnce()
+            repo.friendStatusesOnce().map { it.copy(name = nick.display(it.uid, it.name)) }
         } catch (_: Exception) {
             return
         }
