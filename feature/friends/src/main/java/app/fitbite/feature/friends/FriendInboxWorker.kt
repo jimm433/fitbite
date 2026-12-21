@@ -72,6 +72,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         notifyTeamDoneToday(repo, prefs)
         notifyChallengeInvites(repo, prefs)
         notifyFriendRequests(repo, prefs)
+        StepsChallengeSync.run(applicationContext)
         return Result.success()
     }
 

@@ -379,6 +379,11 @@ fun FriendsScreen(
     LaunchedEffect(state.friends.size) {
         SocialStats.recordFriendCount(appContext, state.friends.size)
     }
+    // 有進行中的「一起走路」挑戰時，打開好友頁就讀一次今天步數。
+    val hasStepsChallenge = state.challenges.any { it.type == Challenge.Type.STEPS && it.isActive(today) }
+    LaunchedEffect(hasStepsChallenge) {
+        if (hasStepsChallenge) StepsChallengeSync.run(appContext)
+    }
     // 今天我和好友都記錄了，就記一天「一起記錄」。
     var duoVersion by remember { mutableStateOf(0) }
     LaunchedEffect(state.friends, state.account?.lastLoggedDay, today) {

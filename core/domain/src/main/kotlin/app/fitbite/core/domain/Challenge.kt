@@ -21,6 +21,8 @@ data class Challenge(
         WATER("一起喝水", "喝水達標"),
         /** 早午晚餐都有記錄＝好好吃三餐；只看有沒有吃，不看吃多少。 */
         MEALS("規律三餐", "三餐都記錄"),
+        /** 從 Health Connect 讀步數，走到 [STEPS_GOAL] 步就算完成；只分享「有沒有達標」，不分享步數。 */
+        STEPS("一起走路", "走到 6000 步"),
         ;
 
         companion object {
@@ -79,6 +81,10 @@ data class Challenge(
     companion object {
         val LENGTH_OPTIONS = listOf(7, 14, 21)
         const val NOTE_MAX = 40
+        const val STEPS_GOAL = 6000L
+
+        /** 今天步數有沒有達到「一起走路」的門檻。 */
+        fun stepsDone(steps: Long): Boolean = steps >= STEPS_GOAL
 
         /** 挑戰的一句話：去掉換行與多餘空白，最多 [NOTE_MAX] 字。 */
         fun cleanNote(raw: String): String = raw.replace(Regex("\\s+"), " ").trim().take(NOTE_MAX)
