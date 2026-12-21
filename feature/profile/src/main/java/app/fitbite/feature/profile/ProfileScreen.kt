@@ -1,5 +1,6 @@
 package app.fitbite.feature.profile
 
+import app.fitbite.core.designsystem.component.cardShadow
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -431,8 +432,7 @@ internal fun Panel(content: @Composable () -> Unit) {
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.cardShadow().fillMaxWidth(),
         content = content,
     )
 }

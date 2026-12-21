@@ -1,5 +1,6 @@
 package app.fitbite.navigation
 
+import app.fitbite.core.designsystem.component.cardShadow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -89,8 +90,11 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
         bottomBar = {
             // 編輯子頁全螢幕，避免底部導航擠壓表單。
             if (currentRoute !in FULL_SCREEN_ROUTES) Column {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            NavigationBar(containerColor = MaterialTheme.colorScheme.background, tonalElevation = 0.dp) {
+            NavigationBar(
+                containerColor = MaterialTheme.colorScheme.surface,
+                tonalElevation = 0.dp,
+                modifier = Modifier.cardShadow(androidx.compose.ui.graphics.RectangleShape),
+            ) {
                 TopLevelDestination.entries.forEach { destination ->
                     val selected = currentRoute == destination.route
                     NavigationBarItem(
@@ -110,9 +114,9 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                         },
                         label = { Text(destination.label, style = MaterialTheme.typography.labelMedium) },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                            indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                             unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         ),

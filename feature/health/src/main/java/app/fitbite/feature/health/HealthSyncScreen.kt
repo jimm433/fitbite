@@ -1,5 +1,6 @@
 package app.fitbite.feature.health
 
+import app.fitbite.core.designsystem.component.cardShadow
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -172,8 +173,7 @@ private fun Panel(content: @Composable () -> Unit) {
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.cardShadow().fillMaxWidth(),
         content = content,
     )
 }

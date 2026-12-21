@@ -1,5 +1,7 @@
 package app.fitbite.feature.dashboard
 
+import app.fitbite.core.designsystem.component.cardShadow
+import app.fitbite.core.designsystem.component.heroBackground
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -125,14 +127,7 @@ fun DashboardScreen(
             .padding(top = 24.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = today,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(text = "今天", style = MaterialTheme.typography.headlineLarge)
-        }
+        HeroCard(today = today, consumed = state.consumedKcal, target = state.target.kcal)
 
         topSlot()
 
@@ -145,20 +140,6 @@ fun DashboardScreen(
                 onChooseMascot = onChooseMascot,
                 onHide = { onMascotVisibleChange(false) },
             )
-        }
-
-        Panel {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
-                CalorieRing(consumedKcal = state.consumedKcal, targetKcal = state.target.kcal)
-                Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                    Stat(label = "已攝取", value = "${state.consumedKcal}")
-                    Stat(label = "每日目標", value = "${state.target.kcal}")
-                }
-            }
         }
 
         Panel {
@@ -443,12 +424,46 @@ private fun ConnectHealthPanel(onConnect: () -> Unit) {
 }
 
 @Composable
+private fun HeroCard(today: String, consumed: Int, target: Int) {
+    val brand = app.fitbite.core.designsystem.theme.LocalBrandPalette.current
+    val greeting = remember {
+        when (java.time.LocalTime.now().hour) {
+            in 5..10 -> "早安 ☀️"
+            in 11..13 -> "午安，記得吃午餐"
+            in 14..17 -> "下午好"
+            else -> "晚安 🌙"
+        }
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .cardShadow(MaterialTheme.shapes.extraLarge)
+            .heroBackground(MaterialTheme.shapes.extraLarge)
+            .padding(horizontal = 22.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(text = today, style = MaterialTheme.typography.labelLarge, color = brand.onHero.copy(alpha = 0.7f))
+            Text(text = greeting, style = MaterialTheme.typography.headlineMedium, color = brand.onHero)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            Surface(shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.surface, modifier = Modifier.cardShadow(androidx.compose.foundation.shape.CircleShape)) {
+                CalorieRing(consumedKcal = consumed, targetKcal = target, size = 156.dp, modifier = Modifier.padding(6.dp))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Stat(label = "已攝取", value = "$consumed")
+                Stat(label = "每日目標", value = "$target")
+            }
+        }
+    }
+}
+
+@Composable
 private fun Panel(content: @Composable () -> Unit) {
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.cardShadow().fillMaxWidth(),
         content = content,
     )
 }
