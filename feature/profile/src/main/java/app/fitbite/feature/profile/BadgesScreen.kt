@@ -40,34 +40,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import app.fitbite.core.data.DiaryRepository
-import app.fitbite.core.data.WeightRepository
+import app.fitbite.core.data.BadgeProgress
 import app.fitbite.core.domain.Achievements
-import app.fitbite.core.data.SocialStats
-import app.fitbite.core.model.MealType
-import kotlinx.coroutines.flow.first
 
-/** 讀取資料並算出成就。 */
-internal suspend fun loadBadges(context: android.content.Context): List<Achievements.Badge> {
-    val entries = DiaryRepository.getInstance(context).all()
-    val weighIns = WeightRepository.getInstance(context).history(0).first().size
-    val stats = Achievements.Stats(
-        totalEntries = entries.size,
-        loggedDays = entries.map { it.epochDay }.toSet(),
-        breakfastDays = entries.filter { it.mealType == MealType.BREAKFAST }.map { it.epochDay }.distinct().size,
-        weighIns = weighIns,
-        interactionsSent = SocialStats.interactionsSent(context),
-        questDays = SocialStats.questCompleteDays(context).size,
-        friendCount = SocialStats.maxFriends(context),
-        challengesFinished = SocialStats.challengesFinished(context),
-        bestDuoStreak = app.fitbite.core.data.DuoDays.bestRun(context),
-        snacksSent = SocialStats.sentOfType(context, "SNACK"),
-        morningCallsSent = SocialStats.sentOfType(context, "MORNING"),
-        birthdayWishesSent = SocialStats.sentOfType(context, "BIRTHDAY"),
-        stickersSent = SocialStats.sentOfType(context, "STICKER"),
-    )
-    return Achievements.evaluate(stats)
-}
+/** 讀取資料並算出成就，並記住已經看過的徽章（之後不再通知）。 */
+internal suspend fun loadBadges(context: android.content.Context): List<Achievements.Badge> =
+    BadgeProgress.load(context).also { BadgeProgress.markSeen(context, it) }
 
 /** 「我的 → 成就徽章」。 */
 @Composable
