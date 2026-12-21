@@ -20,6 +20,12 @@ object Achievements {
         val challengesFinished: Int = 0,
         /** 和某位好友「同一天都有記錄」最長連續幾天。 */
         val bestDuoStreak: Int = 0,
+        /** 送給好友夥伴的點心次數。 */
+        val snacksSent: Int = 0,
+        /** 預約早安叫醒的次數。 */
+        val morningCallsSent: Int = 0,
+        /** 送出生日祝福的次數。 */
+        val birthdayWishesSent: Int = 0,
     ) {
         val totalLoggedDays: Int get() = loggedDays.size
         val bestStreak: Int get() = longestRun(loggedDays)
@@ -51,6 +57,9 @@ object Achievements {
         Badge("friends_3", "三五好友", "同時有 3 位好友", stats.friendCount, 3),
         Badge("challenge_1", "一起走完", "和好友走完一次挑戰", stats.challengesFinished, 1),
         Badge("duo_3", "默契搭檔", "和一位好友連續 3 天都有記錄", stats.bestDuoStreak, 3),
+        Badge("birthday_1", "生日快樂", "送出第一份生日祝福", stats.birthdayWishesSent, 1),
+        Badge("snack_10", "點心小站", "送點心給好友的夥伴 10 次", stats.snacksSent, 10),
+        Badge("morning_5", "早安鬧鐘", "預約 5 次早安叫醒", stats.morningCallsSent, 5),
         Badge("streak_30", "一個月", "連續記錄 30 天", stats.bestStreak, 30),
         Badge("weigh_12", "穩定追蹤", "記錄體重 12 次", stats.weighIns, 12),
         Badge("days_100", "百日紀錄", "累積記錄 100 天", stats.totalLoggedDays, 100),

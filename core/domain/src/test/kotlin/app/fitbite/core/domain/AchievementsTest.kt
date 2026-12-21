@@ -75,4 +75,14 @@ class ChallengeBadgesTest {
         org.junit.Assert.assertTrue(badges.getValue("duo_3").unlocked)
         org.junit.Assert.assertFalse(badges.getValue("duo_14").unlocked)
     }
+
+    @Test
+    fun interactionTypeBadges() {
+        val badges = Achievements.evaluate(
+            Achievements.Stats(0, emptySet(), 0, 0, snacksSent = 10, morningCallsSent = 4, birthdayWishesSent = 1),
+        ).associateBy { it.id }
+        assertTrue(badges.getValue("snack_10").unlocked)
+        assertFalse(badges.getValue("morning_5").unlocked)
+        assertTrue(badges.getValue("birthday_1").unlocked)
+    }
 }
