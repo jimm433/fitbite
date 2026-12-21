@@ -1,6 +1,7 @@
 package app.fitbite.feature.friends
 
 import android.content.Context
+import app.fitbite.core.data.BadgeProgress
 import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.data.ProfileRepository
@@ -65,6 +66,10 @@ object FriendStatusPublisher {
                         put("streak", Streak.current(days, today))
                         put("lastLoggedDay", days.maxOrNull())
                         if (waterDone) put("waterDoneDay", today)
+                        BadgeProgress.latestForFriends(context, today)?.let { (title, day) ->
+                            put("badge", title)
+                            put("badgeDay", day)
+                        }
                     }
                     try {
                         repo.publish(status)
