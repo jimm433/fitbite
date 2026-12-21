@@ -6,7 +6,12 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import app.fitbite.core.designsystem.component.PillButton
+import app.fitbite.core.designsystem.component.heroBackground
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,7 +28,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,7 +77,13 @@ fun HealthSyncRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
         ) {
             Text(text = "健康資料同步", style = MaterialTheme.typography.headlineLarge)
 
-            Panel {
+            val heroShape = MaterialTheme.shapes.extraLarge
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .cardShadow(heroShape)
+                    .heroBackground(heroShape),
+            ) {
                 Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SectionLabel("目前狀態")
                     when (val s = state) {
@@ -94,13 +105,18 @@ fun HealthSyncRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
                             )
                         }
                         is HealthState.Connected -> {
-                            Text("已連接", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                            Text(
-                                text = "今天 %,d 步 · 活動消耗 %d 大卡".format(s.today.steps, s.today.activeKcal) +
-                                    (s.today.latestWeightKg?.let { " · 最近體重 %.1f kg".format(it) } ?: ""),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            Text("已連接 ✓", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                StatTile("👟 今天步數", "%,d".format(s.today.steps), Modifier.weight(1f))
+                                StatTile("🔥 活動消耗", "${s.today.activeKcal} 大卡", Modifier.weight(1f))
+                            }
+                            s.today.latestWeightKg?.let {
+                                Text(
+                                    text = "最近體重 %.1f kg".format(it),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                             if (s.today.steps == 0L && s.today.activeKcal == 0) {
                                 Text(
                                     text = "數字都是 0？多半是 Samsung Health 還沒把資料同步到 Health Connect，照下面的步驟檢查一下。",
@@ -132,8 +148,8 @@ fun HealthSyncRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         body = "Samsung Health 通常每隔幾分鐘才同步一次；回到 FitBite 首頁時會重新讀取。",
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { openSamsungHealth(context) }) { Text("開啟 Samsung Health") }
-                        TextButton(onClick = { openHealthConnect(context) }) { Text("Health Connect 設定") }
+                        PillButton(text = "開啟 Samsung Health", onClick = { openSamsungHealth(context) }, filled = true)
+                        PillButton(text = "Health Connect 設定", onClick = { openHealthConnect(context) })
                     }
                 }
             }
@@ -151,11 +167,18 @@ fun HealthSyncRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 private fun Step(number: Int, title: String, body: String) {
     Row {
-        Text(
-            text = "$number",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-        )
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(28.dp)
+                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+        ) {
+            Text(
+                text = "$number",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+        }
         Spacer(Modifier.width(14.dp))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(text = title, style = MaterialTheme.typography.titleSmall)
@@ -164,6 +187,16 @@ private fun Step(number: Int, title: String, body: String) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+@Composable
+private fun StatTile(label: String, value: String, modifier: Modifier = Modifier) {
+    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface, modifier = modifier) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.titleLarge)
         }
     }
 }
