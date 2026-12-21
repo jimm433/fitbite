@@ -48,7 +48,8 @@ class WeeklyRecapWorker(context: Context, params: WorkerParameters) : CoroutineW
         val waterDays = (weekStart..today).count { water.mlFor(it).first() >= goal }
         val mascot = MascotRepository.getInstance(ctx).preference.first().mascot
         val cheers = SocialStats.sentBetween(ctx, weekStart, today)
-        val text = WeeklyRecap.message(logged, waterDays, Streak.current(days, today), cheers)
+        val duo = app.fitbite.core.data.DuoDays.daysBetween(ctx, weekStart, today)
+        val text = WeeklyRecap.message(logged, waterDays, Streak.current(days, today), cheers, duo)
         if (notify(ctx, "${mascot.nameZh}的一週回顧", text)) {
             prefs.edit().putLong(KEY_LAST_WEEK, weekStart).apply()
         }

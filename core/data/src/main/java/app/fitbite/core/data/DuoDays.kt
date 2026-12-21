@@ -17,6 +17,12 @@ object DuoDays {
         return prefs.all.keys.maxOfOrNull { app.fitbite.core.domain.Achievements.longestRun(get(context, it)) } ?: 0
     }
 
+    /** [from]..[to] 之間，有幾天至少和一位好友一起記錄。 */
+    fun daysBetween(context: Context, from: Long, to: Long): Int {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return prefs.all.keys.flatMap { get(context, it) }.filter { it in from..to }.toSet().size
+    }
+
     fun record(context: Context, uid: String, day: Long) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val days = get(context, uid)
