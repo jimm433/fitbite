@@ -43,4 +43,13 @@ class FriendFeedExtrasTest {
         org.junit.Assert.assertTrue(items.first().text.startsWith("今天成為好友"))
         org.junit.Assert.assertTrue(FriendFeed.today(listOf(f.copy(friendSinceDay = today - 1)), today).isEmpty())
     }
+
+    @org.junit.Test
+    fun duoMilestoneOnTop() {
+        val today = 20_000L
+        val f = FriendStatus("d", "阿明", "KAKA", 1, 0, null, null)
+        val items = FriendFeed.today(listOf(f), today, mapOf("d" to 7))
+        org.junit.Assert.assertEquals("你們一起記錄 7 天了 🤝", items.first().text)
+        org.junit.Assert.assertTrue(FriendFeed.today(listOf(f), today, mapOf("d" to 8)).isEmpty())
+    }
 }
