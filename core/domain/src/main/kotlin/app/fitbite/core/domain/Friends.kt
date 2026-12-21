@@ -98,6 +98,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     RECOMMEND("推薦食物", "推薦你一道食物"),
     /** 兩人今天分享的餐點有一樣的東西時才出現（由好友卡另外加按鈕）。 */
     SAME_MEAL("我也吃了", "今天跟你吃了一樣的東西，好有默契！"),
+    /** 送好友的夥伴一份小點心（PetSnack）；從好友卡選單送。 */
+    SNACK("送點心", "送你的夥伴一份點心"),
     /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
     THANKS("回謝", "謝謝你！"),
     ;

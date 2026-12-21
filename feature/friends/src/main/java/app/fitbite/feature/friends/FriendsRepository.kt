@@ -7,6 +7,7 @@ import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendCode
 import app.fitbite.core.domain.DailyQuestion
 import app.fitbite.core.domain.FriendInteraction
+import app.fitbite.core.domain.PetSnack
 import app.fitbite.core.domain.FriendStatus
 import app.fitbite.core.domain.Mood
 import app.fitbite.core.domain.friendshipId
@@ -75,10 +76,14 @@ data class InboxItem(
     /** 推薦食物時的食物名稱與 id。 */
     val food: String? = null,
     val foodId: String? = null,
+    /** 送點心時的點心（PetSnack 名稱）。 */
+    val snack: String? = null,
 ) {
     val text: String
         get() = if (type == FriendInteraction.RECOMMEND && !food.isNullOrBlank()) {
             "$fromName 推薦你：$food"
+        } else if (type == FriendInteraction.SNACK) {
+            PetSnack.line(fromName, PetSnack.fromKey(snack))
         } else {
             "$fromName ${type.message}"
         }
@@ -606,6 +611,7 @@ class FriendsRepository private constructor(private val context: Context) {
         read = getBoolean("read") == true,
         food = getString("food")?.let(FriendInteraction::cleanFoodName),
         foodId = getString("foodId"),
+        snack = getString("snack"),
     )
 
     private fun <T> docFlow(collection: String, id: String, map: (DocumentSnapshot?) -> T): Flow<T> = callbackFlow {

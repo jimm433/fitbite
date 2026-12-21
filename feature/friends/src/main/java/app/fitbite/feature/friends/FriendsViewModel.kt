@@ -9,6 +9,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendInteraction
+import app.fitbite.core.domain.PetSnack
 import app.fitbite.core.domain.FriendNickname
 import app.fitbite.core.domain.FriendStatus
 import app.fitbite.core.domain.Mood
@@ -98,6 +99,13 @@ class FriendsViewModel(
     /** 推薦食物時可以挑的最近吃過的食物。 */
     val recentFoods: StateFlow<List<DiaryEntry>> = (diary?.recentFoods(12) ?: flowOf(emptyList()))
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun sendSnack(friend: FriendStatus, snack: PetSnack) {
+        run("已送 ${snack.display} 給 ${friend.name} 的夥伴") {
+            repo.send(friend.uid, FriendInteraction.SNACK, mapOf("snack" to snack.name))
+            _sentVersion.value++
+        }
+    }
 
     fun recommend(friend: FriendStatus, entry: DiaryEntry) {
         val name = FriendInteraction.cleanFoodName(entry.name)
