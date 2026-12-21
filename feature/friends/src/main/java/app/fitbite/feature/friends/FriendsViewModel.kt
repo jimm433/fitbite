@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.fitbite.core.domain.Birthday
 import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.domain.PetSnack
@@ -171,6 +172,17 @@ class FriendsViewModel(
     }
 
     fun rename(name: String) = run("已更新名稱") { repo.rename(name) }
+
+    /** 回傳 false 代表格式不對。空字串＝清除。 */
+    fun setBirthday(raw: String): Boolean {
+        if (raw.isBlank()) {
+            run("已清除生日") { repo.setBirthday(null) }
+            return true
+        }
+        val md = Birthday.parse(raw) ?: return false
+        run("已設定生日：${Birthday.label(md)}") { repo.setBirthday(md) }
+        return true
+    }
 
     fun send(friend: FriendStatus, type: FriendInteraction) = run("已送給 ${friend.name}：${type.label}") {
         repo.send(friend.uid, type)
