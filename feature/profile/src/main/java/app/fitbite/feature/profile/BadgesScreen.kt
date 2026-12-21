@@ -53,6 +53,9 @@ internal suspend fun loadBadges(context: android.content.Context): List<Achievem
         friendCount = SocialStats.maxFriends(context),
         challengesFinished = SocialStats.challengesFinished(context),
         bestDuoStreak = app.fitbite.core.data.DuoDays.bestRun(context),
+        snacksSent = SocialStats.sentOfType(context, "SNACK"),
+        morningCallsSent = SocialStats.sentOfType(context, "MORNING"),
+        birthdayWishesSent = SocialStats.sentOfType(context, "BIRTHDAY"),
     )
     return Achievements.evaluate(stats)
 }

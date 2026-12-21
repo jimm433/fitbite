@@ -417,7 +417,7 @@ class FriendsRepository private constructor(private val context: Context) {
             ) + extra,
         ).await()
         sentLog.edit().putLong("$friendUid/${type.name}", LocalDate.now().toEpochDay()).apply()
-        SocialStats.recordSent(context)
+        SocialStats.recordSent(context, type.name)
     }
 
     suspend fun markRead(ids: List<String>) {

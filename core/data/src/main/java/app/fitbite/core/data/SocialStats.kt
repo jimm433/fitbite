@@ -10,13 +10,18 @@ object SocialStats {
     fun interactionsSent(context: Context): Int =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_SENT, 0)
 
-    fun recordSent(context: Context) {
+    /** 某一種互動送出過幾次（[type] 是 FriendInteraction 名稱）。 */
+    fun sentOfType(context: Context, type: String): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("$KEY_TYPE_PREFIX$type", 0)
+
+    fun recordSent(context: Context, type: String? = null) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val today = java.time.LocalDate.now().toEpochDay()
         val dayKey = "$KEY_DAY_PREFIX$today"
         val edit = prefs.edit()
             .putInt(KEY_SENT, prefs.getInt(KEY_SENT, 0) + 1)
             .putInt(dayKey, prefs.getInt(dayKey, 0) + 1)
+        if (type != null) edit.putInt("$KEY_TYPE_PREFIX$type", prefs.getInt("$KEY_TYPE_PREFIX$type", 0) + 1)
         // 只留最近兩週的每日計數。
         prefs.all.keys.filter { it.startsWith(KEY_DAY_PREFIX) }
             .filter { (it.removePrefix(KEY_DAY_PREFIX).toLongOrNull() ?: 0L) < today - 14 }
@@ -25,6 +30,7 @@ object SocialStats {
     }
 
     private const val KEY_DAY_PREFIX = "sent_day_"
+    private const val KEY_TYPE_PREFIX = "sent_type_"
 
     /** [from]..[to]（epoch day）之間送出的好友互動次數。 */
     fun sentBetween(context: Context, from: Long, to: Long): Int {
