@@ -18,6 +18,16 @@ object DuoStreak {
     /** 值得通知一下的天數。 */
     fun isMilestone(streak: Int): Boolean = streak in MILESTONES
 
+    /** 最近 7 天（舊 → 今天）哪幾天兩人都有記錄。 */
+    fun week(bothLoggedDays: Set<Long>, today: Long): List<Boolean> = (6 downTo 0).map { (today - it) in bothLoggedDays }
+
+    /** 好友卡上的小點點：●＝一起記錄；一天都沒有就不顯示。 */
+    fun weekLine(week: List<Boolean>): String? {
+        val n = week.count { it }
+        if (n == 0) return null
+        return "這 7 天一起記錄 " + week.joinToString("") { if (it) "●" else "○" } + " $n/7"
+    }
+
     /** 至少 2 天才顯示。 */
     fun label(streak: Int): String? = if (streak >= 2) "你們一起記錄 $streak 天 🤝" else null
 }

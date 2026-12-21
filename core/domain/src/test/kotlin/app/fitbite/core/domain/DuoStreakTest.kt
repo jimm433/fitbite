@@ -25,4 +25,12 @@ class DuoStreakTest {
         org.junit.Assert.assertTrue(DuoStreak.isMilestone(7))
         org.junit.Assert.assertFalse(DuoStreak.isMilestone(8))
     }
+
+    @Test
+    fun week_andLine() {
+        val week = DuoStreak.week(setOf(94L, 96L, 100L), 100L)
+        org.junit.Assert.assertEquals(listOf(true, false, true, false, false, false, true), week)
+        org.junit.Assert.assertEquals("這 7 天一起記錄 ●○●○○○● 3/7", DuoStreak.weekLine(week))
+        org.junit.Assert.assertNull(DuoStreak.weekLine(List(7) { false }))
+    }
 }
