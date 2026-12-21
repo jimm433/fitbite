@@ -18,6 +18,9 @@
             android:name=".ThankReceiver"
             android:exported="false" />
         <receiver
+            android:name=".ReplyReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".FriendsWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_friends_label">
