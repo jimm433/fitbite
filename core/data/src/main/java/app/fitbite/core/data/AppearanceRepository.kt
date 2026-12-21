@@ -29,6 +29,15 @@ class AppearanceRepository private constructor(private val dataStore: DataStore<
         dataStore.edit { it[key] = mode.name }
     }
 
+    private val styleKey = stringPreferencesKey("brand_style")
+
+    /** 介面風格名稱（BrandStyle 的 name）；沒設定時是 null，代表預設的奶油暖調。 */
+    val brandStyle: Flow<String?> = dataStore.data.map { it[styleKey] }
+
+    suspend fun setBrandStyle(name: String) {
+        dataStore.edit { it[styleKey] = name }
+    }
+
     companion object {
         @Volatile
         private var instance: AppearanceRepository? = null
