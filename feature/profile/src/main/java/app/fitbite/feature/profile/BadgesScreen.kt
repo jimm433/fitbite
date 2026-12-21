@@ -56,6 +56,7 @@ internal suspend fun loadBadges(context: android.content.Context): List<Achievem
         snacksSent = SocialStats.sentOfType(context, "SNACK"),
         morningCallsSent = SocialStats.sentOfType(context, "MORNING"),
         birthdayWishesSent = SocialStats.sentOfType(context, "BIRTHDAY"),
+        stickersSent = SocialStats.sentOfType(context, "STICKER"),
     )
     return Achievements.evaluate(stats)
 }

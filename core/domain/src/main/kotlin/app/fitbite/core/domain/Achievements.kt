@@ -26,6 +26,8 @@ object Achievements {
         val morningCallsSent: Int = 0,
         /** 送出生日祝福的次數。 */
         val birthdayWishesSent: Int = 0,
+        /** 在聊天傳出的夥伴貼圖數。 */
+        val stickersSent: Int = 0,
     ) {
         val totalLoggedDays: Int get() = loggedDays.size
         val bestStreak: Int get() = longestRun(loggedDays)
@@ -60,6 +62,7 @@ object Achievements {
         Badge("birthday_1", "生日快樂", "送出第一份生日祝福", stats.birthdayWishesSent, 1),
         Badge("snack_10", "點心小站", "送點心給好友的夥伴 10 次", stats.snacksSent, 10),
         Badge("morning_5", "早安鬧鐘", "預約 5 次早安叫醒", stats.morningCallsSent, 5),
+        Badge("sticker_10", "貼圖達人", "在聊天傳 10 張夥伴貼圖", stats.stickersSent, 10),
         Badge("streak_30", "一個月", "連續記錄 30 天", stats.bestStreak, 30),
         Badge("weigh_12", "穩定追蹤", "記錄體重 12 次", stats.weighIns, 12),
         Badge("days_100", "百日紀錄", "累積記錄 100 天", stats.totalLoggedDays, 100),

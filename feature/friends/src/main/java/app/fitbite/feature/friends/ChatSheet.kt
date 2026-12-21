@@ -87,6 +87,7 @@ internal fun ChatSheet(
             scope.launch {
                 try {
                     repo.sendMessage(friendUid, body)
+                    if (ChatSticker.parse(body) != null) app.fitbite.core.data.SocialStats.recordSent(context, "STICKER")
                     if (body == text) text = ""
                 } catch (e: FriendError) {
                     onError(e.message ?: "送出失敗")
