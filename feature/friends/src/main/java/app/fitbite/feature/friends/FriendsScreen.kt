@@ -866,7 +866,14 @@ private fun AddFriendCard(busy: Boolean, onAdd: (String) -> Unit, onError: (Stri
     FriendsPanel {
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("加好友", style = MaterialTheme.typography.titleMedium)
-            TextBox(value = code, onValueChange = { code = it.uppercase().take(8) }, placeholder = "輸入朋友的 6 碼代碼")
+            TextBox(
+                value = code,
+                // 直接貼上朋友傳來的整段邀請訊息也可以，會自動抓出代碼。
+                onValueChange = { input ->
+                    code = if (input.length > 8) FriendCode.extract(input) ?: input.uppercase().take(8) else input.uppercase()
+                },
+                placeholder = "輸入或貼上朋友的代碼",
+            )
             PrimaryButton(
                 text = "送出邀請",
                 enabled = !busy && code.isNotBlank(),

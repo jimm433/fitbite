@@ -16,6 +16,14 @@ object FriendCode {
         return code.takeIf { c -> c.length == LENGTH && c.all { it in ALPHABET } }
     }
 
+    private val TOKEN = Regex("(?<![A-Za-z0-9])([A-Za-z0-9]{3}[ -]?[A-Za-z0-9]{3})(?![A-Za-z0-9])")
+
+    /** 從整段貼上的訊息（例如朋友從 LINE 傳來的邀請）找出代碼；找不到回 null。 */
+    fun extract(text: String): String? {
+        normalize(text)?.let { return it }
+        return TOKEN.findAll(text).mapNotNull { normalize(it.value) }.lastOrNull()
+    }
+
     private const val QR_PREFIX = "fitbite:friend:"
 
     /** 面對面加好友時 QR code 的內容。 */
