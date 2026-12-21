@@ -13,7 +13,7 @@ import java.io.File
  * 因為程式碼放在私人 repo，朋友沒辦法自己下載。
  */
 internal object AppShare {
-    suspend fun shareIntent(context: Context): Intent = withContext(Dispatchers.IO) {
+    suspend fun shareIntent(context: Context, friendCode: String? = null): Intent = withContext(Dispatchers.IO) {
         val source = File(context.applicationInfo.sourceDir)
         val dir = File(context.cacheDir, "share").apply { mkdirs() }
         val apk = File(dir, "FitBite.apk")
@@ -22,7 +22,8 @@ internal object AppShare {
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "application/vnd.android.package-archive"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_TEXT, "這是 FitBite 安裝檔，裝好後到「好友」分頁用 Google 登入，輸入我的好友代碼就能一起記錄！")
+            val codeLine = friendCode?.let { "輸入我的好友代碼 $it " } ?: "輸入我的好友代碼"
+            putExtra(Intent.EXTRA_TEXT, "這是 FitBite 安裝檔，裝好後到「好友」分頁用 Google 登入，${codeLine}就能一起記錄！")
             clipData = ClipData.newRawUri("FitBite.apk", uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
