@@ -18,6 +18,7 @@ object FriendFeed {
         today: Long,
         duoStreaks: Map<String, Int> = emptyMap(),
         myMood: Mood? = null,
+        myAnswer: String? = null,
     ): List<Item> = buildList {
         // 生日不算進度，暫停分享時也照樣提醒。
         friends.filter { Birthday.isToday(it.birthday, today) }.forEach { f ->
@@ -33,7 +34,10 @@ object FriendFeed {
             if (FriendDays.isAnniversary(days)) {
                 FriendDays.label(days)?.let { add(Item(f.uid, f.name, f.mascot, it, highlight = true)) }
             }
-            f.answerOn(today)?.let { add(Item(f.uid, f.name, f.mascot, "回答今日一問：$it")) }
+            f.answerOn(today)?.let {
+                val same = sameAnswer(it, myAnswer)
+                add(Item(f.uid, f.name, f.mascot, "回答今日一問：$it" + if (same) "（跟你一樣！）" else "", highlight = same))
+            }
             val meals = f.mealsOn(today)
             if (meals.isNotEmpty()) add(Item(f.uid, f.name, f.mascot, MealShare.summary(meals)))
             f.moodOn(today)?.let {
@@ -56,4 +60,11 @@ object FriendFeed {
             }
         }
     }.sortedByDescending { it.highlight }
+
+    /** 今日一問的回答一樣（忽略空白、大小寫與結尾標點）。 */
+    fun sameAnswer(a: String?, b: String?): Boolean {
+        fun norm(s: String?) = s.orEmpty().lowercase().replace(Regex("\\s+"), "").trimEnd('!', '！', '.', '。', '~', '～')
+        val x = norm(a)
+        return x.isNotEmpty() && x == norm(b)
+    }
 }
