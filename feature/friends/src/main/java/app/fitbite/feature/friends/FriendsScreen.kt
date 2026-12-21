@@ -158,7 +158,7 @@ fun FriendsRoute(
                 onShareApp = {
                     scope.launch {
                         try {
-                            context.startActivity(AppShare.shareIntent(context))
+                            context.startActivity(AppShare.shareIntent(context, state.account?.code))
                         } catch (_: Exception) {
                             viewModel.showError("無法分享安裝檔")
                         }
