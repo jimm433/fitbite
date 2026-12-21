@@ -57,6 +57,8 @@ data class FriendStatus(
     val answerDay: Long? = null,
     /** 對方 App 最後一次同步狀態的時間（毫秒）。 */
     val updatedAtMillis: Long? = null,
+    /** 生日（MM-DD，不含年份）。 */
+    val birthday: String? = null,
 ) {
     fun answerOn(today: Long): String? =
         if (paused || answerDay != today) null else answer?.takeIf { it.isNotBlank() }
@@ -98,6 +100,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     RECOMMEND("推薦食物", "推薦你一道食物"),
     /** 兩人今天分享的餐點有一樣的東西時才出現（由好友卡另外加按鈕）。 */
     SAME_MEAL("我也吃了", "今天跟你吃了一樣的東西，好有默契！"),
+    /** 好友今天生日時才出現。 */
+    BIRTHDAY("生日快樂", "祝你生日快樂 🎂"),
     /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
     THANKS("回謝", "謝謝你！"),
     ;
@@ -113,6 +117,7 @@ enum class FriendInteraction(val label: String, val message: String) {
 
         /** 依好友今天的狀態，建議可以送什麼（還沒記錄才戳、有連續才擊掌）。 */
         fun suggestedFor(status: FriendStatus, today: Long): List<FriendInteraction> = buildList {
+            if (Birthday.isToday(status.birthday, today)) add(BIRTHDAY)
             add(CHEER)
             if (status.paused) {
                 add(VISIT)

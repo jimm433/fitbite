@@ -73,6 +73,7 @@ import app.fitbite.core.data.SocialStats
 import app.fitbite.core.designsystem.component.PrimaryButton
 import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.designsystem.component.SegmentedSelector
+import app.fitbite.core.domain.Birthday
 import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendCode
 import app.fitbite.core.domain.DuoStreak
@@ -165,6 +166,7 @@ fun FriendsRoute(
                     }
                 },
                 onRename = viewModel::rename,
+                onSetBirthday = viewModel::setBirthday,
                 onSignOut = viewModel::signOut,
                 onInboxSeen = viewModel::markRead,
                 onDeleteInbox = viewModel::deleteInbox,
@@ -298,6 +300,7 @@ fun FriendsScreen(
     onSend: (FriendStatus, FriendInteraction) -> Unit,
     onShareCode: (String) -> Unit,
     onRename: (String) -> Unit,
+    onSetBirthday: (String) -> Boolean = { true },
     onSignOut: () -> Unit,
     onInboxSeen: (List<InboxItem>) -> Unit,
     onDeleteInbox: (InboxItem) -> Unit,
@@ -321,6 +324,7 @@ fun FriendsScreen(
 ) {
     val today = LocalDate.now().toEpochDay()
     var renaming by remember { mutableStateOf(false) }
+    var settingBirthday by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<Friendship?>(null) }
     var creatingChallenge by remember { mutableStateOf(false) }
     var chatWith by remember { mutableStateOf<FriendStatus?>(null) }
@@ -405,6 +409,15 @@ fun FriendsScreen(
         onInboxSeen(state.inbox)
     }
 
+    if (settingBirthday) {
+        BirthdayDialog(
+            current = state.account?.birthday,
+            onDismiss = { settingBirthday = false },
+            onSave = { onSetBirthday(it) },
+            onSaved = { settingBirthday = false },
+        )
+    }
+
     if (renaming) {
         RenameDialog(
             initial = state.account?.name.orEmpty(),
@@ -441,6 +454,7 @@ fun FriendsScreen(
                 account = state.account,
                 onShare = onShareCode,
                 onRename = { renaming = true },
+                onBirthday = { settingBirthday = true },
                 onSignOut = onSignOut,
                 onSetPaused = onSetPaused,
                 today = today,
@@ -681,6 +695,7 @@ private fun MyCard(
     account: MyAccount?,
     onShare: (String) -> Unit,
     onRename: () -> Unit,
+    onBirthday: () -> Unit = {},
     onSignOut: () -> Unit,
     onSetPaused: (Boolean) -> Unit,
     today: Long = 0,
@@ -707,6 +722,10 @@ private fun MyCard(
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "更多") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("修改名稱") }, onClick = { menu = false; onRename() })
+                        DropdownMenuItem(
+                            text = { Text(if (account?.birthday == null) "設定生日" else "修改生日") },
+                            onClick = { menu = false; onBirthday() },
+                        )
                         DropdownMenuItem(text = { Text("好友玩法說明") }, onClick = { menu = false; help = true })
                         val paused = account?.paused == true
                         DropdownMenuItem(
@@ -866,6 +885,15 @@ private fun FriendCard(
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = 8.dp),
             )
+            Birthday.friendLine(friend.name, friend.birthday, today)?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = if (Birthday.isToday(friend.birthday, today)) FontWeight.Medium else null,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
             Mood.sameLine(myMood, friend.moodOn(today))?.let {
                 Text(
                     it,
@@ -1194,4 +1222,36 @@ internal fun groupInbox(items: List<InboxItem>): List<List<InboxItem>> {
         }
     }
     return groups
+}
+
+@Composable
+private fun BirthdayDialog(current: String?, onDismiss: () -> Unit, onSave: (String) -> Boolean, onSaved: () -> Unit) {
+    val start = Birthday.parse(current)?.let { "${it.monthValue}/${it.dayOfMonth}" }.orEmpty()
+    var text by rememberSaveable { mutableStateOf(start) }
+    var error by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("我的生日") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "只存月份和日期，不存年份。生日當天好友會看到提醒，可以跟你說生日快樂。留空就清除。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextBox(value = text, onValueChange = { text = it.take(10); error = false }, placeholder = "例如 3/14")
+                if (error) {
+                    Text(
+                        "看不懂這個日期，請用「月/日」，例如 3/14",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { if (onSave(text)) onSaved() else error = true }) { Text("儲存") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+    )
 }

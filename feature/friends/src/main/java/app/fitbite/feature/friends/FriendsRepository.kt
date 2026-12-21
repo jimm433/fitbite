@@ -3,6 +3,7 @@ package app.fitbite.feature.friends
 import android.content.Context
 import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.data.SocialStats
+import app.fitbite.core.domain.Birthday
 import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendCode
 import app.fitbite.core.domain.DailyQuestion
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.tasks.await
 import java.time.LocalDate
+import java.time.MonthDay
 
 data class MyAccount(
     val uid: String,
@@ -42,6 +44,8 @@ data class MyAccount(
     val mealsDay: Long? = null,
     val answer: String? = null,
     val answerDay: Long? = null,
+    /** 生日（MM-DD）。 */
+    val birthday: String? = null,
 ) {
     fun answerOn(today: Long): String? = if (answerDay == today) answer?.takeIf { it.isNotBlank() } else null
 
@@ -158,6 +162,7 @@ class FriendsRepository private constructor(private val context: Context) {
                 snap?.getLong("mealsDay"),
                 snap?.getString("answer"),
                 snap?.getLong("answerDay"),
+                snap?.getString("birthday"),
             )
         }
     }
@@ -200,6 +205,13 @@ class FriendsRepository private constructor(private val context: Context) {
             mapOf("meals" to names, "mealsDay" to today)
         }
         db!!.collection("users").document(u.uid).set(update, SetOptions.merge()).await()
+    }
+
+    /** 設定生日（只存月-日）；傳 null 清除。 */
+    suspend fun setBirthday(md: MonthDay?) {
+        val u = auth?.currentUser ?: return
+        val value: Any = md?.let(Birthday::key) ?: FieldValue.delete()
+        db!!.collection("users").document(u.uid).set(mapOf("birthday" to value), SetOptions.merge()).await()
     }
 
     /** 回答今日一問；傳空字串取消。 */
@@ -335,6 +347,7 @@ class FriendsRepository private constructor(private val context: Context) {
                         answer = snap?.getString("answer"),
                         answerDay = snap?.getLong("answerDay"),
                         updatedAtMillis = snap?.getTimestamp("updatedAt")?.toDate()?.time,
+                        birthday = snap?.getString("birthday"),
                     )
                 }
             },
