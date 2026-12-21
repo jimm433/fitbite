@@ -551,13 +551,15 @@ fun FriendsScreen(
         val unread = state.inbox.filter { !it.read }
         if (section == FriendsSection.TODAY && state.inbox.isNotEmpty()) {
             item { SectionLabel(if (unread.isEmpty()) "收到的互動" else "收到的互動（${unread.size} 則新的）") }
-            items(state.inbox.take(10), key = { "inbox-${it.id}" }) { item ->
+            items(groupInbox(state.inbox).take(10), key = { "inbox-${it.first().id}" }) { group ->
+                val item = group.first().copy(read = group.all { it.read })
                 val thanked = remember(sentVersion, item.fromUid) { sentToday(item.fromUid, FriendInteraction.THANKS) }
                 val canThank = item.type != FriendInteraction.THANKS &&
                     item.fromUid in state.friendshipByUid && !thanked
                 InboxRow(
                     item,
-                    onDelete = { onDeleteInbox(item) },
+                    count = group.size,
+                    onDelete = { group.forEach(onDeleteInbox) },
                     onThank = if (canThank && !busy) ({ onThank(item) }) else null,
                     onSaveFood = if (item.type == FriendInteraction.RECOMMEND && FriendInteraction.canFavorite(item.foodId)) {
                         { onSaveFood(item) }
@@ -1060,6 +1062,7 @@ private fun RankingCard(ranking: List<StreakRanking.Entry>) {
 @Composable
 private fun InboxRow(
     item: InboxItem,
+    count: Int = 1,
     onDelete: () -> Unit,
     onThank: (() -> Unit)? = null,
     onSaveFood: (() -> Unit)? = null,
@@ -1077,7 +1080,7 @@ private fun InboxRow(
                 )
             }
             Column(modifier = Modifier.weight(1f).padding(start = if (item.read) 0.dp else 10.dp)) {
-                Text(item.text, style = MaterialTheme.typography.bodyMedium)
+                Text(if (count > 1) "${item.text} ×$count" else item.text, style = MaterialTheme.typography.bodyMedium)
                 Text(
                     DateUtils.getRelativeTimeSpanString(item.createdAtMillis).toString(),
                     style = MaterialTheme.typography.bodySmall,
@@ -1168,3 +1171,17 @@ internal fun FriendsPanel(content: @Composable () -> Unit) {
 
 /** 好友分頁的三個區塊。 */
 internal enum class FriendsSection { TODAY, FRIENDS, CHALLENGES }
+
+/** 同一位好友連續送的同一種互動合成一則（推薦食物各自保留）。 */
+internal fun groupInbox(items: List<InboxItem>): List<List<InboxItem>> {
+    val groups = mutableListOf<MutableList<InboxItem>>()
+    items.forEach { item ->
+        val last = groups.lastOrNull()?.first()
+        if (last != null && last.fromUid == item.fromUid && last.type == item.type && item.type != FriendInteraction.RECOMMEND) {
+            groups.last().add(item)
+        } else {
+            groups.add(mutableListOf(item))
+        }
+    }
+    return groups
+}
