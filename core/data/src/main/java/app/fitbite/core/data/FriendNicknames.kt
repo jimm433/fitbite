@@ -16,6 +16,8 @@ class FriendNicknames private constructor(context: Context) {
     private fun load(): Map<String, String> =
         prefs.all.mapNotNull { (k, v) -> (v as? String)?.let { k to it } }.toMap()
 
+    fun get(uid: String): String? = prefs.getString(uid, null)
+
     /** 傳空字串或 null 就清掉暱稱。 */
     fun set(uid: String, nickname: String?) {
         val clean = FriendNickname.clean(nickname)

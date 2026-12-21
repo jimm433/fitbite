@@ -331,7 +331,7 @@ fun FriendsScreen(
 
     nicknaming?.let { f ->
         val ctx = LocalContext.current
-        val current = remember(f.uid) { FriendNicknames.getInstance(ctx).all.value[f.uid].orEmpty() }
+        val current = remember(f.uid) { FriendNicknames.getInstance(ctx).get(f.uid).orEmpty() }
         NicknameDialog(
             current = current,
             originalName = state.friendshipByUid[f.uid]?.otherName,
