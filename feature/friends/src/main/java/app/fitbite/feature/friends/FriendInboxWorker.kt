@@ -190,6 +190,20 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         prefs.edit().putStringSet(KEY_BIRTHDAYS, notified + fresh.map { "${it.uid}@$today" }).apply()
     }
 
+    /** 晚上 7 點後，好友還差今天一天就到連續里程碑時提醒一次，讓你可以送個「快到了」。 */
+    private fun notifyNearMilestones(friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
+        if (java.time.LocalTime.now().hour < 19) return
+        if (prefs.getLong(KEY_NEAR_DAY, -1L) == today) return
+        val near = friends.mapNotNull { f -> app.fitbite.core.domain.FriendSquad.nearMilestoneOf(f, today)?.let { f to it } }
+        if (near.isEmpty()) return
+        val nick = app.fitbite.core.data.FriendNicknames.getInstance(applicationContext)
+        val (f, days) = near.first()
+        val name = nick.display(f.uid, f.name)
+        val title = if (near.size == 1) "$name 今天記錄就連續 $days 天了" else "$name 等 ${near.size} 位好友快到連續里程碑"
+        post(applicationContext, NEAR_NOTIFICATION_ID, title, "去好友分頁送個「快到了」幫忙加油吧 🔥")
+        prefs.edit().putLong(KEY_NEAR_DAY, today).apply()
+    }
+
     /** 有人想加我好友、或對方接受了我的邀請時通知（第一次執行只記錄）。 */
     private suspend fun notifyFriendRequests(repo: FriendsRepository, prefs: android.content.SharedPreferences) {
         val all = try {
@@ -249,6 +263,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         }
         app.fitbite.core.data.SocialStats.recordFriendCount(applicationContext, friends.size)
         notifyBirthdays(friends, today, prefs)
+        notifyNearMilestones(friends, today, prefs)
         val iLogged = try {
             today in app.fitbite.core.data.DiaryRepository.getInstance(applicationContext).loggedDays(today).first()
         } catch (_: Exception) {
@@ -290,6 +305,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val DUO_NOTIFICATION_ID = 4107
         private const val KEY_DUO = "duo_milestones"
         private const val NUDGE_NOTIFICATION_ID = 4110
+        private const val NEAR_NOTIFICATION_ID = 4111
+        private const val KEY_NEAR_DAY = "near_milestone_day"
         private const val KEY_NUDGE_DAY = "challenge_nudge_day"
         private const val MORNING_NOTIFICATION_ID = 4109
         private const val KEY_MORNING = "morning_calls"
