@@ -11,6 +11,12 @@ object DuoDays {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(uid, emptySet()).orEmpty()
             .mapNotNull { it.toLongOrNull() }.toSet()
 
+    /** 和所有好友裡最長的一段「一起記錄」連續天數。 */
+    fun bestRun(context: Context): Int {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return prefs.all.keys.maxOfOrNull { app.fitbite.core.domain.Achievements.longestRun(get(context, it)) } ?: 0
+    }
+
     fun record(context: Context, uid: String, day: Long) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val days = get(context, uid)
