@@ -939,7 +939,7 @@ private fun FriendCard(
     onTogglePin: () -> Unit = {},
 ) {
     val mascot = Mascot.entries.firstOrNull { it.name == friend.mascot } ?: Mascot.KAKA
-    val action = if (friend.loggedOn(today)) MascotAction.CHEER else MascotAction.WAVE
+    val action = remember(friend, today) { app.fitbite.core.domain.FriendPetAction.of(friend, today, java.time.LocalTime.now().hour) }
     var menu by remember { mutableStateOf(false) }
     FriendsPanel {
         Column(modifier = Modifier.padding(16.dp)) {
