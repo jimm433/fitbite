@@ -19,7 +19,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -60,6 +64,7 @@ internal fun ChatSheet(
     val messages by remember(friendUid) { repo.messages(friendUid) }.collectAsStateWithLifecycle(initialValue = emptyList())
     var text by rememberSaveable { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
+    var unsending by remember { mutableStateOf<ChatMessage?>(null) }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -85,6 +90,27 @@ internal fun ChatSheet(
                 }
             }
         }
+    }
+
+    unsending?.let { m ->
+        AlertDialog(
+            onDismissRequest = { unsending = null },
+            title = { Text("收回這則留言？") },
+            text = { Text("「${m.text.take(40)}」會從你們兩人的聊天裡刪掉。") },
+            confirmButton = {
+                TextButton(onClick = {
+                    unsending = null
+                    scope.launch {
+                        try {
+                            repo.unsendMessage(friendUid, m.id)
+                        } catch (_: Exception) {
+                            onError("收回失敗，請稍後再試")
+                        }
+                    }
+                }) { Text("收回") }
+            },
+            dismissButton = { TextButton(onClick = { unsending = null }) { Text("取消") } },
+        )
     }
 
     ModalBottomSheet(
@@ -117,7 +143,7 @@ internal fun ChatSheet(
                         )
                     }
                 }
-                items(messages, key = { it.id }) { m -> Bubble(m) }
+                items(messages, key = { it.id }) { m -> Bubble(m, onLongPress = { if (m.mine) unsending = m }) }
             }
             val quick = remember(friend) {
                 val now = java.time.LocalDateTime.now()
@@ -161,8 +187,13 @@ internal fun ChatSheet(
 }
 
 @Composable
-private fun Bubble(m: ChatMessage) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = if (m.mine) Arrangement.End else Arrangement.Start) {
+private fun Bubble(m: ChatMessage, onLongPress: () -> Unit = {}) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .pointerInput(m.id) { detectTapGestures(onLongPress = { onLongPress() }) },
+        horizontalArrangement = if (m.mine) Arrangement.End else Arrangement.Start,
+    ) {
         Column(horizontalAlignment = if (m.mine) Alignment.End else Alignment.Start) {
             Text(
                 m.text,
