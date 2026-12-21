@@ -43,8 +43,20 @@ internal fun ChallengeCard(
     onRemind: (List<String>) -> Unit = {},
     /** 挑戰結束後「再約一次」；null 表示不顯示（例如成員都不是自己的好友）。 */
     onAgain: (() -> Unit)? = null,
+    /** 不是自己發起的挑戰可以在這支手機上藏起來。 */
+    onHide: (() -> Unit)? = null,
 ) {
     var confirm by remember { mutableStateOf(false) }
+    var confirmHide by remember { mutableStateOf(false) }
+    if (confirmHide && onHide != null) {
+        AlertDialog(
+            onDismissRequest = { confirmHide = false },
+            title = { Text("不再顯示這個挑戰？") },
+            text = { Text("只會在你的手機上藏起來，其他人不會知道；你的打勾進度仍會照常更新。") },
+            confirmButton = { TextButton(onClick = { confirmHide = false; onHide() }) { Text("不顯示") } },
+            dismissButton = { TextButton(onClick = { confirmHide = false }) { Text("取消") } },
+        )
+    }
     if (confirm) {
         AlertDialog(
             onDismissRequest = { confirm = false },
@@ -76,6 +88,8 @@ internal fun ChallengeCard(
                 }
                 if (challenge.ownerUid == myUid) {
                     TextButton(onClick = { confirm = true }) { Text("刪除") }
+                } else if (onHide != null) {
+                    TextButton(onClick = { confirmHide = true }) { Text("不顯示") }
                 }
             }
             if (challenge.type == Challenge.Type.STEPS && !finished) {

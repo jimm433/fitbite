@@ -67,6 +67,7 @@ import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.fitbite.core.data.DuoDays
+import app.fitbite.core.data.HiddenChallenges
 import app.fitbite.core.data.FriendNicknames
 import app.fitbite.core.data.PinnedFriends
 import app.fitbite.core.data.SocialStats
@@ -407,6 +408,7 @@ fun FriendsScreen(
         if (hasStepsChallenge) StepsChallengeSync.run(appContext)
     }
     // 今天我和好友都記錄了，就記一天「一起記錄」。
+    var hiddenChallenges by remember { mutableStateOf(HiddenChallenges.get(appContext)) }
     var duoVersion by remember { mutableStateOf(0) }
     LaunchedEffect(state.friends, state.account?.lastLoggedDay, today) {
         if (state.account?.lastLoggedDay == today) {
@@ -632,12 +634,12 @@ fun FriendsScreen(
                     }
                 }
             }
-            val visible = state.challenges.filter { it.endDay >= today - 7 }
+            val visible = state.challenges.filter { it.endDay >= today - 7 && it.id !in hiddenChallenges }
             if (visible.isEmpty()) {
                 item {
                     Text(
                         if (state.friends.isEmpty()) {
-                            "先加好友，就能約大家一起連續記錄、喝水或規律三餐。"
+                            "先加好友，就能約大家一起連續記錄、喝水、吃三餐或走路。"
                         } else {
                             "約好友一起連續記錄 7 天，或一起每天喝水達標。"
                         },
@@ -663,6 +665,9 @@ fun FriendsScreen(
                     onAgain = run {
                         val again = state.friends.filter { f -> c.members.any { it.uid == f.uid } }
                         if (again.isEmpty()) null else ({ onCreateChallenge(c.type, c.days, again, c.note) })
+                    },
+                    onHide = {
+                        hiddenChallenges = HiddenChallenges.hide(appContext, c.id, state.challenges.map { it.id })
                     },
                 )
             }
