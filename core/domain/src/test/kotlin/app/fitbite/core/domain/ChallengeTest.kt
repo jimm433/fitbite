@@ -110,4 +110,11 @@ class ChallengePendingTest {
         org.junit.Assert.assertFalse(Challenge.stepsDone(5999))
         org.junit.Assert.assertEquals(Challenge.Type.STEPS, Challenge.Type.fromKey("STEPS"))
     }
+
+    @Test
+    fun breakfastLogged_onlyNeedsBreakfast() {
+        org.junit.Assert.assertTrue(Challenge.breakfastLogged(listOf(app.fitbite.core.model.MealType.BREAKFAST)))
+        org.junit.Assert.assertFalse(Challenge.breakfastLogged(listOf(app.fitbite.core.model.MealType.LUNCH)))
+        org.junit.Assert.assertEquals(Challenge.Type.BREAKFAST, Challenge.Type.fromKey("BREAKFAST"))
+    }
 }
