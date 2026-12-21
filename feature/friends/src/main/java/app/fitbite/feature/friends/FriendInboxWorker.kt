@@ -1,5 +1,6 @@
 package app.fitbite.feature.friends
 
+import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.domain.MorningCall
 import app.fitbite.core.domain.FriendSquad
@@ -75,6 +76,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         notifyFriendMilestones(repo, prefs)
         notifyTeamDoneToday(repo, prefs)
         notifyChallengeInvites(repo, prefs)
+        nudgeMyChallenges(repo, prefs)
         notifyFriendRequests(repo, prefs)
         StepsChallengeSync.run(applicationContext)
         return Result.success()
@@ -114,6 +116,27 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         val c = fresh.first()
         post(applicationContext, CHALLENGE_NOTIFICATION_ID, "挑戰完成 🎉", c.finishMessage(repo.myUid))
         prefs.edit().putStringSet(KEY_CHALLENGES, notified + fresh.map { it.id }).apply()
+    }
+
+    /** 晚上 8 點後，進行中的挑戰我今天還沒打勾：每天溫和提醒一次（步數挑戰不提醒，因為不一定走得到）。 */
+    private suspend fun nudgeMyChallenges(repo: FriendsRepository, prefs: android.content.SharedPreferences) {
+        val now = java.time.LocalDateTime.now()
+        if (now.hour < 20) return
+        val today = now.toLocalDate().toEpochDay()
+        if (prefs.getLong(KEY_NUDGE_DAY, -1L) == today) return
+        val myUid = repo.myUid ?: return
+        val active = try {
+            repo.activeChallengesOnce(today)
+        } catch (_: Exception) {
+            return
+        }
+        val pending = active.filter { it.type != Challenge.Type.STEPS && it.myPendingToday(today, myUid) }
+        if (pending.isEmpty()) return
+        val c = pending.first()
+        val others = c.doneTodayCount(today)
+        val text = if (others > 0) "已經有 $others 人打勾了，${c.type.verb}就完成今天 ✓" else "${c.type.verb}就能打勾，大家一起加油"
+        post(applicationContext, NUDGE_NOTIFICATION_ID, "今天的「${c.type.label}」還差你一個", text)
+        prefs.edit().putLong(KEY_NUDGE_DAY, today).apply()
     }
 
     /** 好友把我加進新挑戰時通知一次；第一次執行只記下現有挑戰，不補發舊的。 */
@@ -266,6 +289,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val REQUEST_NOTIFICATION_ID = 4106
         private const val DUO_NOTIFICATION_ID = 4107
         private const val KEY_DUO = "duo_milestones"
+        private const val NUDGE_NOTIFICATION_ID = 4110
+        private const val KEY_NUDGE_DAY = "challenge_nudge_day"
         private const val MORNING_NOTIFICATION_ID = 4109
         private const val KEY_MORNING = "morning_calls"
         private const val BIRTHDAY_NOTIFICATION_ID = 4108

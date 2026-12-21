@@ -117,4 +117,16 @@ class ChallengePendingTest {
         org.junit.Assert.assertFalse(Challenge.breakfastLogged(listOf(app.fitbite.core.model.MealType.LUNCH)))
         org.junit.Assert.assertEquals(Challenge.Type.BREAKFAST, Challenge.Type.fromKey("BREAKFAST"))
     }
+
+    @Test
+    fun myPendingToday_onlyWhenActiveAndNotDone() {
+        val c = Challenge(
+            id = "c", type = Challenge.Type.LOG, startDay = 100L, days = 7, ownerUid = "a",
+            members = listOf(Challenge.Member("a", "A", setOf(100L)), Challenge.Member("b", "B", emptySet())),
+        )
+        org.junit.Assert.assertFalse(c.myPendingToday(100L, "a"))
+        org.junit.Assert.assertTrue(c.myPendingToday(100L, "b"))
+        org.junit.Assert.assertFalse(c.myPendingToday(120L, "b"))
+        org.junit.Assert.assertFalse(c.myPendingToday(100L, null))
+    }
 }
