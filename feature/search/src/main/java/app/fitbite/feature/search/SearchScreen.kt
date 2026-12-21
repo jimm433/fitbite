@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import app.fitbite.core.designsystem.component.PillButton
+import app.fitbite.core.domain.MealRoulette
 import app.fitbite.core.designsystem.component.heroBackground
 import app.fitbite.core.designsystem.theme.LocalBrandPalette
 import app.fitbite.core.mascot.MascotAnimation
@@ -139,6 +140,19 @@ fun SearchScreen(
             query.isBlank() && (recent.isNotEmpty() || favorites.isNotEmpty()) -> LazyColumn(
                 contentPadding = PaddingValues(bottom = 24.dp),
             ) {
+                item {
+                    var last by remember { mutableStateOf<RecentFood?>(null) }
+                    PillButton(
+                        text = "🎲 不知道吃什麼？幫我挑一個",
+                        onClick = {
+                            MealRoulette.pick((favorites + recent).distinctBy { it.food.id }, last)?.let {
+                                last = it
+                                onRecentClick(it)
+                            }
+                        },
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                }
                 if (favorites.isNotEmpty()) {
                     item { ListLabel("收藏") }
                     items(favorites, key = { "fav-" + it.food.id }) { r ->
