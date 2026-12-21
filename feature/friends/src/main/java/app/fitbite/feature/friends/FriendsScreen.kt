@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -540,10 +542,10 @@ fun FriendsScreen(
         }
         if (section == FriendsSection.TODAY && state.friends.isEmpty() && state.inbox.isEmpty()) {
             item {
-                Text(
-                    "加好友之後，這裡會出現大家今天的動態、今日一問和收到的互動。",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                FriendsEmptyCard(
+                    title = "這裡還很安靜",
+                    body = "加好友之後，這裡會出現大家今天的動態、今日一問和收到的互動。",
+                    action = MascotAction.WAVE,
                 )
             }
         }
@@ -701,16 +703,16 @@ fun FriendsScreen(
             item { SectionLabel(if (state.friends.isEmpty()) "還沒有好友" else "我的好友（${state.friends.size}）") }
             if (state.friends.isEmpty()) {
                 item {
-                    Text(
-                        "把你的代碼分享給朋友，或輸入朋友的代碼。朋友也要先安裝 FitBite 並用 Google 登入。",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    FriendsEmptyCard(
+                        title = "找個朋友一起記錄吧",
+                        body = "把你的代碼分享給朋友，或輸入朋友的代碼。朋友也要先安裝 FitBite 並用 Google 登入。",
+                        action = MascotAction.CHEER,
                     )
                 }
             }
             item {
                 OutlinedButton(onClick = onShareApp, modifier = Modifier.fillMaxWidth()) {
-                    Text("朋友還沒裝？直接把 App 傳給他")
+                    Text("朋友還沒裝？直接把 App 傳給對方")
                 }
             }
             if (state.friends.size >= 3) {
@@ -1380,3 +1382,25 @@ private fun BirthdayDialog(current: String?, onDismiss: () -> Unit, onSave: (Str
 
 private fun InboxItem.receivedOn(today: Long): Boolean =
     java.time.Instant.ofEpochMilli(createdAtMillis).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay() == today
+
+/** 好友頁的空狀態：卡卡打招呼＋一段說明，用品牌漸層卡。 */
+@Composable
+private fun FriendsEmptyCard(title: String, body: String, action: MascotAction) {
+    val brand = app.fitbite.core.designsystem.theme.LocalBrandPalette.current
+    val shape = MaterialTheme.shapes.extraLarge
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .cardShadow(shape)
+            .heroBackground(shape)
+            .padding(16.dp),
+    ) {
+        MascotAnimation(Mascot.KAKA, action, modifier = Modifier.size(84.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = brand.onHero)
+            Text(body, style = MaterialTheme.typography.bodySmall, color = brand.inkSoft)
+        }
+    }
+}
