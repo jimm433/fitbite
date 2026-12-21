@@ -114,6 +114,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     SNACK("送點心", "送你的夥伴一份點心"),
     /** 預約隔天早上叫好友起床吃早餐（MorningCall）；從好友卡選單送。 */
     MORNING("叫你吃早餐", "叫你起床吃早餐囉 ☀️ 早餐要好好吃"),
+    /** 好友再記錄一天就到連續里程碑時才出現（FriendSquad.nearMilestoneOf）。 */
+    ALMOST("快到了", "再記錄一天就到連續里程碑了，幫你加油 🔥"),
     /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
     THANKS("回謝", "謝謝你！"),
     ;
@@ -135,6 +137,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 add(VISIT)
                 return@buildList
             }
+            if (FriendSquad.nearMilestoneOf(status, today) != null) add(ALMOST)
             if (!status.loggedOn(today)) add(POKE)
             if (!status.waterDoneOn(today)) add(WATER)
             if (status.moodOn(today) in setOf(Mood.TIRED, Mood.STRESSED)) add(HUG)
