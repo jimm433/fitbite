@@ -473,6 +473,7 @@ fun FriendsScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item { Text("好友", style = MaterialTheme.typography.headlineMedium) }
+        item { NotificationPermissionCard() }
         item {
             MyCard(
                 account = state.account,
