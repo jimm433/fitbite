@@ -1,5 +1,11 @@
 package app.fitbite.feature.profile
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeJoin
+import app.fitbite.core.designsystem.component.cardShadow
+import app.fitbite.core.designsystem.component.heroBackground
+import app.fitbite.core.designsystem.theme.LocalBrandPalette
 import app.fitbite.core.domain.Bmi
 import app.fitbite.core.domain.GoalWeight
 import app.fitbite.core.data.WeightGoal
@@ -75,7 +81,13 @@ fun WeightRoute(
             Text(text = "體重紀錄", style = MaterialTheme.typography.headlineLarge)
             val height = state.heightCm
 
-            Panel {
+            val heroShape = MaterialTheme.shapes.extraLarge
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .cardShadow(heroShape)
+                    .heroBackground(heroShape),
+            ) {
                 Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column {
@@ -83,6 +95,7 @@ fun WeightRoute(
                             Text(
                                 text = state.latest?.let { "%.1f kg".format(it.kg) } ?: "—",
                                 style = MaterialTheme.typography.headlineMedium,
+                                color = LocalBrandPalette.current.primary,
                             )
                         }
                         state.change30?.let { d ->
@@ -273,7 +286,8 @@ private fun GoalPanel(
 
 @Composable
 private fun WeightChart(history: List<WeighIn>) {
-    val line = MaterialTheme.colorScheme.secondary
+    val line = LocalBrandPalette.current.heroRing
+    val dotFill = LocalBrandPalette.current.surface
     val first = history.first().epochDay
     val span = (history.last().epochDay - first).coerceAtLeast(1)
     val min = history.minOf { it.kg } - 0.5
@@ -293,7 +307,17 @@ private fun WeightChart(history: List<WeighIn>) {
             val p = point(w)
             if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
         }
-        drawPath(path, color = line, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
-        history.forEach { drawCircle(color = line, radius = 3.dp.toPx(), center = point(it)) }
+        val area = Path().apply {
+            addPath(path)
+            lineTo(point(history.last()).x, size.height)
+            lineTo(point(history.first()).x, size.height)
+            close()
+        }
+        drawPath(area, brush = Brush.verticalGradient(listOf(line.copy(alpha = 0.28f), line.copy(alpha = 0f))))
+        drawPath(path, color = line, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        history.forEach {
+            drawCircle(color = dotFill, radius = 4.dp.toPx(), center = point(it))
+            drawCircle(color = line, radius = 4.dp.toPx(), center = point(it), style = Stroke(width = 2.dp.toPx()))
+        }
     }
 }
