@@ -66,6 +66,7 @@ import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.fitbite.core.data.DuoDays
 import app.fitbite.core.data.FriendNicknames
 import app.fitbite.core.data.PinnedFriends
 import app.fitbite.core.data.SocialStats
@@ -74,6 +75,7 @@ import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.designsystem.component.SegmentedSelector
 import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendCode
+import app.fitbite.core.domain.DuoStreak
 import app.fitbite.core.domain.FriendDays
 import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.domain.FriendNickname
@@ -377,6 +379,17 @@ fun FriendsScreen(
     LaunchedEffect(state.friends.size) {
         SocialStats.recordFriendCount(appContext, state.friends.size)
     }
+    // 今天我和好友都記錄了，就記一天「一起記錄」。
+    var duoVersion by remember { mutableStateOf(0) }
+    LaunchedEffect(state.friends, state.account?.lastLoggedDay, today) {
+        if (state.account?.lastLoggedDay == today) {
+            state.friends.filter { it.loggedOn(today) }.forEach { DuoDays.record(appContext, it.uid, today) }
+            duoVersion++
+        }
+    }
+    val duoStreaks = remember(state.friends, today, duoVersion) {
+        state.friends.associate { it.uid to DuoStreak.of(DuoDays.get(appContext, it.uid), today) }
+    }
     LaunchedEffect(state.challenges) {
         SocialStats.recordChallengesFinished(appContext, state.challenges.filter { it.isFinished(today) }.map { it.id })
     }
@@ -641,6 +654,7 @@ fun FriendsScreen(
                     onRemove = { state.friendshipByUid[friend.uid]?.let { removing = it } },
                     onChat = { chatWith = friend },
                     unreadChat = friend.uid in unreadChats,
+                    duoStreak = duoStreaks[friend.uid] ?: 0,
                     myMeals = state.account?.takeIf { it.mealsDay == today && !it.paused }?.meals.orEmpty(),
                     milestone = FriendSquad.milestoneOf(friend, today),
                     onRecommend = { recommendTo = friend },
@@ -796,6 +810,7 @@ private fun FriendCard(
     onChat: () -> Unit = {},
     unreadChat: Boolean = false,
     myMeals: List<String> = emptyList(),
+    duoStreak: Int = 0,
     milestone: Int? = null,
     onRecommend: () -> Unit = {},
     onNickname: () -> Unit = {},
@@ -865,6 +880,14 @@ private fun FriendCard(
                     color = if (special) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = if (special) FontWeight.Medium else null,
                     modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+            DuoStreak.label(duoStreak)?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
                 )
             }
             if (milestone != null) {
