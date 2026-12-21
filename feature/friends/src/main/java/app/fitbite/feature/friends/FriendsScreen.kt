@@ -682,6 +682,8 @@ private fun MyCard(
     onUnshareMeals: () -> Unit = {},
 ) {
     var menu by remember { mutableStateOf(false) }
+    var help by remember { mutableStateOf(false) }
+    if (help) FriendsHelpDialog(onDismiss = { help = false })
     FriendsPanel {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -697,6 +699,7 @@ private fun MyCard(
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "更多") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("修改名稱") }, onClick = { menu = false; onRename() })
+                        DropdownMenuItem(text = { Text("好友玩法說明") }, onClick = { menu = false; help = true })
                         val paused = account?.paused == true
                         DropdownMenuItem(
                             text = { Text(if (paused) "恢復分享我的狀態" else "暫停分享我的狀態") },

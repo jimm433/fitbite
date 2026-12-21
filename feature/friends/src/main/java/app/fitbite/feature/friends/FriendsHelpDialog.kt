@@ -1,0 +1,47 @@
+package app.fitbite.feature.friends
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+private val HELP = listOf(
+    "朋友看得到什麼" to "連續記錄天數、今天有沒有記錄、卡卡等級、喝水有沒有達標，還有你自己按分享的心情、餐點名稱和今日一問。體重和熱量永遠不會分享。",
+    "互動" to "在好友卡上送加油、戳一下、喝水提醒、擊掌、抱抱；對方分享了餐點或回答，還能按讚。收到互動可以在通知上直接「回謝」。",
+    "聊天" to "好友卡的「聊天」可以留言；有新留言時按鈕會標「新留言」，通知上也能直接回覆。",
+    "挑戰" to "在「挑戰」分頁約好友一起連續記錄、喝水或規律三餐，大家的進度都看得到，結束後可以「再約一次」。",
+    "一起記錄" to "你和好友同一天都有記錄，就會累積「你們一起記錄 N 天」，還有專屬徽章。",
+    "只有你看得到" to "暱稱、置頂、排序都只存在你的手機，朋友不會知道。",
+    "想休息一下" to "我的卡片右上角可以「暫停分享我的狀態」，朋友只會看到你在休息。",
+)
+
+/** 好友功能的玩法說明。 */
+@Composable
+internal fun FriendsHelpDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("好友玩法") },
+        text = {
+            Column(
+                modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                HELP.forEach { (title, body) ->
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(title, style = MaterialTheme.typography.titleSmall)
+                        Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("知道了") } },
+    )
+}
