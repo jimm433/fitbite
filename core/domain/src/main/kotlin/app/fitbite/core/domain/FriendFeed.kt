@@ -8,7 +8,13 @@ object FriendFeed {
     data class Item(val uid: String, val name: String, val mascot: String, val text: String, val highlight: Boolean = false)
 
     /** [duoStreaks]：和每位好友一起記錄的連續天數（uid → 天數），到里程碑那天會置頂一則。 */
-    fun today(friends: List<FriendStatus>, today: Long, duoStreaks: Map<String, Int> = emptyMap()): List<Item> = buildList {
+    /** [myMood]：自己今天的心情，好友心情一樣時會多一句「跟你一樣」。 */
+    fun today(
+        friends: List<FriendStatus>,
+        today: Long,
+        duoStreaks: Map<String, Int> = emptyMap(),
+        myMood: Mood? = null,
+    ): List<Item> = buildList {
         // 生日不算進度，暫停分享時也照樣提醒。
         friends.filter { Birthday.isToday(it.birthday, today) }.forEach { f ->
             add(Item(f.uid, f.name, f.mascot, "今天生日 🎂 去說聲生日快樂吧", highlight = true))
@@ -26,7 +32,10 @@ object FriendFeed {
             f.answerOn(today)?.let { add(Item(f.uid, f.name, f.mascot, "回答今日一問：$it")) }
             val meals = f.mealsOn(today)
             if (meals.isNotEmpty()) add(Item(f.uid, f.name, f.mascot, MealShare.summary(meals)))
-            f.moodOn(today)?.let { add(Item(f.uid, f.name, f.mascot, "今天心情 ${it.emoji} ${it.label}")) }
+            f.moodOn(today)?.let {
+                val same = if (it == myMood) "，跟你一樣" else ""
+                add(Item(f.uid, f.name, f.mascot, "今天心情 ${it.emoji} ${it.label}$same"))
+            }
             if (f.waterDoneOn(today)) add(Item(f.uid, f.name, f.mascot, "喝水達標了 💧"))
             if (f.loggedOn(today) && FriendSquad.milestoneOf(f, today) == null && meals.isEmpty()) {
                 add(Item(f.uid, f.name, f.mascot, "今天有記錄 ✓"))

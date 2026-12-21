@@ -52,4 +52,14 @@ class FriendFeedExtrasTest {
         org.junit.Assert.assertEquals("你們一起記錄 7 天了 🤝", items.first().text)
         org.junit.Assert.assertTrue(FriendFeed.today(listOf(f), today, mapOf("d" to 8)).isEmpty())
     }
+
+    @Test
+    fun sameMood_addsNote() {
+        val today = 100L
+        val f = FriendStatus("m", "M", "KAKA", 1, 0, null, null, mood = "GREAT", moodDay = today)
+        val texts = FriendFeed.today(listOf(f), today, myMood = Mood.GREAT).map { it.text }
+        org.junit.Assert.assertTrue("今天心情 😄 很棒，跟你一樣" in texts)
+        val other = FriendFeed.today(listOf(f), today, myMood = Mood.OK).map { it.text }
+        org.junit.Assert.assertTrue("今天心情 😄 很棒" in other)
+    }
 }
