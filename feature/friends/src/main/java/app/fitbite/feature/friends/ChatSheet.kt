@@ -119,11 +119,11 @@ internal fun ChatSheet(
                 }
                 items(messages, key = { it.id }) { m -> Bubble(m) }
             }
+            val quick = remember(friend) {
+                val now = java.time.LocalDateTime.now()
+                ChatQuickLines.forFriend(friend, now.toLocalDate().toEpochDay(), now.hour)
+            }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val quick = remember(friend) {
-                    val now = java.time.LocalDateTime.now()
-                    ChatQuickLines.forFriend(friend, now.toLocalDate().toEpochDay(), now.hour)
-                }
                 items(quick) { line ->
                     AssistChip(onClick = { send(line) }, label = { Text(line) }, enabled = !sending)
                 }
