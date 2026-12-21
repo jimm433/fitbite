@@ -641,6 +641,7 @@ fun FriendsScreen(
                     onRemove = { state.friendshipByUid[friend.uid]?.let { removing = it } },
                     onChat = { chatWith = friend },
                     unreadChat = friend.uid in unreadChats,
+                    myMeals = state.account?.takeIf { it.mealsDay == today && !it.paused }?.meals.orEmpty(),
                     milestone = FriendSquad.milestoneOf(friend, today),
                     onRecommend = { recommendTo = friend },
                     onNickname = { nicknaming = friend },
@@ -794,6 +795,7 @@ private fun FriendCard(
     onRemove: () -> Unit,
     onChat: () -> Unit = {},
     unreadChat: Boolean = false,
+    myMeals: List<String> = emptyList(),
     milestone: Int? = null,
     onRecommend: () -> Unit = {},
     onNickname: () -> Unit = {},
@@ -845,6 +847,14 @@ private fun FriendCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp),
                 )
+                MealShare.commonLine(MealShare.common(myMeals, meals))?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
             }
             val days = FriendDays.daysTogether(friend.friendSinceDay, today)
             FriendDays.label(days)?.let { text ->
@@ -868,7 +878,12 @@ private fun FriendCard(
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 10.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FriendInteraction.suggestedFor(friend, today).forEach { type ->
+                val extra = if (MealShare.common(myMeals, friend.mealsOn(today)).isNotEmpty()) {
+                    listOf(FriendInteraction.SAME_MEAL)
+                } else {
+                    emptyList()
+                }
+                (FriendInteraction.suggestedFor(friend, today) + extra).forEach { type ->
                     // sentVersion 變動時重新讀取「今天送過了沒」。
                     val sent = remember(sentVersion, type, friend.uid) { sentToday(friend.uid, type) }
                     FilledTonalButton(onClick = { onSend(type) }, enabled = !busy && !sent) {
