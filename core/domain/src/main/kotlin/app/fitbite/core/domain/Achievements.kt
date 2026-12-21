@@ -67,6 +67,7 @@ object Achievements {
         Badge("friends_8", "熱鬧小隊", "同時有 8 位好友", stats.friendCount, 8),
         Badge("challenge_5", "挑戰常客", "和好友走完 5 次挑戰", stats.challengesFinished, 5),
         Badge("duo_14", "最佳拍檔", "和一位好友連續 14 天都有記錄", stats.bestDuoStreak, 14),
+        Badge("duo_30", "形影不離", "和一位好友連續 30 天都有記錄", stats.bestDuoStreak, 30),
         Badge("streak_100", "百日不間斷", "連續記錄 100 天", stats.bestStreak, 100),
         Badge("days_365", "一整年", "累積記錄 365 天", stats.totalLoggedDays, 365),
     )
