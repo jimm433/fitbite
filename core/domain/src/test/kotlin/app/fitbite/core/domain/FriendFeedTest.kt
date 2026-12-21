@@ -91,3 +91,13 @@ class FriendFeedNearMilestoneTest {
         assertEquals(null, FriendSquad.nearMilestoneOf(f.copy(streak = 27), today))
     }
 }
+
+class AlmostInteractionTest {
+    @Test
+    fun suggestsAlmostOnlyOneDayBeforeMilestone() {
+        val today = 20_000L
+        val f = FriendStatus("n", "阿明", "KAKA", 1, 13, today - 1, null)
+        assertTrue(FriendInteraction.ALMOST in FriendInteraction.suggestedFor(f, today))
+        assertTrue(FriendInteraction.ALMOST !in FriendInteraction.suggestedFor(f.copy(streak = 10), today))
+    }
+}
