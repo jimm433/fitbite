@@ -139,7 +139,10 @@ internal fun CreateChallengeDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                SegmentedSelector(Challenge.Type.entries.map { it to it.label }, type, { type = it })
+                // 種類多，分兩排才放得下。
+                Challenge.Type.entries.chunked(3).forEach { row ->
+                    SegmentedSelector(row.map { it to it.label }, type, { type = it })
+                }
                 SegmentedSelector(Challenge.LENGTH_OPTIONS.map { it to "$it 天" }, days, { days = it })
                 TextBox(
                     value = note,

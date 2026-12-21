@@ -467,7 +467,12 @@ class FriendsRepository private constructor(private val context: Context) {
     }
 
     /** 更新自己在進行中挑戰的進度。 */
-    suspend fun syncChallengeProgress(loggedDays: Set<Long>, waterDoneToday: Boolean, threeMealsToday: Boolean) {
+    suspend fun syncChallengeProgress(
+        loggedDays: Set<Long>,
+        waterDoneToday: Boolean,
+        threeMealsToday: Boolean,
+        breakfastToday: Boolean = false,
+    ) {
         val u = auth?.currentUser ?: return
         val store = db!!
         val today = LocalDate.now().toEpochDay()
@@ -485,6 +490,10 @@ class FriendsRepository private constructor(private val context: Context) {
                     if (today !in current) ref.update("progress.${u.uid}", FieldValue.arrayUnion(today)).await()
                 }
                 Challenge.Type.MEALS -> if (threeMealsToday) {
+                    val current = c.members.firstOrNull { it.uid == u.uid }?.doneDays.orEmpty()
+                    if (today !in current) ref.update("progress.${u.uid}", FieldValue.arrayUnion(today)).await()
+                }
+                Challenge.Type.BREAKFAST -> if (breakfastToday) {
                     val current = c.members.firstOrNull { it.uid == u.uid }?.doneDays.orEmpty()
                     if (today !in current) ref.update("progress.${u.uid}", FieldValue.arrayUnion(today)).await()
                 }

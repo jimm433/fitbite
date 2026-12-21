@@ -23,6 +23,8 @@ data class Challenge(
         MEALS("規律三餐", "三餐都記錄"),
         /** 從 Health Connect 讀步數，走到 [STEPS_GOAL] 步就算完成；只分享「有沒有達標」，不分享步數。 */
         STEPS("一起走路", "走到 6000 步"),
+        /** 有記錄早餐就打勾；只看有沒有吃，不看吃多少。 */
+        BREAKFAST("好好早餐", "記錄早餐"),
         ;
 
         companion object {
@@ -90,6 +92,9 @@ data class Challenge(
         fun cleanNote(raw: String): String = raw.replace(Regex("\\s+"), " ").trim().take(NOTE_MAX)
 
         private val MAIN_MEALS = setOf(MealType.BREAKFAST, MealType.LUNCH, MealType.DINNER)
+
+        /** 今天有記錄早餐。 */
+        fun breakfastLogged(mealTypes: Collection<MealType>): Boolean = MealType.BREAKFAST in mealTypes
 
         /** 今天早餐、午餐、晚餐都有記錄。 */
         fun threeMealsLogged(mealTypes: Collection<MealType>): Boolean = mealTypes.containsAll(MAIN_MEALS)
