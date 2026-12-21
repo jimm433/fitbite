@@ -511,7 +511,7 @@ fun FriendsScreen(
                 RankingCard(ranking)
             }
             item {
-                val feed = remember(state.friends, today) { FriendFeed.today(state.friends, today) }
+                val feed = remember(state.friends, today, duoStreaks) { FriendFeed.today(state.friends, today, duoStreaks) }
                 if (feed.isNotEmpty()) {
                     FeedCard(feed) { uid -> chatWith = state.friends.firstOrNull { it.uid == uid } }
                 }
