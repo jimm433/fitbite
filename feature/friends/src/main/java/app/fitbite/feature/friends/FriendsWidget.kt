@@ -105,8 +105,11 @@ class FriendsWidget : GlanceAppWidget() {
                     !signedIn -> Hint("登入好友功能後顯示")
                     friends.isEmpty() -> Hint("還沒有好友，去加一個吧")
                     else -> {
-                        // 還沒記錄的排前面，方便提醒。
-                        val ordered = friends.sortedBy { it.loggedOn(today) }
+                        // 今天生日的排最前面，其次是還沒記錄的，方便提醒。
+                        val ordered = friends.sortedWith(
+                            compareByDescending<FriendStatus> { app.fitbite.core.domain.Birthday.isToday(it.birthday, today) }
+                                .thenBy { it.loggedOn(today) },
+                        )
                         ordered.take(rows).forEach { FriendRow(it, today, showMood = wide) }
                         if (ordered.size > rows) {
                             Text(
@@ -141,7 +144,11 @@ private fun FriendRow(f: FriendStatus, today: Long, showMood: Boolean = false) {
     val mood = if (showMood) f.moodOn(today) else null
     Row(modifier = GlanceModifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            if (mood != null) "${f.name} ${mood.emoji}" else f.name,
+            buildString {
+                append(f.name)
+                if (app.fitbite.core.domain.Birthday.isToday(f.birthday, today)) append(" 🎂")
+                if (mood != null) append(" ${mood.emoji}")
+            },
             style = TextStyle(color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium),
             maxLines = 1,
             modifier = GlanceModifier.defaultWeight(),
