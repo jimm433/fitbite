@@ -28,4 +28,10 @@ class WeeklyRecapSocialTest {
         org.junit.Assert.assertTrue(WeeklyRecap.message(5, 0, 0, cheersSent = 4).endsWith("你還給好友送了 4 次鼓勵 💛"))
         org.junit.Assert.assertFalse(WeeklyRecap.message(5, 0, 0).contains("鼓勵"))
     }
+
+    @org.junit.Test
+    fun mentionsDuoDays() {
+        org.junit.Assert.assertTrue(WeeklyRecap.message(5, 0, 0, duoDays = 3).contains("有 3 天和好友一起記錄"))
+        org.junit.Assert.assertFalse(WeeklyRecap.message(5, 0, 0).contains("一起記錄"))
+    }
 }

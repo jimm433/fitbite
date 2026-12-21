@@ -15,7 +15,7 @@ object WeeklyRecap {
     fun shouldSend(dayOfWeek: Int, hour: Int, weekStart: Long, lastSentWeekStart: Long?): Boolean =
         dayOfWeek == 7 && hour >= SEND_HOUR && lastSentWeekStart != weekStart
 
-    fun message(loggedDays: Int, waterDays: Int, streak: Int, cheersSent: Int = 0): String {
+    fun message(loggedDays: Int, waterDays: Int, streak: Int, cheersSent: Int = 0, duoDays: Int = 0): String {
         val first = when {
             loggedDays >= 7 -> "這週 7 天全都有記錄，太穩了！"
             loggedDays >= 4 -> "這週記錄了 $loggedDays 天，節奏很好。"
@@ -25,6 +25,7 @@ object WeeklyRecap {
         val parts = mutableListOf(first)
         if (waterDays > 0) parts += "喝水達標 $waterDays 天。"
         if (streak >= 2) parts += "目前連續 $streak 天。"
+        if (duoDays > 0) parts += "有 $duoDays 天和好友一起記錄 🤝"
         if (cheersSent > 0) parts += "你還給好友送了 $cheersSent 次鼓勵 💛"
         return parts.joinToString(" ")
     }
