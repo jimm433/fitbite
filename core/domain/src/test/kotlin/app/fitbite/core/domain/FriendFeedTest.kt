@@ -33,4 +33,14 @@ class FriendFeedExtrasTest {
         val plain = a.copy(friendSinceDay = today - 10, answerDay = today - 1)
         org.junit.Assert.assertTrue(FriendFeed.today(listOf(plain), today).isEmpty())
     }
+
+    @org.junit.Test
+    fun greetsNewFriendOnFirstDay() {
+        val today = 20_000L
+        val f = FriendStatus("n", "新朋友", "KAKA", 1, 0, null, null, friendSinceDay = today)
+        val items = FriendFeed.today(listOf(f), today)
+        org.junit.Assert.assertTrue(items.first().highlight)
+        org.junit.Assert.assertTrue(items.first().text.startsWith("今天成為好友"))
+        org.junit.Assert.assertTrue(FriendFeed.today(listOf(f.copy(friendSinceDay = today - 1)), today).isEmpty())
+    }
 }
