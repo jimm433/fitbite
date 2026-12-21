@@ -68,6 +68,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.fitbite.core.data.DuoDays
 import app.fitbite.core.data.HiddenChallenges
+import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.data.FriendNicknames
 import app.fitbite.core.data.PinnedFriends
 import app.fitbite.core.data.SocialStats
@@ -740,6 +741,10 @@ private fun MyCard(
 ) {
     var menu by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
+    // 用自己選的夥伴；在設定裡隱藏夥伴時就不出現。
+    val myPet by remember { MascotRepository.getInstance(ctx).preference }
+        .collectAsStateWithLifecycle(initialValue = null)
     if (help) FriendsHelpDialog(onDismiss = { help = false })
     FriendsPanel {
         Column(modifier = Modifier.padding(20.dp)) {
@@ -778,7 +783,7 @@ private fun MyCard(
             )
             if (account != null && Birthday.isToday(account.birthday, today)) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
-                    MascotAnimation(Mascot.KAKA, MascotAction.REWARD, modifier = Modifier.size(40.dp))
+                    myPet?.takeIf { it.visible }?.let { MascotAnimation(it.mascot, MascotAction.REWARD, modifier = Modifier.size(40.dp)) }
                     Text(
                         Birthday.myLine(birthdayWishes),
                         style = MaterialTheme.typography.bodyMedium,
@@ -790,7 +795,7 @@ private fun MyCard(
             }
             PetSnack.receivedLine(snacksToday)?.let {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
-                    MascotAnimation(Mascot.KAKA, MascotAction.FRUIT, modifier = Modifier.size(40.dp))
+                    myPet?.takeIf { it.visible }?.let { MascotAnimation(it.mascot, MascotAction.FRUIT, modifier = Modifier.size(40.dp)) }
                     Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp))
                 }
             }
