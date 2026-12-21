@@ -553,7 +553,10 @@ fun FriendsScreen(
             }
             item {
                 val myMood = state.account?.takeIf { !it.paused }?.let { Mood.today(it.mood, it.moodDay, today) }
-                val feed = remember(state.friends, today, duoStreaks, myMood) { FriendFeed.today(state.friends, today, duoStreaks, myMood) }
+                val myAnswer = state.account?.answerOn(today)
+                val feed = remember(state.friends, today, duoStreaks, myMood, myAnswer) {
+                    FriendFeed.today(state.friends, today, duoStreaks, myMood, myAnswer)
+                }
                 if (feed.isNotEmpty()) {
                     FeedCard(feed) { uid -> chatWith = state.friends.firstOrNull { it.uid == uid } }
                 }

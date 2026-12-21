@@ -99,5 +99,15 @@ class AlmostInteractionTest {
         val f = FriendStatus("n", "阿明", "KAKA", 1, 13, today - 1, null)
         assertTrue(FriendInteraction.ALMOST in FriendInteraction.suggestedFor(f, today))
         assertTrue(FriendInteraction.ALMOST !in FriendInteraction.suggestedFor(f.copy(streak = 10), today))
+class SameAnswerFeedTest {
+    @Test
+    fun highlightsSameAnswer() {
+        val today = 20_000L
+        val f = FriendStatus("a", "阿明", "KAKA", 1, 0, null, null, answer = "牛肉麵！", answerDay = today)
+        val item = FriendFeed.today(listOf(f), today, myAnswer = " 牛肉麵").single()
+        assertEquals("回答今日一問：牛肉麵！（跟你一樣！）", item.text)
+        assertTrue(item.highlight)
+        assertEquals("回答今日一問：牛肉麵！", FriendFeed.today(listOf(f), today, myAnswer = "拉麵").single().text)
+        assertTrue(!FriendFeed.sameAnswer("", ""))
     }
 }
