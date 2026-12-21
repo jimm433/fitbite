@@ -68,4 +68,11 @@ class ChallengeBadgesTest {
         org.junit.Assert.assertTrue(badges.getValue("challenge_1").unlocked)
         org.junit.Assert.assertFalse(badges.getValue("challenge_5").unlocked)
     }
+
+    @org.junit.Test
+    fun duoStreakBadges() {
+        val badges = Achievements.evaluate(Achievements.Stats(0, emptySet(), 0, 0, bestDuoStreak = 3)).associateBy { it.id }
+        org.junit.Assert.assertTrue(badges.getValue("duo_3").unlocked)
+        org.junit.Assert.assertFalse(badges.getValue("duo_14").unlocked)
+    }
 }
