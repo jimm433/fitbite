@@ -157,7 +157,7 @@ private fun FriendRow(f: FriendStatus, today: Long, showMood: Boolean = false) {
             when {
                 f.paused -> "—"
                 logged -> "✓ ${f.streak} 天"
-                else -> "還沒記"
+                else -> app.fitbite.core.domain.FriendSquad.nearMilestoneOf(f, today)?.let { "差 1 天到 $it 🔥" } ?: "還沒記"
             },
             style = TextStyle(color = if (logged) Sage else InkSoft, fontSize = 12.sp),
             maxLines = 1,
