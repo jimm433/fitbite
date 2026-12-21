@@ -66,6 +66,7 @@ import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.fitbite.core.data.FriendNicknames
 import app.fitbite.core.data.PinnedFriends
 import app.fitbite.core.data.SocialStats
 import app.fitbite.core.designsystem.component.PrimaryButton
@@ -329,8 +330,10 @@ fun FriendsScreen(
     val section = pickedSection ?: if (state.friends.isEmpty()) FriendsSection.FRIENDS else FriendsSection.TODAY
 
     nicknaming?.let { f ->
+        val ctx = LocalContext.current
+        val current = remember(f.uid) { FriendNicknames.getInstance(ctx).get(f.uid).orEmpty() }
         NicknameDialog(
-            friend = f,
+            current = current,
             originalName = state.friendshipByUid[f.uid]?.otherName,
             onDismiss = { nicknaming = null },
             onSave = {
@@ -1074,8 +1077,9 @@ private fun RenameDialog(initial: String, onDismiss: () -> Unit, onSave: (String
 }
 
 @Composable
-private fun NicknameDialog(friend: FriendStatus, originalName: String?, onDismiss: () -> Unit, onSave: (String?) -> Unit) {
-    var name by rememberSaveable { mutableStateOf(friend.name) }
+private fun NicknameDialog(current: String, originalName: String?, onDismiss: () -> Unit, onSave: (String?) -> Unit) {
+    // 從目前的暱稱開始；沒有暱稱就留空，避免把對方現在的名稱存成暱稱、之後對方改名卻看不到。
+    var name by rememberSaveable { mutableStateOf(current) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("幫好友取暱稱") },
@@ -1086,7 +1090,7 @@ private fun NicknameDialog(friend: FriendStatus, originalName: String?, onDismis
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                TextBox(value = name, onValueChange = { name = it.take(FriendNickname.MAX) }, placeholder = "暱稱")
+                TextBox(value = name, onValueChange = { name = it.take(FriendNickname.MAX) }, placeholder = originalName ?: "暱稱")
             }
         },
         confirmButton = { TextButton(onClick = { onSave(name) }) { Text("儲存") } },
