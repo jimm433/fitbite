@@ -9,6 +9,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import kotlinx.coroutines.flow.first
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -143,6 +144,14 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             return
         }
         app.fitbite.core.data.SocialStats.recordFriendCount(applicationContext, friends.size)
+        val iLogged = try {
+            today in app.fitbite.core.data.DiaryRepository.getInstance(applicationContext).loggedDays(today).first()
+        } catch (_: Exception) {
+            false
+        }
+        if (iLogged) {
+            friends.filter { it.loggedOn(today) }.forEach { app.fitbite.core.data.DuoDays.record(applicationContext, it.uid, today) }
+        }
         val notified = prefs.getStringSet(KEY_MILESTONES, emptySet()).orEmpty()
             .filter { it.substringAfterLast('@').toLongOrNull()?.let { d -> d >= today - 7 } == true }
             .toSet()
