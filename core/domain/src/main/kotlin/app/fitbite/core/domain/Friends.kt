@@ -118,6 +118,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     ALMOST("快到了", "再記錄一天就到連續里程碑了，幫你加油 🔥"),
     /** 上午 10 點到中午 1 點，揪好友中午一起吃得清爽一點。 */
     LUNCH("揪午餐", "中午一起吃清爽一點吧 🥗"),
+    /** 晚上 9 點到 12 點，跟好友說晚安、提醒早點睡。 */
+    GOODNIGHT("說晚安", "今天辛苦了，早點休息，晚安 🌙"),
     /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
     THANKS("回謝", "謝謝你！"),
     ;
@@ -127,6 +129,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
         /** 「揪午餐」出現的時段。 */
         val LUNCH_HOURS = 10..12
+
+        /** 「說晚安」出現的時段。 */
+        val GOODNIGHT_HOURS = 21..23
 
         /** 推薦食物的名稱最多 30 字，不帶熱量。 */
         fun cleanFoodName(raw: String): String = raw.replace(Regex("\\s+"), " ").trim().take(30)
@@ -149,6 +154,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             if (status.mealsOn(today).isNotEmpty()) add(MEAL_LIKE)
             if (status.answerOn(today) != null) add(ANSWER_LIKE)
             if (hour in LUNCH_HOURS) add(LUNCH)
+            if (hour in GOODNIGHT_HOURS) add(GOODNIGHT)
             add(VISIT)
             if (status.loggedOn(today) && status.streak >= 3) add(HIGH_FIVE)
         }
