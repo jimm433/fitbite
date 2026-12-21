@@ -540,6 +540,7 @@ class FriendsRepository private constructor(private val context: Context) {
                 paused = snap?.getBoolean("paused") == true,
                 mood = snap?.getString("mood"),
                 moodDay = snap?.getLong("moodDay"),
+                birthday = snap?.getString("birthday"),
             )
         }.sortedBy { it.name }
     }

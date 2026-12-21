@@ -132,6 +132,19 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         prefs.edit().putStringSet(KEY_DUO, notified + fresh.map { "${it.first.uid}@$today" }).apply()
     }
 
+    /** 好友今天生日：早上 8 點後通知一次，提醒去說生日快樂。 */
+    private fun notifyBirthdays(friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
+        if (java.time.LocalTime.now().hour < 8) return
+        val notified = prefs.getStringSet(KEY_BIRTHDAYS, emptySet()).orEmpty()
+            .filter { it.substringAfterLast('@').toLongOrNull()?.let { d -> d >= today - 7 } == true }
+            .toSet()
+        val fresh = friends.filter { app.fitbite.core.domain.Birthday.isToday(it.birthday, today) && "${it.uid}@$today" !in notified }
+        if (fresh.isEmpty()) return
+        val names = fresh.joinToString("、") { it.name }
+        post(applicationContext, BIRTHDAY_NOTIFICATION_ID, "今天是 $names 的生日 🎂", "去好友分頁說聲生日快樂吧")
+        prefs.edit().putStringSet(KEY_BIRTHDAYS, notified + fresh.map { "${it.uid}@$today" }).apply()
+    }
+
     /** 有人想加我好友、或對方接受了我的邀請時通知（第一次執行只記錄）。 */
     private suspend fun notifyFriendRequests(repo: FriendsRepository, prefs: android.content.SharedPreferences) {
         val all = try {
@@ -190,6 +203,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             return
         }
         app.fitbite.core.data.SocialStats.recordFriendCount(applicationContext, friends.size)
+        notifyBirthdays(friends, today, prefs)
         val iLogged = try {
             today in app.fitbite.core.data.DiaryRepository.getInstance(applicationContext).loggedDays(today).first()
         } catch (_: Exception) {
@@ -230,6 +244,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val REQUEST_NOTIFICATION_ID = 4106
         private const val DUO_NOTIFICATION_ID = 4107
         private const val KEY_DUO = "duo_milestones"
+        private const val BIRTHDAY_NOTIFICATION_ID = 4108
+        private const val KEY_BIRTHDAYS = "birthdays"
         private const val KEY_REQUESTS = "friend_requests"
         private const val NOTIFICATION_ID = 4100
 
