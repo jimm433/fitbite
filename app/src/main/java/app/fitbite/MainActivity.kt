@@ -1,5 +1,6 @@
 package app.fitbite
 
+import app.fitbite.core.designsystem.theme.BrandStyle
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -58,7 +59,10 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-            FitBiteTheme(darkTheme = dark) {
+            val styleName by AppearanceRepository.getInstance(this).brandStyle
+                .collectAsStateWithLifecycle(initialValue = null)
+            val style = BrandStyle.entries.firstOrNull { it.name == styleName } ?: BrandStyle.WARM
+            FitBiteTheme(darkTheme = dark, style = style) {
                 val state by launchState.collectAsStateWithLifecycle(initialValue = LaunchState.Loading)
                 // Surface 會同時設定背景與預設文字顏色，避免深色模式出現黑字。
                 Surface(

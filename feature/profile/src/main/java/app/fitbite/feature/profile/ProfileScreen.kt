@@ -1,5 +1,6 @@
 package app.fitbite.feature.profile
 
+import app.fitbite.core.designsystem.theme.BrandStyle
 import app.fitbite.core.designsystem.component.cardShadow
 import app.fitbite.core.designsystem.component.heroBackground
 import android.Manifest
@@ -82,6 +83,8 @@ fun ProfileRoute(
     val context = LocalContext.current
     val appearance = remember { AppearanceRepository.getInstance(context) }
     val themeMode by appearance.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
+    val styleName by appearance.brandStyle.collectAsStateWithLifecycle(initialValue = null)
+    val brandStyle = BrandStyle.entries.firstOrNull { it.name == styleName } ?: BrandStyle.WARM
     val scope = rememberCoroutineScope()
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         viewModel.setRemindersOn(granted)
@@ -107,6 +110,8 @@ fun ProfileRoute(
             onOpenBadges = onOpenBadges,
             themeMode = themeMode,
             onThemeModeChange = { mode -> scope.launch { appearance.setThemeMode(mode) } },
+            brandStyle = brandStyle,
+            onBrandStyleChange = { style -> scope.launch { appearance.setBrandStyle(style.name) } },
             onMascotVisibleChange = viewModel::setMascotVisible,
             onReminderTimeChange = viewModel::setReminderTime,
             onRemindersChange = { on ->
@@ -154,6 +159,8 @@ fun ProfileScreen(
     onOpenBadges: () -> Unit = {},
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     onThemeModeChange: (ThemeMode) -> Unit = {},
+    brandStyle: BrandStyle = BrandStyle.WARM,
+    onBrandStyleChange: (BrandStyle) -> Unit = {},
 ) {
     val s = state.settings
     val context = LocalContext.current
@@ -166,6 +173,20 @@ fun ProfileScreen(
             title = { Text("外觀") },
             text = {
                 Column {
+                    SectionLabel("風格")
+                    BrandStyle.entries.forEach { style ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onBrandStyleChange(style) }
+                                .padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = style == brandStyle, onClick = null)
+                            Text(style.label, modifier = Modifier.padding(start = 12.dp))
+                        }
+                    }
+                    SectionLabel("深淺色", modifier = Modifier.padding(top = 8.dp))
                     ThemeMode.entries.forEach { mode ->
                         Row(
                             modifier = Modifier
@@ -315,7 +336,7 @@ fun ProfileScreen(
                     onCheckedChange = onMascotVisibleChange,
                 )
                 Divider()
-                NavRow(title = "外觀", value = themeMode.label, onClick = { choosingTheme = true })
+                NavRow(title = "外觀", value = "${brandStyle.label} · ${themeMode.label}", onClick = { choosingTheme = true })
             }
         }
 
