@@ -43,6 +43,7 @@ fun FriendVisitBanner(onOpen: () -> Unit) {
     val action = when (latest.type) {
         FriendInteraction.WATER -> MascotAction.WATER
         FriendInteraction.VISIT -> MascotAction.WAVE
+        FriendInteraction.SNACK -> MascotAction.FRUIT
         else -> MascotAction.CHEER
     }
     val text = if (latest.type == FriendInteraction.VISIT) {
