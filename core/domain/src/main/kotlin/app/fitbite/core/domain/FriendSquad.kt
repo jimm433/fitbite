@@ -44,5 +44,11 @@ data class FriendSquad(
         /** 好友今天有記錄、且連續天數剛好是里程碑時回傳天數。 */
         fun milestoneOf(friend: FriendStatus, today: Long): Int? =
             friend.streak.takeIf { !friend.paused && friend.loggedOn(today) && it in MILESTONES }
+
+        /** 好友昨天有記錄、今天還沒，再記錄一天就到里程碑時回傳那個天數。 */
+        fun nearMilestoneOf(friend: FriendStatus, today: Long): Int? {
+            if (friend.paused || friend.loggedOn(today) || friend.lastLoggedDay != today - 1) return null
+            return (friend.streak + 1).takeIf { it in MILESTONES }
+        }
     }
 }
