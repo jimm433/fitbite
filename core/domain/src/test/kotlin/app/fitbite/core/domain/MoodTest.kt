@@ -34,4 +34,13 @@ class MoodTest {
         assertFalse(FriendInteraction.MEAL_LIKE in FriendInteraction.suggestedFor(old, today))
         assertFalse(FriendInteraction.MEAL_LIKE in FriendInteraction.suggestedFor(s(null, null), today))
     }
+
+    @Test
+    fun sameLine_onlyWhenBothMatch() {
+        assertEquals(null, Mood.sameLine(null, null))
+        assertEquals(null, Mood.sameLine(Mood.GREAT, Mood.OK))
+        assertEquals(null, Mood.sameLine(Mood.GREAT, null))
+        assertEquals("你們今天心情一樣：很棒 😄", Mood.sameLine(Mood.GREAT, Mood.GREAT))
+        assertEquals("你們今天都有點累 😪，互相打打氣吧", Mood.sameLine(Mood.TIRED, Mood.TIRED))
+    }
 }

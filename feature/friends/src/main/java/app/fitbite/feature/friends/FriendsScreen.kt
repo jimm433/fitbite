@@ -663,6 +663,7 @@ fun FriendsScreen(
                     unreadChat = friend.uid in unreadChats,
                     duoStreak = duoStreaks[friend.uid] ?: 0,
                     myMeals = state.account?.takeIf { it.mealsDay == today && !it.paused }?.meals.orEmpty(),
+                    myMood = state.account?.takeIf { !it.paused }?.let { Mood.today(it.mood, it.moodDay, today) },
                     milestone = FriendSquad.milestoneOf(friend, today),
                     onRecommend = { recommendTo = friend },
                     onNickname = { nicknaming = friend },
@@ -820,6 +821,7 @@ private fun FriendCard(
     onChat: () -> Unit = {},
     unreadChat: Boolean = false,
     myMeals: List<String> = emptyList(),
+    myMood: Mood? = null,
     duoStreak: Int = 0,
     milestone: Int? = null,
     onRecommend: () -> Unit = {},
@@ -864,6 +866,14 @@ private fun FriendCard(
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = 8.dp),
             )
+            Mood.sameLine(myMood, friend.moodOn(today))?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
             val meals = friend.mealsOn(today)
             if (meals.isNotEmpty()) {
                 Text(
