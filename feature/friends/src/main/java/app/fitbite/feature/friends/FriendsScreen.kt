@@ -337,6 +337,7 @@ fun FriendsScreen(
     var chatWith by remember { mutableStateOf<FriendStatus?>(null) }
     var recommendTo by remember { mutableStateOf<FriendStatus?>(null) }
     var snackTo by remember { mutableStateOf<FriendStatus?>(null) }
+    var memoriesOf by remember { mutableStateOf<FriendStatus?>(null) }
     var nicknaming by remember { mutableStateOf<FriendStatus?>(null) }
     var pickedSection by rememberSaveable { mutableStateOf<FriendsSection?>(null) }
     var sort by rememberSaveable { mutableStateOf(FriendSort.NAME) }
@@ -353,6 +354,22 @@ fun FriendsScreen(
             onSave = {
                 onSetNickname(f.uid, it)
                 nicknaming = null
+            },
+        )
+    }
+
+    memoriesOf?.let { f ->
+        val ctx = LocalContext.current
+        val lines = remember(f, today) {
+            app.fitbite.core.domain.FriendMemories.lines(f, today, DuoDays.get(ctx, f.uid))
+        }
+        MemoriesDialog(
+            friendName = f.name,
+            lines = lines,
+            onDismiss = { memoriesOf = null },
+            onChat = {
+                memoriesOf = null
+                chatWith = f
             },
         )
     }
@@ -716,6 +733,7 @@ fun FriendsScreen(
                     milestone = FriendSquad.milestoneOf(friend, today),
                     onRecommend = { recommendTo = friend },
                     onSnack = { snackTo = friend },
+                    onMemories = { memoriesOf = friend },
                     onMorningCall = { onMorningCall(friend) },
                     onNickname = { nicknaming = friend },
                     pinned = friend.uid in pinned,
@@ -914,6 +932,7 @@ private fun FriendCard(
     milestone: Int? = null,
     onRecommend: () -> Unit = {},
     onSnack: () -> Unit = {},
+    onMemories: () -> Unit = {},
     onMorningCall: () -> Unit = {},
     onNickname: () -> Unit = {},
     pinned: Boolean = false,
@@ -948,6 +967,7 @@ private fun FriendCard(
                         )
                         DropdownMenuItem(text = { Text("推薦食物給 ${friend.name}") }, onClick = { menu = false; onRecommend() })
                         DropdownMenuItem(text = { Text("送點心給夥伴") }, onClick = { menu = false; onSnack() })
+                        DropdownMenuItem(text = { Text("我們的小檔案") }, onClick = { menu = false; onMemories() })
                         val called = remember(sentVersion) { sentToday(friend.uid, FriendInteraction.MORNING) }
                         DropdownMenuItem(
                             text = { Text(if (called) "明天早上會叫 ${friend.name} ✓" else "明天早上叫 ${friend.name} 吃早餐") },
