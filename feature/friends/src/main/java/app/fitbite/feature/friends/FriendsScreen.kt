@@ -1,6 +1,7 @@
 package app.fitbite.feature.friends
 
 import app.fitbite.core.designsystem.component.cardShadow
+import app.fitbite.core.designsystem.component.PillButton
 import app.fitbite.core.designsystem.component.heroBackground
 import android.content.Context
 import android.content.Intent
@@ -1055,19 +1056,25 @@ private fun FriendCard(
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 10.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(top = 12.dp),
+            ) {
                 val extra = if (MealShare.common(myMeals, friend.mealsOn(today)).isNotEmpty()) {
                     listOf(FriendInteraction.SAME_MEAL)
                 } else {
                     emptyList()
                 }
-                (FriendInteraction.suggestedFor(friend, today) + extra).forEach { type ->
+                (FriendInteraction.suggestedFor(friend, today) + extra).forEachIndexed { i, type ->
                     // sentVersion 變動時重新讀取「今天送過了沒」。
                     val sent = remember(sentVersion, type, friend.uid) { sentToday(friend.uid, type) }
-                    FilledTonalButton(onClick = { onSend(type) }, enabled = !busy && !sent) {
-                        Text(if (sent) "${type.label} ✓" else type.label)
-                    }
+                    PillButton(
+                        text = if (sent) "${type.label} ✓" else type.label,
+                        onClick = { onSend(type) },
+                        enabled = !busy && !sent,
+                        filled = i == 0 && !sent,
+                    )
                 }
             }
         }
