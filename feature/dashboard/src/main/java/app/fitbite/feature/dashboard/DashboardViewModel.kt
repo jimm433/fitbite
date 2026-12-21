@@ -14,6 +14,7 @@ import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.data.WaterRepository
 import app.fitbite.core.domain.Hydration
+import app.fitbite.core.domain.YesterdayRecap
 import java.time.LocalDate
 import app.fitbite.core.domain.MascotMood
 import app.fitbite.core.domain.NutritionCalculator
@@ -29,7 +30,9 @@ import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -51,6 +54,8 @@ data class DashboardUiState(
     val nextMeal: NextMeal.Plan? = null,
     val waterMl: Int = 0,
     val waterGoalMl: Int = 2000,
+    /** 早上首頁顯示的昨天回顧一句話。 */
+    val yesterdayLine: String? = null,
 )
 
 /**
@@ -92,6 +97,19 @@ class DashboardViewModel(
         .distinctUntilChanged()
         .flatMapLatest { day -> water.mlFor(day) }
 
+    /** 昨天記了哪些餐、喝水有沒有達標（早上的回顧用）。 */
+    private val yesterday = combine(
+        clock,
+        repository.profile.filterNotNull().map { Hydration.goalMl(it.weightKg) }.distinctUntilChanged(),
+    ) { (day, hour), goal -> Triple(day - 1, hour, goal) }
+        .distinctUntilChanged()
+        .mapLatest { (day, hour, goal) ->
+            if (hour !in YesterdayRecap.MORNING_HOURS) return@mapLatest null
+            val meals = diary.entriesFor(day).first().map { it.mealType }
+            val waterDone = water.mlFor(day).first() >= goal
+            YesterdayRecap.line(meals, waterDone, hour)
+        }
+
     val uiState: StateFlow<DashboardUiState?> = combine(
         repository.profile.filterNotNull(),
         mascotRepository.preference,
@@ -125,6 +143,7 @@ class DashboardViewModel(
             ),
         )
     }.combine(todayWater) { state, ml -> state.copy(waterMl = ml) }
+        .combine(yesterday) { state, line -> state.copy(yesterdayLine = line) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun addWater(deltaMl: Int) {
