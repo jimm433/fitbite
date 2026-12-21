@@ -1,6 +1,9 @@
 package app.fitbite.feature.diary
 
 import app.fitbite.core.designsystem.component.cardShadow
+import app.fitbite.core.designsystem.component.EmojiBadge
+import app.fitbite.core.designsystem.component.PillButton
+import app.fitbite.core.designsystem.component.heroBackground
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -287,29 +290,32 @@ private fun DateHeader(
 
 @Composable
 private fun SummaryPanel(state: DiaryUiState) {
-    Panel {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(20.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            Column {
-                SectionLabel("已攝取")
-                Text(text = "${state.totals.kcal} 大卡", style = MaterialTheme.typography.headlineMedium)
-                state.targetKcal?.let { target ->
-                    val remaining = target - state.totals.kcal
-                    Text(
-                        text = if (remaining >= 0) "目標 $target，還可以吃 $remaining" else "目標 $target，超過 ${-remaining}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+    val brand = app.fitbite.core.designsystem.theme.LocalBrandPalette.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .cardShadow()
+            .heroBackground(MaterialTheme.shapes.large)
+            .padding(20.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        Column {
+            Text("已攝取", style = MaterialTheme.typography.labelMedium, color = brand.onHero.copy(alpha = 0.7f))
+            Text(text = "${state.totals.kcal} 大卡", style = MaterialTheme.typography.headlineMedium, color = brand.onHero)
+            state.targetKcal?.let { target ->
+                val remaining = target - state.totals.kcal
+                Text(
+                    text = if (remaining >= 0) "目標 $target，還可以吃 $remaining" else "目標 $target，超過 ${-remaining}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = brand.onHero.copy(alpha = 0.75f),
+                )
             }
-            Column(horizontalAlignment = Alignment.End) {
-                MacroLine("蛋白質", state.totals.proteinG)
-                MacroLine("碳水", state.totals.carbG)
-                MacroLine("脂肪", state.totals.fatG)
-            }
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            MacroLine("蛋白質", state.totals.proteinG)
+            MacroLine("碳水", state.totals.carbG)
+            MacroLine("脂肪", state.totals.fatG)
         }
     }
 }
@@ -342,7 +348,19 @@ private fun MealSection(
     Panel {
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(text = meal.labelZh, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                EmojiBadge(
+                    when (meal) {
+                        MealType.BREAKFAST -> "🍳"
+                        MealType.LUNCH -> "🍱"
+                        MealType.DINNER -> "🍲"
+                        MealType.SNACK -> "🍪"
+                    },
+                )
+                Text(
+                    text = meal.labelZh,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f).padding(start = 12.dp),
+                )
                 Text(
                     text = "${entries.sumOf { it.kcal }.roundToInt()} 大卡",
                     style = MaterialTheme.typography.labelLarge,
@@ -361,21 +379,17 @@ private fun MealSection(
                     Text("照前一天的（${previous.size} 項 · ${previous.sumOf { it.kcal }.roundToInt()} 大卡）")
                 }
             }
-            FlowRow(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (onSearchFood != null) {
-                    TextButton(onClick = onSearchFood) { Text("搜尋食物") }
-                }
-                TextButton(onClick = onQuickAdd) { Text("快速輸入熱量") }
-                TextButton(onClick = onDrink) { Text("手搖飲") }
-                TextButton(onClick = onEatOut) { Text("火鍋／自助餐") }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (onUseTemplate != null) {
-                    TextButton(onClick = onUseTemplate) { Text("加入常用組合") }
-                }
-                if (entries.size >= 2) {
-                    TextButton(onClick = onSaveTemplate) { Text("存成常用組合") }
-                }
+            FlowRow(
+                modifier = Modifier.padding(top = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (onSearchFood != null) PillButton("＋ 搜尋食物", onSearchFood, filled = true)
+                PillButton("快速輸入熱量", onQuickAdd)
+                PillButton("手搖飲", onDrink)
+                PillButton("火鍋／自助餐", onEatOut)
+                if (onUseTemplate != null) PillButton("加入常用組合", onUseTemplate)
+                if (entries.size >= 2) PillButton("存成常用組合", onSaveTemplate)
             }
         }
     }

@@ -1,6 +1,7 @@
 package app.fitbite.feature.profile
 
 import app.fitbite.core.designsystem.component.cardShadow
+import app.fitbite.core.designsystem.component.heroBackground
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -204,14 +205,21 @@ fun ProfileScreen(
             .padding(top = 24.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .cardShadow()
+                .heroBackground(MaterialTheme.shapes.large)
+                .padding(18.dp),
+        ) {
             Image(
                 painter = painterResource(mascotPortrait(state.mascot.mascot)),
                 contentDescription = null,
                 modifier = Modifier
-                    .size(64.dp)
+                    .size(68.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainer),
+                    .background(MaterialTheme.colorScheme.surface),
             )
             Spacer(Modifier.width(16.dp))
             Column {
