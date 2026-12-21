@@ -104,6 +104,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     BIRTHDAY("生日快樂", "祝你生日快樂 🎂"),
     /** 送好友的夥伴一份小點心（PetSnack）；從好友卡選單送。 */
     SNACK("送點心", "送你的夥伴一份點心"),
+    /** 預約隔天早上叫好友起床吃早餐（MorningCall）；從好友卡選單送。 */
+    MORNING("叫你吃早餐", "叫你起床吃早餐囉 ☀️ 早餐要好好吃"),
     /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
     THANKS("回謝", "謝謝你！"),
     ;

@@ -184,6 +184,7 @@ fun FriendsRoute(
                 recentFoods = recentFoods,
                 onRecommend = viewModel::recommend,
                 onSendSnack = viewModel::sendSnack,
+                onMorningCall = viewModel::sendMorningCall,
                 onSetNickname = viewModel::setNickname,
                 onSaveFood = viewModel::saveRecommendedFood,
                 onAnswerQuestion = viewModel::answerQuestion,
@@ -321,6 +322,7 @@ fun FriendsScreen(
     recentFoods: List<DiaryEntry> = emptyList(),
     onRecommend: (FriendStatus, DiaryEntry) -> Unit = { _, _ -> },
     onSendSnack: (FriendStatus, PetSnack) -> Unit = { _, _ -> },
+    onMorningCall: (FriendStatus) -> Unit = {},
     onSaveFood: (InboxItem) -> Unit = {},
     onAnswerQuestion: (String) -> Unit = {},
     onSetNickname: (String, String?) -> Unit = { _, _ -> },
@@ -702,6 +704,7 @@ fun FriendsScreen(
                     milestone = FriendSquad.milestoneOf(friend, today),
                     onRecommend = { recommendTo = friend },
                     onSnack = { snackTo = friend },
+                    onMorningCall = { onMorningCall(friend) },
                     onNickname = { nicknaming = friend },
                     pinned = friend.uid in pinned,
                     onTogglePin = { pinned = PinnedFriends.toggle(appContext, friend.uid) },
@@ -880,6 +883,7 @@ private fun FriendCard(
     milestone: Int? = null,
     onRecommend: () -> Unit = {},
     onSnack: () -> Unit = {},
+    onMorningCall: () -> Unit = {},
     onNickname: () -> Unit = {},
     pinned: Boolean = false,
     onTogglePin: () -> Unit = {},
@@ -913,6 +917,12 @@ private fun FriendCard(
                         )
                         DropdownMenuItem(text = { Text("推薦食物給 ${friend.name}") }, onClick = { menu = false; onRecommend() })
                         DropdownMenuItem(text = { Text("送點心給夥伴") }, onClick = { menu = false; onSnack() })
+                        val called = remember(sentVersion) { sentToday(friend.uid, FriendInteraction.MORNING) }
+                        DropdownMenuItem(
+                            text = { Text(if (called) "明天早上會叫 ${friend.name} ✓" else "明天早上叫 ${friend.name} 吃早餐") },
+                            enabled = !called && !busy,
+                            onClick = { menu = false; onMorningCall() },
+                        )
                         DropdownMenuItem(text = { Text("移除好友") }, onClick = { menu = false; onRemove() })
                     }
                 }

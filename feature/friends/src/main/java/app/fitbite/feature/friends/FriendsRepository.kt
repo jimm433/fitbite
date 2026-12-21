@@ -11,6 +11,7 @@ import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.domain.PetSnack
 import app.fitbite.core.domain.FriendStatus
 import app.fitbite.core.domain.Mood
+import app.fitbite.core.domain.MorningCall
 import app.fitbite.core.domain.friendshipId
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
@@ -82,6 +83,8 @@ data class InboxItem(
     val foodId: String? = null,
     /** 送點心時的點心（PetSnack 名稱）。 */
     val snack: String? = null,
+    /** 早安叫醒：要出現的日子（epoch day）。 */
+    val wakeDay: Long? = null,
 ) {
     val text: String
         get() = if (type == FriendInteraction.RECOMMEND && !food.isNullOrBlank()) {
@@ -365,8 +368,19 @@ class FriendsRepository private constructor(private val context: Context) {
             db!!.collection("users").document(u.uid).collection("inbox")
                 .orderBy("createdAt", Query.Direction.DESCENDING).limit(30),
         ) { docs ->
-            docs.mapNotNull { it.toInboxItem() }
+            val now = java.time.LocalDateTime.now()
+            docs.mapNotNull { it.toInboxItem() }.filter {
+                it.type != FriendInteraction.MORNING || MorningCall.isDue(it.wakeDay, now.toLocalDate().toEpochDay(), now.hour)
+            }
         }
+    }
+
+    /** 還沒讀的早安叫醒（背景檢查用；只用 type 篩選，不需要複合索引）。 */
+    suspend fun morningCalls(): List<InboxItem> {
+        val u = auth?.currentUser ?: return emptyList()
+        val snap = db!!.collection("users").document(u.uid).collection("inbox")
+            .whereEqualTo("type", FriendInteraction.MORNING.name).limit(10).get().await()
+        return snap.documents.mapNotNull { it.toInboxItem() }.filter { !it.read }
     }
 
     /** 最近收到的互動（背景檢查用，一次性讀取）。 */
@@ -626,6 +640,7 @@ class FriendsRepository private constructor(private val context: Context) {
         food = getString("food")?.let(FriendInteraction::cleanFoodName),
         foodId = getString("foodId"),
         snack = getString("snack"),
+        wakeDay = getLong("wakeDay"),
     )
 
     private fun <T> docFlow(collection: String, id: String, map: (DocumentSnapshot?) -> T): Flow<T> = callbackFlow {

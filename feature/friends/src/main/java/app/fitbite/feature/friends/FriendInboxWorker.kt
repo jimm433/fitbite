@@ -1,6 +1,7 @@
 package app.fitbite.feature.friends
 
 import app.fitbite.core.domain.FriendInteraction
+import app.fitbite.core.domain.MorningCall
 import app.fitbite.core.domain.FriendSquad
 import app.fitbite.core.domain.FriendStatus
 import android.Manifest
@@ -38,7 +39,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         }
         val prefs = applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val lastSeen = prefs.getLong(KEY_LAST, 0L)
-        val fresh = items.filter { !it.read && it.createdAtMillis > lastSeen }
+        // 早安叫醒另外在隔天早上通知。
+        val fresh = items.filter { !it.read && it.createdAtMillis > lastSeen && it.type != FriendInteraction.MORNING }
         val nick = app.fitbite.core.data.FriendNicknames.getInstance(applicationContext)
         if (fresh.isNotEmpty()) {
             notify(applicationContext, fresh.map { it.copy(fromName = nick.display(it.fromUid, it.fromName)) })
@@ -68,6 +70,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
                 prefs.edit().putLong(KEY_LAST_MSG, messages.maxOf { it.message.createdAtMillis }).apply()
             }
         }
+        notifyMorningCalls(repo, prefs)
         notifyFinishedChallenges(repo, prefs)
         notifyFriendMilestones(repo, prefs)
         notifyTeamDoneToday(repo, prefs)
@@ -75,6 +78,25 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         notifyFriendRequests(repo, prefs)
         StepsChallengeSync.run(applicationContext)
         return Result.success()
+    }
+
+    /** 好友前一晚預約的早安叫醒：當天早上 7 點後通知一次。 */
+    private suspend fun notifyMorningCalls(repo: FriendsRepository, prefs: android.content.SharedPreferences) {
+        val now = java.time.LocalDateTime.now()
+        val today = now.toLocalDate().toEpochDay()
+        val calls = try {
+            repo.morningCalls()
+        } catch (_: Exception) {
+            return
+        }
+        val notified = prefs.getStringSet(KEY_MORNING, emptySet()).orEmpty()
+        val due = calls.filter { MorningCall.shouldNotify(it.wakeDay, today, now.hour) && it.id !in notified }
+        if (due.isEmpty()) return
+        val nick = app.fitbite.core.data.FriendNicknames.getInstance(applicationContext)
+        val names = due.map { nick.display(it.fromUid, it.fromName) }.distinct().joinToString("、")
+        post(applicationContext, MORNING_NOTIFICATION_ID, "早安 ☀️ $names 叫你起床吃早餐", "好好吃頓早餐，記得記錄喔")
+        // 只留最近的，避免越存越多。
+        prefs.edit().putStringSet(KEY_MORNING, (calls.map { it.id }.toSet() intersect notified) + due.map { it.id }).apply()
     }
 
     /** 挑戰結束後通知一次總結。 */
@@ -244,6 +266,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val REQUEST_NOTIFICATION_ID = 4106
         private const val DUO_NOTIFICATION_ID = 4107
         private const val KEY_DUO = "duo_milestones"
+        private const val MORNING_NOTIFICATION_ID = 4109
+        private const val KEY_MORNING = "morning_calls"
         private const val BIRTHDAY_NOTIFICATION_ID = 4108
         private const val KEY_BIRTHDAYS = "birthdays"
         private const val KEY_REQUESTS = "friend_requests"
