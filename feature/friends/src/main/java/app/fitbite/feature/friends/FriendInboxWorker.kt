@@ -69,6 +69,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         notifyFriendMilestones(repo, prefs)
         notifyTeamDoneToday(repo, prefs)
         notifyChallengeInvites(repo, prefs)
+        notifyFriendRequests(repo, prefs)
         return Result.success()
     }
 
@@ -109,6 +110,33 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         }
         // 只留進行中的，避免越存越多。
         prefs.edit().putStringSet(KEY_INVITES, active.map { it.id }.toSet()).apply()
+    }
+
+    /** 有人想加我好友、或對方接受了我的邀請時通知（第一次執行只記錄）。 */
+    private suspend fun notifyFriendRequests(repo: FriendsRepository, prefs: android.content.SharedPreferences) {
+        val all = try {
+            repo.friendshipsOnce()
+        } catch (_: Exception) {
+            return
+        }
+        val firstRun = !prefs.contains(KEY_REQUESTS)
+        val known = prefs.getStringSet(KEY_REQUESTS, emptySet()).orEmpty()
+        val keys = all.map { "${it.id}:${if (it.accepted) "ok" else "wait"}" }.toSet()
+        if (!firstRun) {
+            val nick = app.fitbite.core.data.FriendNicknames.getInstance(applicationContext)
+            val asking = all.filter { !it.accepted && it.incoming && "${it.id}:wait" !in known }
+            val accepted = all.filter { it.accepted && !it.incoming && "${it.id}:ok" !in known && "${it.id}:wait" in known }
+            when {
+                asking.size == 1 -> post(applicationContext, REQUEST_NOTIFICATION_ID, "${asking[0].otherName} 想加你好友", "打開 FitBite 接受邀請，一起記錄吧")
+                asking.size > 1 -> post(applicationContext, REQUEST_NOTIFICATION_ID, "${asking.size} 個好友邀請", "打開 FitBite 看看是誰")
+                accepted.isNotEmpty() -> {
+                    val name = app.fitbite.core.domain.FriendNickname.display(accepted[0].otherName, nick.get(accepted[0].otherUid))
+                    val text = if (accepted.size == 1) "$name 接受了你的好友邀請" else "$name 等 ${accepted.size} 位接受了你的好友邀請"
+                    post(applicationContext, REQUEST_NOTIFICATION_ID, "多了新朋友 🎉", text)
+                }
+            }
+        }
+        prefs.edit().putStringSet(KEY_REQUESTS, keys).apply()
     }
 
     /** 挑戰裡今天全員都完成時通知一次（每個挑戰每天最多一次）。 */
@@ -168,6 +196,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val KEY_LAST = "last_notified"
         private const val KEY_LAST_MSG = "last_message"
         private const val MESSAGE_NOTIFICATION_ID = 4101
+        private const val REQUEST_NOTIFICATION_ID = 4106
+        private const val KEY_REQUESTS = "friend_requests"
         private const val NOTIFICATION_ID = 4100
 
         fun schedule(context: Context) {
