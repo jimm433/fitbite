@@ -23,4 +23,10 @@ class PetSnackTest {
         val s = FriendStatus("u", "A", "KAKA", 1, 5, 10L, 10L)
         assert(FriendInteraction.SNACK !in FriendInteraction.suggestedFor(s, 10L))
     }
+
+    @Test
+    fun receivedLine_listsEmojis() {
+        assertNull(PetSnack.receivedLine(emptyList()))
+        assertEquals("夥伴今天收到 2 份點心 🍓🍪", PetSnack.receivedLine(listOf("STRAWBERRY", null)))
+    }
 }

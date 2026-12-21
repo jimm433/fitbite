@@ -480,11 +480,8 @@ fun FriendsScreen(
                 onSetMood = onSetMood,
                 onShareMeals = onShareMeals,
                 onUnshareMeals = onUnshareMeals,
-                birthdayWishes = state.inbox.count {
-                    it.type == FriendInteraction.BIRTHDAY &&
-                        java.time.Instant.ofEpochMilli(it.createdAtMillis).atZone(java.time.ZoneId.systemDefault())
-                            .toLocalDate().toEpochDay() == today
-                },
+                birthdayWishes = state.inbox.count { it.type == FriendInteraction.BIRTHDAY && it.receivedOn(today) },
+                snacksToday = state.inbox.filter { it.type == FriendInteraction.SNACK && it.receivedOn(today) }.map { it.snack },
             )
         }
         if (state.incoming.isNotEmpty()) {
@@ -730,6 +727,7 @@ private fun MyCard(
     onShareMeals: () -> Unit = {},
     onUnshareMeals: () -> Unit = {},
     birthdayWishes: Int = 0,
+    snacksToday: List<String?> = emptyList(),
 ) {
     var menu by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
@@ -779,6 +777,12 @@ private fun MyCard(
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.padding(start = 8.dp),
                     )
+                }
+            }
+            PetSnack.receivedLine(snacksToday)?.let {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
+                    MascotAnimation(Mascot.KAKA, MascotAction.FRUIT, modifier = Modifier.size(40.dp))
+                    Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp))
                 }
             }
             if (account?.paused == true) {
@@ -1303,3 +1307,6 @@ private fun BirthdayDialog(current: String?, onDismiss: () -> Unit, onSave: (Str
         dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
     )
 }
+
+private fun InboxItem.receivedOn(today: Long): Boolean =
+    java.time.Instant.ofEpochMilli(createdAtMillis).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay() == today

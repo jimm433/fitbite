@@ -15,6 +15,13 @@ enum class PetSnack(val emoji: String, val label: String) {
     companion object {
         fun fromKey(key: String?): PetSnack? = entries.firstOrNull { it.name == key }
 
+        /** 今天收到的點心，在我的卡片上顯示一句（沒有就不顯示）。 */
+        fun receivedLine(keys: List<String?>): String? {
+            if (keys.isEmpty()) return null
+            val emojis = keys.map { fromKey(it)?.emoji ?: "🍪" }.take(8).joinToString("")
+            return "夥伴今天收到 ${keys.size} 份點心 $emojis"
+        }
+
         /** 收到點心時的一句話。 */
         fun line(fromName: String, snack: PetSnack?): String =
             if (snack == null) "$fromName 送你的夥伴一份點心" else "$fromName 送你的夥伴一份 ${snack.display}"
