@@ -597,6 +597,13 @@ class FriendsRepository private constructor(private val context: Context) {
         ).await()
     }
 
+    /** 收回自己的留言（規則只允許刪自己的）。 */
+    suspend fun unsendMessage(friendUid: String, messageId: String) {
+        val u = auth?.currentUser ?: throw FriendError("請先登入")
+        db!!.collection("friendships").document(friendshipId(u.uid, friendUid)).collection("messages")
+            .document(messageId).delete().await()
+    }
+
     /** 背景檢查用：最近 [withinDays] 天內結束的挑戰。 */
     suspend fun recentlyFinishedChallenges(today: Long, withinDays: Int = 3): List<Challenge> {
         val u = auth?.currentUser ?: return emptyList()
