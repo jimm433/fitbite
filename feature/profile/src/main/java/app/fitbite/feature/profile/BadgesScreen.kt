@@ -1,7 +1,16 @@
 package app.fitbite.feature.profile
 
 import app.fitbite.core.designsystem.component.cardShadow
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.StrokeCap
+import app.fitbite.core.designsystem.component.heroBackground
+import app.fitbite.core.designsystem.theme.LocalBrandPalette
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,8 +23,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -82,13 +89,7 @@ fun BadgesRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 IconButton(onClick = onBack, modifier = Modifier.padding(top = 4.dp)) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
                 }
-                Text("成就徽章", style = MaterialTheme.typography.headlineMedium)
-                Text(
-                    "已解鎖 ${list.count { it.unlocked }} / ${list.size} 個。只看有沒有持續記錄，不看吃多吃少。",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
-                )
+                BadgesHero(unlocked = list.count { it.unlocked }, total = list.size)
             }
         }
         items(list, key = { it.id }) { badge -> BadgeCard(badge) }
@@ -96,10 +97,49 @@ fun BadgesRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
+private fun BadgesHero(unlocked: Int, total: Int) {
+    val brand = LocalBrandPalette.current
+    val shape = MaterialTheme.shapes.extraLarge
+    Column(
+        modifier = Modifier
+            .padding(top = 4.dp, bottom = 8.dp)
+            .fillMaxWidth()
+            .cardShadow(shape)
+            .heroBackground(shape)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text("成就徽章 🏅", style = MaterialTheme.typography.headlineSmall, color = brand.onHero)
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text("$unlocked", style = MaterialTheme.typography.displaySmall, color = brand.primary)
+            Text(
+                " / $total 個已解鎖",
+                style = MaterialTheme.typography.titleMedium,
+                color = brand.inkSoft,
+                modifier = Modifier.padding(bottom = 6.dp),
+            )
+        }
+        LinearProgressIndicator(
+            progress = { if (total == 0) 0f else unlocked.toFloat() / total },
+            color = brand.heroRing,
+            trackColor = brand.heroRingTrack,
+            strokeCap = StrokeCap.Round,
+            modifier = Modifier.fillMaxWidth().height(8.dp),
+        )
+        Text(
+            "只看有沒有持續記錄、有沒有關心朋友，不看吃多吃少。",
+            style = MaterialTheme.typography.bodySmall,
+            color = brand.inkSoft,
+        )
+    }
+}
+
+@Composable
 private fun BadgeCard(badge: Achievements.Badge) {
+    val brand = LocalBrandPalette.current
     Surface(
         shape = MaterialTheme.shapes.large,
-        color = if (badge.unlocked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+        color = MaterialTheme.colorScheme.surface,
         modifier = Modifier.cardShadow().fillMaxWidth(),
     ) {
         Column(
@@ -107,11 +147,21 @@ private fun BadgeCard(badge: Achievements.Badge) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Icon(
-                if (badge.unlocked) Icons.Filled.Star else Icons.Filled.Lock,
-                contentDescription = null,
-                tint = if (badge.unlocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-            )
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(52.dp)
+                    .background(
+                        if (badge.unlocked) brand.highlight.copy(alpha = 0.45f) else brand.containerHigh,
+                        CircleShape,
+                    ),
+            ) {
+                Text(
+                    if (badge.unlocked) "🏅" else "🔒",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.alpha(if (badge.unlocked) 1f else 0.5f),
+                )
+            }
             Text(badge.title, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
             Text(
                 badge.description,
@@ -120,12 +170,20 @@ private fun BadgeCard(badge: Achievements.Badge) {
                 textAlign = TextAlign.Center,
             )
             if (!badge.unlocked) {
-                LinearProgressIndicator(progress = { badge.fraction }, modifier = Modifier.fillMaxWidth())
+                LinearProgressIndicator(
+                    progress = { badge.fraction },
+                    color = brand.heroRing,
+                    trackColor = brand.heroRingTrack,
+                    strokeCap = StrokeCap.Round,
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 Text(
                     "${badge.current.coerceAtMost(badge.goal)} / ${badge.goal}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            } else {
+                Text("已解鎖", style = MaterialTheme.typography.labelMedium, color = brand.primary)
             }
         }
     }
