@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.fitbite.core.domain.Birthday
 import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendInteraction
+import app.fitbite.core.domain.MorningCall
 import app.fitbite.core.domain.PetSnack
 import app.fitbite.core.domain.FriendNickname
 import app.fitbite.core.domain.FriendStatus
@@ -100,6 +101,17 @@ class FriendsViewModel(
     /** 推薦食物時可以挑的最近吃過的食物。 */
     val recentFoods: StateFlow<List<DiaryEntry>> = (diary?.recentFoods(12) ?: flowOf(emptyList()))
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun sendMorningCall(friend: FriendStatus) {
+        run("明天早上 ${MorningCall.HOUR} 點後會叫 ${friend.name} 吃早餐") {
+            repo.send(
+                friend.uid,
+                FriendInteraction.MORNING,
+                mapOf("wakeDay" to MorningCall.wakeDayFor(java.time.LocalDate.now().toEpochDay())),
+            )
+            _sentVersion.value++
+        }
+    }
 
     fun sendSnack(friend: FriendStatus, snack: PetSnack) {
         run("已送 ${snack.display} 給 ${friend.name} 的夥伴") {
