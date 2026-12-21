@@ -10,9 +10,10 @@ on:
 permissions:
   contents: write
 
+# 連續合併好幾個 PR 時，只建置最新那次，省免費分鐘數。
 concurrency:
   group: release
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   release:
