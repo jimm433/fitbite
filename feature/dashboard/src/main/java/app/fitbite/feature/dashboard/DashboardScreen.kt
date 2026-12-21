@@ -241,11 +241,11 @@ private fun MascotCard(
                             Text(
                                 text = "連續記錄 $streakDays 天",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier
-                                    .clip(MaterialTheme.shapes.extraSmall)
-                                    .background(MaterialTheme.colorScheme.secondaryContainer)
-                                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                                    .clip(androidx.compose.foundation.shape.CircleShape)
+                                    .background(MaterialTheme.colorScheme.primaryContainer)
+                                    .padding(horizontal = 10.dp, vertical = 3.dp),
                             )
                         }
                     }
@@ -253,12 +253,16 @@ private fun MascotCard(
                     Text(
                         text = if (tappedAction == null) mood.message else "${mascot.nameZh}正在${action.labelZh}。",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .clip(MaterialTheme.shapes.medium)
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                     )
                     Text(
                         text = if (picking) "完成" else "換夥伴",
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.secondary,
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
                             .clip(MaterialTheme.shapes.extraSmall)
                             .clickable { picking = !picking }
@@ -276,7 +280,7 @@ private fun MascotCard(
                                 modifier = Modifier
                                     .clip(MaterialTheme.shapes.medium)
                                     .background(
-                                        if (selected) MaterialTheme.colorScheme.secondaryContainer
+                                        if (selected) MaterialTheme.colorScheme.primaryContainer
                                         else MaterialTheme.colorScheme.surfaceContainer,
                                     )
                                     .clickable {
