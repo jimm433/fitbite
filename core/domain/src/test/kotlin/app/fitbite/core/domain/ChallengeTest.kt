@@ -103,4 +103,11 @@ class ChallengePendingTest {
         org.junit.Assert.assertEquals(listOf("c"), c.pendingToday(today, "a").map { it.uid })
         org.junit.Assert.assertTrue(c.pendingToday(20_010L, "a").isEmpty())
     }
+
+    @org.junit.Test
+    fun stepsGoal() {
+        org.junit.Assert.assertTrue(Challenge.stepsDone(6000))
+        org.junit.Assert.assertFalse(Challenge.stepsDone(5999))
+        org.junit.Assert.assertEquals(Challenge.Type.STEPS, Challenge.Type.fromKey("STEPS"))
+    }
 }

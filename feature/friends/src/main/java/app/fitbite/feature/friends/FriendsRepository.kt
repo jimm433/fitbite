@@ -456,8 +456,25 @@ class FriendsRepository private constructor(private val context: Context) {
                     val current = c.members.firstOrNull { it.uid == u.uid }?.doneDays.orEmpty()
                     if (today !in current) ref.update("progress.${u.uid}", FieldValue.arrayUnion(today)).await()
                 }
+                // 步數由 markStepsDoneToday 另外更新。
+                Challenge.Type.STEPS -> Unit
             }
         }
+    }
+
+    /** 今天步數達標：把進行中的「一起走路」挑戰打勾。 */
+    suspend fun markStepsDoneToday() {
+        val u = auth?.currentUser ?: return
+        val store = db!!
+        val today = LocalDate.now().toEpochDay()
+        val snap = store.collection("challenges").whereArrayContains("memberUids", u.uid).get().await()
+        snap.documents.mapNotNull { it.toChallenge() }
+            .filter { it.type == Challenge.Type.STEPS && it.isActive(today) }
+            .filter { c -> today !in c.members.firstOrNull { it.uid == u.uid }?.doneDays.orEmpty() }
+            .forEach { c ->
+                store.collection("challenges").document(c.id)
+                    .update("progress.${u.uid}", FieldValue.arrayUnion(today)).await()
+            }
     }
 
     /** 和某位好友的留言（最近 50 則，舊到新）。 */
