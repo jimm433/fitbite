@@ -30,6 +30,12 @@ class BirthdayTest {
     }
 
     @Test
+    fun myLine_countsWishes() {
+        assertEquals("🎂 生日快樂！今天收到 3 則好友祝福", Birthday.myLine(3))
+        assertEquals("🎂 生日快樂！今天好好犒賞自己", Birthday.myLine(0))
+    }
+
+    @Test
     fun key_isZeroPadded() {
         assertEquals("03-04", Birthday.key(MonthDay.of(3, 4)))
     }

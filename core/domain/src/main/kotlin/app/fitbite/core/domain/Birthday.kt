@@ -40,6 +40,10 @@ object Birthday {
 
     fun isToday(key: String?, today: Long): Boolean = daysUntil(key, today) == 0
 
+    /** 自己生日當天在「我的」卡片上的一句話。 */
+    fun myLine(wishes: Int): String =
+        if (wishes > 0) "🎂 生日快樂！今天收到 $wishes 則好友祝福" else "🎂 生日快樂！今天好好犒賞自己"
+
     /** 好友卡上的一句話：當天或 7 天內才顯示。 */
     fun friendLine(name: String, key: String?, today: Long): String? = when (val d = daysUntil(key, today)) {
         null -> null

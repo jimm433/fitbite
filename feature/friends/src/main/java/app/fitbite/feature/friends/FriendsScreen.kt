@@ -478,6 +478,11 @@ fun FriendsScreen(
                 onSetMood = onSetMood,
                 onShareMeals = onShareMeals,
                 onUnshareMeals = onUnshareMeals,
+                birthdayWishes = state.inbox.count {
+                    it.type == FriendInteraction.BIRTHDAY &&
+                        java.time.Instant.ofEpochMilli(it.createdAtMillis).atZone(java.time.ZoneId.systemDefault())
+                            .toLocalDate().toEpochDay() == today
+                },
             )
         }
         if (state.incoming.isNotEmpty()) {
@@ -720,6 +725,7 @@ private fun MyCard(
     onSetMood: (Mood?) -> Unit = {},
     onShareMeals: () -> Unit = {},
     onUnshareMeals: () -> Unit = {},
+    birthdayWishes: Int = 0,
 ) {
     var menu by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
@@ -759,6 +765,18 @@ private fun MyCard(
                 style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold),
                 modifier = Modifier.padding(vertical = 8.dp),
             )
+            if (account != null && Birthday.isToday(account.birthday, today)) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
+                    MascotAnimation(Mascot.KAKA, MascotAction.REWARD, modifier = Modifier.size(40.dp))
+                    Text(
+                        Birthday.myLine(birthdayWishes),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+            }
             if (account?.paused == true) {
                 Text(
                     "暫停分享中：好友只看得到你的名稱和夥伴",
