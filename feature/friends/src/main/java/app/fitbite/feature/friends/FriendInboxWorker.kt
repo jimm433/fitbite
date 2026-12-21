@@ -190,7 +190,24 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             val senders = messages.map { it.fromName }.distinct()
             val title = if (senders.size == 1) "$name 留言給你" else "${senders.size} 位好友留言給你"
             val text = if (messages.size == 1) last.message.text else messages.takeLast(3).joinToString("\n") { "${it.fromName}：${it.message.text}" }
-            post(context, MESSAGE_NOTIFICATION_ID, title, text)
+            // 只有一位好友留言時，通知上可以直接回覆。
+            val reply = if (senders.size == 1 && last.fromUid.isNotBlank()) {
+                val intent = Intent(context, ReplyReceiver::class.java)
+                    .putExtra(ReplyReceiver.EXTRA_UID, last.fromUid)
+                    .putExtra(ReplyReceiver.EXTRA_NOTIFICATION_ID, MESSAGE_NOTIFICATION_ID)
+                // RemoteInput 需要可變的 PendingIntent；intent 指定了元件，不會被別的 App 攔截。
+                val pending = PendingIntent.getBroadcast(
+                    context,
+                    last.fromUid.hashCode() + 1,
+                    intent,
+                    PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+                val input = androidx.core.app.RemoteInput.Builder(ReplyReceiver.KEY_TEXT).setLabel("回覆 $name").build()
+                NotificationCompat.Action.Builder(0, "回覆", pending).addRemoteInput(input).setAllowGeneratedReplies(true).build()
+            } else {
+                null
+            }
+            post(context, MESSAGE_NOTIFICATION_ID, title, text, reply)
         }
 
         private fun notify(context: Context, items: List<InboxItem>) {
