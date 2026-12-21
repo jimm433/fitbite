@@ -75,3 +75,19 @@ class FriendFeedExtrasTest {
         org.junit.Assert.assertFalse(msg in texts(null))
     }
 }
+
+class FriendFeedNearMilestoneTest {
+    private val today = 20_000L
+
+    @Test
+    fun cheersWhenOneDayFromMilestone() {
+        val f = FriendStatus("n", "阿明", "KAKA", 1, 29, today - 1, null)
+        assertEquals(30, FriendSquad.nearMilestoneOf(f, today))
+        assertTrue(FriendFeed.today(listOf(f), today).any { it.text == "再記錄一天就連續 30 天了，一起幫忙加油 💪" })
+        // 今天已記錄、不是昨天記錄、暫停分享、差不只一天，都不提。
+        assertEquals(null, FriendSquad.nearMilestoneOf(f.copy(lastLoggedDay = today), today))
+        assertEquals(null, FriendSquad.nearMilestoneOf(f.copy(lastLoggedDay = today - 2), today))
+        assertEquals(null, FriendSquad.nearMilestoneOf(f.copy(paused = true), today))
+        assertEquals(null, FriendSquad.nearMilestoneOf(f.copy(streak = 27), today))
+    }
+}

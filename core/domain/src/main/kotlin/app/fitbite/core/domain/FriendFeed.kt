@@ -48,6 +48,9 @@ object FriendFeed {
                     add(Item(f.uid, f.name, f.mascot, "好幾天沒看到你了，有空聊聊嗎？", highlight = false))
                 }
             }
+            FriendSquad.nearMilestoneOf(f, today)?.let {
+                add(Item(f.uid, f.name, f.mascot, "再記錄一天就連續 $it 天了，一起幫忙加油 💪"))
+            }
             if (f.loggedOn(today) && FriendSquad.milestoneOf(f, today) == null && meals.isEmpty()) {
                 add(Item(f.uid, f.name, f.mascot, "今天有記錄 ✓"))
             }
