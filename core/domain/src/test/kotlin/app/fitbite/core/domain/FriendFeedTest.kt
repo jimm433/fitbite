@@ -99,6 +99,9 @@ class AlmostInteractionTest {
         val f = FriendStatus("n", "阿明", "KAKA", 1, 13, today - 1, null)
         assertTrue(FriendInteraction.ALMOST in FriendInteraction.suggestedFor(f, today))
         assertTrue(FriendInteraction.ALMOST !in FriendInteraction.suggestedFor(f.copy(streak = 10), today))
+    }
+}
+
 class SameAnswerFeedTest {
     @Test
     fun highlightsSameAnswer() {
