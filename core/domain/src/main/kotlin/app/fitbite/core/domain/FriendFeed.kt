@@ -5,6 +5,10 @@ package app.fitbite.core.domain
  */
 object FriendFeed {
 
+    /** 幾天沒記錄才提一句；太久（可能已經不用了）就不再提。 */
+    const val MISSING_DAYS = 3L
+    const val MISSING_MAX_DAYS = 14L
+
     data class Item(val uid: String, val name: String, val mascot: String, val text: String, val highlight: Boolean = false)
 
     /** [duoStreaks]：和每位好友一起記錄的連續天數（uid → 天數），到里程碑那天會置頂一則。 */
@@ -37,6 +41,13 @@ object FriendFeed {
                 add(Item(f.uid, f.name, f.mascot, "今天心情 ${it.emoji} ${it.label}$same"))
             }
             if (f.waterDoneOn(today)) add(Item(f.uid, f.name, f.mascot, "喝水達標了 💧"))
+            // 好幾天沒記錄：只是提醒你關心一下，不顯示天數以外的資料，也不催促。
+            f.lastLoggedDay?.let { last ->
+                val gap = today - last
+                if (gap in MISSING_DAYS..MISSING_MAX_DAYS) {
+                    add(Item(f.uid, f.name, f.mascot, "好幾天沒看到你了，有空聊聊嗎？", highlight = false))
+                }
+            }
             if (f.loggedOn(today) && FriendSquad.milestoneOf(f, today) == null && meals.isEmpty()) {
                 add(Item(f.uid, f.name, f.mascot, "今天有記錄 ✓"))
             }
