@@ -18,6 +18,9 @@ class FriendNicknames private constructor(context: Context) {
 
     fun get(uid: String): String? = prefs.getString(uid, null)
 
+    /** 有暱稱用暱稱，給通知和小工具用。 */
+    fun display(uid: String, name: String): String = FriendNickname.display(name, get(uid))
+
     /** 傳空字串或 null 就清掉暱稱。 */
     fun set(uid: String, nickname: String?) {
         val clean = FriendNickname.clean(nickname)
