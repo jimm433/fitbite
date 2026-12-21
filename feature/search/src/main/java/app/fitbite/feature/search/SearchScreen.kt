@@ -1,5 +1,6 @@
 package app.fitbite.feature.search
 
+import app.fitbite.core.designsystem.component.cardShadow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -183,13 +184,14 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium)
-                    .padding(horizontal = 16.dp),
+                    .heightIn(min = 54.dp)
+                    .cardShadow(androidx.compose.foundation.shape.CircleShape)
+                    .background(MaterialTheme.colorScheme.surface, androidx.compose.foundation.shape.CircleShape)
+                    .padding(horizontal = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Icon(Icons.Filled.Search, contentDescription = null, tint = muted)
+                Icon(Icons.Filled.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Box(modifier = Modifier.weight(1f)) {
                     if (query.isEmpty()) {
                         Text("雞胸肉、地瓜、無糖豆漿", style = MaterialTheme.typography.bodyLarge, color = muted)

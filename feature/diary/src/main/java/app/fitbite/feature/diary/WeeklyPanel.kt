@@ -31,7 +31,7 @@ import kotlin.math.max
 @Composable
 internal fun WeeklyPanel(week: WeeklyReport.Summary, targetKcal: Int, onLengthChange: (Int) -> Unit = {}) {
     val length = week.days.size
-    val sage = MaterialTheme.colorScheme.secondary
+    val sage = app.fitbite.core.designsystem.theme.LocalBrandPalette.current.heroRing
     val muted = MaterialTheme.colorScheme.surfaceContainerHigh
     val over = MaterialTheme.colorScheme.onSurfaceVariant
     val line = MaterialTheme.colorScheme.outline
