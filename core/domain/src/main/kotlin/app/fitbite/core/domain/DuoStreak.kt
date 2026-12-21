@@ -13,6 +13,11 @@ object DuoStreak {
         return count
     }
 
+    private val MILESTONES = setOf(3, 7, 14, 30, 50, 100, 200, 365)
+
+    /** 值得通知一下的天數。 */
+    fun isMilestone(streak: Int): Boolean = streak in MILESTONES
+
     /** 至少 2 天才顯示。 */
     fun label(streak: Int): String? = if (streak >= 2) "你們一起記錄 $streak 天 🤝" else null
 }

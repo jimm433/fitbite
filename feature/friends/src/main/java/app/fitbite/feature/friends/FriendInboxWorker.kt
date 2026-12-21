@@ -2,6 +2,7 @@ package app.fitbite.feature.friends
 
 import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.domain.FriendSquad
+import app.fitbite.core.domain.FriendStatus
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -115,6 +116,22 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         prefs.edit().putStringSet(KEY_INVITES, active.map { it.id }.toSet()).apply()
     }
 
+    /** 和某位好友一起記錄到 3、7、14… 天時通知一次。 */
+    private fun notifyDuoMilestones(friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
+        val notified = prefs.getStringSet(KEY_DUO, emptySet()).orEmpty()
+            .filter { it.substringAfterLast('@').toLongOrNull()?.let { d -> d >= today - 7 } == true }
+            .toSet()
+        val fresh = friends.mapNotNull { f ->
+            val n = app.fitbite.core.domain.DuoStreak.of(app.fitbite.core.data.DuoDays.get(applicationContext, f.uid), today)
+            if (app.fitbite.core.domain.DuoStreak.isMilestone(n) && "${f.uid}@$today" !in notified) f to n else null
+        }
+        if (fresh.isEmpty()) return
+        val (f, n) = fresh.first()
+        val text = if (fresh.size == 1) "你和 ${f.name} 一起記錄 $n 天了！送個擊掌吧" else "你和 ${f.name} 等 ${fresh.size} 位好友都一起記錄到新里程碑了"
+        post(applicationContext, DUO_NOTIFICATION_ID, "一起記錄 $n 天 🤝", text)
+        prefs.edit().putStringSet(KEY_DUO, notified + fresh.map { "${it.first.uid}@$today" }).apply()
+    }
+
     /** 有人想加我好友、或對方接受了我的邀請時通知（第一次執行只記錄）。 */
     private suspend fun notifyFriendRequests(repo: FriendsRepository, prefs: android.content.SharedPreferences) {
         val all = try {
@@ -179,7 +196,9 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             false
         }
         if (iLogged) {
-            friends.filter { it.loggedOn(today) }.forEach { app.fitbite.core.data.DuoDays.record(applicationContext, it.uid, today) }
+            val together = friends.filter { it.loggedOn(today) }
+            together.forEach { app.fitbite.core.data.DuoDays.record(applicationContext, it.uid, today) }
+            notifyDuoMilestones(together, today, prefs)
         }
         val notified = prefs.getStringSet(KEY_MILESTONES, emptySet()).orEmpty()
             .filter { it.substringAfterLast('@').toLongOrNull()?.let { d -> d >= today - 7 } == true }
@@ -209,6 +228,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val KEY_LAST_MSG = "last_message"
         private const val MESSAGE_NOTIFICATION_ID = 4101
         private const val REQUEST_NOTIFICATION_ID = 4106
+        private const val DUO_NOTIFICATION_ID = 4107
+        private const val KEY_DUO = "duo_milestones"
         private const val KEY_REQUESTS = "friend_requests"
         private const val NOTIFICATION_ID = 4100
 

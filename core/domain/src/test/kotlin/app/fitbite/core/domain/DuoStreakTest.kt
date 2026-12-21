@@ -19,4 +19,10 @@ class DuoStreakTest {
         assertNull(DuoStreak.label(1))
         assertEquals("你們一起記錄 4 天 🤝", DuoStreak.label(4))
     }
+
+    @Test
+    fun milestones() {
+        org.junit.Assert.assertTrue(DuoStreak.isMilestone(7))
+        org.junit.Assert.assertFalse(DuoStreak.isMilestone(8))
+    }
 }
