@@ -332,7 +332,11 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             val name = last.fromName
             val senders = messages.map { it.fromName }.distinct()
             val title = if (senders.size == 1) "$name 留言給你" else "${senders.size} 位好友留言給你"
-            val text = if (messages.size == 1) last.message.text else messages.takeLast(3).joinToString("\n") { "${it.fromName}：${it.message.text}" }
+            val text = if (messages.size == 1) {
+                app.fitbite.core.domain.ChatSticker.preview(last.message.text)
+            } else {
+                messages.takeLast(3).joinToString("\n") { "${it.fromName}：${app.fitbite.core.domain.ChatSticker.preview(it.message.text)}" }
+            }
             // 只有一位好友留言時，通知上可以直接回覆。
             val reply = if (senders.size == 1 && last.fromUid.isNotBlank()) {
                 val intent = Intent(context, ReplyReceiver::class.java)

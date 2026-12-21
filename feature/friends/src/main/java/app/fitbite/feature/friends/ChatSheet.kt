@@ -45,7 +45,12 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.domain.ChatQuickLines
+import app.fitbite.core.domain.ChatSticker
+import app.fitbite.core.mascot.MascotAnimation
 import app.fitbite.core.domain.FriendStatus
 import kotlinx.coroutines.launch
 
@@ -65,6 +70,8 @@ internal fun ChatSheet(
     var text by rememberSaveable { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var unsending by remember { mutableStateOf<ChatMessage?>(null) }
+    var showStickers by rememberSaveable { mutableStateOf(false) }
+    val myPet by remember { MascotRepository.getInstance(context).preference }.collectAsStateWithLifecycle(initialValue = null)
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -96,7 +103,7 @@ internal fun ChatSheet(
         AlertDialog(
             onDismissRequest = { unsending = null },
             title = { Text("收回這則留言？") },
-            text = { Text("「${m.text.take(40)}」會從你們兩人的聊天裡刪掉。") },
+            text = { Text("「${ChatSticker.preview(m.text).take(40)}」會從你們兩人的聊天裡刪掉。") },
             confirmButton = {
                 TextButton(onClick = {
                     unsending = null
@@ -149,7 +156,35 @@ internal fun ChatSheet(
                 val now = java.time.LocalDateTime.now()
                 ChatQuickLines.forFriend(friend, now.toLocalDate().toEpochDay(), now.hour)
             }
+            val pet = myPet?.takeIf { it.visible }
+            if (showStickers && pet != null) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(ChatSticker.choices) { action ->
+                        MascotAnimation(
+                            pet.mascot,
+                            action,
+                            modifier = Modifier
+                                .size(64.dp)
+                                .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium)
+                                .clickable(enabled = !sending) {
+                                    send(ChatSticker.encode(pet.mascot, action))
+                                    showStickers = false
+                                }
+                                .padding(6.dp),
+                            contentDescription = "傳貼圖：${pet.mascot.nameZh}${action.labelZh}",
+                        )
+                    }
+                }
+            }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (pet != null) {
+                    item {
+                        AssistChip(
+                            onClick = { showStickers = !showStickers },
+                            label = { Text(if (showStickers) "收起貼圖" else "🐾 貼圖") },
+                        )
+                    }
+                }
                 items(quick) { line ->
                     AssistChip(onClick = { send(line) }, label = { Text(line) }, enabled = !sending)
                 }
@@ -195,7 +230,15 @@ private fun Bubble(m: ChatMessage, onLongPress: () -> Unit = {}) {
         horizontalArrangement = if (m.mine) Arrangement.End else Arrangement.Start,
     ) {
         Column(horizontalAlignment = if (m.mine) Alignment.End else Alignment.Start) {
-            Text(
+            val sticker = remember(m.text) { ChatSticker.parse(m.text) }
+            if (sticker != null) {
+                MascotAnimation(
+                    sticker.mascot,
+                    sticker.action,
+                    modifier = Modifier.size(96.dp),
+                    contentDescription = "貼圖：${sticker.label}",
+                )
+            } else Text(
                 m.text,
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (m.mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
