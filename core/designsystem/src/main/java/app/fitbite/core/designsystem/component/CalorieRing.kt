@@ -30,13 +30,14 @@ fun CalorieRing(
     targetKcal: Int,
     modifier: Modifier = Modifier,
     size: Dp = 208.dp,
-    strokeWidth: Dp = 10.dp,
+    strokeWidth: Dp = 14.dp,
 ) {
     val progress = if (targetKcal <= 0) 0f else (consumedKcal.toFloat() / targetKcal).coerceIn(0f, 1f)
     val animated by animateFloatAsState(targetValue = progress, animationSpec = tween(600), label = "calorieRing")
     val remaining = targetKcal - consumedKcal
-    val track = MaterialTheme.colorScheme.surfaceContainerHigh
-    val bar = MaterialTheme.colorScheme.secondary
+    val brand = app.fitbite.core.designsystem.theme.LocalBrandPalette.current
+    val track = brand.heroRingTrack
+    val bar = if (remaining >= 0) brand.heroRing else MaterialTheme.colorScheme.error
 
     Box(
         modifier = modifier
@@ -58,7 +59,7 @@ fun CalorieRing(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(text = "${kotlin.math.abs(remaining)}", style = MaterialTheme.typography.displayLarge)
+            Text(text = "${kotlin.math.abs(remaining)}", style = if (size < 180.dp) MaterialTheme.typography.displayMedium else MaterialTheme.typography.displayLarge)
             Text(
                 text = "大卡",
                 style = MaterialTheme.typography.labelMedium,

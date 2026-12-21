@@ -1,5 +1,6 @@
 package app.fitbite.feature.friends
 
+import app.fitbite.core.designsystem.component.cardShadow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -58,10 +59,9 @@ fun DailyQuestsCard(modifier: Modifier = Modifier) {
         if (allDone) SocialStats.recordQuestComplete(context, today)
     }
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.cardShadow().fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(DailyQuests.headline(quests), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)

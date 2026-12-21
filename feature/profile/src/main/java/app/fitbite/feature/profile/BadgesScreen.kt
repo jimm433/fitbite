@@ -1,5 +1,6 @@
 package app.fitbite.feature.profile
 
+import app.fitbite.core.designsystem.component.cardShadow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -99,8 +100,7 @@ private fun BadgeCard(badge: Achievements.Badge) {
     Surface(
         shape = MaterialTheme.shapes.large,
         color = if (badge.unlocked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.cardShadow().fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),

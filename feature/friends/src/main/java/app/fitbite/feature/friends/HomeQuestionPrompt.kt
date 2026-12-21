@@ -1,5 +1,6 @@
 package app.fitbite.feature.friends
 
+import app.fitbite.core.designsystem.component.cardShadow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -31,10 +32,9 @@ fun HomeQuestionPrompt(onOpen: () -> Unit) {
     if (me.paused || friends.isEmpty() || me.answerOn(today) != null) return
     val answered = friends.count { it.answerOn(today) != null }
     Surface(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen),
+        modifier = Modifier.cardShadow().fillMaxWidth().clickable(onClick = onOpen),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(

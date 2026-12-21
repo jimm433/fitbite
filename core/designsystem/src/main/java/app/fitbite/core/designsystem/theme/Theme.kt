@@ -2,68 +2,65 @@ package app.fitbite.core.designsystem.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-private val LightColors = lightColorScheme(
-    primary = Ink,
-    onPrimary = LightSurface,
-    secondary = Sage,
-    onSecondary = LightSurface,
-    secondaryContainer = SageContainerLight,
-    onSecondaryContainer = Ink,
-    background = LightBackground,
-    onBackground = Ink,
-    surface = LightSurface,
-    onSurface = Ink,
-    surfaceVariant = LightContainer,
-    onSurfaceVariant = InkSoft,
-    surfaceContainerLowest = LightSurface,
-    surfaceContainerLow = LightSurface,
-    surfaceContainer = LightContainer,
-    surfaceContainerHigh = LightContainerHigh,
-    surfaceContainerHighest = LightContainerHigh,
-    outline = InkSoft,
-    outlineVariant = LightOutline,
-    error = ErrorLight,
-)
+private fun schemeOf(p: BrandPalette, dark: Boolean): ColorScheme {
+    val base = if (dark) darkColorScheme() else lightColorScheme()
+    return base.copy(
+        primary = p.primary,
+        onPrimary = p.onPrimary,
+        primaryContainer = p.primaryContainer,
+        onPrimaryContainer = p.onPrimaryContainer,
+        secondary = p.success,
+        onSecondary = if (dark) p.background else Color.White,
+        secondaryContainer = p.primaryContainer,
+        onSecondaryContainer = p.onPrimaryContainer,
+        tertiary = p.highlight,
+        onTertiary = p.ink,
+        tertiaryContainer = p.successContainer,
+        onTertiaryContainer = p.ink,
+        background = p.background,
+        onBackground = p.ink,
+        surface = p.surface,
+        onSurface = p.ink,
+        surfaceVariant = p.container,
+        onSurfaceVariant = p.inkSoft,
+        surfaceTint = Color.Transparent,
+        surfaceBright = p.surface,
+        surfaceDim = p.background,
+        surfaceContainerLowest = p.surface,
+        surfaceContainerLow = p.surface,
+        surfaceContainer = p.container,
+        surfaceContainerHigh = p.containerHigh,
+        surfaceContainerHighest = p.containerHigh,
+        inverseSurface = p.ink,
+        inverseOnSurface = p.background,
+        inversePrimary = p.heroRing,
+        outline = p.inkSoft,
+        outlineVariant = p.outline,
+        error = p.error,
+    )
+}
 
-private val DarkColors = darkColorScheme(
-    primary = Paper,
-    onPrimary = Ink,
-    secondary = SageLight,
-    onSecondary = Ink,
-    secondaryContainer = SageContainerDark,
-    onSecondaryContainer = Paper,
-    background = DarkBackground,
-    onBackground = Paper,
-    surface = DarkSurface,
-    onSurface = Paper,
-    surfaceVariant = DarkContainer,
-    onSurfaceVariant = PaperSoft,
-    surfaceContainerLowest = DarkBackground,
-    surfaceContainerLow = DarkSurface,
-    surfaceContainer = DarkContainer,
-    surfaceContainerHigh = DarkContainerHigh,
-    surfaceContainerHighest = DarkContainerHigh,
-    outline = PaperSoft,
-    outlineVariant = DarkOutline,
-    error = ErrorDark,
-)
+/** 目前風格的品牌色，給漸層、進度環等 Material 色票沒有的地方用。 */
+val LocalBrandPalette = staticCompositionLocalOf { Palettes.WarmLight }
 
 private val FitBiteShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(26.dp),
+    extraLarge = RoundedCornerShape(34.dp),
 )
 
 /** 三大營養素的固定色，深淺色模式共用。 */
@@ -83,12 +80,16 @@ val LocalMacroColors = staticCompositionLocalOf { MacroColors() }
 @Composable
 fun FitBiteTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    style: BrandStyle = BrandStyle.WARM,
     content: @Composable () -> Unit,
 ) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
-        typography = FitBiteTypography,
-        shapes = FitBiteShapes,
-        content = content,
-    )
+    val palette = Palettes.of(style, darkTheme)
+    CompositionLocalProvider(LocalBrandPalette provides palette) {
+        MaterialTheme(
+            colorScheme = schemeOf(palette, darkTheme),
+            typography = FitBiteTypography,
+            shapes = FitBiteShapes,
+            content = content,
+        )
+    }
 }
