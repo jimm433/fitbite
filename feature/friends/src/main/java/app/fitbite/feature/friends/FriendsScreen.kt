@@ -1,6 +1,7 @@
 package app.fitbite.feature.friends
 
 import app.fitbite.core.designsystem.component.cardShadow
+import app.fitbite.core.designsystem.component.heroBackground
 import android.content.Context
 import android.content.Intent
 import android.text.format.DateUtils
@@ -1082,13 +1083,21 @@ private fun SquadCard(
     waterable: Int = 0,
     onWaterAll: () -> Unit = {},
 ) {
-    FriendsPanel {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text("今日好友小隊", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(squad.headline(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp))
+    val brand = app.fitbite.core.designsystem.theme.LocalBrandPalette.current
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .cardShadow()
+            .then(Modifier.heroBackground(MaterialTheme.shapes.large)),
+    ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            Text("今日好友小隊", style = MaterialTheme.typography.labelLarge, color = brand.onHero.copy(alpha = 0.7f))
+            Text(squad.headline(), style = MaterialTheme.typography.titleLarge, color = brand.onHero, modifier = Modifier.padding(top = 4.dp))
             if (squad.sharing > 0) {
                 LinearProgressIndicator(
                     progress = { squad.logged.toFloat() / squad.sharing },
+                    color = brand.heroRing,
+                    trackColor = brand.heroRingTrack,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
                 )
                 Text(
