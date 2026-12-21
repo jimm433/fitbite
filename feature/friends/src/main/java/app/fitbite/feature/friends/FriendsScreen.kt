@@ -417,6 +417,9 @@ fun FriendsScreen(
     val duoStreaks = remember(state.friends, today, duoVersion) {
         state.friends.associate { it.uid to DuoStreak.of(DuoDays.get(appContext, it.uid), today) }
     }
+    val duoWeeks = remember(state.friends, today, duoVersion) {
+        state.friends.associate { it.uid to DuoStreak.week(DuoDays.get(appContext, it.uid), today) }
+    }
     LaunchedEffect(state.challenges) {
         SocialStats.recordChallengesFinished(appContext, state.challenges.filter { it.isFinished(today) }.map { it.id })
     }
@@ -697,6 +700,7 @@ fun FriendsScreen(
                     onChat = { chatWith = friend },
                     unreadChat = friend.uid in unreadChats,
                     duoStreak = duoStreaks[friend.uid] ?: 0,
+                    duoWeek = duoWeeks[friend.uid].orEmpty(),
                     myMeals = state.account?.takeIf { it.mealsDay == today && !it.paused }?.meals.orEmpty(),
                     myMood = state.account?.takeIf { !it.paused }?.let { Mood.today(it.mood, it.moodDay, today) },
                     milestone = FriendSquad.milestoneOf(friend, today),
@@ -885,6 +889,7 @@ private fun FriendCard(
     myMeals: List<String> = emptyList(),
     myMood: Mood? = null,
     duoStreak: Int = 0,
+    duoWeek: List<Boolean> = emptyList(),
     milestone: Int? = null,
     onRecommend: () -> Unit = {},
     onSnack: () -> Unit = {},
@@ -987,6 +992,14 @@ private fun FriendCard(
                     it,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+            DuoStreak.weekLine(duoWeek)?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
