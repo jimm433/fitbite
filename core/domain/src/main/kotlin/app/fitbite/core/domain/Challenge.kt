@@ -57,6 +57,10 @@ data class Challenge(
         if (!isActive(today)) emptyList() else members.filter { it.uid != myUid && today !in it.doneDays }
 
     /** 今天完成的人數。 */
+    /** 我今天還沒打勾（挑戰進行中才算）。 */
+    fun myPendingToday(today: Long, myUid: String?): Boolean =
+        isActive(today) && myUid != null && members.any { it.uid == myUid && today !in it.doneDays }
+
     fun doneTodayCount(today: Long): Int = members.count { today in it.doneDays }
 
     /** 小工具用的一行：「一起喝水 第 3 天 · 今天 2/3 人」。 */
