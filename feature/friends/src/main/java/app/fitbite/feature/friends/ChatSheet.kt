@@ -41,14 +41,20 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.fitbite.core.domain.ChatQuickLines
+import app.fitbite.core.domain.FriendStatus
 import kotlinx.coroutines.launch
-
-private val QUICK_LINES = listOf("加油！", "今天吃什麼？", "我記錄了 ✓", "一起去走走？", "記得喝水", "晚安～")
 
 /** 和一位好友的留言板。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ChatSheet(friendUid: String, friendName: String, onDismiss: () -> Unit, onError: (String) -> Unit) {
+internal fun ChatSheet(
+    friendUid: String,
+    friendName: String,
+    onDismiss: () -> Unit,
+    onError: (String) -> Unit,
+    friend: FriendStatus? = null,
+) {
     val context = LocalContext.current
     val repo = remember { FriendsRepository.getInstance(context) }
     val messages by remember(friendUid) { repo.messages(friendUid) }.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -114,7 +120,11 @@ internal fun ChatSheet(friendUid: String, friendName: String, onDismiss: () -> U
                 items(messages, key = { it.id }) { m -> Bubble(m) }
             }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(QUICK_LINES) { line ->
+                val quick = remember(friend) {
+                    val now = java.time.LocalDateTime.now()
+                    ChatQuickLines.forFriend(friend, now.toLocalDate().toEpochDay(), now.hour)
+                }
+                items(quick) { line ->
                     AssistChip(onClick = { send(line) }, label = { Text(line) }, enabled = !sending)
                 }
             }

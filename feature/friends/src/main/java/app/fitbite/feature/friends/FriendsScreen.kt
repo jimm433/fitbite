@@ -378,7 +378,7 @@ fun FriendsScreen(
     }
 
     chatWith?.let { f ->
-        ChatSheet(friendUid = f.uid, friendName = f.name, onDismiss = { chatWith = null }, onError = onError)
+        ChatSheet(friendUid = f.uid, friendName = f.name, onDismiss = { chatWith = null }, onError = onError, friend = f)
     }
 
     if (creatingChallenge) {
