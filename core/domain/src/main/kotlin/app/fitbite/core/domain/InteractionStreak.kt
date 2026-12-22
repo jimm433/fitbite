@@ -15,4 +15,7 @@ object InteractionStreak {
         val gap = today - (lastDay ?: return null)
         return if (gap in 5..60) "👋 你們 $gap 天沒互動了，打聲招呼吧" else null
     }
+
+    /** 好一陣子沒互動時，好友卡多一顆「打招呼」。 */
+    fun wantsHello(lastDay: Long?, today: Long): Boolean = missLine(lastDay, today) != null
 }
