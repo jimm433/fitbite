@@ -231,7 +231,21 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         val fresh = friends.filter { app.fitbite.core.domain.Birthday.isToday(it.birthday, today) && "${it.uid}@$today" !in notified }
         if (fresh.isEmpty()) return
         val names = fresh.joinToString("、") { it.name }
-        post(applicationContext, BIRTHDAY_NOTIFICATION_ID, "今天是 $names 的生日 🎂", "去好友分頁說聲生日快樂吧")
+        // 只有一位壽星時，通知上直接放「送生日快樂」。
+        val wish = fresh.singleOrNull()?.takeIf { it.uid.isNotBlank() }?.let { f ->
+            val intent = Intent(applicationContext, ThankReceiver::class.java)
+                .putExtra(ThankReceiver.EXTRA_UID, f.uid)
+                .putExtra(ThankReceiver.EXTRA_NOTIFICATION_ID, BIRTHDAY_NOTIFICATION_ID)
+                .putExtra(ThankReceiver.EXTRA_TYPE, FriendInteraction.BIRTHDAY.name)
+            val pending = PendingIntent.getBroadcast(
+                applicationContext,
+                ("bday" + f.uid).hashCode(),
+                intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            NotificationCompat.Action(0, "送生日快樂 🎂", pending)
+        }
+        post(applicationContext, BIRTHDAY_NOTIFICATION_ID, "今天是 $names 的生日 🎂", "去好友分頁說聲生日快樂吧", wish)
         prefs.edit().putStringSet(KEY_BIRTHDAYS, notified + fresh.map { "${it.uid}@$today" }).apply()
     }
 
