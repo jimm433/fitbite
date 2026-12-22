@@ -135,10 +135,15 @@ internal fun CreateChallengeDialog(
     friends: List<FriendStatus>,
     onDismiss: () -> Unit,
     onCreate: (Challenge.Type, Int, List<FriendStatus>, String) -> Unit,
+    today: Long = java.time.LocalDate.now().toEpochDay(),
 ) {
-    var type by remember { mutableStateOf(Challenge.Type.LOG) }
+    val suggestion = remember(friends, today) { app.fitbite.core.domain.ChallengeSuggestion.of(friends, today) }
+    var type by remember { mutableStateOf(suggestion.type) }
     var days by remember { mutableStateOf(Challenge.LENGTH_OPTIONS.first()) }
-    var picked by remember { mutableStateOf(emptySet<String>()) }
+    // 好友不多時預設全勾，少點一步。
+    var picked by remember {
+        mutableStateOf(if (friends.size <= 9) friends.filterNot { it.paused }.map { it.uid }.toSet() else emptySet())
+    }
     var note by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -148,6 +153,13 @@ internal fun CreateChallengeDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (type == suggestion.type) {
+                    Text(
+                        "推薦：${suggestion.reason}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
                 Text(
                     "從今天開始，大家每天${type.verb}就打勾。是一起完成，不是比賽。",
                     style = MaterialTheme.typography.bodySmall,
