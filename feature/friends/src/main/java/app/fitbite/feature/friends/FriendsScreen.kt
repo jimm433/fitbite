@@ -802,6 +802,7 @@ fun FriendsScreen(
                     duoWeek = duoWeeks[friend.uid].orEmpty(),
                     interactionStreak = interactionStreaks[friend.uid] ?: 0,
                     lastInteraction = lastInteractions[friend.uid],
+                    note = remember(friend.uid, noteVersion) { app.fitbite.core.data.FriendNotes.get(appContext, friend.uid) },
                     myMeals = state.account?.takeIf { it.mealsDay == today && !it.paused }?.meals.orEmpty(),
                     myMood = state.account?.takeIf { !it.paused }?.let { Mood.today(it.mood, it.moodDay, today) },
                     myWaterDone = state.account?.waterDoneOn(today) == true,
@@ -1019,6 +1020,7 @@ private fun FriendCard(
     duoWeek: List<Boolean> = emptyList(),
     interactionStreak: Int = 0,
     lastInteraction: Long? = null,
+    note: String? = null,
     milestone: Int? = null,
     onRecommend: () -> Unit = {},
     onSnack: () -> Unit = {},
@@ -1132,6 +1134,16 @@ private fun FriendCard(
                     it,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+            app.fitbite.core.domain.FriendNote.line(note)?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
