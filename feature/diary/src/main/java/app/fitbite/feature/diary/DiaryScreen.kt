@@ -80,6 +80,7 @@ fun DiaryRoute(
     var eatOutMeal by rememberSaveable { mutableStateOf<MealType?>(null) }
     var editing by remember { mutableStateOf<DiaryEntry?>(null) }
     val templates by viewModel.templates.collectAsStateWithLifecycle()
+    val topFoods by viewModel.topFoods.collectAsStateWithLifecycle()
     var savingTemplateFor by remember { mutableStateOf<MealType?>(null) }
     var pickingTemplateFor by remember { mutableStateOf<MealType?>(null) }
 
@@ -109,6 +110,7 @@ fun DiaryRoute(
                 onEdit = { editing = it },
                 onCopyPrevious = viewModel::copyFromPreviousDay,
                 onReportLengthChange = viewModel::setReportLength,
+                topFoods = topFoods,
                 onPickDate = viewModel::goTo,
                 hasTemplates = templates.isNotEmpty(),
                 onSaveTemplate = { savingTemplateFor = it },
@@ -212,6 +214,7 @@ fun DiaryScreen(
     onUseTemplate: (MealType) -> Unit = {},
     onDrink: (MealType) -> Unit = {},
     onEatOut: (MealType) -> Unit = {},
+    topFoods: List<app.fitbite.core.domain.TopFoods.Item> = emptyList(),
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -243,6 +246,7 @@ fun DiaryScreen(
         val target = state.targetKcal
         if (week != null && target != null) {
             item { WeeklyPanel(week, target, onLengthChange = onReportLengthChange) }
+            if (topFoods.isNotEmpty()) item { TopFoodsPanel(topFoods, week.days.size) }
         }
     }
 }
