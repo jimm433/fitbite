@@ -18,6 +18,8 @@ object ChatQuickLines {
                 else -> Unit
             }
             if (friend != null && friend.mealsOn(today).isNotEmpty()) add("你今天吃的看起來好好吃")
+            if (friend != null && !friend.paused && friend.waterDoneOn(today)) add("今天喝水達標耶 💧")
+            if (friend?.badgeOn(today) != null) add("恭喜拿到新徽章 🏅")
             when (hour) {
                 in 5..10 -> add("早安！")
                 in 11..13 -> add("午餐吃了嗎？")
