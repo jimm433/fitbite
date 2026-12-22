@@ -224,7 +224,12 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         if (fresh.isEmpty()) return
         val (f, n) = fresh.first()
         val text = if (fresh.size == 1) "你和 ${f.name} 一起記錄 $n 天了！送個擊掌吧" else "你和 ${f.name} 等 ${fresh.size} 位好友都一起記錄到新里程碑了"
-        post(applicationContext, DUO_NOTIFICATION_ID, "一起記錄 $n 天 🤝", text)
+        val highFive = if (fresh.size == 1 && f.uid.isNotBlank()) {
+            sendAction(applicationContext, f.uid, DUO_NOTIFICATION_ID, FriendInteraction.HIGH_FIVE, "擊掌 ✋")
+        } else {
+            null
+        }
+        post(applicationContext, DUO_NOTIFICATION_ID, "一起記錄 $n 天 🤝", text, highFive)
         prefs.edit().putStringSet(KEY_DUO, notified + fresh.map { "${it.first.uid}@$today" }).apply()
     }
 
@@ -485,7 +490,11 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         }.filter { it.third !in notified }
         if (fresh.isEmpty()) return
         val text = fresh.joinToString("、") { (f, days, _) -> "${f.name} 連續記錄 $days 天" } + "！去好友分頁跟他們擊掌吧"
-        post(applicationContext, MILESTONE_NOTIFICATION_ID, "好友達成里程碑 🎉", text)
+        val single = fresh.singleOrNull()?.first?.takeIf { it.uid.isNotBlank() }
+        val highFive = single?.let {
+            sendAction(applicationContext, it.uid, MILESTONE_NOTIFICATION_ID, FriendInteraction.HIGH_FIVE, "擊掌 ✋")
+        }
+        post(applicationContext, MILESTONE_NOTIFICATION_ID, "好友達成里程碑 🎉", text, highFive)
         prefs.edit().putStringSet(KEY_MILESTONES, notified + fresh.map { it.third }).apply()
     }
 
@@ -615,6 +624,27 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
                 ?.let { NotificationCompat.Action(0, "去記錄", it) }
 
         /** 通知上的「喝了一杯」：直接記一杯水並收起這則通知。 */
+        /** 通知上直接送某種互動給一位好友。 */
+        private fun sendAction(
+            context: Context,
+            uid: String,
+            notificationId: Int,
+            type: FriendInteraction,
+            label: String,
+        ): NotificationCompat.Action {
+            val intent = Intent(context, ThankReceiver::class.java)
+                .putExtra(ThankReceiver.EXTRA_UID, uid)
+                .putExtra(ThankReceiver.EXTRA_NOTIFICATION_ID, notificationId)
+                .putExtra(ThankReceiver.EXTRA_TYPE, type.name)
+            val pending = PendingIntent.getBroadcast(
+                context,
+                (type.name + uid + notificationId).hashCode(),
+                intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            return NotificationCompat.Action(0, label, pending)
+        }
+
         private fun drinkAction(context: Context, notificationId: Int): NotificationCompat.Action {
             val drink = Intent(context, DrinkReceiver::class.java)
                 .putExtra(DrinkReceiver.EXTRA_NOTIFICATION_ID, notificationId)
