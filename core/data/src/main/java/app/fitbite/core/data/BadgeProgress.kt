@@ -31,6 +31,7 @@ object BadgeProgress {
             careStreak = app.fitbite.core.domain.Achievements.longestRun(InteractionDays.allDays(context)),
             birthdayWishesSent = SocialStats.sentOfType(context, "BIRTHDAY"),
             stickersSent = SocialStats.sentOfType(context, "STICKER"),
+            longestFriendship = SocialStats.longestFriendship(context),
             threeMealDays = entries.groupBy { it.epochDay }
                 .count { (_, list) -> Challenge.threeMealsLogged(list.map { it.mealType }) },
         )

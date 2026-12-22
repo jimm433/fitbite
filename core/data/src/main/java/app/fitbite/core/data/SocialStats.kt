@@ -58,6 +58,17 @@ object SocialStats {
     fun maxFriends(context: Context): Int =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_MAX_FRIENDS, 0)
 
+    private const val KEY_LONGEST_FRIENDSHIP = "longest_friendship"
+
+    /** 和某位好友成為好友最久幾天（徽章用）。 */
+    fun longestFriendship(context: Context): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_LONGEST_FRIENDSHIP, 0)
+
+    fun recordFriendshipDays(context: Context, days: Int) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (days > prefs.getInt(KEY_LONGEST_FRIENDSHIP, 0)) prefs.edit().putInt(KEY_LONGEST_FRIENDSHIP, days).apply()
+    }
+
     fun recordFriendCount(context: Context, count: Int) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (count > prefs.getInt(KEY_MAX_FRIENDS, 0)) prefs.edit().putInt(KEY_MAX_FRIENDS, count).apply()

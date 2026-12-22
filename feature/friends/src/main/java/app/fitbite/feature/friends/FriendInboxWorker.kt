@@ -303,6 +303,10 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             return
         }
         app.fitbite.core.data.SocialStats.recordFriendCount(applicationContext, friends.size)
+        app.fitbite.core.data.SocialStats.recordFriendshipDays(
+            applicationContext,
+            app.fitbite.core.domain.FriendDays.longest(friends.map { it.friendSinceDay }, today),
+        )
         notifyBirthdays(friends, today, prefs)
         notifyAnniversaries(friends, today, prefs)
         notifyNearMilestones(friends, today, prefs)

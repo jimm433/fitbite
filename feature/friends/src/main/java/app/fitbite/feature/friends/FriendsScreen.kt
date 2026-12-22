@@ -471,8 +471,9 @@ fun FriendsScreen(
     var pinned by remember { mutableStateOf(PinnedFriends.get(appContext)) }
     // 關掉聊天或好友狀態更新時重新看一次有沒有新留言。
     val unreadChats = remember(chatWith, state.friends) { ChatReadState.unreadUids(appContext) }
-    LaunchedEffect(state.friends.size) {
+    LaunchedEffect(state.friends.size, today) {
         SocialStats.recordFriendCount(appContext, state.friends.size)
+        SocialStats.recordFriendshipDays(appContext, app.fitbite.core.domain.FriendDays.longest(state.friends.map { it.friendSinceDay }, today))
     }
     // 有進行中的「一起走路」挑戰時，打開好友頁就讀一次今天步數。
     val hasStepsChallenge = state.challenges.any { it.type == Challenge.Type.STEPS && it.isActive(today) }
