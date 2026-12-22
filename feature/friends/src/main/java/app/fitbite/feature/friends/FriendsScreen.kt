@@ -628,6 +628,13 @@ fun FriendsScreen(
                 snacksToday = state.inbox.filter { it.type == FriendInteraction.SNACK && it.receivedOn(today) }.map { it.snack },
                 receivedWeek = ReceivedWeek.line(state.inbox.filter { it.receivedWithin(today, 7) }.map { it.type }),
                 weeklyBuddy = weeklyBuddy,
+                topSender = remember(state.inbox, today) {
+                    val nick = app.fitbite.core.data.FriendNicknames.getInstance(appContext)
+                    ReceivedWeek.topSender(
+                        state.inbox.filter { it.receivedWithin(today, 7) && it.type != FriendInteraction.THANKS }
+                            .map { nick.display(it.fromUid, it.fromName) },
+                    )
+                },
                 nextAnniversary = remember(state.friends, today) {
                     app.fitbite.core.domain.FriendDays.nextLine(state.friends, today)
                 },
@@ -969,6 +976,7 @@ private fun MyCard(
     birthdayWishes: Int = 0,
     snacksToday: List<String?> = emptyList(),
     receivedWeek: String? = null,
+    topSender: String? = null,
     weeklyBuddy: String? = null,
     careToday: String? = null,
     nextAnniversary: String? = null,
@@ -1033,7 +1041,7 @@ private fun MyCard(
                     Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp))
                 }
             }
-            listOfNotNull(careToday, receivedWeek, weeklyBuddy, nextAnniversary).forEach {
+            listOfNotNull(careToday, receivedWeek, topSender, weeklyBuddy, nextAnniversary).forEach {
                 Text(
                     it,
                     style = MaterialTheme.typography.bodySmall,
