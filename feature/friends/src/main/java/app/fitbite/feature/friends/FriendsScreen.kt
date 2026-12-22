@@ -873,6 +873,21 @@ fun FriendsScreen(
                             ) { Text("提醒「$activeGroup」還沒記錄的 ${groupPokeable.size} 位") }
                         }
                     }
+                    val groupWaterable = sentVersion.let {
+                        app.fitbite.core.domain.FriendGroups.filter(state.friends, groups, activeGroup)
+                            .filter { !it.paused && !it.waterDoneOn(today) }
+                            .map { it.uid }
+                            .filterNot { sentToday(it, FriendInteraction.WATER) }
+                    }
+                    if (groupWaterable.isNotEmpty()) {
+                        item {
+                            OutlinedButton(
+                                onClick = { onWaterAll(groupWaterable) },
+                                enabled = !busy,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text("邀「$activeGroup」還沒喝夠水的 ${groupWaterable.size} 位一起喝水") }
+                        }
+                    }
                 }
             }
             val shown = app.fitbite.core.domain.FriendGroups.filter(state.friends, groups, activeGroup)
