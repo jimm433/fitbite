@@ -56,7 +56,8 @@ class WeeklyRecapWorker(context: Context, params: WorkerParameters) : CoroutineW
         }
         val careDays = app.fitbite.core.data.InteractionDays.allDays(ctx).count { it in weekStart..today }
         val friendsCared = app.fitbite.core.data.InteractionDays.friendsBetween(ctx, weekStart, today)
-        val text = WeeklyRecap.message(logged, waterDays, Streak.current(days, today), cheers, duo, threeMealDays, careDays, friendsCared)
+        val groupAll = app.fitbite.core.data.SocialStats.groupAllDaysBetween(ctx, weekStart, today)
+        val text = WeeklyRecap.message(logged, waterDays, Streak.current(days, today), cheers, duo, threeMealDays, careDays, friendsCared, groupAll)
         if (notify(ctx, "${mascot.nameZh}的一週回顧", text)) {
             prefs.edit().putLong(KEY_LAST_WEEK, weekStart).apply()
         }
