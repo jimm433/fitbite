@@ -127,7 +127,7 @@ fun DashboardScreen(
             .padding(top = 24.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        HeroCard(today = today, consumed = state.consumedKcal, target = state.target.kcal)
+        HeroCard(today = today, consumed = state.consumedKcal, target = state.target.kcal, recap = state.yesterdayLine)
 
         topSlot()
 
@@ -435,7 +435,7 @@ private fun ConnectHealthPanel(onConnect: () -> Unit) {
 }
 
 @Composable
-private fun HeroCard(today: String, consumed: Int, target: Int) {
+private fun HeroCard(today: String, consumed: Int, target: Int, recap: String? = null) {
     val brand = app.fitbite.core.designsystem.theme.LocalBrandPalette.current
     val greeting = remember {
         when (java.time.LocalTime.now().hour) {
@@ -456,6 +456,9 @@ private fun HeroCard(today: String, consumed: Int, target: Int) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(text = today, style = MaterialTheme.typography.labelLarge, color = brand.onHero.copy(alpha = 0.7f))
             Text(text = greeting, style = MaterialTheme.typography.headlineMedium, color = brand.onHero)
+            recap?.let {
+                Text(text = it, style = MaterialTheme.typography.bodyMedium, color = brand.onHero.copy(alpha = 0.8f))
+            }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             Surface(shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.surface, modifier = Modifier.cardShadow(androidx.compose.foundation.shape.CircleShape)) {
