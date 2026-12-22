@@ -28,6 +28,8 @@ object Achievements {
         val birthdayWishesSent: Int = 0,
         /** 在聊天傳出的夥伴貼圖數。 */
         val stickersSent: Int = 0,
+        /** 早午晚餐都有記錄的天數（只看有沒有吃，不看吃多少）。 */
+        val threeMealDays: Int = 0,
     ) {
         val totalLoggedDays: Int get() = loggedDays.size
         val bestStreak: Int get() = longestRun(loggedDays)
@@ -63,6 +65,7 @@ object Achievements {
         Badge("snack_10", "點心小站", "送點心給好友的夥伴 10 次", stats.snacksSent, 10),
         Badge("morning_5", "早安鬧鐘", "預約 5 次早安叫醒", stats.morningCallsSent, 5),
         Badge("sticker_10", "貼圖達人", "在聊天傳 10 張夥伴貼圖", stats.stickersSent, 10),
+        Badge("meals_7", "好好吃飯", "有 7 天早午晚餐都有記錄", stats.threeMealDays, 7),
         Badge("streak_30", "一個月", "連續記錄 30 天", stats.bestStreak, 30),
         Badge("weigh_12", "穩定追蹤", "記錄體重 12 次", stats.weighIns, 12),
         Badge("days_100", "百日紀錄", "累積記錄 100 天", stats.totalLoggedDays, 100),
@@ -72,6 +75,7 @@ object Achievements {
         Badge("duo_14", "最佳拍檔", "和一位好友連續 14 天都有記錄", stats.bestDuoStreak, 14),
         Badge("duo_30", "形影不離", "和一位好友連續 30 天都有記錄", stats.bestDuoStreak, 30),
         Badge("streak_100", "百日不間斷", "連續記錄 100 天", stats.bestStreak, 100),
+        Badge("meals_30", "三餐規律", "有 30 天早午晚餐都有記錄", stats.threeMealDays, 30),
         Badge("days_365", "一整年", "累積記錄 365 天", stats.totalLoggedDays, 365),
     )
 

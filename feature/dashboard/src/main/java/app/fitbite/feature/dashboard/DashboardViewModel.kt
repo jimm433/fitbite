@@ -56,6 +56,8 @@ data class DashboardUiState(
     val waterGoalMl: Int = 2000,
     /** 早上首頁顯示的昨天回顧一句話。 */
     val yesterdayLine: String? = null,
+    /** 喝水連續達標天數。 */
+    val waterStreak: Int = 0,
 )
 
 /**
@@ -110,6 +112,17 @@ class DashboardViewModel(
             YesterdayRecap.line(meals, waterDone, hour)
         }
 
+    /** 最近 60 天裡喝水達標的日子，算連續天數用；喝水有變動或換日時重算。 */
+    private val waterStreak = combine(
+        clock.map { it.first }.distinctUntilChanged(),
+        water.changes,
+        repository.profile.filterNotNull().map { Hydration.goalMl(it.weightKg) }.distinctUntilChanged(),
+    ) { day, _, goal -> day to goal }
+        .mapLatest { (day, goal) ->
+            val done = (day - 60..day).filter { water.mlFor(it).first() >= goal }.toSet()
+            Hydration.streak(done, day)
+        }
+
     val uiState: StateFlow<DashboardUiState?> = combine(
         repository.profile.filterNotNull(),
         mascotRepository.preference,
@@ -144,6 +157,7 @@ class DashboardViewModel(
         )
     }.combine(todayWater) { state, ml -> state.copy(waterMl = ml) }
         .combine(yesterday) { state, line -> state.copy(yesterdayLine = line) }
+        .combine(waterStreak) { state, days -> state.copy(waterStreak = days) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun addWater(deltaMl: Int) {
