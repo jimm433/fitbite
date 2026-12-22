@@ -136,7 +136,13 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         val c = pending.first()
         val others = c.doneTodayCount(today)
         val text = if (others > 0) "已經有 $others 人打勾了，${c.type.verb}就完成今天 ✓" else "${c.type.verb}就能打勾，大家一起加油"
-        post(applicationContext, NUDGE_NOTIFICATION_ID, "今天的「${c.type.label}」還差你一個", text)
+        // 喝水挑戰直接記一杯；走路要靠步數，不放按鈕；其他打開記錄頁。
+        val quick = when (c.type) {
+            Challenge.Type.WATER -> drinkAction(applicationContext, NUDGE_NOTIFICATION_ID)
+            Challenge.Type.STEPS -> null
+            else -> goLogAction(applicationContext)
+        }
+        post(applicationContext, NUDGE_NOTIFICATION_ID, "今天的「${c.type.label}」還差你一個", text, quick)
         prefs.edit().putLong(KEY_NUDGE_DAY, today).apply()
     }
 
@@ -170,7 +176,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             .map { it to app.fitbite.core.domain.DuoStreak.of(app.fitbite.core.data.DuoDays.get(applicationContext, it.uid), today) }
             .maxByOrNull { it.second } ?: return
         val text = app.fitbite.core.domain.DuoStreak.atRiskLine(best.first.name, best.second) ?: return
-        post(applicationContext, DUO_RISK_NOTIFICATION_ID, "一起記錄快接不上了", text)
+        post(applicationContext, DUO_RISK_NOTIFICATION_ID, "一起記錄快接不上了", text, goLogAction(applicationContext))
         prefs.edit().putLong(KEY_DUO_RISK_DAY, today).apply()
     }
 
@@ -561,20 +567,34 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             val single = items.map { it.fromUid }.distinct().singleOrNull()?.takeIf { it.isNotBlank() }
             // 被戳一下提醒記錄時，多一個「去記錄」直接打開記錄頁。
             val goLog = if (items.size == 1 && latest.type == FriendInteraction.POKE) {
-                context.packageManager.getLaunchIntentForPackage(context.packageName)
-                    ?.putExtra("app.fitbite.OPEN_TAB", "diary")
-                    ?.let { PendingIntent.getActivity(context, 43, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
-                    ?.let { NotificationCompat.Action(0, "去記錄", it) }
+                goLogAction(context)
             } else if (items.size == 1 && latest.type == FriendInteraction.WATER) {
                 // 被提醒喝水時，多一個「喝了一杯」直接記一杯水。
-                val drink = Intent(context, DrinkReceiver::class.java)
-                    .putExtra(DrinkReceiver.EXTRA_NOTIFICATION_ID, NOTIFICATION_ID)
-                PendingIntent.getBroadcast(context, 44, drink, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-                    .let { NotificationCompat.Action(0, "喝了一杯 💧", it) }
+                drinkAction(context, NOTIFICATION_ID)
             } else {
                 null
             }
             post(context, NOTIFICATION_ID, title, text, thank, chatUid = single, action2 = goLog)
+        }
+
+        /** 通知上的「去記錄」：打開記錄頁。 */
+        private fun goLogAction(context: Context): NotificationCompat.Action? =
+            context.packageManager.getLaunchIntentForPackage(context.packageName)
+                ?.putExtra("app.fitbite.OPEN_TAB", "diary")
+                ?.let { PendingIntent.getActivity(context, 43, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
+                ?.let { NotificationCompat.Action(0, "去記錄", it) }
+
+        /** 通知上的「喝了一杯」：直接記一杯水並收起這則通知。 */
+        private fun drinkAction(context: Context, notificationId: Int): NotificationCompat.Action {
+            val drink = Intent(context, DrinkReceiver::class.java)
+                .putExtra(DrinkReceiver.EXTRA_NOTIFICATION_ID, notificationId)
+            val pending = PendingIntent.getBroadcast(
+                context,
+                44 + notificationId,
+                drink,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            return NotificationCompat.Action(0, "喝了一杯 💧", pending)
         }
 
         private fun post(
