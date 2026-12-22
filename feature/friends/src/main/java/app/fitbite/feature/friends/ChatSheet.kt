@@ -137,6 +137,15 @@ internal fun ChatSheet(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text("和 $friendName 聊聊", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 8.dp))
+            friend?.let { f ->
+                val today = remember { java.time.LocalDate.now().toEpochDay() }
+                Text(
+                    f.summary(today),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 380.dp),
