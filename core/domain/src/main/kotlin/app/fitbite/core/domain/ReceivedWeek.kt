@@ -14,4 +14,13 @@ object ReceivedWeek {
             .joinToString("、") { "${it.key.label} ${it.value}" }
         return "💌 這 7 天收到 $total 次好友互動：$top"
     }
+
+    /** senders：這 7 天每則互動的送出者名字（不含回謝）。最多的那位至少 3 次才顯示；同分最多 2 位。 */
+    fun topSender(senders: List<String>): String? {
+        val counts = senders.filter { it.isNotBlank() }.groupingBy { it }.eachCount()
+        val best = counts.values.maxOrNull() ?: return null
+        if (best < 3) return null
+        val names = counts.filterValues { it == best }.keys.sorted().take(2)
+        return "💛 這 7 天最常關心你：${names.joinToString("、")}（$best 次）"
+    }
 }
