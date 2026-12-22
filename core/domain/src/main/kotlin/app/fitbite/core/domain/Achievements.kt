@@ -22,6 +22,8 @@ object Achievements {
         val bestDuoStreak: Int = 0,
         /** 送給好友夥伴的點心次數。 */
         val snacksSent: Int = 0,
+        /** 兩人都喝水達標時送出「乾杯」的次數。 */
+        val waterCheersSent: Int = 0,
         /** 預約早安叫醒的次數。 */
         val morningCallsSent: Int = 0,
         /** 送出生日祝福的次數。 */
@@ -64,6 +66,7 @@ object Achievements {
         Badge("birthday_1", "生日快樂", "送出第一份生日祝福", stats.birthdayWishesSent, 1),
         Badge("snack_10", "點心小站", "送點心給好友的夥伴 10 次", stats.snacksSent, 10),
         Badge("morning_5", "早安鬧鐘", "預約 5 次早安叫醒", stats.morningCallsSent, 5),
+        Badge("cheers_5", "喝水夥伴", "和好友一起喝水達標並乾杯 5 次", stats.waterCheersSent, 5),
         Badge("sticker_10", "貼圖達人", "在聊天傳 10 張夥伴貼圖", stats.stickersSent, 10),
         Badge("meals_7", "好好吃飯", "有 7 天早午晚餐都有記錄", stats.threeMealDays, 7),
         Badge("streak_30", "一個月", "連續記錄 30 天", stats.bestStreak, 30),
