@@ -1,5 +1,15 @@
 package app.fitbite.feature.search
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import app.fitbite.core.designsystem.component.PillButton
+import app.fitbite.core.designsystem.component.heroBackground
+import app.fitbite.core.designsystem.theme.LocalBrandPalette
+import app.fitbite.core.mascot.MascotAnimation
+import app.fitbite.core.model.Mascot
+import app.fitbite.core.model.MascotAction
 import app.fitbite.core.designsystem.component.cardShadow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -105,6 +115,7 @@ fun SearchRoute(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SearchScreen(
     query: String,
@@ -148,10 +159,27 @@ fun SearchScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
             }
-            query.isBlank() -> Hint("熱量與營養素皆以每 100 公克計。資料來源：衛福部食藥署食品營養成分資料庫。")
-            results.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Hint("找不到「$query」。試試更短的關鍵字，例如「雞肉」，或自己新增。")
-                TextButton(onClick = onCreateCustom) { Text("新增自訂食物「$query」") }
+            query.isBlank() -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                MascotHint(
+                    action = MascotAction.MEAL,
+                    title = "今天想吃什麼？",
+                    body = "輸入食物名稱就能查熱量，也可以先點下面常吃的。",
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    QUICK_PICKS.forEach { PillButton(text = it, onClick = { onQueryChange(it) }) }
+                }
+                Hint("熱量與營養素皆以每 100 公克計。資料來源：衛福部食藥署食品營養成分資料庫。")
+            }
+            results.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                MascotHint(
+                    action = MascotAction.WAVE,
+                    title = "找不到「$query」",
+                    body = "試試更短的關鍵字，例如「雞肉」，或自己新增一個。",
+                )
+                PillButton(text = "新增自訂食物「$query」", onClick = onCreateCustom, filled = true)
             }
             else -> LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
                 items(results, key = { it.id }) { food ->
@@ -256,6 +284,29 @@ private fun ListLabel(text: String) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
     )
+}
+
+private val QUICK_PICKS = listOf("白飯", "雞胸肉", "地瓜", "茶葉蛋", "香蕉", "豆漿", "燙青菜", "鮭魚")
+
+@Composable
+private fun MascotHint(action: MascotAction, title: String, body: String) {
+    val brand = LocalBrandPalette.current
+    val shape = MaterialTheme.shapes.extraLarge
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .cardShadow(shape)
+            .heroBackground(shape)
+            .padding(16.dp),
+    ) {
+        MascotAnimation(Mascot.KAKA, action, modifier = Modifier.size(80.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = brand.onHero)
+            Text(body, style = MaterialTheme.typography.bodySmall, color = brand.inkSoft)
+        }
+    }
 }
 
 @Composable

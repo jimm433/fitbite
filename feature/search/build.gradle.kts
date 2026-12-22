@@ -27,6 +27,7 @@ android {
 
 dependencies {
     implementation(project(":core:designsystem"))
+    implementation(project(":core:mascot"))
     implementation(libs.androidx.compose.material.icons.core)
     implementation(project(":core:data"))
     implementation(project(":core:domain"))
