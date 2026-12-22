@@ -115,7 +115,11 @@ class FriendsWidget : GlanceAppWidget() {
                                 }
                                 .thenBy { it.loggedOn(today) },
                         )
-                        ordered.take(rows).forEach { FriendRow(it, today, showMood = wide) }
+                        ordered.take(rows).forEach { f ->
+                            // 點某位好友直接打開跟對方的聊天。
+                            val openChat = Intent(open).putExtra(PendingChat.EXTRA_UID, f.uid)
+                            FriendRow(f, today, showMood = wide, onClick = actionStartActivity(openChat))
+                        }
                         if (ordered.size > rows) {
                             Text(
                                 "還有 ${ordered.size - rows} 位",
@@ -144,10 +148,16 @@ private fun Hint(text: String) {
 }
 
 @androidx.compose.runtime.Composable
-private fun FriendRow(f: FriendStatus, today: Long, showMood: Boolean = false) {
+private fun FriendRow(
+    f: FriendStatus,
+    today: Long,
+    showMood: Boolean = false,
+    onClick: androidx.glance.action.Action? = null,
+) {
     val logged = f.loggedOn(today)
     val mood = if (showMood) f.moodOn(today) else null
-    Row(modifier = GlanceModifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    val base = GlanceModifier.fillMaxWidth().padding(vertical = 2.dp)
+    Row(modifier = if (onClick != null) base.clickable(onClick) else base, verticalAlignment = Alignment.CenterVertically) {
         Text(
             buildString {
                 append(f.name)
