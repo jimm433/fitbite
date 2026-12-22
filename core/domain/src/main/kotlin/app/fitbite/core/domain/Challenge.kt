@@ -105,7 +105,7 @@ data class Challenge(
             val last = challenges.filter { it.endDay == today }
             if (last.isEmpty()) return null
             val names = last.take(2).joinToString("、") { "「${it.type.label}」" }
-            return "$names挑戰今天最後一天，一起撐完 💪"
+            return "${names}挑戰今天最後一天，一起撐完 💪"
         }
 
         fun cleanNote(raw: String): String = raw.replace(Regex("\\s+"), " ").trim().take(NOTE_MAX)
