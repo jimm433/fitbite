@@ -19,6 +19,7 @@ object FriendFeed {
         duoStreaks: Map<String, Int> = emptyMap(),
         myMood: Mood? = null,
         myAnswer: String? = null,
+        myWaterDone: Boolean = false,
     ): List<Item> = buildList {
         // 生日不算進度，暫停分享時也照樣提醒。
         friends.filter { Birthday.isToday(it.birthday, today) }.forEach { f ->
@@ -45,7 +46,13 @@ object FriendFeed {
                 val same = if (it == myMood) "，跟你一樣" else ""
                 add(Item(f.uid, f.name, f.mascot, "今天心情 ${it.emoji} ${it.label}$same"))
             }
-            if (f.waterDoneOn(today)) add(Item(f.uid, f.name, f.mascot, "喝水達標了 💧"))
+            if (f.waterDoneOn(today)) {
+                if (myWaterDone) {
+                    add(Item(f.uid, f.name, f.mascot, "喝水達標了，你們今天都喝夠水了 💧", highlight = true))
+                } else {
+                    add(Item(f.uid, f.name, f.mascot, "喝水達標了 💧"))
+                }
+            }
             // 好幾天沒記錄：只是提醒你關心一下，不顯示天數以外的資料，也不催促。
             f.lastLoggedDay?.let { last ->
                 val gap = today - last

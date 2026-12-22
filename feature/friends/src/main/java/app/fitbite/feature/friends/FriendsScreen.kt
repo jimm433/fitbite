@@ -577,8 +577,9 @@ fun FriendsScreen(
             item {
                 val myMood = state.account?.takeIf { !it.paused }?.let { Mood.today(it.mood, it.moodDay, today) }
                 val myAnswer = state.account?.answerOn(today)
-                val feed = remember(state.friends, today, duoStreaks, myMood, myAnswer) {
-                    FriendFeed.today(state.friends, today, duoStreaks, myMood, myAnswer)
+                val myWaterDone = state.account?.waterDoneOn(today) == true
+                val feed = remember(state.friends, today, duoStreaks, myMood, myAnswer, myWaterDone) {
+                    FriendFeed.today(state.friends, today, duoStreaks, myMood, myAnswer, myWaterDone)
                 }
                 if (feed.isNotEmpty()) {
                     FeedCard(feed) { uid -> chatWith = state.friends.firstOrNull { it.uid == uid } }
@@ -736,6 +737,7 @@ fun FriendsScreen(
                     duoWeek = duoWeeks[friend.uid].orEmpty(),
                     myMeals = state.account?.takeIf { it.mealsDay == today && !it.paused }?.meals.orEmpty(),
                     myMood = state.account?.takeIf { !it.paused }?.let { Mood.today(it.mood, it.moodDay, today) },
+                    myWaterDone = state.account?.waterDoneOn(today) == true,
                     milestone = FriendSquad.milestoneOf(friend, today),
                     onRecommend = { recommendTo = friend },
                     onSnack = { snackTo = friend },
@@ -933,6 +935,7 @@ private fun FriendCard(
     unreadChat: Boolean = false,
     myMeals: List<String> = emptyList(),
     myMood: Mood? = null,
+    myWaterDone: Boolean = false,
     duoStreak: Int = 0,
     duoWeek: List<Boolean> = emptyList(),
     milestone: Int? = null,
@@ -1064,10 +1067,9 @@ private fun FriendCard(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(top = 12.dp),
             ) {
-                val extra = if (MealShare.common(myMeals, friend.mealsOn(today)).isNotEmpty()) {
-                    listOf(FriendInteraction.SAME_MEAL)
-                } else {
-                    emptyList()
+                val extra = buildList {
+                    if (MealShare.common(myMeals, friend.mealsOn(today)).isNotEmpty()) add(FriendInteraction.SAME_MEAL)
+                    if (myWaterDone && !friend.paused && friend.waterDoneOn(today)) add(FriendInteraction.WATER_CHEERS)
                 }
                 (FriendInteraction.suggestedFor(friend, today, java.time.LocalTime.now().hour) + extra).forEachIndexed { i, type ->
                     // sentVersion 變動時重新讀取「今天送過了沒」。
