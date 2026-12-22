@@ -19,6 +19,7 @@ object ChatSticker {
         MascotAction.WATER,
         MascotAction.WALK,
         MascotAction.SLEEP,
+        MascotAction.FRUIT,
     )
 
     private val pattern = Regex("^〔貼圖:([A-Z_]+):([A-Z_]+)〕$")
