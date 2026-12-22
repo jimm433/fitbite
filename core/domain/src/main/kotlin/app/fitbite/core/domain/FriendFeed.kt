@@ -49,6 +49,12 @@ object FriendFeed {
             }
             val days = FriendDays.daysTogether(f.friendSinceDay, today)
             if (days == 1) add(Item(f.uid, f.name, f.mascot, "今天成為好友了，打聲招呼吧 👋", highlight = true))
+            // 明天是好友紀念日：先提一句，好讓你準備。
+            if (days != null && FriendDays.isAnniversary(days + 1)) {
+                val next = days + 1
+                val text = if ((next - 1) % 365 == 0) "明天就是你們成為好友滿 ${(next - 1) / 365} 年 🎈" else "明天就是你們成為好友第 $next 天 🎈"
+                add(Item(f.uid, f.name, f.mascot, text))
+            }
             if (FriendDays.isAnniversary(days)) {
                 FriendDays.label(days)?.let { add(Item(f.uid, f.name, f.mascot, it, highlight = true)) }
             }
