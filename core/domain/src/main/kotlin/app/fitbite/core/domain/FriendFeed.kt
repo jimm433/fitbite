@@ -20,6 +20,7 @@ object FriendFeed {
         myMood: Mood? = null,
         myAnswer: String? = null,
         myWaterDone: Boolean = false,
+        interactionStreaks: Map<String, Int> = emptyMap(),
     ): List<Item> = buildList {
         // 生日不算進度，暫停分享時也照樣提醒。
         friends.filter { Birthday.isToday(it.birthday, today) }.forEach { f ->
@@ -38,6 +39,9 @@ object FriendFeed {
                 add(Item(f.uid, f.name, f.mascot, "你們一起記錄 $it 天了 🤝", highlight = true))
             }
             FriendSquad.milestoneOf(f, today)?.let { add(Item(f.uid, f.name, f.mascot, "連續記錄 $it 天了 🎉", highlight = true)) }
+            interactionStreaks[f.uid]?.takeIf { it >= 7 && DuoStreak.isMilestone(it) }?.let {
+                add(Item(f.uid, f.name, f.mascot, "你們連續互動 $it 天了 ✨", highlight = true))
+            }
             val days = FriendDays.daysTogether(f.friendSinceDay, today)
             if (days == 1) add(Item(f.uid, f.name, f.mascot, "今天成為好友了，打聲招呼吧 👋", highlight = true))
             if (FriendDays.isAnniversary(days)) {
