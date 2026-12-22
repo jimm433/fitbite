@@ -25,6 +25,14 @@ object FriendFeed {
         friends.filter { Birthday.isToday(it.birthday, today) }.forEach { f ->
             add(Item(f.uid, f.name, f.mascot, "今天生日 🎂 去說聲生日快樂吧", highlight = true))
         }
+        // 生日前 1～3 天提一句，好讓大家準備祝福。
+        friends.forEach { f ->
+            when (Birthday.daysUntil(f.birthday, today)) {
+                1 -> add(Item(f.uid, f.name, f.mascot, "明天生日 🎂 記得送上祝福"))
+                2, 3 -> add(Item(f.uid, f.name, f.mascot, "再 ${Birthday.daysUntil(f.birthday, today)} 天就是生日了 🎂"))
+                else -> Unit
+            }
+        }
         friends.filterNot { it.paused }.forEach { f ->
             duoStreaks[f.uid]?.takeIf { DuoStreak.isMilestone(it) }?.let {
                 add(Item(f.uid, f.name, f.mascot, "你們一起記錄 $it 天了 🤝", highlight = true))
