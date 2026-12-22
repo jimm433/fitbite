@@ -42,11 +42,15 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         requestedTab.value = intent.getStringExtra(EXTRA_OPEN_TAB)
+        app.fitbite.feature.friends.PendingChat.takeFrom(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) requestedTab.value = intent?.getStringExtra(EXTRA_OPEN_TAB)
+        if (savedInstanceState == null) {
+            requestedTab.value = intent?.getStringExtra(EXTRA_OPEN_TAB)
+            app.fitbite.feature.friends.PendingChat.takeFrom(intent)
+        }
         enableEdgeToEdge()
         val launchState = ProfileRepository.getInstance(this).profile.map<ProfileSettings?, LaunchState> {
             if (it == null) LaunchState.NeedsOnboarding else LaunchState.Ready
