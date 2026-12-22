@@ -459,7 +459,12 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
                 accepted.isNotEmpty() -> {
                     val name = app.fitbite.core.domain.FriendNickname.display(accepted[0].otherName, nick.get(accepted[0].otherUid))
                     val text = if (accepted.size == 1) "$name 接受了你的好友邀請" else "$name 等 ${accepted.size} 位接受了你的好友邀請"
-                    post(applicationContext, REQUEST_NOTIFICATION_ID, "多了新朋友 🎉", text)
+                    // 只有一位時，通知上直接打招呼，點通知打開跟對方的聊天。
+                    val single = accepted.singleOrNull()?.otherUid?.takeIf { it.isNotBlank() }
+                    val hello = single?.let {
+                        sendAction(applicationContext, it, REQUEST_NOTIFICATION_ID, FriendInteraction.HELLO, "打招呼 👋")
+                    }
+                    post(applicationContext, REQUEST_NOTIFICATION_ID, "多了新朋友 🎉", text, hello, chatUid = single)
                 }
             }
         }
