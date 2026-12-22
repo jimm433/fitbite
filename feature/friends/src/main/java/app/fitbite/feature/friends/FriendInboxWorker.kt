@@ -461,7 +461,9 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             } else {
                 null
             }
-            post(context, NOTIFICATION_ID, title, text, thank)
+            // 只有一位好友送的時候，點通知直接打開跟對方的聊天，方便回句話。
+            val single = items.map { it.fromUid }.distinct().singleOrNull()?.takeIf { it.isNotBlank() }
+            post(context, NOTIFICATION_ID, title, text, thank, chatUid = single)
         }
 
         private fun post(
@@ -487,7 +489,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
                 ?.putExtra("app.fitbite.OPEN_TAB", "friends")
                 ?.apply { if (!chatUid.isNullOrBlank()) putExtra(PendingChat.EXTRA_UID, chatUid) }
             // 留言通知用不同的 requestCode，才不會和其他通知共用同一個 PendingIntent 而弄丟要開的聊天。
-            val requestCode = if (chatUid.isNullOrBlank()) 41 else 42
+            val requestCode = if (chatUid.isNullOrBlank()) 41 else id
             val content = launch?.let {
                 PendingIntent.getActivity(context, requestCode, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             }
