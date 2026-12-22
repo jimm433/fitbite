@@ -592,6 +592,9 @@ fun FriendsScreen(
                 snacksToday = state.inbox.filter { it.type == FriendInteraction.SNACK && it.receivedOn(today) }.map { it.snack },
                 receivedWeek = ReceivedWeek.line(state.inbox.filter { it.receivedWithin(today, 7) }.map { it.type }),
                 weeklyBuddy = weeklyBuddy,
+                careToday = remember(today, sentVersion) {
+                    app.fitbite.core.domain.CareToday.line(app.fitbite.core.data.SocialStats.sentBetween(appContext, today, today))
+                },
             )
         }
         if (state.incoming.isNotEmpty()) {
@@ -856,6 +859,7 @@ private fun MyCard(
     snacksToday: List<String?> = emptyList(),
     receivedWeek: String? = null,
     weeklyBuddy: String? = null,
+    careToday: String? = null,
 ) {
     var menu by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
@@ -917,7 +921,7 @@ private fun MyCard(
                     Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp))
                 }
             }
-            listOfNotNull(receivedWeek, weeklyBuddy).forEach {
+            listOfNotNull(careToday, receivedWeek, weeklyBuddy).forEach {
                 Text(
                     it,
                     style = MaterialTheme.typography.bodySmall,
