@@ -131,6 +131,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     GOODNIGHT("說晚安", "今天辛苦了，早點休息，晚安 🌙"),
     /** 週末白天（早上 8 點到下午 5 點），揪好友出去走走。 */
     WEEKEND_WALK("揪散步", "週末一起出去走走吧 🚶"),
+    /** 週日下午到晚上，謝謝好友這一週的陪伴。 */
+    WEEK_THANKS("謝謝這週", "謝謝你這週的陪伴，下週也一起加油 💛"),
     /** 好友今天解鎖新徽章時才出現。 */
     BADGE_CHEER("恭喜徽章", "恭喜你解鎖新徽章 🏅"),
     /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
@@ -153,6 +155,12 @@ enum class FriendInteraction(val label: String, val message: String) {
         val WEEKEND_WALK_HOURS = 8..17
 
         /** epoch day 是不是週末（1970-01-01 是星期四）。 */
+        /** 「謝謝這週」出現的時段（週日）。 */
+        val WEEK_THANKS_HOURS = 14..22
+
+        /** 1970-01-01 是週四，所以 +3 後除以 7 餘 6 是週日。 */
+        fun isSunday(epochDay: Long): Boolean = Math.floorMod(epochDay + 3, 7L) == 6L
+
         fun isWeekend(epochDay: Long): Boolean = Math.floorMod(epochDay + 3, 7L) >= 5
 
         /** 推薦食物的名稱最多 30 字，不帶熱量。 */
@@ -180,6 +188,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             if (hour in DINNER_HOURS) add(DINNER)
             if (hour in GOODNIGHT_HOURS) add(GOODNIGHT)
             if (hour in WEEKEND_WALK_HOURS && isWeekend(today)) add(WEEKEND_WALK)
+            if (hour in WEEK_THANKS_HOURS && isSunday(today)) add(WEEK_THANKS)
             add(VISIT)
             if (status.loggedOn(today) && status.streak >= 3) add(HIGH_FIVE)
         }
