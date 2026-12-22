@@ -277,7 +277,24 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         val title = app.fitbite.core.domain.FriendDays.noticeTitle(
             friends.map { it.name to app.fitbite.core.domain.FriendDays.daysTogether(it.friendSinceDay, today) },
         ) ?: return
-        post(applicationContext, ANNIV_NOTIFICATION_ID, title, "去好友分頁傳句話給對方吧")
+        // 只有一位好友是紀念日時，通知上直接放「送紀念日快樂」。
+        val only = friends.filter {
+            app.fitbite.core.domain.FriendDays.isAnniversary(app.fitbite.core.domain.FriendDays.daysTogether(it.friendSinceDay, today))
+        }.singleOrNull()?.takeIf { it.uid.isNotBlank() }
+        val wish = only?.let { f ->
+            val intent = Intent(applicationContext, ThankReceiver::class.java)
+                .putExtra(ThankReceiver.EXTRA_UID, f.uid)
+                .putExtra(ThankReceiver.EXTRA_NOTIFICATION_ID, ANNIV_NOTIFICATION_ID)
+                .putExtra(ThankReceiver.EXTRA_TYPE, FriendInteraction.ANNIVERSARY.name)
+            val pending = PendingIntent.getBroadcast(
+                applicationContext,
+                ("anniv" + f.uid).hashCode(),
+                intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            NotificationCompat.Action(0, "送紀念日快樂 🎉", pending)
+        }
+        post(applicationContext, ANNIV_NOTIFICATION_ID, title, "去好友分頁傳句話給對方吧", wish)
         prefs.edit().putLong(KEY_ANNIV_DAY, today).apply()
     }
 
