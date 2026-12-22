@@ -351,6 +351,9 @@ fun FriendsScreen(
     var nicknaming by remember { mutableStateOf<FriendStatus?>(null) }
     var noting by remember { mutableStateOf<FriendStatus?>(null) }
     var noteVersion by remember { mutableStateOf(0) }
+    var grouping by remember { mutableStateOf<FriendStatus?>(null) }
+    var groupVersion by remember { mutableStateOf(0) }
+    var groupFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var pickedSection by rememberSaveable { mutableStateOf<FriendsSection?>(null) }
     var sort by rememberSaveable { mutableStateOf(FriendSort.NAME) }
     // 還沒選過時：有好友先看「今天」，沒好友先看「好友」去加人。
@@ -381,6 +384,21 @@ fun FriendsScreen(
                 app.fitbite.core.data.FriendNotes.set(ctx, f.uid, it)
                 noteVersion++
                 noting = null
+            },
+        )
+    }
+
+    grouping?.let { f ->
+        val ctx = LocalContext.current
+        val current = remember(f.uid, groupVersion) { app.fitbite.core.data.FriendGroupStore.all(ctx)[f.uid] }
+        GroupDialog(
+            friendName = f.name,
+            current = current,
+            onDismiss = { grouping = null },
+            onSave = {
+                app.fitbite.core.data.FriendGroupStore.set(ctx, f.uid, it)
+                groupVersion++
+                grouping = null
             },
         )
     }
@@ -469,6 +487,9 @@ fun FriendsScreen(
 
     val appContext = LocalContext.current.applicationContext
     var pinned by remember { mutableStateOf(PinnedFriends.get(appContext)) }
+    val groups = remember(groupVersion) { app.fitbite.core.data.FriendGroupStore.all(appContext) }
+    val groupOptions = app.fitbite.core.domain.FriendGroups.filterOptions(groups)
+    val activeGroup = groupFilter?.takeIf { it in groupOptions }
     // 關掉聊天或好友狀態更新時重新看一次有沒有新留言。
     val unreadChats = remember(chatWith, state.friends) { ChatReadState.unreadUids(appContext) }
     LaunchedEffect(state.friends.size, today) {
@@ -810,7 +831,13 @@ fun FriendsScreen(
                     SegmentedSelector(FriendSort.entries.map { it to it.label }, sort, { sort = it })
                 }
             }
-            items(sort.apply(state.friends, today, pinned, lastInteractions), key = { "f-${it.uid}" }) { friend ->
+            if (groupOptions.isNotEmpty()) {
+                item {
+                    SegmentedSelector(groupOptions.map { it to it }, activeGroup ?: app.fitbite.core.domain.FriendGroups.ALL, { groupFilter = it })
+                }
+            }
+            val shown = app.fitbite.core.domain.FriendGroups.filter(state.friends, groups, activeGroup)
+            items(sort.apply(shown, today, pinned, lastInteractions), key = { "f-${it.uid}" }) { friend ->
                 FriendCard(
                     friend = friend,
                     today = today,
@@ -837,6 +864,8 @@ fun FriendsScreen(
                     onQuote = { onQuote(friend) },
                     onNickname = { nicknaming = friend },
                     onNote = { noting = friend },
+                    onGroup = { grouping = friend },
+                    group = groups[friend.uid],
                     onChallenge = { challengeWith = friend.uid; creatingChallenge = true },
                     pinned = friend.uid in pinned,
                     onTogglePin = { pinned = PinnedFriends.toggle(appContext, friend.uid) },
@@ -1057,6 +1086,8 @@ private fun FriendCard(
     onQuote: () -> Unit = {},
     onNickname: () -> Unit = {},
     pinned: Boolean = false,
+    group: String? = null,
+    onGroup: () -> Unit = {},
     onTogglePin: () -> Unit = {},
 ) {
     val mascot = Mascot.entries.firstOrNull { it.name == friend.mascot } ?: Mascot.KAKA
@@ -1067,7 +1098,10 @@ private fun FriendCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MascotAnimation(mascot, action, modifier = Modifier.size(56.dp))
                 Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text(if (pinned) "${friend.name} · 置頂" else friend.name, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        friend.name + (group?.let { " · $it" } ?: "") + if (pinned) " · 置頂" else "",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
                     val seen = friend.updatedAtMillis?.takeIf { !friend.paused }?.let {
                         " · " + DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
                     }.orEmpty()
@@ -1083,6 +1117,7 @@ private fun FriendCard(
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("設定暱稱") }, onClick = { menu = false; onNickname() })
                         DropdownMenuItem(text = { Text("寫備註") }, onClick = { menu = false; onNote() })
+                        DropdownMenuItem(text = { Text("設定分組") }, onClick = { menu = false; onGroup() })
                         if (!friend.paused) {
                             DropdownMenuItem(text = { Text("約 ${friend.name} 一起挑戰") }, onClick = { menu = false; onChallenge() })
                         }
@@ -1413,6 +1448,31 @@ private fun RenameDialog(initial: String, onDismiss: () -> Unit, onSave: (String
         title = { Text("朋友看到的名稱") },
         text = { TextBox(value = name, onValueChange = { name = it.take(20) }, placeholder = "暱稱") },
         confirmButton = { TextButton(onClick = { onSave(name) }, enabled = name.isNotBlank()) { Text("儲存") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+    )
+}
+
+@Composable
+private fun GroupDialog(friendName: String, current: String?, onDismiss: () -> Unit, onSave: (String?) -> Unit) {
+    var picked by rememberSaveable { mutableStateOf(current) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("$friendName 的分組") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "只有你看得到，分組後可以在好友清單上方篩選。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SegmentedSelector(
+                    (listOf<String?>(null) + app.fitbite.core.domain.FriendGroups.PRESETS).map { it to (it ?: "不分組") },
+                    picked,
+                    { picked = it },
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(picked) }) { Text("儲存") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
     )
 }
