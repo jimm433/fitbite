@@ -20,6 +20,7 @@ import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.data.SocialStats
 import app.fitbite.core.data.ReminderRepository
 import app.fitbite.core.data.WaterRepository
+import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.Hydration
 import app.fitbite.core.domain.Streak
 import app.fitbite.core.domain.WeeklyRecap
@@ -49,7 +50,11 @@ class WeeklyRecapWorker(context: Context, params: WorkerParameters) : CoroutineW
         val mascot = MascotRepository.getInstance(ctx).preference.first().mascot
         val cheers = SocialStats.sentBetween(ctx, weekStart, today)
         val duo = app.fitbite.core.data.DuoDays.daysBetween(ctx, weekStart, today)
-        val text = WeeklyRecap.message(logged, waterDays, Streak.current(days, today), cheers, duo)
+        val diary = DiaryRepository.getInstance(ctx)
+        val threeMealDays = (weekStart..today).count { day ->
+            Challenge.threeMealsLogged(diary.entriesFor(day).first().map { it.mealType })
+        }
+        val text = WeeklyRecap.message(logged, waterDays, Streak.current(days, today), cheers, duo, threeMealDays)
         if (notify(ctx, "${mascot.nameZh}的一週回顧", text)) {
             prefs.edit().putLong(KEY_LAST_WEEK, weekStart).apply()
         }
