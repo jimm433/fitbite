@@ -401,6 +401,18 @@ fun FriendsScreen(
             lines = lines,
             calendar = calendar,
             onDismiss = { memoriesOf = null },
+            onShare = {
+                val text = app.fitbite.core.domain.FriendMemories.shareText(f.name, lines)
+                ctx.startActivity(
+                    Intent.createChooser(
+                        Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, text)
+                        },
+                        "分享我們的小檔案",
+                    ),
+                )
+            },
             onChat = {
                 memoriesOf = null
                 chatWith = f

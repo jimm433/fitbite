@@ -26,6 +26,7 @@ internal fun MemoriesDialog(
     onDismiss: () -> Unit,
     onChat: () -> Unit,
     calendar: List<List<Boolean?>> = emptyList(),
+    onShare: (() -> Unit)? = null,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -34,6 +35,7 @@ internal fun MemoriesDialog(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 lines.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
                 if (calendar.isNotEmpty()) DuoCalendarGrid(calendar)
+                onShare?.let { TextButton(onClick = it) { Text("分享給對方") } }
             }
         },
         confirmButton = { TextButton(onClick = onChat) { Text("去聊聊") } },
