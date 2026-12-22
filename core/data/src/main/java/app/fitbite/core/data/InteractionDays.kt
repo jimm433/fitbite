@@ -11,6 +11,10 @@ object InteractionDays {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(uid, emptySet()).orEmpty()
             .mapNotNull { it.toLongOrNull() }.toSet()
 
+    /** 有送任何好友互動的日子（所有好友合起來）。 */
+    fun allDays(context: Context): Set<Long> =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).all.keys.flatMap { get(context, it) }.toSet()
+
     fun record(context: Context, uid: String, day: Long) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val days = get(context, uid)
