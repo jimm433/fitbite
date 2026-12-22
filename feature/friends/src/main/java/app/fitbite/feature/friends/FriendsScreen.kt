@@ -92,6 +92,7 @@ import app.fitbite.core.domain.FriendFeed
 import app.fitbite.core.domain.FriendSquad
 import app.fitbite.core.domain.Mood
 import app.fitbite.core.domain.PetSnack
+import app.fitbite.core.domain.ReceivedWeek
 import app.fitbite.core.domain.MealShare
 import app.fitbite.core.domain.StreakRanking
 import app.fitbite.core.domain.WeeklyWarmth
@@ -514,6 +515,7 @@ fun FriendsScreen(
                 onUnshareMeals = onUnshareMeals,
                 birthdayWishes = state.inbox.count { it.type == FriendInteraction.BIRTHDAY && it.receivedOn(today) },
                 snacksToday = state.inbox.filter { it.type == FriendInteraction.SNACK && it.receivedOn(today) }.map { it.snack },
+                receivedWeek = ReceivedWeek.line(state.inbox.filter { it.receivedWithin(today, 7) }.map { it.type }),
             )
         }
         if (state.incoming.isNotEmpty()) {
@@ -771,6 +773,7 @@ private fun MyCard(
     onUnshareMeals: () -> Unit = {},
     birthdayWishes: Int = 0,
     snacksToday: List<String?> = emptyList(),
+    receivedWeek: String? = null,
 ) {
     var menu by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
@@ -831,6 +834,14 @@ private fun MyCard(
                     myPet?.takeIf { it.visible }?.let { MascotAnimation(it.mascot, MascotAction.FRUIT, modifier = Modifier.size(40.dp)) }
                     Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp))
                 }
+            }
+            receivedWeek?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
             }
             if (account?.paused == true) {
                 Text(
@@ -1393,8 +1404,13 @@ private fun BirthdayDialog(current: String?, onDismiss: () -> Unit, onSave: (Str
     )
 }
 
-private fun InboxItem.receivedOn(today: Long): Boolean =
-    java.time.Instant.ofEpochMilli(createdAtMillis).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay() == today
+private fun InboxItem.receivedOn(today: Long): Boolean = receivedDay() == today
+
+private fun InboxItem.receivedDay(): Long =
+    java.time.Instant.ofEpochMilli(createdAtMillis).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay()
+
+/** 最近 [days] 天內（含今天）收到的。 */
+private fun InboxItem.receivedWithin(today: Long, days: Int): Boolean = receivedDay() in (today - days + 1)..today
 
 /** 好友頁的空狀態：卡卡打招呼＋一段說明，用品牌漸層卡。 */
 @Composable
