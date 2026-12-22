@@ -137,6 +137,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     BADGE_CHEER("恭喜徽章", "恭喜你解鎖新徽章 🏅"),
     /** 你和好友今天都喝水達標時才出現（由好友卡另外加按鈕）。 */
     WATER_CHEERS("乾杯", "今天我們都喝夠水了，乾杯 🥤"),
+    /** 送好友今天的打氣句（DailyQuote）；從好友卡選單送。 */
+    QUOTE("送打氣句", "送你一句打氣的話"),
     /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
     THANKS("回謝", "謝謝你！"),
     ;

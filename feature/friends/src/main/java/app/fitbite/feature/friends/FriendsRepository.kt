@@ -5,6 +5,7 @@ import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.data.SocialStats
 import app.fitbite.core.domain.Birthday
 import app.fitbite.core.domain.Challenge
+import app.fitbite.core.domain.DailyQuote
 import app.fitbite.core.domain.FriendCode
 import app.fitbite.core.domain.DailyQuestion
 import app.fitbite.core.domain.FriendInteraction
@@ -89,12 +90,16 @@ data class InboxItem(
     val snack: String? = null,
     /** 早安叫醒：要出現的日子（epoch day）。 */
     val wakeDay: Long? = null,
+    /** 打氣句編號（DailyQuote）。 */
+    val quote: Long? = null,
 ) {
     val text: String
         get() = if (type == FriendInteraction.RECOMMEND && !food.isNullOrBlank()) {
             "$fromName 推薦你：$food"
         } else if (type == FriendInteraction.SNACK) {
             PetSnack.line(fromName, PetSnack.fromKey(snack))
+        } else if (type == FriendInteraction.QUOTE && DailyQuote.at(quote) != null) {
+            "$fromName 送你一句：${DailyQuote.at(quote)}"
         } else {
             "$fromName ${type.message}"
         }
@@ -666,6 +671,7 @@ class FriendsRepository private constructor(private val context: Context) {
         foodId = getString("foodId"),
         snack = getString("snack"),
         wakeDay = getLong("wakeDay"),
+        quote = getLong("quote"),
     )
 
     private fun <T> docFlow(collection: String, id: String, map: (DocumentSnapshot?) -> T): Flow<T> = callbackFlow {
