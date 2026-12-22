@@ -11,6 +11,7 @@ object ChatQuickLines {
             if (friend != null && Birthday.isToday(friend.birthday, today)) add("生日快樂 🎂")
             if (friend != null && Birthday.daysUntil(friend.birthday, today) in 1..3) add("生日快到了，先祝你生日快樂 🎁")
             friend?.let { anniversaryLine(FriendDays.daysTogether(it.friendSinceDay, today)) }?.let { add(it) }
+            friend?.let { anniversaryEveLine(FriendDays.daysTogether(it.friendSinceDay, today + 1)) }?.let { add(it) }
             when (friend?.moodOn(today)) {
                 Mood.TIRED, Mood.STRESSED -> add("辛苦了，抱一個")
                 Mood.HUNGRY -> add("快去吃點好吃的！")
@@ -30,6 +31,13 @@ object ChatQuickLines {
         // 晚上才說晚安。
         val base = if (hour in 21..23 || hour in 0..3) BASE else BASE - "晚安～"
         return (front + base).distinct()
+    }
+
+    /** 明天是好友紀念日時的一句話；tomorrowDays 是明天成為好友第幾天。 */
+    fun anniversaryEveLine(tomorrowDays: Int?): String? {
+        if (!FriendDays.isAnniversary(tomorrowDays)) return null
+        val d = tomorrowDays!!
+        return if ((d - 1) % 365 == 0) "明天我們就認識滿 ${(d - 1) / 365} 年了耶 🎈" else "明天就是我們成為好友第 $d 天了耶 🎈"
     }
 
     /** 好友紀念日當天的一句話。 */
