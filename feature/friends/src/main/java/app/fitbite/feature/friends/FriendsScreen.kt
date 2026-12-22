@@ -1123,6 +1123,7 @@ private fun FriendCard(
                 val extra = buildList {
                     if (MealShare.common(myMeals, friend.mealsOn(today)).isNotEmpty()) add(FriendInteraction.SAME_MEAL)
                     if (myWaterDone && !friend.paused && friend.waterDoneOn(today)) add(FriendInteraction.WATER_CHEERS)
+                    if (!friend.paused && InteractionStreak.wantsHello(lastInteraction, today)) add(FriendInteraction.HELLO)
                 }
                 (FriendInteraction.suggestedFor(friend, today, java.time.LocalTime.now().hour) + extra).forEachIndexed { i, type ->
                     // sentVersion 變動時重新讀取「今天送過了沒」。
