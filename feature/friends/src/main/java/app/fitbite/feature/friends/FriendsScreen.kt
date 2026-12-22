@@ -860,6 +860,11 @@ fun FriendsScreen(
                 }
             }
             val shown = app.fitbite.core.domain.FriendGroups.filter(state.friends, groups, activeGroup)
+            app.fitbite.core.domain.FriendGroups.todayLine(shown, today, activeGroup)?.let { line ->
+                item {
+                    Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             items(sort.apply(shown, today, pinned, lastInteractions), key = { "f-${it.uid}" }) { friend ->
                 FriendCard(
                     friend = friend,

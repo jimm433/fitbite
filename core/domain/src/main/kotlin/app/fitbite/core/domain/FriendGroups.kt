@@ -14,5 +14,15 @@ object FriendGroups {
     fun filter(friends: List<FriendStatus>, groups: Map<String, String>, selected: String?): List<FriendStatus> =
         if (selected == null || selected == ALL) friends else friends.filter { groups[it.uid] == selected }
 
+    /** 選了某個分組時顯示的一句：「家人今天 2/3 位記錄了」，暫停分享的不算；全員都記了換成鼓勵句。 */
+    fun todayLine(friends: List<FriendStatus>, today: Long, group: String?): String? {
+        if (group == null || group == ALL) return null
+        val sharing = friends.filter { !it.paused }
+        if (sharing.isEmpty()) return null
+        val logged = sharing.count { it.loggedOn(today) }
+        return if (logged == sharing.size) "${group}今天全員都記錄了 🎉"
+        else "${group}今天 $logged/${sharing.size} 位記錄了"
+    }
+
     const val ALL = "全部"
 }
