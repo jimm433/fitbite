@@ -326,7 +326,25 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             val asking = all.filter { !it.accepted && it.incoming && "${it.id}:wait" !in known }
             val accepted = all.filter { it.accepted && !it.incoming && "${it.id}:ok" !in known && "${it.id}:wait" in known }
             when {
-                asking.size == 1 -> post(applicationContext, REQUEST_NOTIFICATION_ID, "${asking[0].otherName} 想加你好友", "打開 FitBite 接受邀請，一起記錄吧")
+                asking.size == 1 -> {
+                    // 只有一個邀請時，通知上直接放「接受」按鈕。
+                    val intent = Intent(applicationContext, AcceptReceiver::class.java)
+                        .putExtra(AcceptReceiver.EXTRA_FRIENDSHIP_ID, asking[0].id)
+                        .putExtra(AcceptReceiver.EXTRA_NOTIFICATION_ID, REQUEST_NOTIFICATION_ID)
+                    val pending = PendingIntent.getBroadcast(
+                        applicationContext,
+                        asking[0].id.hashCode(),
+                        intent,
+                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                    )
+                    post(
+                        applicationContext,
+                        REQUEST_NOTIFICATION_ID,
+                        "${asking[0].otherName} 想加你好友",
+                        "按「接受」就成為好友，一起記錄吧",
+                        NotificationCompat.Action(0, "接受", pending),
+                    )
+                }
                 asking.size > 1 -> post(applicationContext, REQUEST_NOTIFICATION_ID, "${asking.size} 個好友邀請", "打開 FitBite 看看是誰")
                 accepted.isNotEmpty() -> {
                     val name = app.fitbite.core.domain.FriendNickname.display(accepted[0].otherName, nick.get(accepted[0].otherUid))
