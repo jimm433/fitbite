@@ -187,6 +187,7 @@ fun FriendsRoute(
                 onDeleteChallenge = viewModel::deleteChallenge,
                 onPokeAll = viewModel::pokeAll,
                 onWaterAll = viewModel::waterAll,
+                onCheerAll = viewModel::cheerAll,
                 onSetMood = viewModel::setMood,
                 onShareMeals = viewModel::shareMeals,
                 onUnshareMeals = viewModel::unshareMeals,
@@ -326,6 +327,7 @@ fun FriendsScreen(
     onShareApp: () -> Unit = {},
     onPokeAll: (List<String>) -> Unit = {},
     onWaterAll: (List<String>) -> Unit = {},
+    onCheerAll: (List<String>) -> Unit = {},
     onSetMood: (Mood?) -> Unit = {},
     onShareMeals: () -> Unit = {},
     onUnshareMeals: () -> Unit = {},
@@ -886,6 +888,22 @@ fun FriendsScreen(
                                 enabled = !busy,
                                 modifier = Modifier.fillMaxWidth(),
                             ) { Text("邀「$activeGroup」還沒喝夠水的 ${groupWaterable.size} 位一起喝水") }
+                        }
+                    }
+                    // 今天已經記錄的人，一次幫他們加油。
+                    val groupCheerable = sentVersion.let {
+                        app.fitbite.core.domain.FriendGroups.filter(state.friends, groups, activeGroup)
+                            .filter { !it.paused && it.loggedOn(today) }
+                            .map { it.uid }
+                            .filterNot { sentToday(it, FriendInteraction.CHEER) }
+                    }
+                    if (groupCheerable.isNotEmpty()) {
+                        item {
+                            OutlinedButton(
+                                onClick = { onCheerAll(groupCheerable) },
+                                enabled = !busy,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text("幫「$activeGroup」今天記錄的 ${groupCheerable.size} 位加油") }
                         }
                     }
                 }
