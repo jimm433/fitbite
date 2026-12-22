@@ -534,6 +534,12 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
                     ?.putExtra("app.fitbite.OPEN_TAB", "diary")
                     ?.let { PendingIntent.getActivity(context, 43, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
                     ?.let { NotificationCompat.Action(0, "去記錄", it) }
+            } else if (items.size == 1 && latest.type == FriendInteraction.WATER) {
+                // 被提醒喝水時，多一個「喝了一杯」直接記一杯水。
+                val drink = Intent(context, DrinkReceiver::class.java)
+                    .putExtra(DrinkReceiver.EXTRA_NOTIFICATION_ID, NOTIFICATION_ID)
+                PendingIntent.getBroadcast(context, 44, drink, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                    .let { NotificationCompat.Action(0, "喝了一杯 💧", it) }
             } else {
                 null
             }
