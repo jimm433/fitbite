@@ -96,8 +96,9 @@ data class Challenge(
         fun stepsDone(steps: Long): Boolean = steps >= STEPS_GOAL
 
         /** 發起挑戰時預設勾哪些好友：從好友卡點進來就只勾那位；否則好友不多時全勾（暫停分享的不勾）。 */
-        fun initialPick(friends: List<FriendStatus>, only: String? = null): Set<String> = when {
+        fun initialPick(friends: List<FriendStatus>, only: String? = null, group: Set<String>? = null): Set<String> = when {
             only != null -> friends.filter { it.uid == only && !it.paused }.map { it.uid }.toSet()
+            group != null -> friends.filter { it.uid in group && !it.paused }.map { it.uid }.toSet()
             friends.size <= 9 -> friends.filterNot { it.paused }.map { it.uid }.toSet()
             else -> emptySet()
         }
