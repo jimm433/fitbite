@@ -29,8 +29,26 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Prepare signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.FITBITE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::沒有設定 FITBITE_KEYSTORE_BASE64，這次用 repo 裡的開發用 debug 金鑰簽章。"
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/fitbite.jks"
+          echo "FITBITE_KEYSTORE_FILE=$RUNNER_TEMP/fitbite.jks" >> "$GITHUB_ENV"
+
       - name: Build APK
+        env:
+          FITBITE_KEYSTORE_PASSWORD: ${{ secrets.FITBITE_KEYSTORE_PASSWORD }}
+          FITBITE_KEY_ALIAS: fitbite
         run: ./gradlew assembleDebug
+
+      - name: Remove signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/fitbite.jks"
 
       - name: Publish release
         env:
