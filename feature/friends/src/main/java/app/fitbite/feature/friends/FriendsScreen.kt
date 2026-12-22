@@ -346,6 +346,15 @@ fun FriendsScreen(
     var challengeWith by remember { mutableStateOf<String?>(null) }
     var challengeGroup by remember { mutableStateOf<Set<String>?>(null) }
     var chatWith by remember { mutableStateOf<FriendStatus?>(null) }
+    // 從留言通知點進來：好友清單載入後直接打開那位的聊天。
+    val pendingChat by PendingChat.uid.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingChat, state.friends) {
+        val uid = pendingChat ?: return@LaunchedEffect
+        state.friends.firstOrNull { it.uid == uid }?.let {
+            chatWith = it
+            PendingChat.uid.value = null
+        }
+    }
     var recommendTo by remember { mutableStateOf<FriendStatus?>(null) }
     var snackTo by remember { mutableStateOf<FriendStatus?>(null) }
     var memoriesOf by remember { mutableStateOf<FriendStatus?>(null) }

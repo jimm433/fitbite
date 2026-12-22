@@ -439,7 +439,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             } else {
                 null
             }
-            post(context, MESSAGE_NOTIFICATION_ID, title, text, reply)
+            post(context, MESSAGE_NOTIFICATION_ID, title, text, reply, chatUid = last.fromUid.takeIf { senders.size == 1 })
         }
 
         private fun notify(context: Context, items: List<InboxItem>) {
@@ -470,6 +470,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             title: String,
             text: String,
             action: NotificationCompat.Action? = null,
+            chatUid: String? = null,
         ) {
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                 PackageManager.PERMISSION_GRANTED
@@ -484,8 +485,11 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             )
             val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
                 ?.putExtra("app.fitbite.OPEN_TAB", "friends")
+                ?.apply { if (!chatUid.isNullOrBlank()) putExtra(PendingChat.EXTRA_UID, chatUid) }
+            // 留言通知用不同的 requestCode，才不會和其他通知共用同一個 PendingIntent 而弄丟要開的聊天。
+            val requestCode = if (chatUid.isNullOrBlank()) 41 else 42
             val content = launch?.let {
-                PendingIntent.getActivity(context, 41, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                PendingIntent.getActivity(context, requestCode, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             }
             val notification = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_friends)
