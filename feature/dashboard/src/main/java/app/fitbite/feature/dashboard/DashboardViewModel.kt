@@ -29,7 +29,9 @@ import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -51,6 +53,8 @@ data class DashboardUiState(
     val nextMeal: NextMeal.Plan? = null,
     val waterMl: Int = 0,
     val waterGoalMl: Int = 2000,
+    /** 喝水連續達標天數。 */
+    val waterStreak: Int = 0,
 )
 
 /**
@@ -92,6 +96,17 @@ class DashboardViewModel(
         .distinctUntilChanged()
         .flatMapLatest { day -> water.mlFor(day) }
 
+    /** 最近 60 天裡喝水達標的日子，算連續天數用；喝水有變動或換日時重算。 */
+    private val waterStreak = combine(
+        clock.map { it.first }.distinctUntilChanged(),
+        water.changes,
+        repository.profile.filterNotNull().map { Hydration.goalMl(it.weightKg) }.distinctUntilChanged(),
+    ) { day, _, goal -> day to goal }
+        .mapLatest { (day, goal) ->
+            val done = (day - 60..day).filter { water.mlFor(it).first() >= goal }.toSet()
+            Hydration.streak(done, day)
+        }
+
     val uiState: StateFlow<DashboardUiState?> = combine(
         repository.profile.filterNotNull(),
         mascotRepository.preference,
@@ -125,6 +140,7 @@ class DashboardViewModel(
             ),
         )
     }.combine(todayWater) { state, ml -> state.copy(waterMl = ml) }
+        .combine(waterStreak) { state, days -> state.copy(waterStreak = days) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun addWater(deltaMl: Int) {

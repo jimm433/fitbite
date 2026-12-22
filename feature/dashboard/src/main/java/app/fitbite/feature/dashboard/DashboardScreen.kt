@@ -151,7 +151,7 @@ fun DashboardScreen(
             }
         }
 
-        WaterPanel(ml = state.waterMl, goalMl = state.waterGoalMl, onAdd = onAddWater)
+        WaterPanel(ml = state.waterMl, goalMl = state.waterGoalMl, onAdd = onAddWater, streak = state.waterStreak)
 
         when (healthState) {
             is HealthState.Connected -> ActivityPanel(healthState.today)
@@ -308,7 +308,7 @@ private fun MascotCard(
 }
 
 @Composable
-private fun WaterPanel(ml: Int, goalMl: Int, onAdd: (Int) -> Unit) {
+private fun WaterPanel(ml: Int, goalMl: Int, onAdd: (Int) -> Unit, streak: Int = 0) {
     val cups = (goalMl + Hydration.CUP_ML - 1) / Hydration.CUP_ML
     val filled = ml / Hydration.CUP_ML
     Panel {
@@ -317,6 +317,13 @@ private fun WaterPanel(ml: Int, goalMl: Int, onAdd: (Int) -> Unit) {
                 Column(modifier = Modifier.weight(1f)) {
                     SectionLabel("喝水")
                     Text(text = "%,d / %,d ml".format(ml, goalMl), style = MaterialTheme.typography.titleLarge)
+                    if (streak >= 2) {
+                        Text(
+                            text = "連續 $streak 天喝水達標 💧",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
                 TextButton(onClick = { onAdd(-Hydration.CUP_ML) }, enabled = ml > 0) { Text("−") }
                 Text(
