@@ -92,6 +92,7 @@ import app.fitbite.core.domain.FriendFeed
 import app.fitbite.core.domain.FriendSquad
 import app.fitbite.core.domain.Mood
 import app.fitbite.core.domain.PetSnack
+import app.fitbite.core.domain.InteractionStreak
 import app.fitbite.core.domain.ReceivedWeek
 import app.fitbite.core.domain.MealShare
 import app.fitbite.core.domain.StreakRanking
@@ -446,6 +447,16 @@ fun FriendsScreen(
     val duoStreaks = remember(state.friends, today, duoVersion) {
         state.friends.associate { it.uid to DuoStreak.of(DuoDays.get(appContext, it.uid), today) }
     }
+    val interactionStreaks = remember(state.friends, state.inbox, today, sentVersion) {
+        val received = state.inbox.groupBy({ it.fromUid }, { it.receivedDay() })
+        state.friends.associate {
+            it.uid to InteractionStreak.of(
+                app.fitbite.core.data.InteractionDays.get(appContext, it.uid),
+                received[it.uid].orEmpty().toSet(),
+                today,
+            )
+        }
+    }
     val duoWeeks = remember(state.friends, today, duoVersion) {
         state.friends.associate { it.uid to DuoStreak.week(DuoDays.get(appContext, it.uid), today) }
     }
@@ -739,6 +750,7 @@ fun FriendsScreen(
                     unreadChat = friend.uid in unreadChats,
                     duoStreak = duoStreaks[friend.uid] ?: 0,
                     duoWeek = duoWeeks[friend.uid].orEmpty(),
+                    interactionStreak = interactionStreaks[friend.uid] ?: 0,
                     myMeals = state.account?.takeIf { it.mealsDay == today && !it.paused }?.meals.orEmpty(),
                     myMood = state.account?.takeIf { !it.paused }?.let { Mood.today(it.mood, it.moodDay, today) },
                     myWaterDone = state.account?.waterDoneOn(today) == true,
@@ -952,6 +964,7 @@ private fun FriendCard(
     myWaterDone: Boolean = false,
     duoStreak: Int = 0,
     duoWeek: List<Boolean> = emptyList(),
+    interactionStreak: Int = 0,
     milestone: Int? = null,
     onRecommend: () -> Unit = {},
     onSnack: () -> Unit = {},
@@ -1063,6 +1076,14 @@ private fun FriendCard(
                     it,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+            InteractionStreak.line(interactionStreak)?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }

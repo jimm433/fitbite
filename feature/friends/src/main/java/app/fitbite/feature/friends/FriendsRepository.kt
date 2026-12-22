@@ -430,6 +430,7 @@ class FriendsRepository private constructor(private val context: Context) {
         ).await()
         sentLog.edit().putLong("$friendUid/${type.name}", LocalDate.now().toEpochDay()).apply()
         SocialStats.recordSent(context, type.name)
+        app.fitbite.core.data.InteractionDays.record(context, friendUid, LocalDate.now().toEpochDay())
     }
 
     suspend fun markRead(ids: List<String>) {
