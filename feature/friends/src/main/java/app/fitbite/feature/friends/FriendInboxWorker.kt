@@ -162,6 +162,18 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         prefs.edit().putStringSet(KEY_INVITES, active.map { it.id }.toSet()).apply()
     }
 
+    /** 晚上 8 點後：好友今天記了、自己還沒，一起記錄的天數快斷了，提醒一次。 */
+    private fun notifyDuoAtRisk(friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
+        if (java.time.LocalTime.now().hour < 20) return
+        if (prefs.getLong(KEY_DUO_RISK_DAY, -1L) == today) return
+        val best = friends.filter { !it.paused && it.loggedOn(today) }
+            .map { it to app.fitbite.core.domain.DuoStreak.of(app.fitbite.core.data.DuoDays.get(applicationContext, it.uid), today) }
+            .maxByOrNull { it.second } ?: return
+        val text = app.fitbite.core.domain.DuoStreak.atRiskLine(best.first.name, best.second) ?: return
+        post(applicationContext, DUO_RISK_NOTIFICATION_ID, "一起記錄快接不上了", text)
+        prefs.edit().putLong(KEY_DUO_RISK_DAY, today).apply()
+    }
+
     /** 挑戰最後一天：早上 9 點後提醒一次。 */
     private suspend fun notifyChallengeLastDay(repo: FriendsRepository, prefs: android.content.SharedPreferences) {
         if (java.time.LocalTime.now().hour < 9) return
@@ -336,6 +348,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             val together = friends.filter { it.loggedOn(today) }
             together.forEach { app.fitbite.core.data.DuoDays.record(applicationContext, it.uid, today) }
             notifyDuoMilestones(together, today, prefs)
+        } else {
+            notifyDuoAtRisk(friends, today, prefs)
         }
         val notified = prefs.getStringSet(KEY_MILESTONES, emptySet()).orEmpty()
             .filter { it.substringAfterLast('@').toLongOrNull()?.let { d -> d >= today - 7 } == true }
@@ -372,6 +386,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val MISS_NOTIFICATION_ID = 4112
         private const val ANNIV_NOTIFICATION_ID = 4113
         private const val LAST_DAY_NOTIFICATION_ID = 4114
+        private const val DUO_RISK_NOTIFICATION_ID = 4115
+        private const val KEY_DUO_RISK_DAY = "duo_risk_day"
         private const val KEY_LAST_DAY = "challenge_last_day"
         private const val KEY_ANNIV_DAY = "anniversary_day"
         private const val KEY_MISS_DAY = "miss_you_day"

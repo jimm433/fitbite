@@ -30,4 +30,8 @@ object DuoStreak {
 
     /** 至少 2 天才顯示。 */
     fun label(streak: Int): String? = if (streak >= 2) "你們一起記錄 $streak 天 🤝" else null
+
+    /** 晚上提醒：好友今天記了、自己還沒，記一下就能延續（至少一起 3 天才提醒）。 */
+    fun atRiskLine(name: String, streak: Int): String? =
+        if (streak >= 3) "$name 今天記錄了，你也記一下，你們就一起記錄 ${streak + 1} 天了 🔥" else null
 }
