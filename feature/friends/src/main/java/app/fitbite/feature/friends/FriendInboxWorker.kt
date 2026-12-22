@@ -189,6 +189,21 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         prefs.edit().putLong(KEY_LAST_DAY, today).apply()
     }
 
+    /** 某個分組今天全員都記錄了：每組每天通知一次。 */
+    private fun notifyGroupAllLogged(friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
+        val groups = app.fitbite.core.data.FriendGroupStore.all(applicationContext)
+        if (groups.isEmpty()) return
+        val notified = prefs.getStringSet(KEY_GROUP_ALL, emptySet()).orEmpty()
+            .filter { it.substringAfterLast('@').toLongOrNull()?.let { d -> d >= today - 7 } == true }
+            .toSet()
+        val fresh = app.fitbite.core.domain.FriendGroups.allLoggedGroups(friends, groups, today)
+            .filter { "$it@$today" !in notified }
+        if (fresh.isEmpty()) return
+        val names = fresh.joinToString("、")
+        post(applicationContext, GROUP_ALL_NOTIFICATION_ID, "全員到齊 🎉", "${names}今天全員都記錄了，一起加油的感覺真好")
+        prefs.edit().putStringSet(KEY_GROUP_ALL, notified + fresh.map { "$it@$today" }).apply()
+    }
+
     /** 和某位好友一起記錄到 3、7、14… 天時通知一次。 */
     private fun notifyDuoMilestones(friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
         val notified = prefs.getStringSet(KEY_DUO, emptySet()).orEmpty()
@@ -337,6 +352,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         )
         notifyBirthdays(friends, today, prefs)
         notifyAnniversaries(friends, today, prefs)
+        notifyGroupAllLogged(friends, today, prefs)
         notifyNearMilestones(friends, today, prefs)
         notifyMissYou(repo, friends, today, prefs)
         val iLogged = try {
@@ -387,6 +403,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val ANNIV_NOTIFICATION_ID = 4113
         private const val LAST_DAY_NOTIFICATION_ID = 4114
         private const val DUO_RISK_NOTIFICATION_ID = 4115
+        private const val GROUP_ALL_NOTIFICATION_ID = 4116
+        private const val KEY_GROUP_ALL = "group_all_logged"
         private const val KEY_DUO_RISK_DAY = "duo_risk_day"
         private const val KEY_LAST_DAY = "challenge_last_day"
         private const val KEY_ANNIV_DAY = "anniversary_day"

@@ -24,5 +24,12 @@ object FriendGroups {
         else "${group}今天 $logged/${sharing.size} 位記錄了"
     }
 
+    /** 今天全員（至少 2 位、暫停分享的不算）都記錄了的分組，照預設順序。 */
+    fun allLoggedGroups(friends: List<FriendStatus>, groups: Map<String, String>, today: Long): List<String> =
+        PRESETS.filter { g ->
+            val sharing = friends.filter { groups[it.uid] == g && !it.paused }
+            sharing.size >= 2 && sharing.all { it.loggedOn(today) }
+        }
+
     const val ALL = "全部"
 }
