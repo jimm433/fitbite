@@ -54,7 +54,8 @@ class WeeklyRecapWorker(context: Context, params: WorkerParameters) : CoroutineW
         val threeMealDays = (weekStart..today).count { day ->
             Challenge.threeMealsLogged(diary.entriesFor(day).first().map { it.mealType })
         }
-        val text = WeeklyRecap.message(logged, waterDays, Streak.current(days, today), cheers, duo, threeMealDays)
+        val careDays = app.fitbite.core.data.InteractionDays.allDays(ctx).count { it in weekStart..today }
+        val text = WeeklyRecap.message(logged, waterDays, Streak.current(days, today), cheers, duo, threeMealDays, careDays)
         if (notify(ctx, "${mascot.nameZh}的一週回顧", text)) {
             prefs.edit().putLong(KEY_LAST_WEEK, weekStart).apply()
         }
