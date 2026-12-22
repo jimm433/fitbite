@@ -22,13 +22,22 @@ android {
     }
 
     signingConfigs {
-        // 固定的 debug 簽章：讓每次 CI 建置的 APK 都能直接覆蓋安裝更新。
-        // 這是 debug 金鑰（標準密碼 android），只適合個人自用；公開上架前要改用正式金鑰。
+        // 固定簽章：讓每次發佈的 APK 都能直接覆蓋安裝更新。
         getByName("debug") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+            // 發佈用的私人簽章由 Release workflow 從 GitHub Secret 解出來，透過環境變數傳進來，
+            // 永遠不放進 repo。沒有設定時（PR 的 CI、本機）才退回 repo 裡的開發用 debug 金鑰。
+            val privateStore = System.getenv("FITBITE_KEYSTORE_FILE")?.let(::file)?.takeIf { it.isFile }
+            if (privateStore != null) {
+                storeFile = privateStore
+                storePassword = System.getenv("FITBITE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("FITBITE_KEY_ALIAS") ?: "fitbite"
+                keyPassword = System.getenv("FITBITE_KEY_PASSWORD") ?: System.getenv("FITBITE_KEYSTORE_PASSWORD")
+            } else {
+                storeFile = file("debug.keystore")
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
         }
     }
 
