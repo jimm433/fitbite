@@ -26,6 +26,7 @@ object BadgeProgress {
             bestDuoStreak = DuoDays.bestRun(context),
             snacksSent = SocialStats.sentOfType(context, "SNACK"),
             morningCallsSent = SocialStats.sentOfType(context, "MORNING"),
+            waterCheersSent = SocialStats.sentOfType(context, "WATER_CHEERS"),
             birthdayWishesSent = SocialStats.sentOfType(context, "BIRTHDAY"),
             stickersSent = SocialStats.sentOfType(context, "STICKER"),
             threeMealDays = entries.groupBy { it.epochDay }
