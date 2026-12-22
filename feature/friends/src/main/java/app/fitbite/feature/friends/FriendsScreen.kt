@@ -343,6 +343,7 @@ fun FriendsScreen(
     var settingBirthday by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<Friendship?>(null) }
     var creatingChallenge by remember { mutableStateOf(false) }
+    var challengeWith by remember { mutableStateOf<String?>(null) }
     var chatWith by remember { mutableStateOf<FriendStatus?>(null) }
     var recommendTo by remember { mutableStateOf<FriendStatus?>(null) }
     var snackTo by remember { mutableStateOf<FriendStatus?>(null) }
@@ -456,11 +457,13 @@ fun FriendsScreen(
     if (creatingChallenge) {
         CreateChallengeDialog(
             friends = state.friends,
-            onDismiss = { creatingChallenge = false },
+            onDismiss = { creatingChallenge = false; challengeWith = null },
             onCreate = { type, days, friends, note ->
                 onCreateChallenge(type, days, friends, note)
                 creatingChallenge = false
+                challengeWith = null
             },
+            only = challengeWith,
         )
     }
 
@@ -826,6 +829,7 @@ fun FriendsScreen(
                     onQuote = { onQuote(friend) },
                     onNickname = { nicknaming = friend },
                     onNote = { noting = friend },
+                    onChallenge = { challengeWith = friend.uid; creatingChallenge = true },
                     pinned = friend.uid in pinned,
                     onTogglePin = { pinned = PinnedFriends.toggle(appContext, friend.uid) },
                 )
@@ -1038,6 +1042,7 @@ private fun FriendCard(
     onSnack: () -> Unit = {},
     onMemories: () -> Unit = {},
     onNote: () -> Unit = {},
+    onChallenge: () -> Unit = {},
     onMorningCall: () -> Unit = {},
     onQuote: () -> Unit = {},
     onNickname: () -> Unit = {},
@@ -1068,6 +1073,9 @@ private fun FriendCard(
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("設定暱稱") }, onClick = { menu = false; onNickname() })
                         DropdownMenuItem(text = { Text("寫備註") }, onClick = { menu = false; onNote() })
+                        if (!friend.paused) {
+                            DropdownMenuItem(text = { Text("約 ${friend.name} 一起挑戰") }, onClick = { menu = false; onChallenge() })
+                        }
                         DropdownMenuItem(
                             text = { Text(if (pinned) "取消置頂" else "置頂這位好友") },
                             onClick = { menu = false; onTogglePin() },

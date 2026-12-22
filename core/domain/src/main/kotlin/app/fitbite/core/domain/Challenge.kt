@@ -92,6 +92,13 @@ data class Challenge(
         /** 今天步數有沒有達到「一起走路」的門檻。 */
         fun stepsDone(steps: Long): Boolean = steps >= STEPS_GOAL
 
+        /** 發起挑戰時預設勾哪些好友：從好友卡點進來就只勾那位；否則好友不多時全勾（暫停分享的不勾）。 */
+        fun initialPick(friends: List<FriendStatus>, only: String? = null): Set<String> = when {
+            only != null -> friends.filter { it.uid == only && !it.paused }.map { it.uid }.toSet()
+            friends.size <= 9 -> friends.filterNot { it.paused }.map { it.uid }.toSet()
+            else -> emptySet()
+        }
+
         /** 挑戰的一句話：去掉換行與多餘空白，最多 [NOTE_MAX] 字。 */
         fun cleanNote(raw: String): String = raw.replace(Regex("\\s+"), " ").trim().take(NOTE_MAX)
 
