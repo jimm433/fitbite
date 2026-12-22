@@ -33,4 +33,8 @@ object FriendDays {
         }
         return null
     }
+
+    /** 小工具名字旁的標記：好友紀念日當天顯示 🎉。 */
+    fun widgetMark(sinceDay: Long?, today: Long): String =
+        if (isAnniversary(daysTogether(sinceDay, today))) " 🎉" else ""
 }

@@ -147,6 +147,7 @@ private fun FriendRow(f: FriendStatus, today: Long, showMood: Boolean = false) {
             buildString {
                 append(f.name)
                 append(app.fitbite.core.domain.Birthday.widgetMark(f.birthday, today))
+                append(app.fitbite.core.domain.FriendDays.widgetMark(f.friendSinceDay, today))
                 if (mood != null) append(" ${mood.emoji}")
             },
             style = TextStyle(color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium),
