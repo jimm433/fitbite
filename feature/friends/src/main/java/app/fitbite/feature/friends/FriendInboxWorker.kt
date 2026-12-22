@@ -204,6 +204,36 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         prefs.edit().putLong(KEY_NEAR_DAY, today).apply()
     }
 
+    /** 每週三晚上：提醒有哪些好友 5–60 天沒互動了（只用本機紀錄和最近收件匣）。 */
+    private suspend fun notifyMissYou(
+        repo: FriendsRepository,
+        friends: List<FriendStatus>,
+        today: Long,
+        prefs: android.content.SharedPreferences,
+    ) {
+        val last = prefs.getLong(KEY_MISS_DAY, -1L).takeIf { it >= 0 }
+        if (!app.fitbite.core.domain.MissYouNudge.shouldSend(today, java.time.LocalTime.now().hour, last)) return
+        val received = try {
+            repo.recentInbox()
+        } catch (_: Exception) {
+            return
+        }.groupBy({ it.fromUid }, {
+            java.time.Instant.ofEpochMilli(it.createdAtMillis).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay()
+        })
+        val missed = friends.filter { f ->
+            !f.paused && app.fitbite.core.domain.InteractionStreak.wantsHello(
+                app.fitbite.core.domain.InteractionStreak.lastDay(
+                    app.fitbite.core.data.InteractionDays.get(applicationContext, f.uid),
+                    received[f.uid].orEmpty().toSet(),
+                ),
+                today,
+            )
+        }
+        prefs.edit().putLong(KEY_MISS_DAY, today).apply()
+        val text = app.fitbite.core.domain.MissYouNudge.message(missed.map { it.name }) ?: return
+        post(applicationContext, MISS_NOTIFICATION_ID, "好久不見的好友", text)
+    }
+
     /** 有人想加我好友、或對方接受了我的邀請時通知（第一次執行只記錄）。 */
     private suspend fun notifyFriendRequests(repo: FriendsRepository, prefs: android.content.SharedPreferences) {
         val all = try {
@@ -264,6 +294,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         app.fitbite.core.data.SocialStats.recordFriendCount(applicationContext, friends.size)
         notifyBirthdays(friends, today, prefs)
         notifyNearMilestones(friends, today, prefs)
+        notifyMissYou(repo, friends, today, prefs)
         val iLogged = try {
             today in app.fitbite.core.data.DiaryRepository.getInstance(applicationContext).loggedDays(today).first()
         } catch (_: Exception) {
@@ -306,6 +337,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val KEY_DUO = "duo_milestones"
         private const val NUDGE_NOTIFICATION_ID = 4110
         private const val NEAR_NOTIFICATION_ID = 4111
+        private const val MISS_NOTIFICATION_ID = 4112
+        private const val KEY_MISS_DAY = "miss_you_day"
         private const val KEY_NEAR_DAY = "near_milestone_day"
         private const val KEY_NUDGE_DAY = "challenge_nudge_day"
         private const val MORNING_NOTIFICATION_ID = 4109
