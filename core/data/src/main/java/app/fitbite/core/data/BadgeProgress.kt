@@ -2,6 +2,7 @@ package app.fitbite.core.data
 
 import android.content.Context
 import app.fitbite.core.domain.Achievements
+import app.fitbite.core.domain.Challenge
 import app.fitbite.core.model.MealType
 import kotlinx.coroutines.flow.first
 
@@ -27,6 +28,8 @@ object BadgeProgress {
             morningCallsSent = SocialStats.sentOfType(context, "MORNING"),
             birthdayWishesSent = SocialStats.sentOfType(context, "BIRTHDAY"),
             stickersSent = SocialStats.sentOfType(context, "STICKER"),
+            threeMealDays = entries.groupBy { it.epochDay }
+                .count { (_, list) -> Challenge.threeMealsLogged(list.map { it.mealType }) },
         )
         return Achievements.evaluate(stats)
     }
