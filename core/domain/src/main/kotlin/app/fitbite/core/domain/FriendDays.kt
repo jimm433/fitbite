@@ -51,4 +51,25 @@ object FriendDays {
     /** 所有好友裡，成為好友最久的是第幾天（徽章用）。 */
     fun longest(sinceDays: List<Long?>, today: Long): Int =
         sinceDays.mapNotNull { daysTogether(it, today) }.maxOrNull() ?: 0
+
+    /** 我的卡片：最近（7 天內）的好友紀念日，例如「🎈 再 3 天是你和 阿明 成為好友第 100 天」。 */
+    fun nextLine(friends: List<FriendStatus>, today: Long): String? {
+        var best: Triple<Int, String, String>? = null
+        for (f in friends) {
+            val days = daysTogether(f.friendSinceDay, today) ?: continue
+            for (ahead in 1..7) {
+                val d = days + ahead
+                val what = when {
+                    d > 1 && (d - 1) % 365 == 0 -> "滿 ${(d - 1) / 365} 年"
+                    isAnniversary(d) -> "第 $d 天"
+                    else -> null
+                } ?: continue
+                if (best == null || ahead < best.first) best = Triple(ahead, f.name, what)
+                break
+            }
+        }
+        val (ahead, name, what) = best ?: return null
+        val whenText = if (ahead == 1) "明天" else "再 $ahead 天"
+        return "🎈 ${whenText}是你和 $name 成為好友$what"
+    }
 }
