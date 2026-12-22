@@ -208,7 +208,27 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             .filter { "$it@$today" !in notified }
         if (fresh.isEmpty()) return
         val names = fresh.joinToString("、")
-        post(applicationContext, GROUP_ALL_NOTIFICATION_ID, "全員到齊 🎉", "${names}今天全員都記錄了，一起加油的感覺真好")
+        // 通知上直接幫這幾組的人一起加油。
+        val members = friends
+            .filter { !it.paused && it.uid.isNotBlank() && groups[it.uid] in fresh }
+            .map { it.uid }
+            .toTypedArray()
+        val cheer = if (members.isNotEmpty()) {
+            val intent = Intent(applicationContext, ThankReceiver::class.java)
+                .putExtra(ThankReceiver.EXTRA_UIDS, members)
+                .putExtra(ThankReceiver.EXTRA_NOTIFICATION_ID, GROUP_ALL_NOTIFICATION_ID)
+                .putExtra(ThankReceiver.EXTRA_TYPE, FriendInteraction.CHEER.name)
+            val pending = PendingIntent.getBroadcast(
+                applicationContext,
+                GROUP_ALL_NOTIFICATION_ID,
+                intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            NotificationCompat.Action(0, "幫大家加油 📣", pending)
+        } else {
+            null
+        }
+        post(applicationContext, GROUP_ALL_NOTIFICATION_ID, "全員到齊 🎉", "${names}今天全員都記錄了，一起加油的感覺真好", cheer)
         prefs.edit().putStringSet(KEY_GROUP_ALL, notified + fresh.map { "$it@$today" }).apply()
     }
 
