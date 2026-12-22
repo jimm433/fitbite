@@ -196,7 +196,9 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         val notified = prefs.getStringSet(KEY_GROUP_ALL, emptySet()).orEmpty()
             .filter { it.substringAfterLast('@').toLongOrNull()?.let { d -> d >= today - 7 } == true }
             .toSet()
-        val fresh = app.fitbite.core.domain.FriendGroups.allLoggedGroups(friends, groups, today)
+        val allLogged = app.fitbite.core.domain.FriendGroups.allLoggedGroups(friends, groups, today)
+        if (allLogged.isNotEmpty()) app.fitbite.core.data.SocialStats.recordGroupAllDay(applicationContext, today)
+        val fresh = allLogged
             .filter { "$it@$today" !in notified }
         if (fresh.isEmpty()) return
         val names = fresh.joinToString("、")

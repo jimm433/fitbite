@@ -38,6 +38,8 @@ object Achievements {
         val anniversaryWishesSent: Int = 0,
         /** 和某位好友成為好友最久幾天。 */
         val longestFriendship: Int = 0,
+        /** 有分組全員都記錄的天數。 */
+        val groupAllDays: Int = 0,
         /** 早午晚餐都有記錄的天數（只看有沒有吃，不看吃多少）。 */
         val threeMealDays: Int = 0,
     ) {
@@ -77,6 +79,7 @@ object Achievements {
         Badge("care_7", "天天關心", "連續 7 天都有送好友互動", stats.careStreak, 7),
         Badge("friendship_30", "好友滿月", "和一位好友成為好友滿 30 天", stats.longestFriendship, 30),
         Badge("anniv_wish_1", "記得紀念日", "在好友紀念日送出一次祝福", stats.anniversaryWishesSent, 1),
+        Badge("group_all_1", "全員到齊", "有一個好友分組全員同一天都記錄", stats.groupAllDays, 1),
         Badge("hello_3", "重新聯絡", "主動跟好久沒互動的好友打招呼 3 次", stats.hellosSent, 3),
         Badge("cheers_5", "喝水夥伴", "和好友一起喝水達標並乾杯 5 次", stats.waterCheersSent, 5),
         Badge("sticker_10", "貼圖達人", "在聊天傳 10 張夥伴貼圖", stats.stickersSent, 10),

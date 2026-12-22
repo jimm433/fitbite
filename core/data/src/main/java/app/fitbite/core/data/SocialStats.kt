@@ -69,6 +69,18 @@ object SocialStats {
         if (days > prefs.getInt(KEY_LONGEST_FRIENDSHIP, 0)) prefs.edit().putInt(KEY_LONGEST_FRIENDSHIP, days).apply()
     }
 
+    private const val KEY_GROUP_ALL_DAYS = "group_all_days"
+
+    /** 有分組全員都記錄的天數（徽章用，存日期避免重複）。 */
+    fun groupAllDays(context: Context): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(KEY_GROUP_ALL_DAYS, emptySet()).orEmpty().size
+
+    fun recordGroupAllDay(context: Context, day: Long) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val days = prefs.getStringSet(KEY_GROUP_ALL_DAYS, emptySet()).orEmpty()
+        if (day.toString() !in days) prefs.edit().putStringSet(KEY_GROUP_ALL_DAYS, days + day.toString()).apply()
+    }
+
     fun recordFriendCount(context: Context, count: Int) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (count > prefs.getInt(KEY_MAX_FRIENDS, 0)) prefs.edit().putInt(KEY_MAX_FRIENDS, count).apply()
