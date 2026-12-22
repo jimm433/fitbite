@@ -76,6 +76,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         notifyFriendMilestones(repo, prefs)
         notifyTeamDoneToday(repo, prefs)
         notifyChallengeInvites(repo, prefs)
+        notifyChallengeLastDay(repo, prefs)
         nudgeMyChallenges(repo, prefs)
         notifyFriendRequests(repo, prefs)
         StepsChallengeSync.run(applicationContext)
@@ -159,6 +160,21 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         }
         // 只留進行中的，避免越存越多。
         prefs.edit().putStringSet(KEY_INVITES, active.map { it.id }.toSet()).apply()
+    }
+
+    /** 挑戰最後一天：早上 9 點後提醒一次。 */
+    private suspend fun notifyChallengeLastDay(repo: FriendsRepository, prefs: android.content.SharedPreferences) {
+        if (java.time.LocalTime.now().hour < 9) return
+        val today = java.time.LocalDate.now().toEpochDay()
+        if (prefs.getLong(KEY_LAST_DAY, -1L) == today) return
+        val active = try {
+            repo.activeChallengesOnce(today)
+        } catch (_: Exception) {
+            return
+        }
+        val text = Challenge.lastDayNotice(active, today) ?: return
+        post(applicationContext, LAST_DAY_NOTIFICATION_ID, "挑戰最後一天", text)
+        prefs.edit().putLong(KEY_LAST_DAY, today).apply()
     }
 
     /** 和某位好友一起記錄到 3、7、14… 天時通知一次。 */
@@ -355,6 +371,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val NEAR_NOTIFICATION_ID = 4111
         private const val MISS_NOTIFICATION_ID = 4112
         private const val ANNIV_NOTIFICATION_ID = 4113
+        private const val LAST_DAY_NOTIFICATION_ID = 4114
+        private const val KEY_LAST_DAY = "challenge_last_day"
         private const val KEY_ANNIV_DAY = "anniversary_day"
         private const val KEY_MISS_DAY = "miss_you_day"
         private const val KEY_NEAR_DAY = "near_milestone_day"
