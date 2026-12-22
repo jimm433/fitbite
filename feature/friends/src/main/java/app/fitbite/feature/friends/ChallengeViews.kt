@@ -137,13 +137,14 @@ internal fun CreateChallengeDialog(
     onCreate: (Challenge.Type, Int, List<FriendStatus>, String) -> Unit,
     today: Long = java.time.LocalDate.now().toEpochDay(),
     only: String? = null,
+    group: Set<String>? = null,
 ) {
     val suggestion = remember(friends, today) { app.fitbite.core.domain.ChallengeSuggestion.of(friends, today) }
     var type by remember { mutableStateOf(suggestion.type) }
     var days by remember { mutableStateOf(Challenge.LENGTH_OPTIONS.first()) }
     // 好友不多時預設全勾，少點一步。
     var picked by remember {
-        mutableStateOf(Challenge.initialPick(friends, only))
+        mutableStateOf(Challenge.initialPick(friends, only, group))
     }
     var note by remember { mutableStateOf("") }
     AlertDialog(

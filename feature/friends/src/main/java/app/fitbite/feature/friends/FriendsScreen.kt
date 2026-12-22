@@ -344,6 +344,7 @@ fun FriendsScreen(
     var removing by remember { mutableStateOf<Friendship?>(null) }
     var creatingChallenge by remember { mutableStateOf(false) }
     var challengeWith by remember { mutableStateOf<String?>(null) }
+    var challengeGroup by remember { mutableStateOf<Set<String>?>(null) }
     var chatWith by remember { mutableStateOf<FriendStatus?>(null) }
     var recommendTo by remember { mutableStateOf<FriendStatus?>(null) }
     var snackTo by remember { mutableStateOf<FriendStatus?>(null) }
@@ -475,13 +476,15 @@ fun FriendsScreen(
     if (creatingChallenge) {
         CreateChallengeDialog(
             friends = state.friends,
-            onDismiss = { creatingChallenge = false; challengeWith = null },
+            onDismiss = { creatingChallenge = false; challengeWith = null; challengeGroup = null },
             onCreate = { type, days, friends, note ->
                 onCreateChallenge(type, days, friends, note)
                 creatingChallenge = false
                 challengeWith = null
+                challengeGroup = null
             },
             only = challengeWith,
+            group = challengeGroup,
         )
     }
 
@@ -834,6 +837,17 @@ fun FriendsScreen(
             if (groupOptions.isNotEmpty()) {
                 item {
                     SegmentedSelector(groupOptions.map { it to it }, activeGroup ?: app.fitbite.core.domain.FriendGroups.ALL, { groupFilter = it })
+                }
+                if (activeGroup != null && activeGroup != app.fitbite.core.domain.FriendGroups.ALL) {
+                    item {
+                        OutlinedButton(
+                            onClick = {
+                                challengeGroup = groups.filterValues { it == activeGroup }.keys
+                                creatingChallenge = true
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("約「$activeGroup」一起挑戰") }
+                    }
                 }
             }
             val shown = app.fitbite.core.domain.FriendGroups.filter(state.friends, groups, activeGroup)
