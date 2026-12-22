@@ -413,7 +413,12 @@ fun FriendsScreen(
     }
 
     chatWith?.let { f ->
-        ChatSheet(friendUid = f.uid, friendName = f.name, onDismiss = { chatWith = null }, onError = onError, friend = f)
+        ChatSheet(friendUid = f.uid, friendName = f.name, onDismiss = { chatWith = null }, onError = onError, friend = f,
+            lastInteraction = InteractionStreak.lastDay(
+                app.fitbite.core.data.InteractionDays.get(LocalContext.current, f.uid),
+                state.inbox.filter { it.fromUid == f.uid }.map { it.receivedDay() }.toSet(),
+            ),
+        )
     }
 
     if (creatingChallenge) {

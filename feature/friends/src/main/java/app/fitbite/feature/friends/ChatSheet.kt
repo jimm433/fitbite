@@ -63,6 +63,7 @@ internal fun ChatSheet(
     onDismiss: () -> Unit,
     onError: (String) -> Unit,
     friend: FriendStatus? = null,
+    lastInteraction: Long? = null,
 ) {
     val context = LocalContext.current
     val repo = remember { FriendsRepository.getInstance(context) }
@@ -153,9 +154,9 @@ internal fun ChatSheet(
                 }
                 items(messages, key = { it.id }) { m -> Bubble(m, onLongPress = { if (m.mine) unsending = m }) }
             }
-            val quick = remember(friend) {
+            val quick = remember(friend, lastInteraction) {
                 val now = java.time.LocalDateTime.now()
-                ChatQuickLines.forFriend(friend, now.toLocalDate().toEpochDay(), now.hour)
+                ChatQuickLines.forFriend(friend, now.toLocalDate().toEpochDay(), now.hour, lastInteraction)
             }
             val pet = myPet?.takeIf { it.visible }
             if (showStickers && pet != null) {
