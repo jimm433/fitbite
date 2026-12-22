@@ -15,6 +15,8 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -95,6 +97,7 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                 tonalElevation = 0.dp,
                 modifier = Modifier.cardShadow(androidx.compose.ui.graphics.RectangleShape),
             ) {
+                val friendsBadge = app.fitbite.feature.friends.rememberFriendsBadge()
                 TopLevelDestination.entries.forEach { destination ->
                     val selected = currentRoute == destination.route
                     NavigationBarItem(
@@ -107,10 +110,13 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                             }
                         },
                         icon = {
-                            Icon(
-                                if (selected) destination.selectedIcon else destination.icon,
-                                contentDescription = null,
-                            )
+                            val badge = if (destination == TopLevelDestination.FRIENDS) friendsBadge else null
+                            BadgedBox(badge = { if (badge != null) Badge { Text(badge) } }) {
+                                Icon(
+                                    if (selected) destination.selectedIcon else destination.icon,
+                                    contentDescription = null,
+                                )
+                            }
                         },
                         label = { Text(destination.label, style = MaterialTheme.typography.labelMedium) },
                         colors = NavigationBarItemDefaults.colors(
