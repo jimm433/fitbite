@@ -767,7 +767,7 @@ fun FriendsScreen(
                     SegmentedSelector(FriendSort.entries.map { it to it.label }, sort, { sort = it })
                 }
             }
-            items(sort.apply(state.friends, today, pinned), key = { "f-${it.uid}" }) { friend ->
+            items(sort.apply(state.friends, today, pinned, lastInteractions), key = { "f-${it.uid}" }) { friend ->
                 FriendCard(
                     friend = friend,
                     today = today,
