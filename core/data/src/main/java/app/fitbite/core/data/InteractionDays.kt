@@ -15,6 +15,10 @@ object InteractionDays {
     fun allDays(context: Context): Set<Long> =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).all.keys.flatMap { get(context, it) }.toSet()
 
+    /** 這段日子裡我送過互動的好友有幾位。 */
+    fun friendsBetween(context: Context, from: Long, to: Long): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).all.keys.count { uid -> get(context, uid).any { it in from..to } }
+
     fun record(context: Context, uid: String, day: Long) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val days = get(context, uid)
