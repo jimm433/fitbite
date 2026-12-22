@@ -47,11 +47,10 @@ fun FriendVisitBanner(onOpen: () -> Unit) {
         FriendInteraction.SNACK -> MascotAction.FRUIT
         else -> MascotAction.CHEER
     }
-    val text = if (latest.type == FriendInteraction.VISIT) {
-        "${latest.fromName}帶著${mascot.nameZh}來找你玩！"
-    } else {
-        latest.text
+    val fromName = remember(latest.fromUid, latest.fromName) {
+        app.fitbite.core.data.FriendNicknames.getInstance(context).display(latest.fromUid, latest.fromName)
     }
+    val text = app.fitbite.core.domain.VisitBannerText.of(latest.type, fromName, mascot.nameZh, latest.text)
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.secondaryContainer,
