@@ -14,6 +14,7 @@ import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.data.WaterRepository
 import app.fitbite.core.domain.Hydration
+import app.fitbite.core.domain.YesterdayRecap
 import java.time.LocalDate
 import app.fitbite.core.domain.MascotMood
 import app.fitbite.core.domain.NutritionCalculator
@@ -53,6 +54,8 @@ data class DashboardUiState(
     val nextMeal: NextMeal.Plan? = null,
     val waterMl: Int = 0,
     val waterGoalMl: Int = 2000,
+    /** 早上首頁顯示的昨天回顧一句話。 */
+    val yesterdayLine: String? = null,
     /** 喝水連續達標天數。 */
     val waterStreak: Int = 0,
 )
@@ -95,6 +98,19 @@ class DashboardViewModel(
         .map { it.first }
         .distinctUntilChanged()
         .flatMapLatest { day -> water.mlFor(day) }
+
+    /** 昨天記了哪些餐、喝水有沒有達標（早上的回顧用）。 */
+    private val yesterday = combine(
+        clock,
+        repository.profile.filterNotNull().map { Hydration.goalMl(it.weightKg) }.distinctUntilChanged(),
+    ) { (day, hour), goal -> Triple(day - 1, hour, goal) }
+        .distinctUntilChanged()
+        .mapLatest { (day, hour, goal) ->
+            if (hour !in YesterdayRecap.MORNING_HOURS) return@mapLatest null
+            val meals = diary.entriesFor(day).first().map { it.mealType }
+            val waterDone = water.mlFor(day).first() >= goal
+            YesterdayRecap.line(meals, waterDone, hour)
+        }
 
     /** 最近 60 天裡喝水達標的日子，算連續天數用；喝水有變動或換日時重算。 */
     private val waterStreak = combine(
@@ -140,6 +156,7 @@ class DashboardViewModel(
             ),
         )
     }.combine(todayWater) { state, ml -> state.copy(waterMl = ml) }
+        .combine(yesterday) { state, line -> state.copy(yesterdayLine = line) }
         .combine(waterStreak) { state, days -> state.copy(waterStreak = days) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
