@@ -67,7 +67,14 @@ data class FriendStatus(
     val updatedAtMillis: Long? = null,
     /** 生日（MM-DD，不含年份）。 */
     val birthday: String? = null,
+    /** 最近解鎖的成就徽章名稱與解鎖的日子。 */
+    val badge: String? = null,
+    val badgeDay: Long? = null,
 ) {
+    /** 今天解鎖的徽章名稱（暫停分享時不顯示）。 */
+    fun badgeOn(today: Long): String? =
+        if (paused || badgeDay != today) null else badge?.takeIf { it.isNotBlank() }
+
     fun answerOn(today: Long): String? =
         if (paused || answerDay != today) null else answer?.takeIf { it.isNotBlank() }
 
@@ -120,6 +127,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     LUNCH("揪午餐", "中午一起吃清爽一點吧 🥗"),
     /** 晚上 9 點到 12 點，跟好友說晚安、提醒早點睡。 */
     GOODNIGHT("說晚安", "今天辛苦了，早點休息，晚安 🌙"),
+    /** 好友今天解鎖新徽章時才出現。 */
+    BADGE_CHEER("恭喜徽章", "恭喜你解鎖新徽章 🏅"),
     /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
     THANKS("回謝", "謝謝你！"),
     ;
@@ -153,6 +162,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             if (status.moodOn(today) in setOf(Mood.TIRED, Mood.STRESSED)) add(HUG)
             if (status.mealsOn(today).isNotEmpty()) add(MEAL_LIKE)
             if (status.answerOn(today) != null) add(ANSWER_LIKE)
+            if (status.badgeOn(today) != null) add(BADGE_CHEER)
             if (hour in LUNCH_HOURS) add(LUNCH)
             if (hour in GOODNIGHT_HOURS) add(GOODNIGHT)
             add(VISIT)

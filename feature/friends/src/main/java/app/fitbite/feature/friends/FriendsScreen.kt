@@ -365,12 +365,13 @@ fun FriendsScreen(
 
     memoriesOf?.let { f ->
         val ctx = LocalContext.current
-        val lines = remember(f, today) {
-            app.fitbite.core.domain.FriendMemories.lines(f, today, DuoDays.get(ctx, f.uid))
-        }
+        val duo = remember(f, today) { DuoDays.get(ctx, f.uid) }
+        val lines = remember(f, today) { app.fitbite.core.domain.FriendMemories.lines(f, today, duo) }
+        val calendar = remember(duo, today) { app.fitbite.core.domain.DuoCalendar.weeks(duo, today) }
         MemoriesDialog(
             friendName = f.name,
             lines = lines,
+            calendar = calendar,
             onDismiss = { memoriesOf = null },
             onChat = {
                 memoriesOf = null

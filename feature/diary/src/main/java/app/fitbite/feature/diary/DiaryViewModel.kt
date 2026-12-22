@@ -12,6 +12,7 @@ import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.data.TemplateRepository
 import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.domain.NutritionCalculator
+import app.fitbite.core.domain.TopFoods
 import app.fitbite.core.domain.WeeklyReport
 import app.fitbite.core.model.DiaryEntry
 import app.fitbite.core.model.MealType
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -102,6 +104,14 @@ class DiaryViewModel(
             previousDay = previous,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** 報表期間內最常吃的食物（至少吃過 2 次）。 */
+    val topFoods: StateFlow<List<TopFoods.Item>> = combine(date, reportLength, diary.changes) { d, len, _ -> d to len }
+        .mapLatest { (d, len) ->
+            val end = d.toEpochDay()
+            TopFoods.of(diary.all(), end - (len - 1), end)
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun setReportLength(days: Int) {
         reportLength.value = days
