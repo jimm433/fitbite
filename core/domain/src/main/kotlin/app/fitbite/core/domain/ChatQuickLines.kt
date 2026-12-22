@@ -5,8 +5,9 @@ object ChatQuickLines {
 
     val BASE = listOf("加油！", "今天吃什麼？", "我記錄了 ✓", "一起去走走？", "記得喝水", "晚安～")
 
-    fun forFriend(friend: FriendStatus?, today: Long, hour: Int): List<String> {
+    fun forFriend(friend: FriendStatus?, today: Long, hour: Int, lastInteraction: Long? = null): List<String> {
         val front = buildList {
+            if (InteractionStreak.wantsHello(lastInteraction, today)) add("好久不見！最近好嗎？")
             if (friend != null && Birthday.isToday(friend.birthday, today)) add("生日快樂 🎂")
             when (friend?.moodOn(today)) {
                 Mood.TIRED, Mood.STRESSED -> add("辛苦了，抱一個")
