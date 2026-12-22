@@ -23,6 +23,8 @@ import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.mascot.MascotAnimation
 import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.MascotAction
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -51,6 +53,12 @@ fun FriendVisitBanner(onOpen: () -> Unit) {
         app.fitbite.core.data.FriendNicknames.getInstance(context).display(latest.fromUid, latest.fromName)
     }
     val text = app.fitbite.core.domain.VisitBannerText.of(latest.type, fromName, mascot.nameZh, latest.text)
+    // 首頁直接回謝：對方送的不是回謝、今天也還沒回謝過才顯示。
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var thanked by androidx.compose.runtime.saveable.rememberSaveable(latest.id) {
+        androidx.compose.runtime.mutableStateOf(repo.sentToday(latest.fromUid, FriendInteraction.THANKS))
+    }
+    val canThank = latest.type != FriendInteraction.THANKS && latest.fromUid.isNotBlank()
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.secondaryContainer,
@@ -65,6 +73,21 @@ fun FriendVisitBanner(onOpen: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
+            }
+            if (canThank) {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        thanked = true
+                        scope.launch {
+                            try {
+                                repo.send(latest.fromUid, FriendInteraction.THANKS)
+                            } catch (_: Exception) {
+                                thanked = false
+                            }
+                        }
+                    },
+                    enabled = !thanked,
+                ) { Text(if (thanked) "已回謝" else "回謝") }
             }
         }
     }
