@@ -466,6 +466,17 @@ fun FriendsScreen(
             )
         }
     }
+    val weeklyBuddy = remember(state.friends, state.inbox, today, sentVersion) {
+        val received = state.inbox.groupBy({ it.fromUid }, { it.receivedDay() })
+        app.fitbite.core.domain.WeeklyBuddy.line(
+            state.friends.associate {
+                it.name to app.fitbite.core.domain.WeeklyBuddy.daysWithin(
+                    app.fitbite.core.data.InteractionDays.get(appContext, it.uid) + received[it.uid].orEmpty(),
+                    today,
+                )
+            },
+        )
+    }
     val duoWeeks = remember(state.friends, today, duoVersion) {
         state.friends.associate { it.uid to DuoStreak.week(DuoDays.get(appContext, it.uid), today) }
     }
@@ -536,6 +547,7 @@ fun FriendsScreen(
                 birthdayWishes = state.inbox.count { it.type == FriendInteraction.BIRTHDAY && it.receivedOn(today) },
                 snacksToday = state.inbox.filter { it.type == FriendInteraction.SNACK && it.receivedOn(today) }.map { it.snack },
                 receivedWeek = ReceivedWeek.line(state.inbox.filter { it.receivedWithin(today, 7) }.map { it.type }),
+                weeklyBuddy = weeklyBuddy,
             )
         }
         if (state.incoming.isNotEmpty()) {
@@ -796,6 +808,7 @@ private fun MyCard(
     birthdayWishes: Int = 0,
     snacksToday: List<String?> = emptyList(),
     receivedWeek: String? = null,
+    weeklyBuddy: String? = null,
 ) {
     var menu by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
@@ -857,7 +870,7 @@ private fun MyCard(
                     Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp))
                 }
             }
-            receivedWeek?.let {
+            listOfNotNull(receivedWeek, weeklyBuddy).forEach {
                 Text(
                     it,
                     style = MaterialTheme.typography.bodySmall,
