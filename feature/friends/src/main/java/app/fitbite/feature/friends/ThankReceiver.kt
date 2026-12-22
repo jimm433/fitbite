@@ -14,13 +14,17 @@ class ThankReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val uid = intent.getStringExtra(EXTRA_UID) ?: return
         val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 0)
+        // 預設是回謝；生日通知會帶 BIRTHDAY，直接送生日快樂。
+        val type = intent.getStringExtra(EXTRA_TYPE)
+            ?.let { name -> FriendInteraction.entries.firstOrNull { it.name == name } }
+            ?: FriendInteraction.THANKS
         val app = context.applicationContext
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val repo = FriendsRepository.getInstance(app)
-                if (repo.available && repo.signedIn && !repo.sentToday(uid, FriendInteraction.THANKS)) {
-                    repo.send(uid, FriendInteraction.THANKS)
+                if (repo.available && repo.signedIn && !repo.sentToday(uid, type)) {
+                    repo.send(uid, type)
                 }
             } catch (_: Exception) {
                 // 離線或今天已回謝過：通知照樣收起來，App 裡還能再回。
@@ -34,5 +38,6 @@ class ThankReceiver : BroadcastReceiver() {
     companion object {
         const val EXTRA_UID = "uid"
         const val EXTRA_NOTIFICATION_ID = "notification_id"
+        const val EXTRA_TYPE = "type"
     }
 }
