@@ -75,6 +75,10 @@ object SocialStats {
     fun groupAllDays(context: Context): Int =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(KEY_GROUP_ALL_DAYS, emptySet()).orEmpty().size
 
+    fun groupAllDaysBetween(context: Context, start: Long, end: Long): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(KEY_GROUP_ALL_DAYS, emptySet()).orEmpty()
+            .count { it.toLongOrNull()?.let { d -> d in start..end } == true }
+
     fun recordGroupAllDay(context: Context, day: Long) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val days = prefs.getStringSet(KEY_GROUP_ALL_DAYS, emptySet()).orEmpty()
