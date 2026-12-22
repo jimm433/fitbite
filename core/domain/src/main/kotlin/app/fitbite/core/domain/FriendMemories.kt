@@ -51,4 +51,8 @@ object FriendMemories {
         val n = days.count { it in (today - 29)..today }
         return if (n > 0) "💌 這 30 天有 $n 天互相關心" else null
     }
+
+    /** 分享到 LINE 等 App 的文字；不放備註這類只有自己看得到的內容。 */
+    fun shareText(friendName: String, lines: List<String>): String =
+        (listOf("我和 $friendName 在 FitBite 的小檔案：") + lines.filterNot { it.startsWith("📝") }).joinToString("\n")
 }
