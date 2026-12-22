@@ -230,6 +230,16 @@ class FriendsViewModel(
         }
     }
 
+    /** 一次幫一群好友加油（今天已經送過加油的跳過）。 */
+    fun cheerAll(uids: List<String>) {
+        val targets = uids.filterNot { repo.sentToday(it, FriendInteraction.CHEER) }
+        if (targets.isEmpty()) return
+        run("已幫 ${targets.size} 位好友加油") {
+            targets.forEach { repo.send(it, FriendInteraction.CHEER) }
+            _sentVersion.value++
+        }
+    }
+
     fun createChallenge(type: Challenge.Type, days: Int, friends: List<FriendStatus>, note: String) =
         run("挑戰開始了！${type.label} $days 天") { repo.createChallenge(type, days, friends, note) }
 
