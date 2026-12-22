@@ -47,4 +47,25 @@ object BadgeProgress {
         val seen = prefs.getStringSet(KEY_SEEN, null)?.toSet().orEmpty()
         prefs.edit().putStringSet(KEY_SEEN, seen + badges.filter { it.unlocked }.map { it.id }).apply()
     }
+
+    private const val KEY_FRIEND_SEEN = "friend_seen"
+    private const val KEY_FRIEND_TITLE = "friend_title"
+    private const val KEY_FRIEND_DAY = "friend_day"
+
+    /**
+     * 給好友看的「最近解鎖的徽章」：跟上次同步時比，有新解鎖就記下名稱和日子。
+     * 和通知用的紀錄分開，兩邊誰先檢查都不會互相吃掉。回傳（名稱, 日子），沒有則 null。
+     */
+    suspend fun latestForFriends(context: Context, today: Long): Pair<String, Long>? {
+        val badges = load(context)
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val seen = prefs.getStringSet(KEY_FRIEND_SEEN, null)?.toSet()
+        val fresh = Achievements.newlyUnlocked(badges, seen)
+        val edit = prefs.edit().putStringSet(KEY_FRIEND_SEEN, badges.filter { it.unlocked }.map { it.id }.toSet())
+        fresh.lastOrNull()?.let { edit.putString(KEY_FRIEND_TITLE, it.title).putLong(KEY_FRIEND_DAY, today) }
+        edit.apply()
+        val title = fresh.lastOrNull()?.title ?: prefs.getString(KEY_FRIEND_TITLE, null) ?: return null
+        val day = if (fresh.isNotEmpty()) today else prefs.getLong(KEY_FRIEND_DAY, -1L)
+        return if (day < 0) null else title to day
+    }
 }
