@@ -201,7 +201,8 @@ enum class FriendInteraction(val label: String, val message: String) {
             if (status.badgeOn(today) != null) add(BADGE_CHEER)
             if (hour in LUNCH_HOURS) add(LUNCH)
             if (hour in DINNER_HOURS) add(DINNER)
-            if (hour in GOODNIGHT_HOURS) add(GOODNIGHT)
+            // 對方說累了，晚上 7 點起就可以先說晚安。
+            if (hour in GOODNIGHT_HOURS || (status.moodOn(today) == Mood.TIRED && hour in 19..20)) add(GOODNIGHT)
             if (hour in WEEKEND_WALK_HOURS && isWeekend(today)) add(WEEKEND_WALK)
             if (hour in WEEK_THANKS_HOURS && isSunday(today)) add(WEEK_THANKS)
             add(VISIT)
