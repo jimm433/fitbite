@@ -10,7 +10,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -217,6 +220,7 @@ fun DiaryScreen(
     ) {
         item { DateHeader(state.date, state.isToday, onPrevious, onNext, onPickDate) }
         item { SummaryPanel(state) }
+        item { MealStampsRow(state) }
         MealType.entries.forEach { meal ->
             item(key = meal.name) {
                 MealSection(
@@ -317,6 +321,40 @@ private fun SummaryPanel(state: DiaryUiState) {
             MacroLine("碳水", state.totals.carbG)
             MacroLine("脂肪", state.totals.fatG)
         }
+    }
+}
+
+/** 三餐打卡：🍳🍱🍲 有記錄就點亮，下面一句鼓勵。 */
+@Composable
+private fun MealStampsRow(state: DiaryUiState) {
+    val brand = app.fitbite.core.designsystem.theme.LocalBrandPalette.current
+    val logged = state.byMeal.keys
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        app.fitbite.core.domain.MealStamps.MAIN.forEach { meal ->
+            val done = meal in logged
+            Text(
+                text = when (meal) {
+                    MealType.BREAKFAST -> "🍳"
+                    MealType.LUNCH -> "🍱"
+                    else -> "🍲"
+                },
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier
+                    .background(if (done) brand.highlight.copy(alpha = 0.5f) else brand.containerHigh, CircleShape)
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                    .alpha(if (done) 1f else 0.45f),
+            )
+        }
+        Text(
+            text = app.fitbite.core.domain.MealStamps.line(logged, state.isToday),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp),
+        )
     }
 }
 
