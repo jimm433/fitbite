@@ -34,6 +34,8 @@ object Achievements {
         val birthdayWishesSent: Int = 0,
         /** 在聊天傳出的夥伴貼圖數。 */
         val stickersSent: Int = 0,
+        /** 和某位好友成為好友最久幾天。 */
+        val longestFriendship: Int = 0,
         /** 早午晚餐都有記錄的天數（只看有沒有吃，不看吃多少）。 */
         val threeMealDays: Int = 0,
     ) {
@@ -71,6 +73,7 @@ object Achievements {
         Badge("snack_10", "點心小站", "送點心給好友的夥伴 10 次", stats.snacksSent, 10),
         Badge("morning_5", "早安鬧鐘", "預約 5 次早安叫醒", stats.morningCallsSent, 5),
         Badge("care_7", "天天關心", "連續 7 天都有送好友互動", stats.careStreak, 7),
+        Badge("friendship_30", "好友滿月", "和一位好友成為好友滿 30 天", stats.longestFriendship, 30),
         Badge("hello_3", "重新聯絡", "主動跟好久沒互動的好友打招呼 3 次", stats.hellosSent, 3),
         Badge("cheers_5", "喝水夥伴", "和好友一起喝水達標並乾杯 5 次", stats.waterCheersSent, 5),
         Badge("sticker_10", "貼圖達人", "在聊天傳 10 張夥伴貼圖", stats.stickersSent, 10),
@@ -85,6 +88,7 @@ object Achievements {
         Badge("duo_30", "形影不離", "和一位好友連續 30 天都有記錄", stats.bestDuoStreak, 30),
         Badge("streak_100", "百日不間斷", "連續記錄 100 天", stats.bestStreak, 100),
         Badge("meals_30", "三餐規律", "有 30 天早午晚餐都有記錄", stats.threeMealDays, 30),
+        Badge("friendship_100", "百日之交", "和一位好友成為好友滿 100 天", stats.longestFriendship, 100),
         Badge("days_365", "一整年", "累積記錄 365 天", stats.totalLoggedDays, 365),
     )
 

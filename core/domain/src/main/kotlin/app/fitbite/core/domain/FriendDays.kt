@@ -47,4 +47,8 @@ object FriendDays {
     /** 小工具名字旁的標記：好友紀念日當天顯示 🎉。 */
     fun widgetMark(sinceDay: Long?, today: Long): String =
         if (isAnniversary(daysTogether(sinceDay, today))) " 🎉" else ""
+
+    /** 所有好友裡，成為好友最久的是第幾天（徽章用）。 */
+    fun longest(sinceDays: List<Long?>, today: Long): Int =
+        sinceDays.mapNotNull { daysTogether(it, today) }.maxOrNull() ?: 0
 }
