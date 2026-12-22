@@ -27,6 +27,7 @@ object BadgeProgress {
             snacksSent = SocialStats.sentOfType(context, "SNACK"),
             morningCallsSent = SocialStats.sentOfType(context, "MORNING"),
             waterCheersSent = SocialStats.sentOfType(context, "WATER_CHEERS"),
+            hellosSent = SocialStats.sentOfType(context, "HELLO"),
             careStreak = app.fitbite.core.domain.Achievements.longestRun(InteractionDays.allDays(context)),
             birthdayWishesSent = SocialStats.sentOfType(context, "BIRTHDAY"),
             stickersSent = SocialStats.sentOfType(context, "STICKER"),
