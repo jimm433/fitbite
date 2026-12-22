@@ -221,6 +221,8 @@ enum class FriendSort(val label: String) {
     RECENT("最近活躍"),
     /** 最久沒互動的排前面，從沒互動過的排最前。 */
     MISSED("好久沒聊"),
+    /** 成為好友最久的排前面；還沒有日期的排最後。 */
+    OLDEST("老朋友"),
     ;
 
     /** 依選的方式排序；置頂的好友永遠排最前面（彼此之間照同樣方式排）。 */
@@ -235,6 +237,7 @@ enum class FriendSort(val label: String) {
             NOT_LOGGED -> friends.sortedWith(compareBy<FriendStatus> { it.paused || it.loggedOn(today) }.thenBy { it.name })
             RECENT -> friends.sortedByDescending { it.updatedAtMillis ?: 0L }
             MISSED -> friends.sortedWith(compareBy<FriendStatus> { lastInteraction[it.uid] ?: Long.MIN_VALUE }.thenBy { it.name })
+            OLDEST -> friends.sortedWith(compareBy<FriendStatus> { it.friendSinceDay ?: Long.MAX_VALUE }.thenBy { it.name })
         }
         return if (pinned.isEmpty()) sorted else sorted.sortedBy { it.uid !in pinned }
     }
