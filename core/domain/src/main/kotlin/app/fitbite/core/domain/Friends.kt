@@ -143,6 +143,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     HAPPY_TOO("一起開心", "看到你今天心情很好，我也跟著開心 😊"),
     /** 好友今天說「好餓」時才出現：鼓勵好好吃一餐，不叫人忍。 */
     EAT_WELL("好好吃一餐", "肚子餓就好好吃一餐吧，記得吃飽 🍙"),
+    /** 好友生日前 1–3 天才出現。 */
+    BIRTHDAY_SOON("預祝生日", "你的生日快到了，先預祝生日快樂 🎁"),
     /** 好一陣子沒互動時才出現在好友卡上。 */
     HELLO("打招呼", "好久不見，想你了 👋 最近好嗎？"),
     /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
@@ -182,6 +184,7 @@ enum class FriendInteraction(val label: String, val message: String) {
         /** 依好友今天的狀態，建議可以送什麼（還沒記錄才戳、有連續才擊掌）。 */
         fun suggestedFor(status: FriendStatus, today: Long, hour: Int = -1): List<FriendInteraction> = buildList {
             if (Birthday.isToday(status.birthday, today)) add(BIRTHDAY)
+            if (Birthday.daysUntil(status.birthday, today) in 1..3) add(BIRTHDAY_SOON)
             add(CHEER)
             if (status.paused) {
                 add(VISIT)
