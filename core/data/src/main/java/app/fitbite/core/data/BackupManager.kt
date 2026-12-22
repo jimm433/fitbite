@@ -23,6 +23,13 @@ object BackupManager {
     private val DATABASES = listOf("diary.db", "foods.db")
     private val SECRET_STORES = setOf("ai.preferences_pb")
     private val DB_SUFFIXES = listOf("", "-wal", "-shm", "-journal")
+    // 跟好友有關、重灌後還想留著的本機小資料（暱稱、置頂、一起記錄天數、互動次數、徽章）。
+    private val PREF_FILES = listOf(
+        "friend_nicknames", "pinned_friends", "duo_days", "social_stats",
+        "hidden_challenges", "badge_progress", "chat_read_state",
+    ).map { "$it.xml" }
+
+    private fun prefsDir(context: Context) = File(context.applicationInfo.dataDir, "shared_prefs")
 
     class InvalidBackup : Exception("這不是 FitBite 的備份檔。")
 
@@ -47,6 +54,9 @@ object BackupManager {
             // 不備份 API 金鑰之類的機密設定。
             File(context.filesDir, "datastore").listFiles()?.filter { it.isFile && it.name !in SECRET_STORES }?.forEach {
                 zip.addFile("datastore/${it.name}", it)
+            }
+            PREF_FILES.map { File(prefsDir(context), it) }.filter { it.isFile }.forEach {
+                zip.addFile("prefs/${it.name}", it)
             }
         }
     }
@@ -94,6 +104,8 @@ object BackupManager {
         val rollback = File(context.filesDir, "restore_rollback").apply { deleteRecursively() }
         val oldDb = File(rollback, "databases").apply { mkdirs() }
         val oldStore = File(rollback, "datastore").apply { mkdirs() }
+        val prefsDir = prefsDir(context)
+        val oldPrefs = File(rollback, "prefs").apply { mkdirs() }
         try {
             dbDir.mkdirs()
             DATABASES.forEach { name ->
@@ -105,6 +117,9 @@ object BackupManager {
             storeDir.listFiles()?.filter { it.isFile && it.name !in SECRET_STORES }?.forEach {
                 it.copyTo(File(oldStore, it.name), overwrite = true)
             }
+            PREF_FILES.map { File(prefsDir, it) }.filter { it.isFile }.forEach {
+                it.copyTo(File(oldPrefs, it.name), overwrite = true)
+            }
 
             DATABASES.forEach { name -> DB_SUFFIXES.forEach { File(dbDir, name + it).delete() } }
             File(pending, "databases").listFiles()?.forEach { it.copyTo(File(dbDir, it.name), overwrite = true) }
@@ -113,6 +128,11 @@ object BackupManager {
                 storeDir.mkdirs()
                 files.forEach { it.copyTo(File(storeDir, it.name), overwrite = true) }
             }
+            // 舊版備份沒有 prefs 資料夾：這時保留手機上現有的，不清掉。
+            File(pending, "prefs").listFiles()?.let { files ->
+                prefsDir.mkdirs()
+                files.forEach { it.copyTo(File(prefsDir, it.name), overwrite = true) }
+            }
         } catch (_: Exception) {
             // 換上失敗：還原成原本的資料。
             try {
@@ -120,6 +140,8 @@ object BackupManager {
                 oldDb.listFiles()?.forEach { it.copyTo(File(dbDir, it.name), overwrite = true) }
                 storeDir.listFiles()?.filter { it.name !in SECRET_STORES }?.forEach { it.deleteRecursively() }
                 oldStore.listFiles()?.forEach { storeDir.mkdirs(); it.copyTo(File(storeDir, it.name), overwrite = true) }
+                PREF_FILES.forEach { File(prefsDir, it).delete() }
+                oldPrefs.listFiles()?.forEach { prefsDir.mkdirs(); it.copyTo(File(prefsDir, it.name), overwrite = true) }
             } catch (_: Exception) {
                 // 退回也失敗時，至少別讓 App 每次啟動都當掉。
             }
@@ -136,6 +158,7 @@ object BackupManager {
         return when (parts[0]) {
             "databases" -> DATABASES.any { db -> DB_SUFFIXES.any { parts[1] == db + it } }
             "datastore" -> parts[1].endsWith(".preferences_pb") && parts[1] !in SECRET_STORES
+            "prefs" -> parts[1] in PREF_FILES
             else -> false
         }
     }
