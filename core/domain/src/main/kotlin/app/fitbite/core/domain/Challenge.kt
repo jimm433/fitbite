@@ -63,9 +63,12 @@ data class Challenge(
 
     fun doneTodayCount(today: Long): Int = members.count { today in it.doneDays }
 
+    /** 「第 3 天」；挑戰最後一天顯示「最後一天 💪」。 */
+    fun dayLabel(today: Long): String = if (today == endDay) "最後一天 💪" else "第 ${dayNumber(today)} 天"
+
     /** 小工具用的一行：「一起喝水 第 3 天 · 今天 2/3 人」。 */
     fun widgetLine(today: Long): String =
-        "${type.label} 第 ${dayNumber(today)} 天 · 今天 ${doneTodayCount(today)}/${members.size} 人" +
+        "${type.label} ${dayLabel(today)} · 今天 ${doneTodayCount(today)}/${members.size} 人" +
             if (everyoneDone(today)) " 🙌" else ""
 
     /** 今天大家都完成了沒。 */

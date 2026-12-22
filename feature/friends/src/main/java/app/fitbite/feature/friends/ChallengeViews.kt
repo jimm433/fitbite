@@ -75,8 +75,8 @@ internal fun ChallengeCard(
                     Text(
                         when {
                             finished -> "已結束 · 團隊完成 ${(challenge.teamProgress() * 100).toInt()}%"
-                            challenge.everyoneDone(today) -> "第 ${challenge.dayNumber(today)} 天 · 今天大家都完成了！"
-                            else -> "第 ${challenge.dayNumber(today)} 天 · 團隊完成 ${(challenge.teamProgress() * 100).toInt()}%"
+                            challenge.everyoneDone(today) -> "${challenge.dayLabel(today)} · 今天大家都完成了！"
+                            else -> "${challenge.dayLabel(today)} · 團隊完成 ${(challenge.teamProgress() * 100).toInt()}%"
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
