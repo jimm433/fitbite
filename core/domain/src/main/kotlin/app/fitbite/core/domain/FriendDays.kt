@@ -44,6 +44,10 @@ object FriendDays {
         return if ((n - 1) % 365 == 0) "今天是你和 $name 成為好友滿 ${(n - 1) / 365} 年 🎉" else "今天是你和 $name 成為好友第 $n 天 🎉"
     }
 
+    /** 前一晚提醒：tomorrowDays 是「明天」成為好友第幾天；明天沒有紀念日回 null。 */
+    fun eveTitle(tomorrowDays: List<Pair<String, Int?>>): String? =
+        noticeTitle(tomorrowDays)?.replaceFirst("今天", "明天")
+
     /** 小工具名字旁的標記：好友紀念日當天顯示 🎉。 */
     fun widgetMark(sinceDay: Long?, today: Long): String =
         if (isAnniversary(daysTogether(sinceDay, today))) " 🎉" else ""
