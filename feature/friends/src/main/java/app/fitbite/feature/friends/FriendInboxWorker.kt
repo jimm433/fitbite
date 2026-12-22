@@ -115,7 +115,9 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         val fresh = finished.filter { it.id !in notified }
         if (fresh.isEmpty()) return
         val c = fresh.first()
-        post(applicationContext, CHALLENGE_NOTIFICATION_ID, "挑戰完成 🎉", c.finishMessage(repo.myUid))
+        val mates = c.members.map { it.uid }.filter { it != repo.myUid }
+        val highFive = sendAllAction(applicationContext, mates, CHALLENGE_NOTIFICATION_ID, FriendInteraction.HIGH_FIVE, "跟大家擊掌 ✋")
+        post(applicationContext, CHALLENGE_NOTIFICATION_ID, "挑戰完成 🎉", c.finishMessage(repo.myUid), highFive)
         prefs.edit().putStringSet(KEY_CHALLENGES, notified + fresh.map { it.id }).apply()
     }
 
@@ -481,7 +483,10 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         if (fresh.isEmpty()) return
         val text = fresh.joinToString("、") { (c, _) -> "「${c.type.label}」第 ${c.dayNumber(today)} 天" } +
             " 今天全員都完成了！"
-        post(applicationContext, TEAM_DONE_NOTIFICATION_ID, "大家一起做到了 🙌", text)
+        val myUid = repo.myUid
+        val mates = fresh.flatMap { (c, _) -> c.members.map { it.uid } }.filter { it != myUid }
+        val highFive = sendAllAction(applicationContext, mates, TEAM_DONE_NOTIFICATION_ID, FriendInteraction.HIGH_FIVE, "跟大家擊掌 ✋")
+        post(applicationContext, TEAM_DONE_NOTIFICATION_ID, "大家一起做到了 🙌", text, highFive)
         prefs.edit().putStringSet(KEY_TEAM_DONE, notified + fresh.map { it.second }).apply()
     }
 
@@ -675,6 +680,29 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             val pending = PendingIntent.getBroadcast(
                 context,
                 (type.name + uid + notificationId).hashCode(),
+                intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            return NotificationCompat.Action(0, label, pending)
+        }
+
+        /** 通知上一次送某種互動給多位好友；沒有人就不給按鈕。 */
+        private fun sendAllAction(
+            context: Context,
+            uids: List<String>,
+            notificationId: Int,
+            type: FriendInteraction,
+            label: String,
+        ): NotificationCompat.Action? {
+            val targets = uids.filter { it.isNotBlank() }.distinct()
+            if (targets.isEmpty()) return null
+            val intent = Intent(context, ThankReceiver::class.java)
+                .putExtra(ThankReceiver.EXTRA_UIDS, targets.toTypedArray())
+                .putExtra(ThankReceiver.EXTRA_NOTIFICATION_ID, notificationId)
+                .putExtra(ThankReceiver.EXTRA_TYPE, type.name)
+            val pending = PendingIntent.getBroadcast(
+                context,
+                (type.name + "all" + notificationId).hashCode(),
                 intent,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
