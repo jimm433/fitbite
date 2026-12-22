@@ -67,7 +67,14 @@ data class FriendStatus(
     val updatedAtMillis: Long? = null,
     /** 生日（MM-DD，不含年份）。 */
     val birthday: String? = null,
+    /** 最近解鎖的成就徽章名稱與解鎖的日子。 */
+    val badge: String? = null,
+    val badgeDay: Long? = null,
 ) {
+    /** 今天解鎖的徽章名稱（暫停分享時不顯示）。 */
+    fun badgeOn(today: Long): String? =
+        if (paused || badgeDay != today) null else badge?.takeIf { it.isNotBlank() }
+
     fun answerOn(today: Long): String? =
         if (paused || answerDay != today) null else answer?.takeIf { it.isNotBlank() }
 
@@ -122,6 +129,10 @@ enum class FriendInteraction(val label: String, val message: String) {
     DINNER("揪晚餐", "晚餐一起好好吃、慢慢吃吧 🍲"),
     /** 晚上 9 點到 12 點，跟好友說晚安、提醒早點睡。 */
     GOODNIGHT("說晚安", "今天辛苦了，早點休息，晚安 🌙"),
+    /** 週末白天（早上 8 點到下午 5 點），揪好友出去走走。 */
+    WEEKEND_WALK("揪散步", "週末一起出去走走吧 🚶"),
+    /** 好友今天解鎖新徽章時才出現。 */
+    BADGE_CHEER("恭喜徽章", "恭喜你解鎖新徽章 🏅"),
     /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
     THANKS("回謝", "謝謝你！"),
     ;
@@ -137,6 +148,12 @@ enum class FriendInteraction(val label: String, val message: String) {
 
         /** 「說晚安」出現的時段。 */
         val GOODNIGHT_HOURS = 21..23
+
+        /** 「揪散步」出現的時段（週六、週日）。 */
+        val WEEKEND_WALK_HOURS = 8..17
+
+        /** epoch day 是不是週末（1970-01-01 是星期四）。 */
+        fun isWeekend(epochDay: Long): Boolean = Math.floorMod(epochDay + 3, 7L) >= 5
 
         /** 推薦食物的名稱最多 30 字，不帶熱量。 */
         fun cleanFoodName(raw: String): String = raw.replace(Regex("\\s+"), " ").trim().take(30)
@@ -158,9 +175,11 @@ enum class FriendInteraction(val label: String, val message: String) {
             if (status.moodOn(today) in setOf(Mood.TIRED, Mood.STRESSED)) add(HUG)
             if (status.mealsOn(today).isNotEmpty()) add(MEAL_LIKE)
             if (status.answerOn(today) != null) add(ANSWER_LIKE)
+            if (status.badgeOn(today) != null) add(BADGE_CHEER)
             if (hour in LUNCH_HOURS) add(LUNCH)
             if (hour in DINNER_HOURS) add(DINNER)
             if (hour in GOODNIGHT_HOURS) add(GOODNIGHT)
+            if (hour in WEEKEND_WALK_HOURS && isWeekend(today)) add(WEEKEND_WALK)
             add(VISIT)
             if (status.loggedOn(today) && status.streak >= 3) add(HIGH_FIVE)
         }

@@ -356,6 +356,8 @@ class FriendsRepository private constructor(private val context: Context) {
                         answerDay = snap?.getLong("answerDay"),
                         updatedAtMillis = snap?.getTimestamp("updatedAt")?.toDate()?.time,
                         birthday = snap?.getString("birthday"),
+                        badge = snap?.getString("badge"),
+                        badgeDay = snap?.getLong("badgeDay"),
                     )
                 }
             },
@@ -564,6 +566,8 @@ class FriendsRepository private constructor(private val context: Context) {
                 mood = snap?.getString("mood"),
                 moodDay = snap?.getLong("moodDay"),
                 birthday = snap?.getString("birthday"),
+                badge = snap?.getString("badge"),
+                badgeDay = snap?.getLong("badgeDay"),
             )
         }.sortedBy { it.name }
     }

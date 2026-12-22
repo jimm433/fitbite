@@ -132,3 +132,23 @@ private fun weekday(epochDay: Long): String =
     LocalDate.ofEpochDay(epochDay).dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.TRADITIONAL_CHINESE)
 
 private fun shortDate(epochDay: Long): String = LocalDate.ofEpochDay(epochDay).let { "${it.monthValue}/${it.dayOfMonth}" }
+
+/** 報表期間最常吃的食物：只列次數，不評好壞。 */
+@Composable
+internal fun TopFoodsPanel(items: List<app.fitbite.core.domain.TopFoods.Item>, days: Int) {
+    Panel {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionLabel("近 $days 天最常吃")
+            items.forEachIndexed { i, item ->
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("${i + 1}. ${item.name}", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        "${item.times} 次",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
