@@ -23,6 +23,7 @@ object FriendMemories {
         today: Long,
         duoDays: Set<Long>,
         interactionDays: Set<Long> = emptySet(),
+        challenges: List<Challenge> = emptyList(),
     ): List<String> = buildList {
         FriendDays.daysTogether(friend.friendSinceDay, today)?.let { add("🤝 成為好友第 $it 天") }
         FriendDays.upcomingLine(FriendDays.daysTogether(friend.friendSinceDay, today))?.let { add(it) }
@@ -35,6 +36,7 @@ object FriendMemories {
         }
         DuoStreak.of(duoDays, today).takeIf { it >= 2 }?.let { add("🔥 現在一起連續 $it 天") }
         interactionLine(interactionDays, today)?.let { add(it) }
+        challengeLine(challenges, friend.uid, today)?.let { add(it) }
         lastLine(interactionDays.filter { it <= today }.maxOrNull(), today)?.let { add(it) }
         if (!friend.paused && friend.streak > 0) add("⭐ ${friend.name} 目前連續記錄 ${friend.streak} 天")
         Birthday.parse(friend.birthday)?.let { md ->
@@ -57,6 +59,14 @@ object FriendMemories {
     /** 分享到 LINE 等 App 的文字；不放備註這類只有自己看得到的內容。 */
     fun shareText(friendName: String, lines: List<String>): String =
         (listOf("我和 $friendName 在 FitBite 的小檔案：") + lines.filterNot { it.startsWith("📝") }).joinToString("\n")
+
+    /** 和這位好友一起參加過幾個挑戰（自己看得到的挑戰裡有對方）。 */
+    fun challengeLine(challenges: List<Challenge>, friendUid: String, today: Long): String? {
+        val shared = challenges.filter { c -> c.members.any { it.uid == friendUid } }
+        if (shared.isEmpty()) return null
+        val active = shared.count { it.isActive(today) }
+        return if (active > 0) "🏁 一起參加過 ${shared.size} 個挑戰（進行中 $active 個）" else "🏁 一起參加過 ${shared.size} 個挑戰"
+    }
 
     /** 上次互動（送或收）是什麼時候。 */
     fun lastLine(lastDay: Long?, today: Long): String? = when (val gap = lastDay?.let { today - it }) {

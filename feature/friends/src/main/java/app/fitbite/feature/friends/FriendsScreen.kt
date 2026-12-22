@@ -392,9 +392,9 @@ fun FriendsScreen(
             app.fitbite.core.data.InteractionDays.get(ctx, f.uid) +
                 state.inbox.filter { it.fromUid == f.uid }.map { it.receivedDay() }
         }
-        val lines = remember(f, today, talked, noteVersion) {
+        val lines = remember(f, today, talked, noteVersion, state.challenges) {
             listOfNotNull(app.fitbite.core.domain.FriendNote.line(app.fitbite.core.data.FriendNotes.get(ctx, f.uid))) +
-                app.fitbite.core.domain.FriendMemories.lines(f, today, duo, talked)
+                app.fitbite.core.domain.FriendMemories.lines(f, today, duo, talked, state.challenges)
         }
         val calendar = remember(duo, today) { app.fitbite.core.domain.DuoCalendar.weeks(duo, today) }
         MemoriesDialog(
