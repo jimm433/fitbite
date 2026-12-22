@@ -52,4 +52,11 @@ object Birthday {
         in 2..7 -> "🎂 $name 的生日在 $d 天後"
         else -> null
     }
+
+    /** 小工具名字後的小標記：當天 🎂，1–3 天內 🎁，其他不顯示。 */
+    fun widgetMark(key: String?, today: Long): String = when (daysUntil(key, today)) {
+        0 -> " 🎂"
+        1, 2, 3 -> " 🎁"
+        else -> ""
+    }
 }
