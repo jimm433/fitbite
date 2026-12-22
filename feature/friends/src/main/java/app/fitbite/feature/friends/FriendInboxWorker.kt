@@ -314,7 +314,23 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         val (f, days) = near.first()
         val name = nick.display(f.uid, f.name)
         val title = if (near.size == 1) "$name 今天記錄就連續 $days 天了" else "$name 等 ${near.size} 位好友快到連續里程碑"
-        post(applicationContext, NEAR_NOTIFICATION_ID, title, "去好友分頁送個「快到了」幫忙加油吧 🔥")
+        // 只有一位時，通知上直接送「快到了」。
+        val cheer = if (near.size == 1 && f.uid.isNotBlank()) {
+            val intent = Intent(applicationContext, ThankReceiver::class.java)
+                .putExtra(ThankReceiver.EXTRA_UID, f.uid)
+                .putExtra(ThankReceiver.EXTRA_NOTIFICATION_ID, NEAR_NOTIFICATION_ID)
+                .putExtra(ThankReceiver.EXTRA_TYPE, FriendInteraction.ALMOST.name)
+            val pending = PendingIntent.getBroadcast(
+                applicationContext,
+                ("almost" + f.uid).hashCode(),
+                intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            NotificationCompat.Action(0, "幫對方加油 🔥", pending)
+        } else {
+            null
+        }
+        post(applicationContext, NEAR_NOTIFICATION_ID, title, "去好友分頁送個「快到了」幫忙加油吧 🔥", cheer)
         prefs.edit().putLong(KEY_NEAR_DAY, today).apply()
     }
 
