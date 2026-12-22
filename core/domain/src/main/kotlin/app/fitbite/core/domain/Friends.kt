@@ -139,6 +139,10 @@ enum class FriendInteraction(val label: String, val message: String) {
     WATER_CHEERS("乾杯", "今天我們都喝夠水了，乾杯 🥤"),
     /** 送好友今天的打氣句（DailyQuote）；從好友卡選單送。 */
     QUOTE("送打氣句", "送你一句打氣的話"),
+    /** 好友今天心情「很棒」時才出現。 */
+    HAPPY_TOO("一起開心", "看到你今天心情很好，我也跟著開心 😊"),
+    /** 好友今天說「好餓」時才出現：鼓勵好好吃一餐，不叫人忍。 */
+    EAT_WELL("好好吃一餐", "肚子餓就好好吃一餐吧，記得吃飽 🍙"),
     /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
     THANKS("回謝", "謝謝你！"),
     ;
@@ -185,6 +189,8 @@ enum class FriendInteraction(val label: String, val message: String) {
             if (!status.loggedOn(today)) add(POKE)
             if (!status.waterDoneOn(today)) add(WATER)
             if (status.moodOn(today) in setOf(Mood.TIRED, Mood.STRESSED)) add(HUG)
+            if (status.moodOn(today) == Mood.GREAT) add(HAPPY_TOO)
+            if (status.moodOn(today) == Mood.HUNGRY) add(EAT_WELL)
             if (status.mealsOn(today).isNotEmpty()) add(MEAL_LIKE)
             if (status.answerOn(today) != null) add(ANSWER_LIKE)
             if (status.badgeOn(today) != null) add(BADGE_CHEER)
