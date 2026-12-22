@@ -9,6 +9,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.fitbite.core.domain.Birthday
 import app.fitbite.core.domain.Challenge
+import app.fitbite.core.domain.DailyQuote
 import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.domain.MorningCall
 import app.fitbite.core.domain.PetSnack
@@ -109,6 +110,14 @@ class FriendsViewModel(
                 FriendInteraction.MORNING,
                 mapOf("wakeDay" to MorningCall.wakeDayFor(java.time.LocalDate.now().toEpochDay())),
             )
+            _sentVersion.value++
+        }
+    }
+
+    fun sendQuote(friend: FriendStatus) {
+        val today = java.time.LocalDate.now().toEpochDay()
+        run("已把今天的打氣句送給 ${friend.name}") {
+            repo.send(friend.uid, FriendInteraction.QUOTE, mapOf("quote" to DailyQuote.indexFor(today).toLong()))
             _sentVersion.value++
         }
     }

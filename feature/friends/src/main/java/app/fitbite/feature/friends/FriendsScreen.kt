@@ -192,6 +192,7 @@ fun FriendsRoute(
                 onRecommend = viewModel::recommend,
                 onSendSnack = viewModel::sendSnack,
                 onMorningCall = viewModel::sendMorningCall,
+                onQuote = viewModel::sendQuote,
                 onSetNickname = viewModel::setNickname,
                 onSaveFood = viewModel::saveRecommendedFood,
                 onAnswerQuestion = viewModel::answerQuestion,
@@ -330,6 +331,7 @@ fun FriendsScreen(
     onRecommend: (FriendStatus, DiaryEntry) -> Unit = { _, _ -> },
     onSendSnack: (FriendStatus, PetSnack) -> Unit = { _, _ -> },
     onMorningCall: (FriendStatus) -> Unit = {},
+    onQuote: (FriendStatus) -> Unit = {},
     onSaveFood: (InboxItem) -> Unit = {},
     onAnswerQuestion: (String) -> Unit = {},
     onSetNickname: (String, String?) -> Unit = { _, _ -> },
@@ -743,6 +745,7 @@ fun FriendsScreen(
                     onSnack = { snackTo = friend },
                     onMemories = { memoriesOf = friend },
                     onMorningCall = { onMorningCall(friend) },
+                    onQuote = { onQuote(friend) },
                     onNickname = { nicknaming = friend },
                     pinned = friend.uid in pinned,
                     onTogglePin = { pinned = PinnedFriends.toggle(appContext, friend.uid) },
@@ -943,6 +946,7 @@ private fun FriendCard(
     onSnack: () -> Unit = {},
     onMemories: () -> Unit = {},
     onMorningCall: () -> Unit = {},
+    onQuote: () -> Unit = {},
     onNickname: () -> Unit = {},
     pinned: Boolean = false,
     onTogglePin: () -> Unit = {},
@@ -976,6 +980,12 @@ private fun FriendCard(
                         )
                         DropdownMenuItem(text = { Text("推薦食物給 ${friend.name}") }, onClick = { menu = false; onRecommend() })
                         DropdownMenuItem(text = { Text("送點心給夥伴") }, onClick = { menu = false; onSnack() })
+                        val quoted = remember(sentVersion) { sentToday(friend.uid, FriendInteraction.QUOTE) }
+                        DropdownMenuItem(
+                            text = { Text(if (quoted) "今天的打氣句已送出 ✓" else "送今天的打氣句") },
+                            enabled = !quoted && !busy,
+                            onClick = { menu = false; onQuote() },
+                        )
                         DropdownMenuItem(text = { Text("我們的小檔案") }, onClick = { menu = false; onMemories() })
                         val called = remember(sentVersion) { sentToday(friend.uid, FriendInteraction.MORNING) }
                         DropdownMenuItem(
