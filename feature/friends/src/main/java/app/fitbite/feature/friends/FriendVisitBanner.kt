@@ -42,7 +42,7 @@ fun FriendVisitBanner(onOpen: () -> Unit) {
     val latest = todays.firstOrNull() ?: return
     val mascot = Mascot.entries.firstOrNull { it.name == latest.fromMascot } ?: Mascot.KAKA
     val action = when (latest.type) {
-        FriendInteraction.WATER -> MascotAction.WATER
+        FriendInteraction.WATER, FriendInteraction.WATER_CHEERS -> MascotAction.WATER
         FriendInteraction.VISIT -> MascotAction.WAVE
         FriendInteraction.SNACK -> MascotAction.FRUIT
         else -> MascotAction.CHEER

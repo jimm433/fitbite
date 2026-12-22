@@ -48,7 +48,11 @@ data class MyAccount(
     val answerDay: Long? = null,
     /** 生日（MM-DD）。 */
     val birthday: String? = null,
+    /** 喝水達標的那天（epoch day）。 */
+    val waterDoneDay: Long? = null,
 ) {
+    fun waterDoneOn(today: Long): Boolean = !paused && waterDoneDay == today
+
     fun answerOn(today: Long): String? = if (answerDay == today) answer?.takeIf { it.isNotBlank() } else null
 
     /** 用來和好友放在一起排行的自己。 */
@@ -171,6 +175,7 @@ class FriendsRepository private constructor(private val context: Context) {
                 snap?.getString("answer"),
                 snap?.getLong("answerDay"),
                 snap?.getString("birthday"),
+                snap?.getLong("waterDoneDay"),
             )
         }
     }

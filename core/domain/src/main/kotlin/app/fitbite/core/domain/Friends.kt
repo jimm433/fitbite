@@ -135,6 +135,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     WEEK_THANKS("謝謝這週", "謝謝你這週的陪伴，下週也一起加油 💛"),
     /** 好友今天解鎖新徽章時才出現。 */
     BADGE_CHEER("恭喜徽章", "恭喜你解鎖新徽章 🏅"),
+    /** 你和好友今天都喝水達標時才出現（由好友卡另外加按鈕）。 */
+    WATER_CHEERS("乾杯", "今天我們都喝夠水了，乾杯 🥤"),
     /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
     THANKS("回謝", "謝謝你！"),
     ;
