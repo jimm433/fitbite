@@ -190,6 +190,17 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         prefs.edit().putStringSet(KEY_BIRTHDAYS, notified + fresh.map { "${it.uid}@$today" }).apply()
     }
 
+    /** 好友紀念日（第 7、30、100… 天或滿週年）：早上 9 點後通知一次。 */
+    private fun notifyAnniversaries(friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
+        if (java.time.LocalTime.now().hour < 9) return
+        if (prefs.getLong(KEY_ANNIV_DAY, -1L) == today) return
+        val title = app.fitbite.core.domain.FriendDays.noticeTitle(
+            friends.map { it.name to app.fitbite.core.domain.FriendDays.daysTogether(it.friendSinceDay, today) },
+        ) ?: return
+        post(applicationContext, ANNIV_NOTIFICATION_ID, title, "去好友分頁傳句話給對方吧")
+        prefs.edit().putLong(KEY_ANNIV_DAY, today).apply()
+    }
+
     /** 晚上 7 點後，好友還差今天一天就到連續里程碑時提醒一次，讓你可以送個「快到了」。 */
     private fun notifyNearMilestones(friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
         if (java.time.LocalTime.now().hour < 19) return
@@ -293,6 +304,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         }
         app.fitbite.core.data.SocialStats.recordFriendCount(applicationContext, friends.size)
         notifyBirthdays(friends, today, prefs)
+        notifyAnniversaries(friends, today, prefs)
         notifyNearMilestones(friends, today, prefs)
         notifyMissYou(repo, friends, today, prefs)
         val iLogged = try {
@@ -338,6 +350,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val NUDGE_NOTIFICATION_ID = 4110
         private const val NEAR_NOTIFICATION_ID = 4111
         private const val MISS_NOTIFICATION_ID = 4112
+        private const val ANNIV_NOTIFICATION_ID = 4113
+        private const val KEY_ANNIV_DAY = "anniversary_day"
         private const val KEY_MISS_DAY = "miss_you_day"
         private const val KEY_NEAR_DAY = "near_milestone_day"
         private const val KEY_NUDGE_DAY = "challenge_nudge_day"

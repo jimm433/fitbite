@@ -33,4 +33,14 @@ object FriendDays {
         }
         return null
     }
+
+    /** 今天是好友紀念日的通知標題；name 對應成為好友第幾天，沒有紀念日回 null。 */
+    fun noticeTitle(days: List<Pair<String, Int?>>): String? {
+        val hits = days.filter { isAnniversary(it.second) }
+        if (hits.isEmpty()) return null
+        if (hits.size > 1) return "今天是你和 ${hits.take(2).joinToString("、") { it.first }}${if (hits.size > 2) " 等人" else ""} 的好友紀念日 🎉"
+        val (name, d) = hits.first()
+        val n = d!!
+        return if ((n - 1) % 365 == 0) "今天是你和 $name 成為好友滿 ${(n - 1) / 365} 年 🎉" else "今天是你和 $name 成為好友第 $n 天 🎉"
+    }
 }
