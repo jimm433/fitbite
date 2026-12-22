@@ -35,6 +35,7 @@ object FriendMemories {
         }
         DuoStreak.of(duoDays, today).takeIf { it >= 2 }?.let { add("🔥 現在一起連續 $it 天") }
         interactionLine(interactionDays, today)?.let { add(it) }
+        lastLine(interactionDays.filter { it <= today }.maxOrNull(), today)?.let { add(it) }
         if (!friend.paused && friend.streak > 0) add("⭐ ${friend.name} 目前連續記錄 ${friend.streak} 天")
         Birthday.parse(friend.birthday)?.let { md ->
             val until = Birthday.daysUntil(friend.birthday, today)
@@ -56,4 +57,12 @@ object FriendMemories {
     /** 分享到 LINE 等 App 的文字；不放備註這類只有自己看得到的內容。 */
     fun shareText(friendName: String, lines: List<String>): String =
         (listOf("我和 $friendName 在 FitBite 的小檔案：") + lines.filterNot { it.startsWith("📝") }).joinToString("\n")
+
+    /** 上次互動（送或收）是什麼時候。 */
+    fun lastLine(lastDay: Long?, today: Long): String? = when (val gap = lastDay?.let { today - it }) {
+        null -> null
+        0L -> "💬 今天有互動過"
+        1L -> "💬 上次互動是昨天"
+        else -> "💬 上次互動是 $gap 天前"
+    }
 }
