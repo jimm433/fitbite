@@ -40,6 +40,10 @@ object Birthday {
 
     fun isToday(key: String?, today: Long): Boolean = daysUntil(key, today) == 0
 
+    /** 前一晚提醒：明天生日的好友名字 → 通知內文；沒有就 null。 */
+    fun eveNotice(names: List<String>): String? =
+        if (names.isEmpty()) null else "明天是 ${names.joinToString("、")} 的生日 🎂 可以先想想要說什麼祝福"
+
     /** 自己生日當天在「我的」卡片上的一句話。 */
     fun myLine(wishes: Int): String =
         if (wishes > 0) "🎂 生日快樂！今天收到 $wishes 則好友祝福" else "🎂 生日快樂！今天好好犒賞自己"

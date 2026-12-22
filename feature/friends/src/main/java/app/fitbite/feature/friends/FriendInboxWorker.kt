@@ -235,6 +235,16 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         prefs.edit().putStringSet(KEY_BIRTHDAYS, notified + fresh.map { "${it.uid}@$today" }).apply()
     }
 
+    /** 好友明天生日：前一晚 20 點後通知一次。 */
+    private fun notifyBirthdayEve(friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
+        if (java.time.LocalTime.now().hour < 20) return
+        if (prefs.getLong(KEY_BIRTHDAY_EVE, -1L) == today) return
+        val names = friends.filter { app.fitbite.core.domain.Birthday.daysUntil(it.birthday, today) == 1 }.map { it.name }
+        val text = app.fitbite.core.domain.Birthday.eveNotice(names) ?: return
+        post(applicationContext, BIRTHDAY_EVE_NOTIFICATION_ID, "明天有好友生日", text)
+        prefs.edit().putLong(KEY_BIRTHDAY_EVE, today).apply()
+    }
+
     /** 好友紀念日（第 7、30、100… 天或滿週年）：早上 9 點後通知一次。 */
     private fun notifyAnniversaries(friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
         if (java.time.LocalTime.now().hour < 9) return
@@ -353,6 +363,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             app.fitbite.core.domain.FriendDays.longest(friends.map { it.friendSinceDay }, today),
         )
         notifyBirthdays(friends, today, prefs)
+        notifyBirthdayEve(friends, today, prefs)
         notifyAnniversaries(friends, today, prefs)
         notifyGroupAllLogged(friends, today, prefs)
         notifyNearMilestones(friends, today, prefs)
@@ -406,6 +417,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val LAST_DAY_NOTIFICATION_ID = 4114
         private const val DUO_RISK_NOTIFICATION_ID = 4115
         private const val GROUP_ALL_NOTIFICATION_ID = 4116
+        private const val BIRTHDAY_EVE_NOTIFICATION_ID = 4117
+        private const val KEY_BIRTHDAY_EVE = "birthday_eve_day"
         private const val KEY_GROUP_ALL = "group_all_logged"
         private const val KEY_DUO_RISK_DAY = "duo_risk_day"
         private const val KEY_LAST_DAY = "challenge_last_day"
