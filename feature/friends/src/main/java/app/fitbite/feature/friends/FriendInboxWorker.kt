@@ -287,7 +287,13 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         val title = app.fitbite.core.domain.FriendDays.eveTitle(
             friends.map { it.name to app.fitbite.core.domain.FriendDays.daysTogether(it.friendSinceDay, today + 1) },
         ) ?: return
-        post(applicationContext, ANNIV_EVE_NOTIFICATION_ID, title, "可以先想想明天要跟對方說什麼")
+        // 只有一位時，點通知直接打開跟對方的聊天。
+        val single = friends.filter {
+            app.fitbite.core.domain.FriendDays.isAnniversary(
+                app.fitbite.core.domain.FriendDays.daysTogether(it.friendSinceDay, today + 1),
+            )
+        }.singleOrNull()?.uid?.takeIf { it.isNotBlank() }
+        post(applicationContext, ANNIV_EVE_NOTIFICATION_ID, title, "可以先想想明天要跟對方說什麼", chatUid = single)
         prefs.edit().putLong(KEY_ANNIV_EVE, today).apply()
     }
 
@@ -295,9 +301,15 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
     private fun notifyBirthdayEve(friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
         if (java.time.LocalTime.now().hour < 20) return
         if (prefs.getLong(KEY_BIRTHDAY_EVE, -1L) == today) return
-        val names = friends.filter { app.fitbite.core.domain.Birthday.daysUntil(it.birthday, today) == 1 }.map { it.name }
+        val tomorrow = friends.filter { app.fitbite.core.domain.Birthday.daysUntil(it.birthday, today) == 1 }
+        val names = tomorrow.map { it.name }
         val text = app.fitbite.core.domain.Birthday.eveNotice(names) ?: return
-        post(applicationContext, BIRTHDAY_EVE_NOTIFICATION_ID, "明天有好友生日", text)
+        // 只有一位時，通知上直接「預祝生日」，點通知打開跟對方的聊天。
+        val single = tomorrow.singleOrNull()?.takeIf { it.uid.isNotBlank() }
+        val early = single?.let {
+            sendAction(applicationContext, it.uid, BIRTHDAY_EVE_NOTIFICATION_ID, FriendInteraction.BIRTHDAY_SOON, "預祝生日 🎁")
+        }
+        post(applicationContext, BIRTHDAY_EVE_NOTIFICATION_ID, "明天有好友生日", text, early, chatUid = single?.uid)
         prefs.edit().putLong(KEY_BIRTHDAY_EVE, today).apply()
     }
 
