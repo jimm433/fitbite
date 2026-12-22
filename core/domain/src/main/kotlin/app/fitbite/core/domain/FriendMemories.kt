@@ -25,6 +25,7 @@ object FriendMemories {
         interactionDays: Set<Long> = emptySet(),
     ): List<String> = buildList {
         FriendDays.daysTogether(friend.friendSinceDay, today)?.let { add("🤝 成為好友第 $it 天") }
+        FriendDays.upcomingLine(FriendDays.daysTogether(friend.friendSinceDay, today))?.let { add(it) }
         val together = duoDays.count { it <= today }
         if (together > 0) {
             val best = longestRun(duoDays)
