@@ -235,6 +235,17 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         prefs.edit().putStringSet(KEY_BIRTHDAYS, notified + fresh.map { "${it.uid}@$today" }).apply()
     }
 
+    /** 明天是好友紀念日：前一晚 20 點後通知一次。 */
+    private fun notifyAnniversaryEve(friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
+        if (java.time.LocalTime.now().hour < 20) return
+        if (prefs.getLong(KEY_ANNIV_EVE, -1L) == today) return
+        val title = app.fitbite.core.domain.FriendDays.eveTitle(
+            friends.map { it.name to app.fitbite.core.domain.FriendDays.daysTogether(it.friendSinceDay, today + 1) },
+        ) ?: return
+        post(applicationContext, ANNIV_EVE_NOTIFICATION_ID, title, "可以先想想明天要跟對方說什麼")
+        prefs.edit().putLong(KEY_ANNIV_EVE, today).apply()
+    }
+
     /** 好友明天生日：前一晚 20 點後通知一次。 */
     private fun notifyBirthdayEve(friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
         if (java.time.LocalTime.now().hour < 20) return
@@ -364,6 +375,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         )
         notifyBirthdays(friends, today, prefs)
         notifyBirthdayEve(friends, today, prefs)
+        notifyAnniversaryEve(friends, today, prefs)
         notifyAnniversaries(friends, today, prefs)
         notifyGroupAllLogged(friends, today, prefs)
         notifyNearMilestones(friends, today, prefs)
@@ -419,6 +431,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val GROUP_ALL_NOTIFICATION_ID = 4116
         private const val BIRTHDAY_EVE_NOTIFICATION_ID = 4117
         private const val KEY_BIRTHDAY_EVE = "birthday_eve_day"
+        private const val ANNIV_EVE_NOTIFICATION_ID = 4118
+        private const val KEY_ANNIV_EVE = "anniversary_eve_day"
         private const val KEY_GROUP_ALL = "group_all_logged"
         private const val KEY_DUO_RISK_DAY = "duo_risk_day"
         private const val KEY_LAST_DAY = "challenge_last_day"
