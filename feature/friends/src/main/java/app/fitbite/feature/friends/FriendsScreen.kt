@@ -457,6 +457,15 @@ fun FriendsScreen(
             )
         }
     }
+    val lastInteractions = remember(state.friends, state.inbox, sentVersion) {
+        val received = state.inbox.groupBy({ it.fromUid }, { it.receivedDay() })
+        state.friends.associate {
+            it.uid to InteractionStreak.lastDay(
+                app.fitbite.core.data.InteractionDays.get(appContext, it.uid),
+                received[it.uid].orEmpty().toSet(),
+            )
+        }
+    }
     val duoWeeks = remember(state.friends, today, duoVersion) {
         state.friends.associate { it.uid to DuoStreak.week(DuoDays.get(appContext, it.uid), today) }
     }
@@ -751,6 +760,7 @@ fun FriendsScreen(
                     duoStreak = duoStreaks[friend.uid] ?: 0,
                     duoWeek = duoWeeks[friend.uid].orEmpty(),
                     interactionStreak = interactionStreaks[friend.uid] ?: 0,
+                    lastInteraction = lastInteractions[friend.uid],
                     myMeals = state.account?.takeIf { it.mealsDay == today && !it.paused }?.meals.orEmpty(),
                     myMood = state.account?.takeIf { !it.paused }?.let { Mood.today(it.mood, it.moodDay, today) },
                     myWaterDone = state.account?.waterDoneOn(today) == true,
@@ -965,6 +975,7 @@ private fun FriendCard(
     duoStreak: Int = 0,
     duoWeek: List<Boolean> = emptyList(),
     interactionStreak: Int = 0,
+    lastInteraction: Long? = null,
     milestone: Int? = null,
     onRecommend: () -> Unit = {},
     onSnack: () -> Unit = {},
@@ -1079,7 +1090,7 @@ private fun FriendCard(
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
-            InteractionStreak.line(interactionStreak)?.let {
+            (InteractionStreak.line(interactionStreak) ?: InteractionStreak.missLine(lastInteraction, today))?.let {
                 Text(
                     it,
                     style = MaterialTheme.typography.bodySmall,
