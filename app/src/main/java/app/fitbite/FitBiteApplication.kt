@@ -10,6 +10,7 @@ import app.fitbite.core.data.WaterRepository
 import app.fitbite.feature.friends.FriendStatusPublisher
 import app.fitbite.feature.reminder.MealReminders
 import app.fitbite.feature.reminder.WaterReminderWorker
+import app.fitbite.feature.reminder.BadgeUnlockWorker
 import app.fitbite.feature.reminder.WeeklyRecapWorker
 import app.fitbite.feature.widget.TodayWidget
 import kotlinx.coroutines.CoroutineScope
@@ -67,6 +68,8 @@ class FitBiteApplication : Application() {
                     else WeeklyRecapWorker.cancel(this@FitBiteApplication)
                 }
         }
+        // 新解鎖的成就徽章通知。
+        BadgeUnlockWorker.schedule(this)
         // 登入好友功能後，同步好友看得到的狀態（未開通時什麼都不做）。
         FriendStatusPublisher.start(this, scope)
         // 用餐提醒開關或時間改變：打開就（重新）排下一次，關掉就取消。

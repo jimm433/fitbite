@@ -86,4 +86,11 @@ object Achievements {
         }
         return best
     }
+
+    /**
+     * 跟上次記住的已解鎖徽章比，找出新解鎖的。
+     * [seen] 是 null 代表第一次檢查：先記住現況，不通知（避免一次跳一堆舊徽章）。
+     */
+    fun newlyUnlocked(badges: List<Badge>, seen: Set<String>?): List<Badge> =
+        if (seen == null) emptyList() else badges.filter { it.unlocked && it.id !in seen }
 }

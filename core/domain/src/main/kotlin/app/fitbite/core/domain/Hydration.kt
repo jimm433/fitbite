@@ -22,4 +22,18 @@ object Hydration {
         val expected = goalMl * fraction
         return drankMl < expected - CUP_ML
     }
+
+    /**
+     * 喝水達標連續天數：今天達標就從今天往回數；今天還沒達標，從昨天往回數（今天還有機會）。
+     * [doneDays] 是達標的 epoch day。
+     */
+    fun streak(doneDays: Set<Long>, today: Long): Int {
+        var day = if (today in doneDays) today else today - 1
+        var count = 0
+        while (day in doneDays) {
+            count++
+            day--
+        }
+        return count
+    }
 }
