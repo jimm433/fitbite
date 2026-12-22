@@ -22,6 +22,7 @@ object FriendFeed {
         myWaterDone: Boolean = false,
         interactionStreaks: Map<String, Int> = emptyMap(),
         lastInteractions: Map<String, Long?> = emptyMap(),
+        iLoggedToday: Boolean = true,
     ): List<Item> = buildList {
         // 生日不算進度，暫停分享時也照樣提醒。
         friends.filter { Birthday.isToday(it.birthday, today) }.forEach { f ->
@@ -38,6 +39,12 @@ object FriendFeed {
         friends.filterNot { it.paused }.forEach { f ->
             duoStreaks[f.uid]?.takeIf { DuoStreak.isMilestone(it) }?.let {
                 add(Item(f.uid, f.name, f.mascot, "你們一起記錄 $it 天了 🤝", highlight = true))
+            }
+            // 好友今天記了、自己還沒：記一下就能延續一起記錄的天數（只看有沒有記，不看吃多少）。
+            if (!iLoggedToday && f.loggedOn(today)) {
+                duoStreaks[f.uid]?.takeIf { it >= 3 }?.let {
+                    add(Item(f.uid, f.name, f.mascot, "今天記錄了，你也記一下，你們就一起記錄 ${it + 1} 天了 🔥"))
+                }
             }
             FriendSquad.milestoneOf(f, today)?.let { add(Item(f.uid, f.name, f.mascot, "連續記錄 $it 天了 🎉", highlight = true)) }
             // 好一陣子沒互動的好友今天有記錄：正好打聲招呼。
