@@ -18,7 +18,12 @@ object FriendMemories {
         return best
     }
 
-    fun lines(friend: FriendStatus, today: Long, duoDays: Set<Long>): List<String> = buildList {
+    fun lines(
+        friend: FriendStatus,
+        today: Long,
+        duoDays: Set<Long>,
+        interactionDays: Set<Long> = emptySet(),
+    ): List<String> = buildList {
         FriendDays.daysTogether(friend.friendSinceDay, today)?.let { add("🤝 成為好友第 $it 天") }
         val together = duoDays.count { it <= today }
         if (together > 0) {
@@ -28,6 +33,7 @@ object FriendMemories {
             add("📅 還沒有同一天一起記錄過，今天就開始吧")
         }
         DuoStreak.of(duoDays, today).takeIf { it >= 2 }?.let { add("🔥 現在一起連續 $it 天") }
+        interactionLine(interactionDays, today)?.let { add(it) }
         if (!friend.paused && friend.streak > 0) add("⭐ ${friend.name} 目前連續記錄 ${friend.streak} 天")
         Birthday.parse(friend.birthday)?.let { md ->
             val until = Birthday.daysUntil(friend.birthday, today)
@@ -38,5 +44,11 @@ object FriendMemories {
             }
             add("🎂 生日 ${Birthday.label(md)}$tail")
         }
+    }
+
+    /** 這 30 天有幾天互相送過或收過互動。 */
+    fun interactionLine(days: Set<Long>, today: Long): String? {
+        val n = days.count { it in (today - 29)..today }
+        return if (n > 0) "💌 這 30 天有 $n 天互相關心" else null
     }
 }
