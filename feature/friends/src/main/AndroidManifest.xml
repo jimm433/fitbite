@@ -18,6 +18,9 @@
             android:name=".ThankReceiver"
             android:exported="false" />
         <receiver
+            android:name=".AcceptReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".ReplyReceiver"
             android:exported="false" />
         <receiver
