@@ -857,6 +857,22 @@ fun FriendsScreen(
                             modifier = Modifier.fillMaxWidth(),
                         ) { Text("約「$activeGroup」一起挑戰") }
                     }
+                    // 這組裡今天還沒記錄、也還沒被我提醒過的人，可以一次提醒（讀 sentVersion：送出後重算）。
+                    val groupPokeable = sentVersion.let {
+                        app.fitbite.core.domain.FriendGroups.filter(state.friends, groups, activeGroup)
+                            .filter { !it.paused && !it.loggedOn(today) }
+                            .map { it.uid }
+                            .filterNot { sentToday(it, FriendInteraction.POKE) }
+                    }
+                    if (groupPokeable.isNotEmpty()) {
+                        item {
+                            OutlinedButton(
+                                onClick = { onPokeAll(groupPokeable) },
+                                enabled = !busy,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text("提醒「$activeGroup」還沒記錄的 ${groupPokeable.size} 位") }
+                        }
+                    }
                 }
             }
             val shown = app.fitbite.core.domain.FriendGroups.filter(state.friends, groups, activeGroup)
