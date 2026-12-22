@@ -37,6 +37,7 @@ object FriendMemories {
         DuoStreak.of(duoDays, today).takeIf { it >= 2 }?.let { add("🔥 現在一起連續 $it 天") }
         interactionLine(interactionDays, today)?.let { add(it) }
         challengeLine(challenges, friend.uid, today)?.let { add(it) }
+        lastLine(interactionDays.filter { it <= today }.maxOrNull(), today)?.let { add(it) }
         if (!friend.paused && friend.streak > 0) add("⭐ ${friend.name} 目前連續記錄 ${friend.streak} 天")
         Birthday.parse(friend.birthday)?.let { md ->
             val until = Birthday.daysUntil(friend.birthday, today)
@@ -65,5 +66,13 @@ object FriendMemories {
         if (shared.isEmpty()) return null
         val active = shared.count { it.isActive(today) }
         return if (active > 0) "🏁 一起參加過 ${shared.size} 個挑戰（進行中 $active 個）" else "🏁 一起參加過 ${shared.size} 個挑戰"
+    }
+
+    /** 上次互動（送或收）是什麼時候。 */
+    fun lastLine(lastDay: Long?, today: Long): String? = when (val gap = lastDay?.let { today - it }) {
+        null -> null
+        0L -> "💬 今天有互動過"
+        1L -> "💬 上次互動是昨天"
+        else -> "💬 上次互動是 $gap 天前"
     }
 }
