@@ -9,6 +9,7 @@ object ChatQuickLines {
         val front = buildList {
             if (InteractionStreak.wantsHello(lastInteraction, today)) add("好久不見！最近好嗎？")
             if (friend != null && Birthday.isToday(friend.birthday, today)) add("生日快樂 🎂")
+            if (friend != null && Birthday.daysUntil(friend.birthday, today) in 1..3) add("生日快到了，先祝你生日快樂 🎁")
             when (friend?.moodOn(today)) {
                 Mood.TIRED, Mood.STRESSED -> add("辛苦了，抱一個")
                 Mood.HUNGRY -> add("快去吃點好吃的！")
