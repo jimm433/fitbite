@@ -162,7 +162,11 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             val c = fresh.first()
             val owner = c.members.firstOrNull { it.uid == c.ownerUid }?.name ?: "好友"
             val note = c.note.takeIf { it.isNotBlank() }?.let { "：「$it」" }.orEmpty()
-            post(applicationContext, INVITE_NOTIFICATION_ID, "$owner 邀你一起挑戰", "${c.type.label} ${c.days} 天$note")
+            // 通知上直接回邀請的人一聲加油，點通知照樣打開挑戰。
+            val reply = c.ownerUid.takeIf { it.isNotBlank() }?.let {
+                sendAction(applicationContext, it, INVITE_NOTIFICATION_ID, FriendInteraction.CHEER, "一起加油 💪")
+            }
+            post(applicationContext, INVITE_NOTIFICATION_ID, "$owner 邀你一起挑戰", "${c.type.label} ${c.days} 天$note", reply)
         }
         // 只留進行中的，避免越存越多。
         prefs.edit().putStringSet(KEY_INVITES, active.map { it.id }.toSet()).apply()
