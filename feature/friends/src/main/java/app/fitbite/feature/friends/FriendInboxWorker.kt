@@ -345,7 +345,21 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         }
         prefs.edit().putLong(KEY_MISS_DAY, today).apply()
         val text = app.fitbite.core.domain.MissYouNudge.message(missed.map { it.name }) ?: return
-        post(applicationContext, MISS_NOTIFICATION_ID, "好久不見的好友", text)
+        // 只有一位時，通知上直接「打招呼」。
+        val hello = missed.singleOrNull()?.takeIf { it.uid.isNotBlank() }?.let { f ->
+            val intent = Intent(applicationContext, ThankReceiver::class.java)
+                .putExtra(ThankReceiver.EXTRA_UID, f.uid)
+                .putExtra(ThankReceiver.EXTRA_NOTIFICATION_ID, MISS_NOTIFICATION_ID)
+                .putExtra(ThankReceiver.EXTRA_TYPE, FriendInteraction.HELLO.name)
+            val pending = PendingIntent.getBroadcast(
+                applicationContext,
+                ("hello" + f.uid).hashCode(),
+                intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            NotificationCompat.Action(0, "打招呼 👋", pending)
+        }
+        post(applicationContext, MISS_NOTIFICATION_ID, "好久不見的好友", text, hello)
     }
 
     /** 有人想加我好友、或對方接受了我的邀請時通知（第一次執行只記錄）。 */
