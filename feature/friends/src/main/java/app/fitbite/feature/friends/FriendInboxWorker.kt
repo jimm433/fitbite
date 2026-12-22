@@ -528,7 +528,16 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             }
             // 只有一位好友送的時候，點通知直接打開跟對方的聊天，方便回句話。
             val single = items.map { it.fromUid }.distinct().singleOrNull()?.takeIf { it.isNotBlank() }
-            post(context, NOTIFICATION_ID, title, text, thank, chatUid = single)
+            // 被戳一下提醒記錄時，多一個「去記錄」直接打開記錄頁。
+            val goLog = if (items.size == 1 && latest.type == FriendInteraction.POKE) {
+                context.packageManager.getLaunchIntentForPackage(context.packageName)
+                    ?.putExtra("app.fitbite.OPEN_TAB", "diary")
+                    ?.let { PendingIntent.getActivity(context, 43, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
+                    ?.let { NotificationCompat.Action(0, "去記錄", it) }
+            } else {
+                null
+            }
+            post(context, NOTIFICATION_ID, title, text, thank, chatUid = single, action2 = goLog)
         }
 
         private fun post(
@@ -538,6 +547,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             text: String,
             action: NotificationCompat.Action? = null,
             chatUid: String? = null,
+            action2: NotificationCompat.Action? = null,
         ) {
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                 PackageManager.PERMISSION_GRANTED
@@ -566,6 +576,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
                 .setContentIntent(content)
                 .setAutoCancel(true)
                 .apply { action?.let { addAction(it) } }
+                .apply { action2?.let { addAction(it) } }
                 .build()
             NotificationManagerCompat.from(context).notify(id, notification)
         }
