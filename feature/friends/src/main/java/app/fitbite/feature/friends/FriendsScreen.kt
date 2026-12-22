@@ -348,6 +348,8 @@ fun FriendsScreen(
     var snackTo by remember { mutableStateOf<FriendStatus?>(null) }
     var memoriesOf by remember { mutableStateOf<FriendStatus?>(null) }
     var nicknaming by remember { mutableStateOf<FriendStatus?>(null) }
+    var noting by remember { mutableStateOf<FriendStatus?>(null) }
+    var noteVersion by remember { mutableStateOf(0) }
     var pickedSection by rememberSaveable { mutableStateOf<FriendsSection?>(null) }
     var sort by rememberSaveable { mutableStateOf(FriendSort.NAME) }
     // 還沒選過時：有好友先看「今天」，沒好友先看「好友」去加人。
@@ -367,6 +369,21 @@ fun FriendsScreen(
         )
     }
 
+    noting?.let { f ->
+        val ctx = LocalContext.current
+        val current = remember(f.uid) { app.fitbite.core.data.FriendNotes.get(ctx, f.uid).orEmpty() }
+        NoteDialog(
+            friendName = f.name,
+            current = current,
+            onDismiss = { noting = null },
+            onSave = {
+                app.fitbite.core.data.FriendNotes.set(ctx, f.uid, it)
+                noteVersion++
+                noting = null
+            },
+        )
+    }
+
     memoriesOf?.let { f ->
         val ctx = LocalContext.current
         val duo = remember(f, today) { DuoDays.get(ctx, f.uid) }
@@ -374,7 +391,10 @@ fun FriendsScreen(
             app.fitbite.core.data.InteractionDays.get(ctx, f.uid) +
                 state.inbox.filter { it.fromUid == f.uid }.map { it.receivedDay() }
         }
-        val lines = remember(f, today, talked) { app.fitbite.core.domain.FriendMemories.lines(f, today, duo, talked) }
+        val lines = remember(f, today, talked, noteVersion) {
+            listOfNotNull(app.fitbite.core.domain.FriendNote.line(app.fitbite.core.data.FriendNotes.get(ctx, f.uid))) +
+                app.fitbite.core.domain.FriendMemories.lines(f, today, duo, talked)
+        }
         val calendar = remember(duo, today) { app.fitbite.core.domain.DuoCalendar.weeks(duo, today) }
         MemoriesDialog(
             friendName = f.name,
@@ -792,6 +812,7 @@ fun FriendsScreen(
                     onMorningCall = { onMorningCall(friend) },
                     onQuote = { onQuote(friend) },
                     onNickname = { nicknaming = friend },
+                    onNote = { noting = friend },
                     pinned = friend.uid in pinned,
                     onTogglePin = { pinned = PinnedFriends.toggle(appContext, friend.uid) },
                 )
@@ -1002,6 +1023,7 @@ private fun FriendCard(
     onRecommend: () -> Unit = {},
     onSnack: () -> Unit = {},
     onMemories: () -> Unit = {},
+    onNote: () -> Unit = {},
     onMorningCall: () -> Unit = {},
     onQuote: () -> Unit = {},
     onNickname: () -> Unit = {},
@@ -1031,6 +1053,7 @@ private fun FriendCard(
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "更多") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("設定暱稱") }, onClick = { menu = false; onNickname() })
+                        DropdownMenuItem(text = { Text("寫備註") }, onClick = { menu = false; onNote() })
                         DropdownMenuItem(
                             text = { Text(if (pinned) "取消置頂" else "置頂這位好友") },
                             onClick = { menu = false; onTogglePin() },
@@ -1348,6 +1371,27 @@ private fun RenameDialog(initial: String, onDismiss: () -> Unit, onSave: (String
         title = { Text("朋友看到的名稱") },
         text = { TextBox(value = name, onValueChange = { name = it.take(20) }, placeholder = "暱稱") },
         confirmButton = { TextButton(onClick = { onSave(name) }, enabled = name.isNotBlank()) { Text("儲存") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+    )
+}
+
+@Composable
+private fun NoteDialog(friendName: String, current: String, onDismiss: () -> Unit, onSave: (String?) -> Unit) {
+    var note by rememberSaveable { mutableStateOf(current) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("給 $friendName 的備註") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "只有你看得到，例如「不吃辣」「喜歡珍奶」。會顯示在「我們的小檔案」。留空就刪掉。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextBox(value = note, onValueChange = { note = it.take(app.fitbite.core.domain.FriendNote.MAX) }, placeholder = "備註")
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(note) }) { Text("儲存") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
     )
 }
