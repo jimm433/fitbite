@@ -146,6 +146,17 @@ internal fun ChatSheet(
                     modifier = Modifier.padding(horizontal = 8.dp),
                 )
             }
+            val note = remember(friendUid) { app.fitbite.core.data.FriendNotes.get(context, friendUid) }
+            app.fitbite.core.domain.FriendNote.line(note)?.let {
+                Text(
+                    "$it（只有你看得到）",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 380.dp),
