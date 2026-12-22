@@ -22,4 +22,15 @@ object FriendDays {
         if (isAnniversary(days)) return "🎉 今天是你們成為好友第 $days 天！"
         return "成為好友第 $days 天"
     }
+
+    /** 下一個紀念日還有幾天（1–7 天內才回傳），例如「再 3 天就是第 100 天」。 */
+    fun upcomingLine(days: Int?): String? {
+        if (days == null || days < 1) return null
+        for (ahead in 1..7) {
+            val d = days + ahead
+            if (d > 1 && (d - 1) % 365 == 0) return "🎈 再 $ahead 天就滿 ${(d - 1) / 365} 年了"
+            if (d in MILESTONES) return "🎈 再 $ahead 天就是成為好友第 $d 天"
+        }
+        return null
+    }
 }
