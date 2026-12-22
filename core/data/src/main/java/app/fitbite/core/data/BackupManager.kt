@@ -26,7 +26,7 @@ object BackupManager {
     // 跟好友有關、重灌後還想留著的本機小資料（暱稱、置頂、一起記錄天數、互動次數、徽章）。
     private val PREF_FILES = listOf(
         "friend_nicknames", "pinned_friends", "duo_days", "social_stats",
-        "hidden_challenges", "badge_progress", "chat_read_state",
+        "hidden_challenges", "badge_progress", "chat_read_state", "interaction_days",
     ).map { "$it.xml" }
 
     private fun prefsDir(context: Context) = File(context.applicationInfo.dataDir, "shared_prefs")
