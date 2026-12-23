@@ -978,7 +978,7 @@ fun FriendsScreen(
                     Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            items(sort.apply(shown, today, pinned, lastInteractions), key = { "f-${it.uid}" }) { friend ->
+            items(sort.apply(shown, today, pinned, lastInteractions, state.challenges), key = { "f-${it.uid}" }) { friend ->
                 FriendCard(
                     friend = friend,
                     today = today,
