@@ -58,6 +58,7 @@ object Achievements {
         val sameMealsSent: Int = 0,
         val asksSent: Int = 0,
         val received: Int = 0,
+        val happyTooSent: Int = 0,
         /** 挑戰裡全員連續到齊最長幾天。 */
         val bestTeamStreak: Int = 0,
         /** 早午晚餐都有記錄的天數（只看有沒有吃，不看吃多少）。 */
@@ -111,6 +112,7 @@ object Achievements {
         Badge("goodnight_5", "晚安小月亮", "跟好友說 5 次晚安", stats.goodnightsSent, 5),
         Badge("same_meal_3", "飯友", "跟好友說「我也吃了」3 次", stats.sameMealsSent, 3),
         Badge("same_answer_3", "心有靈犀", "每日一問和好友回答一樣 3 次", stats.sameAnswers, 3),
+        Badge("happy_too_5", "開心果", "好友心情很好時「一起開心」5 次", stats.happyTooSent, 5),
         Badge("received_30", "被愛滿滿", "收到好友的關心 30 次", stats.received, 30),
         Badge("ask_5", "好奇寶寶", "「問問」好友今日一問的答案 5 次", stats.asksSent, 5),
         Badge("answer_7", "每日一問常客", "回答 7 天每日一問", stats.answerDays, 7),
