@@ -31,6 +31,7 @@ internal fun QuestionCard(
     onAnswer: (String) -> Unit,
     likedToday: (String) -> Boolean = { true },
     onLike: (FriendStatus) -> Unit = {},
+    onLikeAll: (List<String>) -> Unit = {},
 ) {
     var editing by rememberSaveable(today) { mutableStateOf(myAnswer == null) }
     var draft by rememberSaveable(today) { mutableStateOf(myAnswer.orEmpty()) }
@@ -76,6 +77,12 @@ internal fun QuestionCard(
                 val same = answers.count { app.fitbite.core.domain.FriendFeed.sameAnswer(it.second, myAnswer) }
                 DailyQuestion.answeredLine(answers.size, friends.size, same)?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                val likable = DailyQuestion.likable(friends, today) { it in liked || likedToday(it) }
+                if (likable.size >= 2) {
+                    TextButton(onClick = { liked = liked + likable; onLikeAll(likable) }, enabled = !busy) {
+                        Text("全部按讚 👍（${likable.size} 位）")
+                    }
                 }
                 friends.forEach { f ->
                     val answer = f.answerOn(today) ?: return@forEach

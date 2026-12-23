@@ -245,6 +245,16 @@ class FriendsViewModel(
         }
     }
 
+    /** 今日一問：一次幫大家的回答按讚（今天按過的跳過）。 */
+    fun likeAllAnswers(uids: List<String>) {
+        val targets = uids.filterNot { repo.sentToday(it, FriendInteraction.ANSWER_LIKE) }
+        if (targets.isEmpty()) return
+        run("已幫 ${targets.size} 位好友的回答按讚 👍") {
+            targets.forEach { repo.send(it, FriendInteraction.ANSWER_LIKE) }
+            _sentVersion.value++
+        }
+    }
+
     /** 一次跟大家說早安或晚安（今天說過的跳過）。 */
     fun greetAll(uids: List<String>, type: FriendInteraction) {
         val targets = uids.filterNot { repo.sentToday(it, type) }

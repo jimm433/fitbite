@@ -39,6 +39,10 @@ object DailyQuestion {
     fun notice(friendsAnswered: Int, today: Long): String =
         "$friendsAnswered 位好友回答了「${questionOf(today)}」，你也來分享吧 💭"
 
+    /** 今天有回答、還沒按讚的好友（2 位以上才給「全部按讚」）。 */
+    fun likable(friends: List<FriendStatus>, today: Long, liked: (String) -> Boolean): List<String> =
+        friends.filter { it.answerOn(today) != null && !liked(it.uid) }.map { it.uid }
+
     /** 今日一問卡的小統計：幾位好友回答了、幾位跟你一樣。 */
     fun answeredLine(answered: Int, total: Int, same: Int): String? = when {
         answered <= 0 || total <= 0 -> null
