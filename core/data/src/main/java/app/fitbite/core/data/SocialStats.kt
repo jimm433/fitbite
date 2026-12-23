@@ -58,6 +58,22 @@ object SocialStats {
     }
 
     private const val KEY_RECV_TOTAL = "recv_total"
+    private const val KEY_RECV_TYPE_PREFIX = "recv_type_"
+
+    /** 每一種收到的互動各記一筆（徽章用，不上傳）。 */
+    fun recordReceivedTypes(context: Context, types: List<String>) {
+        if (types.isEmpty()) return
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val edit = prefs.edit()
+        types.groupingBy { it }.eachCount().forEach { (type, n) ->
+            edit.putInt("$KEY_RECV_TYPE_PREFIX$type", prefs.getInt("$KEY_RECV_TYPE_PREFIX$type", 0) + n)
+        }
+        edit.apply()
+    }
+
+    /** 某一種互動收到過幾次。 */
+    fun receivedOfType(context: Context, type: String): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("$KEY_RECV_TYPE_PREFIX$type", 0)
 
     /** 從開始計算以來收到的好友互動總數（不含回謝）。 */
     fun receivedTotal(context: Context): Int =
