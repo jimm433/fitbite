@@ -18,6 +18,7 @@ object ChatQuickLines {
         receivedToday: List<FriendInteraction> = emptyList(),
         myMeals: List<String> = emptyList(),
         mutualDays: Int = 0,
+        mutualStreak: Int = 0,
     ): List<String> {
         val front = buildList {
             friend?.let { challengeLine(challenges, it.uid, today) }?.let { add(it) }
@@ -26,7 +27,11 @@ object ChatQuickLines {
             if (welcomedBack) add("歡迎回來！一起慢慢來 😊")
             if (InteractionStreak.wantsHello(lastInteraction, today)) add("好久不見！最近好嗎？")
             // 這 7 天常常互相關心：說一聲謝謝。
-            if (mutualDays >= 3) add("這週我們常常互相關心耶 💞 謝謝你")
+            if (mutualStreak >= 3) {
+                add("我們已經連續 $mutualStreak 天互相關心了 🔥 明天也要喔")
+            } else if (mutualDays >= 3) {
+                add("這週我們常常互相關心耶 💞 謝謝你")
+            }
             if (friend != null && Birthday.isToday(friend.birthday, today)) add("生日快樂 🎂")
             if (friend != null && Birthday.daysUntil(friend.birthday, today) in 1..3) add("生日快到了，先祝你生日快樂 🎁")
             friend?.let { anniversaryLine(FriendDays.daysTogether(it.friendSinceDay, today)) }?.let { add(it) }
