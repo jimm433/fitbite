@@ -25,7 +25,7 @@ class ChatQuickLinesTest {
     fun birthdayAndTiredMood_comeFirst() {
         val f = friend().copy(birthday = "12-21", mood = "TIRED", moodDay = today)
         val lines = ChatQuickLines.forFriend(f, today, 8)
-        assertEquals(listOf("生日快樂 🎂", "辛苦了，抱一個", "早安！"), lines.take(3))
+        assertEquals(listOf("生日快樂 🎂", "辛苦了，抱一個", "今天早點休息喔 🌙", "早安！"), lines.take(4))
     }
 
     @Test
