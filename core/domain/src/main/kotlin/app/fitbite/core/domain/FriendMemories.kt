@@ -26,6 +26,7 @@ object FriendMemories {
         challenges: List<Challenge> = emptyList(),
         myWeekGoal: WeekGoal? = null,
         myUid: String? = null,
+        sameAnswers: Int = 0,
     ): List<String> = buildList {
         FriendDays.daysTogether(friend.friendSinceDay, today)?.let { add("🤝 成為好友第 $it 天") }
         FriendDays.upcomingLine(FriendDays.daysTogether(friend.friendSinceDay, today))?.let { add(it) }
@@ -41,6 +42,7 @@ object FriendMemories {
         interactionLine(interactionDays, today)?.let { add(it) }
         challengeLine(challenges, friend.uid, today)?.let { add(it) }
         challengeDaysLine(challenges, myUid, friend.uid, today)?.let { add(it) }
+        if (sameAnswers > 0) add("💭 每日一問回答一樣過 $sameAnswers 次")
         lastLine(interactionDays.filter { it <= today }.maxOrNull(), today)?.let { add(it) }
         if (!friend.paused && friend.streak > 0) add("⭐ ${friend.name} 目前連續記錄 ${friend.streak} 天")
         Birthday.parse(friend.birthday)?.let { md ->
