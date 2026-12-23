@@ -38,6 +38,29 @@ object SocialStats {
         return (from..to).sumOf { prefs.getInt("$KEY_DAY_PREFIX$it", 0) }
     }
 
+    private const val KEY_RECV_PREFIX = "recv_day_"
+
+    /** 收到的好友互動：依收到那天記一筆（只留最近兩週，給一週回顧用）。 */
+    fun recordReceived(context: Context, days: List<Long>) {
+        if (days.isEmpty()) return
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val today = java.time.LocalDate.now().toEpochDay()
+        val edit = prefs.edit()
+        days.filter { it >= today - 14 }.groupingBy { it }.eachCount().forEach { (day, n) ->
+            edit.putInt("$KEY_RECV_PREFIX$day", prefs.getInt("$KEY_RECV_PREFIX$day", 0) + n)
+        }
+        prefs.all.keys.filter { it.startsWith(KEY_RECV_PREFIX) }
+            .filter { (it.removePrefix(KEY_RECV_PREFIX).toLongOrNull() ?: 0L) < today - 14 }
+            .forEach { edit.remove(it) }
+        edit.apply()
+    }
+
+    /** [from]..[to] 之間收到的好友互動次數。 */
+    fun receivedBetween(context: Context, from: Long, to: Long): Int {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return (from..to).sumOf { prefs.getInt("$KEY_RECV_PREFIX$it", 0) }
+    }
+
     private const val KEY_QUEST_DAYS = "quest_complete_days"
 
     /** 每日小任務全部完成的日子（epoch day）。 */

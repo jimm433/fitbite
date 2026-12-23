@@ -49,6 +49,13 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             val audible = fresh.filter { it.fromUid !in muted }
             if (audible.isNotEmpty()) notify(applicationContext, audible.map { it.copy(fromName = nick.display(it.fromUid, it.fromName)) })
             prefs.edit().putLong(KEY_LAST, fresh.maxOf { it.createdAtMillis }).apply()
+            // 一週回顧用：回謝不算（那是對方回你的）。
+            app.fitbite.core.data.SocialStats.recordReceived(
+                applicationContext,
+                fresh.filter { it.type != FriendInteraction.THANKS }.map {
+                    java.time.Instant.ofEpochMilli(it.createdAtMillis).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay()
+                },
+            )
         }
         // 順便更新好友小工具。
         try {
