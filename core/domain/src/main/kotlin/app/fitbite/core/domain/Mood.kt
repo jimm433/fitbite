@@ -22,7 +22,9 @@ enum class Mood(val emoji: String, val label: String) {
             val parts = moods.groupingBy { it }.eachCount().entries
                 .sortedWith(compareByDescending<Map.Entry<Mood, Int>> { it.value }.thenBy { it.key.ordinal })
                 .joinToString(" ") { "${it.key.emoji}×${it.value}" }
-            return "今天大家的心情：$parts"
+            // 分享心情的好友全都很棒：多一句開心的話。
+            val cheer = if (moods.all { it == GREAT }) "，大家都很開心 ✨" else ""
+            return "今天大家的心情：$parts$cheer"
         }
 
         /** 心情看板裡有人累了或有壓力：點看板就能把他們排到前面。 */
