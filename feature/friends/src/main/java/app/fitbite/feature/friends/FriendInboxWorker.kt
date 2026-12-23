@@ -630,6 +630,9 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         // 記下最長的全員連續到齊天數（徽章「默契小隊」用）。
         active.filter { it.members.size >= 2 }.maxOfOrNull { it.allDoneStreak(today) }
             ?.let { app.fitbite.core.data.SocialStats.recordTeamStreak(applicationContext, it) }
+        if (active.any { it.members.size >= 2 && it.everyoneDone(today) }) {
+            app.fitbite.core.data.SocialStats.recordTeamDoneDay(applicationContext, today)
+        }
         val fresh = active.filter { it.members.size >= 2 && it.everyoneDone(today) }
             .map { it to "${it.id}@$today" }
             .filter { it.second !in notified }
