@@ -848,6 +848,12 @@ fun FriendsScreen(
                                 today,
                             )
                             if (streak > 0) f.uid to streak else null
+                        }.toMap(),
+                        mutualStreaksToday = state.friends.mapNotNull { f ->
+                            val sent = app.fitbite.core.data.InteractionDays.get(appContext, f.uid)
+                            val received = state.inbox.filter { it.fromUid == f.uid && it.type != FriendInteraction.THANKS }.map { it.receivedDay() }.toSet()
+                            if (today !in sent || today !in received) return@mapNotNull null
+                            f.uid to app.fitbite.core.domain.MutualCare.streak(sent, received, today)
                         }.toMap())
                 }
                 if (feed.isNotEmpty()) {
