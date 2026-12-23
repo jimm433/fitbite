@@ -740,6 +740,9 @@ fun FriendsScreen(
                     app.fitbite.core.domain.CareHint.stretchLine(
                         state.inbox.filter { it.type == FriendInteraction.STRETCH && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
                     ),
+                    app.fitbite.core.domain.CareHint.weekendLine(
+                        state.inbox.filter { it.type == FriendInteraction.HAPPY_WEEKEND && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
+                    ),
                     app.fitbite.core.domain.CareHint.eatWellLine(
                         state.inbox.filter { it.type == FriendInteraction.EAT_WELL && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
                         state.account?.takeIf { !it.paused }?.let { Mood.today(it.mood, it.moodDay, today) },
