@@ -193,6 +193,7 @@ fun FriendsRoute(
                 onHugAll = viewModel::hugAll,
                 onGreetAll = viewModel::greetAll,
                 onLikeAllAnswers = viewModel::likeAllAnswers,
+                onAskAllAnswers = viewModel::askAllAnswers,
                 onLikeAllMeals = viewModel::likeAllMeals,
                 onSetMood = viewModel::setMood,
                 onSetWeekGoal = viewModel::setWeekGoal,
@@ -340,6 +341,7 @@ fun FriendsScreen(
     onHugAll: (List<String>) -> Unit = {},
     onGreetAll: (List<String>, FriendInteraction) -> Unit = { _, _ -> },
     onLikeAllAnswers: (List<String>) -> Unit = {},
+    onAskAllAnswers: (List<String>) -> Unit = {},
     onLikeAllMeals: (List<String>) -> Unit = {},
     onSetMood: (Mood?) -> Unit = {},
     onSetWeekGoal: (app.fitbite.core.domain.WeekGoal?) -> Unit = {},
@@ -799,6 +801,8 @@ fun FriendsScreen(
                     likedToday = { sentToday(it, FriendInteraction.ANSWER_LIKE) },
                     onLike = { onSend(it, FriendInteraction.ANSWER_LIKE) },
                     onLikeAll = onLikeAllAnswers,
+                    askedToday = { sentToday(it, FriendInteraction.ASK_ANSWER) },
+                    onAskAll = onAskAllAnswers,
                 )
             }
         }
