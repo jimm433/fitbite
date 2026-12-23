@@ -201,6 +201,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     WARM_UP("穿暖一點", "天冷了，記得穿暖一點、喝杯溫的 🧣"),
     /** 夏天（6～8 月）下午：提醒好友天熱多喝水、待在涼快的地方。 */
     COOL_DOWN("消暑提醒", "天氣好熱，記得多喝水、待在涼快的地方 🧊"),
+    /** 平日早上：祝好友今天上班上課一切順利。 */
+    GOOD_LUCK("祝你順利", "今天也祝你一切順利 🍀"),
     /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
     THANKS("回謝", "謝謝你！"),
     ;
@@ -277,6 +279,9 @@ enum class FriendInteraction(val label: String, val message: String) {
         /** 「曬太陽」出現的時段（平日午休）。 */
         val SUNSHINE_HOURS = 12..13
 
+        /** 「祝你順利」出現的時段（平日早上）。 */
+        val GOOD_LUCK_HOURS = 7..9
+
         /** 「放下手機」出現的時段。 */
         val PHONE_DOWN_HOURS = 22..23
 
@@ -324,6 +329,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             GOOD_THING -> "好，跟你說一件今天的好事 🌟"
             WARM_UP -> "你也要穿暖喔 🧣"
             COOL_DOWN -> "你也要多喝水、別中暑喔 🧊"
+            GOOD_LUCK -> "也祝你順利 🍀"
             WEEK_THANKS -> "也謝謝你這週 💛"
             // 吃了一樣的東西是互相的：回一句「我也是」。
             SAME_MEAL -> "我也是，好有默契 😆"
@@ -475,6 +481,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             if (hour in GOOD_THING_HOURS) add(GOOD_THING)
             if (hour in WARM_UP_HOURS && isWinter(today)) add(WARM_UP)
             if (hour in COOL_DOWN_HOURS && isSummer(today)) add(COOL_DOWN)
+            if (hour in GOOD_LUCK_HOURS && !isWeekend(today)) add(GOOD_LUCK)
             if (hour in WEEK_THANKS_HOURS && isSunday(today)) add(WEEK_THANKS)
             add(VISIT)
             if (status.loggedOn(today) && status.streak >= 3) add(HIGH_FIVE)
