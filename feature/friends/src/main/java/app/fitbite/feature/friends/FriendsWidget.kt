@@ -87,7 +87,7 @@ class FriendsWidget : GlanceAppWidget() {
             .mapValues { (_, items) -> items.map { it.receivedDay() }.toSet() }
         // 今天揪我、跟我問候，我還沒回的好友：名字旁標 💌。
         val toAnswer = inboxItems
-            .filter { app.fitbite.core.domain.FriendFeed.inviteLine(it.type) != null && it.receivedDay() == today }
+            .filter { (app.fitbite.core.domain.FriendFeed.inviteLine(it.type) != null || it.type == app.fitbite.core.domain.FriendInteraction.STRETCH) && it.receivedDay() == today }
             .filterNot { repo.sentToday(it.fromUid, it.type) || repo.sentToday(it.fromUid, app.fitbite.core.domain.FriendInteraction.THANKS) }
             .map { it.fromUid }
             .toSet()
