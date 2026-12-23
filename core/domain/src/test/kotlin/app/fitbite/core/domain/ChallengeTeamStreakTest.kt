@@ -25,3 +25,14 @@ class ChallengeTeamStreakTest {
         assertEquals(0, ch.allDoneStreak(104))
     }
 }
+
+class ChallengeWidgetStreakTest {
+    @Test fun widgetShowsStreak() {
+        val ch = Challenge(
+            "c", Challenge.Type.LOG, startDay = 100, days = 7, ownerUid = "a",
+            members = listOf(Challenge.Member("a", "A", setOf(100, 101)), Challenge.Member("b", "B", setOf(100, 101))),
+        )
+        assertEquals("一起記錄 第 2 天 · 今天 2/2 人 🙌 · 🔥2", ch.widgetLine(101))
+        assertEquals("一起記錄 第 3 天 · 今天 0/2 人 · 🔥2", ch.widgetLine(102))
+    }
+}

@@ -69,7 +69,8 @@ data class Challenge(
     /** 小工具用的一行：「一起喝水 第 3 天 · 今天 2/3 人」。 */
     fun widgetLine(today: Long): String =
         "${type.label} ${dayLabel(today)} · 今天 ${doneTodayCount(today)}/${members.size} 人" +
-            if (everyoneDone(today)) " 🙌" else ""
+            (if (everyoneDone(today)) " 🙌" else "") +
+            (allDoneStreak(today).takeIf { it >= 2 }?.let { " · 🔥$it" } ?: "")
 
     /** 今天大家都完成了沒。 */
     fun everyoneDone(today: Long): Boolean = members.isNotEmpty() && members.all { today in it.doneDays }
