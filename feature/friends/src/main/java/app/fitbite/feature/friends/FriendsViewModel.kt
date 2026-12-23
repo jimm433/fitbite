@@ -171,6 +171,11 @@ class FriendsViewModel(
     fun setPaused(paused: Boolean) =
         run(if (paused) "已暫停分享，好友只看得到你的名稱和夥伴" else "已恢復分享") { repo.setPaused(paused) }
 
+    fun setWeekGoal(goal: app.fitbite.core.domain.WeekGoal?) =
+        run(if (goal == null) "已清除這週的小目標" else "這週的小目標：${goal.text}") {
+            repo.setWeekGoal(goal, java.time.LocalDate.now().toEpochDay())
+        }
+
     fun setMood(mood: Mood?) = run(if (mood == null) "已清除今天的心情" else "已分享心情：${mood.emoji} ${mood.label}") {
         repo.setMood(mood, java.time.LocalDate.now().toEpochDay())
     }

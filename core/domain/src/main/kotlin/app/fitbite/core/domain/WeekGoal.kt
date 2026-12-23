@@ -1,0 +1,29 @@
+package app.fitbite.core.domain
+
+/**
+ * 這週的小目標：只能從習慣類的選項挑，不能自己打字，
+ * 所以不會出現「少吃」「減幾公斤」這類可能鼓勵過度節食的目標。
+ */
+enum class WeekGoal(val label: String, val emoji: String) {
+    WATER("每天喝夠水", "💧"),
+    THREE_MEALS("三餐都記錄", "🍱"),
+    VEGGIES("多吃蔬菜", "🥦"),
+    BREAKFAST("好好吃早餐", "🍳"),
+    WALK("每天走走路", "🚶"),
+    SLEEP("早點睡", "😴"),
+    ;
+
+    val text: String get() = "$emoji $label"
+
+    companion object {
+        /** 這週的星期一（epoch day）。1970-01-01 是星期四。 */
+        fun weekStart(day: Long): Long = day - Math.floorMod(day + 3, 7L)
+
+        /** 設定的日子還在這週才算數；換週就自動清掉，不用手動取消。 */
+        fun current(name: String?, setDay: Long?, today: Long): WeekGoal? {
+            if (name == null || setDay == null || setDay > today) return null
+            if (weekStart(setDay) != weekStart(today)) return null
+            return entries.firstOrNull { it.name == name }
+        }
+    }
+}

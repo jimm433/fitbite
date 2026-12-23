@@ -189,6 +189,7 @@ fun FriendsRoute(
                 onWaterAll = viewModel::waterAll,
                 onCheerAll = viewModel::cheerAll,
                 onSetMood = viewModel::setMood,
+                onSetWeekGoal = viewModel::setWeekGoal,
                 onShareMeals = viewModel::shareMeals,
                 onUnshareMeals = viewModel::unshareMeals,
                 recentFoods = recentFoods,
@@ -329,6 +330,7 @@ fun FriendsScreen(
     onWaterAll: (List<String>) -> Unit = {},
     onCheerAll: (List<String>) -> Unit = {},
     onSetMood: (Mood?) -> Unit = {},
+    onSetWeekGoal: (app.fitbite.core.domain.WeekGoal?) -> Unit = {},
     onShareMeals: () -> Unit = {},
     onUnshareMeals: () -> Unit = {},
     recentFoods: List<DiaryEntry> = emptyList(),
@@ -622,6 +624,7 @@ fun FriendsScreen(
                 today = today,
                 busy = busy,
                 onSetMood = onSetMood,
+                onSetWeekGoal = onSetWeekGoal,
                 onShareMeals = onShareMeals,
                 onUnshareMeals = onUnshareMeals,
                 birthdayWishes = state.inbox.count { it.type == FriendInteraction.BIRTHDAY && it.receivedOn(today) },
@@ -972,6 +975,7 @@ private fun MyCard(
     today: Long = 0,
     busy: Boolean = false,
     onSetMood: (Mood?) -> Unit = {},
+    onSetWeekGoal: (app.fitbite.core.domain.WeekGoal?) -> Unit = {},
     onShareMeals: () -> Unit = {},
     onUnshareMeals: () -> Unit = {},
     birthdayWishes: Int = 0,
@@ -1083,6 +1087,25 @@ private fun MyCard(
                             enabled = !busy,
                             onClick = { onSetMood(if (m == current) null else m) },
                             label = { Text("${m.emoji} ${m.label}") },
+                        )
+                    }
+                }
+                val goal = app.fitbite.core.domain.WeekGoal.current(account.weekGoal, account.weekGoalDay, today)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 12.dp))
+                Text(
+                    if (goal == null) "這週想培養什麼小習慣？選一個讓好友幫你加油" else "這週的小目標：${goal.text}",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(top = 8.dp),
+                ) {
+                    app.fitbite.core.domain.WeekGoal.entries.forEach { g ->
+                        FilterChip(
+                            selected = g == goal,
+                            enabled = !busy,
+                            onClick = { onSetWeekGoal(if (g == goal) null else g) },
+                            label = { Text(g.text) },
                         )
                     }
                 }

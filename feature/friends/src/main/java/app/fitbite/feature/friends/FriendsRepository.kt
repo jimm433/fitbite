@@ -51,6 +51,9 @@ data class MyAccount(
     val birthday: String? = null,
     /** 喝水達標的那天（epoch day）。 */
     val waterDoneDay: Long? = null,
+    /** 這週的小目標（WeekGoal 名稱）與設定的日子。 */
+    val weekGoal: String? = null,
+    val weekGoalDay: Long? = null,
 ) {
     fun waterDoneOn(today: Long): Boolean = !paused && waterDoneDay == today
 
@@ -181,6 +184,8 @@ class FriendsRepository private constructor(private val context: Context) {
                 snap?.getLong("answerDay"),
                 snap?.getString("birthday"),
                 snap?.getLong("waterDoneDay"),
+                snap?.getString("weekGoal"),
+                snap?.getLong("weekGoalDay"),
             )
         }
     }
@@ -201,6 +206,17 @@ class FriendsRepository private constructor(private val context: Context) {
         db!!.collection("users").document(u.uid)
             .set(status + ("updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge())
             .await()
+    }
+
+    /** 設定這週的小目標；傳 null 清除。 */
+    suspend fun setWeekGoal(goal: app.fitbite.core.domain.WeekGoal?, today: Long) {
+        val u = auth?.currentUser ?: return
+        val update: Map<String, Any?> = if (goal == null) {
+            mapOf("weekGoal" to FieldValue.delete(), "weekGoalDay" to FieldValue.delete())
+        } else {
+            mapOf("weekGoal" to goal.name, "weekGoalDay" to today)
+        }
+        db!!.collection("users").document(u.uid).set(update, SetOptions.merge()).await()
     }
 
     /** 分享今天的心情；傳 null 清除。 */
@@ -260,6 +276,8 @@ class FriendsRepository private constructor(private val context: Context) {
                 "mealsDay" to FieldValue.delete(),
                 "answer" to FieldValue.delete(),
                 "answerDay" to FieldValue.delete(),
+                "weekGoal" to FieldValue.delete(),
+                "weekGoalDay" to FieldValue.delete(),
             )
         } else {
             mapOf("paused" to false)
@@ -366,6 +384,8 @@ class FriendsRepository private constructor(private val context: Context) {
                         answerDay = snap?.getLong("answerDay"),
                         updatedAtMillis = snap?.getTimestamp("updatedAt")?.toDate()?.time,
                         birthday = snap?.getString("birthday"),
+                        weekGoal = snap?.getString("weekGoal"),
+                        weekGoalDay = snap?.getLong("weekGoalDay"),
                         badge = snap?.getString("badge"),
                         badgeDay = snap?.getLong("badgeDay"),
                     )
@@ -577,6 +597,8 @@ class FriendsRepository private constructor(private val context: Context) {
                 mood = snap?.getString("mood"),
                 moodDay = snap?.getLong("moodDay"),
                 birthday = snap?.getString("birthday"),
+                weekGoal = snap?.getString("weekGoal"),
+                weekGoalDay = snap?.getLong("weekGoalDay"),
                 badge = snap?.getString("badge"),
                 badgeDay = snap?.getLong("badgeDay"),
             )

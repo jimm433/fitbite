@@ -77,6 +77,10 @@ object FriendFeed {
             }
             val meals = f.mealsOn(today)
             if (meals.isNotEmpty()) add(Item(f.uid, f.name, f.mascot, MealShare.summary(meals)))
+            // 今天剛設定這週的小目標：提一句，好讓大家幫忙加油。
+            f.weekGoalOn(today)?.takeIf { f.weekGoalDay == today }?.let {
+                add(Item(f.uid, f.name, f.mascot, "這週的小目標：${it.text}，幫忙加油吧 🌱"))
+            }
             f.moodOn(today)?.let {
                 val same = if (it == myMood) "，跟你一樣" else ""
                 add(Item(f.uid, f.name, f.mascot, "今天心情 ${it.emoji} ${it.label}$same"))
