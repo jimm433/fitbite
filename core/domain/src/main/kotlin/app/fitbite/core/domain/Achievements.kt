@@ -82,6 +82,7 @@ object Achievements {
         val sunshinesSent: Int = 0,
         val breathesReceived: Int = 0,
         val phoneDownsReceived: Int = 0,
+        val sunshinesReceived: Int = 0,
         val thanksReceived: Int = 0,
         val cheersReceived: Int = 0,
         /** 挑戰裡全員連續到齊最長幾天。 */
@@ -162,6 +163,7 @@ object Achievements {
         Badge("hug_recv_5", "被暖暖抱住", "收到好友的抱抱 5 次", stats.hugsReceived, 5),
         Badge("fruit_recv_5", "水果被惦記", "好友揪你吃水果 5 次", stats.fruitInvitesReceived, 5),
         Badge("breathe_recv_3", "被溫柔陪伴", "有壓力時收到好友陪你深呼吸 3 次", stats.breathesReceived, 3),
+        Badge("sunshine_recv_5", "被陽光照顧", "好友揪你午休曬太陽 5 次", stats.sunshinesReceived, 5),
         Badge("phone_down_recv_5", "被催早睡", "好友揪你早點放下手機 5 次", stats.phoneDownsReceived, 5),
         Badge("stretch_recv_5", "被揪著動一動", "好友揪你起來動一動 5 次", stats.stretchesReceived, 5),
         Badge("thanks_recv_10", "暖心好友", "你的關心被好友回謝 10 次", stats.thanksReceived, 10),
