@@ -47,6 +47,7 @@ fun FriendVisitBanner(onOpen: () -> Unit) {
         FriendInteraction.WATER, FriendInteraction.WATER_CHEERS -> MascotAction.WATER
         FriendInteraction.VISIT, FriendInteraction.HELLO -> MascotAction.WAVE
         FriendInteraction.SNACK -> MascotAction.FRUIT
+        FriendInteraction.WEEKEND_WALK, FriendInteraction.STRETCH -> MascotAction.WALK
         else -> MascotAction.CHEER
     }
     val fromName = remember(latest.fromUid, latest.fromName) {
