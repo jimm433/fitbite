@@ -913,6 +913,9 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             } else if (items.size == 1 && latest.type == FriendInteraction.WATER) {
                 // 被提醒喝水時，多一個「喝了一杯」直接記一杯水。
                 drinkAction(context, NOTIFICATION_ID)
+            } else if (items.size == 1 && latest.type == FriendInteraction.ASK_ANSWER) {
+                // 被問問今日一問時，多一個「去回答」直接打開好友分頁。
+                goAnswerAction(context)
             } else {
                 null
             }
@@ -925,6 +928,13 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
                 ?.putExtra("app.fitbite.OPEN_TAB", "diary")
                 ?.let { PendingIntent.getActivity(context, 43, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
                 ?.let { NotificationCompat.Action(0, "去記錄", it) }
+
+        /** 通知上的「去回答」：打開好友分頁的今日一問。 */
+        private fun goAnswerAction(context: Context): NotificationCompat.Action? =
+            context.packageManager.getLaunchIntentForPackage(context.packageName)
+                ?.putExtra("app.fitbite.OPEN_TAB", "friends")
+                ?.let { PendingIntent.getActivity(context, 47, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
+                ?.let { NotificationCompat.Action(0, "去回答 💭", it) }
 
         /** 通知上的「喝了一杯」：直接記一杯水並收起這則通知。 */
         /** 通知上直接送某種互動給一位好友。 */
