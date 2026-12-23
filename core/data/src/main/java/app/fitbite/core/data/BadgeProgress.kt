@@ -45,6 +45,7 @@ object BadgeProgress {
             thanksSent = SocialStats.sentOfType(context, "THANKS"),
             goodnightsSent = SocialStats.sentOfType(context, "GOODNIGHT"),
             sameMealsSent = SocialStats.sentOfType(context, "SAME_MEAL"),
+            asksSent = SocialStats.sentOfType(context, "ASK_ANSWER"),
             likesSent = SocialStats.sentOfType(context, "MEAL_LIKE") + SocialStats.sentOfType(context, "ANSWER_LIKE"),
             bestTeamStreak = SocialStats.bestTeamStreak(context),
             anniversaryWishesSent = SocialStats.sentOfType(context, "ANNIVERSARY"),
