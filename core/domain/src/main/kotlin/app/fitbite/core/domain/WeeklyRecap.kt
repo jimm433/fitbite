@@ -28,6 +28,7 @@ object WeeklyRecap {
         friendsBack: Int = 0,
         teamDoneDays: Int = 0,
         received: Int = 0,
+        answerDays: Int = 0,
     ): String {
         val first = when {
             loggedDays >= 7 -> "這週 7 天全都有記錄，太穩了！"
@@ -41,6 +42,7 @@ object WeeklyRecap {
         if (streak >= 2) parts += "目前連續 $streak 天。"
         if (duoDays > 0) parts += "有 $duoDays 天和好友一起記錄 🤝"
         if (cheersSent > 0) parts += "你還給好友送了 $cheersSent 次鼓勵 💛"
+        if (answerDays >= 3) parts += "回答了 $answerDays 天今日一問 💭"
         if (received > 0) parts += "好友這週送了你 $received 次關心 💌"
         if (careDays >= 5) parts += "這週有 $careDays 天都有關心好友 💌"
         if (friendsCared >= 2) parts += "一共關心了 $friendsCared 位好友 🤝"
