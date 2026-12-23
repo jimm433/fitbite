@@ -238,6 +238,9 @@ enum class FriendInteraction(val label: String, val message: String) {
             // 被揪吃飯或散步：回送同一種，等於說「好呀」。
             LUNCH, DINNER -> "好呀，一起吃 🍽️"
             WEEKEND_WALK -> "好呀，一起走 🚶"
+            WEEK_THANKS -> "也謝謝你這週 💛"
+            // 吃了一樣的東西是互相的：回一句「我也是」。
+            SAME_MEAL -> "我也是，好有默契 😆"
             else -> null
         }
 
