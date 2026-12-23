@@ -78,6 +78,8 @@ object ChatQuickLines {
                 in 17..19 -> add("晚餐吃什麼？")
                 else -> Unit
             }
+            // 平日下午：坐久了，一起起來伸展一下。
+            if (hour in FriendInteraction.STRETCH_HOURS && !FriendInteraction.isWeekend(today)) add("坐好久了，一起起來動一動吧 🙆")
             weekLine(today, hour)?.let { add(it) }
             monthLine(today)?.let { add(it) }
         }
