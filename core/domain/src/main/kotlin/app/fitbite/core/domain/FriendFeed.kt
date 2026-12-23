@@ -186,6 +186,7 @@ object FriendFeed {
         FriendInteraction.WEEKEND_WALK -> "揪你週末一起散步 🚶 回一聲吧"
         FriendInteraction.FRUIT -> "揪你一起吃點水果 🍎 回一聲吧"
         FriendInteraction.BREATHE -> "陪你一起深呼吸 🍃 回一聲吧"
+        FriendInteraction.WARM_UP -> "提醒你天冷穿暖一點 🧣 回一聲吧"
         FriendInteraction.GOOD_THING -> "想聽你今天的小確幸 🌟 回一聲吧"
         FriendInteraction.SUNSHINE -> "揪你午休出去曬曬太陽 🌤️ 回一聲吧"
         FriendInteraction.PHONE_DOWN -> "揪你一起早點放下手機 📵 回一聲吧"

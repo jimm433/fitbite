@@ -137,6 +137,7 @@ object ChatQuickLines {
             FriendInteraction.STRETCH in got -> "好，我也起來伸展一下 🙆"
             FriendInteraction.HAPPY_WEEKEND in got -> "謝謝，你也週末愉快 🎉"
             FriendInteraction.FRUIT in got -> "好呀，我也去吃點水果 🍎"
+            FriendInteraction.WARM_UP in got -> "謝謝提醒，我有穿暖，你也是喔 🧣"
             FriendInteraction.GOOD_THING in got -> "今天的小確幸，就是收到你的訊息 🌟"
             FriendInteraction.SUNSHINE in got -> "好，我也出去曬曬太陽 🌤️"
             FriendInteraction.PHONE_DOWN in got -> "好，我也準備放下手機了，晚安 📵"
