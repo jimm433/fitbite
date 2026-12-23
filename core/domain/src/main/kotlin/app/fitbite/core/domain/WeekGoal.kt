@@ -26,6 +26,16 @@ enum class WeekGoal(val label: String, val emoji: String) {
             else -> "一起早點睡 😴" to "你和${names[0]}等 ${names.size} 位好友這週都想早點睡，互道個晚安吧"
         }
 
+        /** 週日晚上 7–9 點、這週有小目標時，提醒一次「辛苦了」。不評分、不問有沒有做到。 */
+        fun isWeekEndTime(today: Long, hour: Int): Boolean = weekStart(today) + 6 == today && hour in 19..21
+
+        fun weekEndNotice(goal: WeekGoal, cheerers: Int): Pair<String, String> =
+            "這週的小目標辛苦了 🌱" to (
+                "「${goal.label}」陪你過了一週" +
+                    (if (cheerers > 0) "，有 $cheerers 位好友幫你加油" else "") +
+                    "。下週一再選一個吧"
+                )
+
         /** 週一早上 9 點到中午、這週還沒選小目標、有好友時提醒一次。 */
         fun shouldNudge(today: Long, hour: Int, hasGoal: Boolean, friendCount: Int, lastNudgeWeek: Long?): Boolean =
             weekStart(today) == today && hour in 9..11 && !hasGoal && friendCount > 0 && lastNudgeWeek != today
