@@ -127,6 +127,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     MEAL_LIKE("讚餐點", "看到你今天的餐點，有好好吃飯真棒！"),
     /** 好友回答了今日一問時才出現。 */
     ANSWER_LIKE("讚回答", "覺得你今天的回答很讚！"),
+    /** 你回答了今日一問、好友還沒回答時才出現（DailyQuestion.canAsk）。 */
+    ASK_ANSWER("問問你", "我回答今天的每日一問了，好想知道你的答案 💭"),
     /** 從最近吃過的食物挑一道推薦給好友；從好友卡選單送，不出現在建議按鈕裡。 */
     RECOMMEND("推薦食物", "推薦你一道食物"),
     /** 兩人今天分享的餐點有一樣的東西時才出現（由好友卡另外加按鈕）。 */

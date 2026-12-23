@@ -1088,6 +1088,7 @@ fun FriendsScreen(
                     lastInteraction = lastInteractions[friend.uid],
                     note = remember(friend.uid, noteVersion) { app.fitbite.core.data.FriendNotes.get(appContext, friend.uid) },
                     myMeals = state.account?.takeIf { it.mealsDay == today && !it.paused }?.meals.orEmpty(),
+                    iAnswered = state.account?.takeIf { !it.paused }?.answerOn(today) != null,
                     myMood = state.account?.takeIf { !it.paused }?.let { Mood.today(it.mood, it.moodDay, today) },
                     myWaterDone = state.account?.waterDoneOn(today) == true,
                     milestone = FriendSquad.milestoneOf(friend, today),
@@ -1379,6 +1380,7 @@ private fun FriendCard(
     onChat: () -> Unit = {},
     unreadChat: Boolean = false,
     myMeals: List<String> = emptyList(),
+    iAnswered: Boolean = false,
     myMood: Mood? = null,
     myWaterDone: Boolean = false,
     duoStreak: Int = 0,
@@ -1577,6 +1579,7 @@ private fun FriendCard(
                     if (myWaterDone && !friend.paused && friend.waterDoneOn(today)) add(FriendInteraction.WATER_CHEERS)
                     if (!friend.paused && InteractionStreak.wantsHello(lastInteraction, today)) add(FriendInteraction.HELLO)
                     if (!friend.paused && challengePending) add(FriendInteraction.CHALLENGE_CHEER)
+                    if (app.fitbite.core.domain.DailyQuestion.canAsk(iAnswered, friend, today)) add(FriendInteraction.ASK_ANSWER)
                 }
                 (FriendInteraction.suggestedFor(friend, today, java.time.LocalTime.now().hour) + extra).forEachIndexed { i, type ->
                     // sentVersion 變動時重新讀取「今天送過了沒」。
