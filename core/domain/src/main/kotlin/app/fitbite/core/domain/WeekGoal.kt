@@ -16,6 +16,10 @@ enum class WeekGoal(val label: String, val emoji: String) {
     val text: String get() = "$emoji $label"
 
     companion object {
+        /** 週一早上 9 點到中午、這週還沒選小目標、有好友時提醒一次。 */
+        fun shouldNudge(today: Long, hour: Int, hasGoal: Boolean, friendCount: Int, lastNudgeWeek: Long?): Boolean =
+            weekStart(today) == today && hour in 9..11 && !hasGoal && friendCount > 0 && lastNudgeWeek != today
+
         /** 我的卡片：這週有幾位好友幫我的小目標加油；沒有就不顯示。 */
         fun cheersLine(friends: Int): String? =
             if (friends <= 0) null else "這週有 $friends 位好友幫你的小目標加油 💪"
