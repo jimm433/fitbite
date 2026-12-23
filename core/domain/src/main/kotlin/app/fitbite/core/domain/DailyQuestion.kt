@@ -43,6 +43,12 @@ object DailyQuestion {
     fun likable(friends: List<FriendStatus>, today: Long, liked: (String) -> Boolean): List<String> =
         friends.filter { it.answerOn(today) != null && !liked(it.uid) }.map { it.uid }
 
+    /** 寬版好友小工具：今天幾位好友回答了今日一問（沒人回答就不顯示）。 */
+    fun widgetLine(answered: Int, total: Int, iAnswered: Boolean): String? {
+        if (answered <= 0 || total <= 0) return null
+        return "💭 今日一問 $answered/$total 位回答了" + if (iAnswered) "" else "，換你囉"
+    }
+
     /** 首頁提示：今天有好友「問問你」時的那一句。 */
     fun askedLine(names: List<String>): String? {
         val distinct = names.distinct()
