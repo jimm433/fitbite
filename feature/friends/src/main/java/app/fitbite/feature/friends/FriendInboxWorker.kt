@@ -286,6 +286,30 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         prefs.edit().putStringSet(KEY_BIRTHDAYS, notified + fresh.map { "${it.uid}@$today" }).apply()
     }
 
+    /** 好友空了幾天沒記錄、今天又記錄了：通知一次，提醒歡迎對方回來。第一次執行只記下目前狀態。 */
+    private fun notifyWelcomeBack(friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
+        val firstRun = !prefs.contains(KEY_LAST_SEEN)
+        val seen = prefs.getStringSet(KEY_LAST_SEEN, emptySet()).orEmpty()
+            .mapNotNull { e -> e.substringAfterLast('=').toLongOrNull()?.let { e.substringBeforeLast('=') to it } }
+            .toMap()
+        val back = if (firstRun) {
+            emptyList()
+        } else {
+            friends.filter { f ->
+                !f.paused && f.uid.isNotBlank() &&
+                    app.fitbite.core.domain.WelcomeBack.gapDays(seen[f.uid], f.lastLoggedDay, today) != null
+            }
+        }
+        val snapshot = seen + friends.mapNotNull { f -> f.lastLoggedDay?.let { f.uid to it } }
+        prefs.edit().putStringSet(KEY_LAST_SEEN, snapshot.map { (uid, day) -> "$uid=$day" }.toSet()).apply()
+        val (title, text) = app.fitbite.core.domain.WelcomeBack.notice(back.map { it.name }) ?: return
+        val single = back.singleOrNull()?.uid
+        val cheer = single?.let {
+            sendAction(applicationContext, it, WELCOME_NOTIFICATION_ID, FriendInteraction.CHEER, "歡迎回來 💪")
+        }
+        post(applicationContext, WELCOME_NOTIFICATION_ID, title, text, cheer, chatUid = single)
+    }
+
     /** 明天是好友紀念日：前一晚 20 點後通知一次。 */
     private fun notifyAnniversaryEve(friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
         if (java.time.LocalTime.now().hour < 20) return
@@ -516,6 +540,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         notifyGroupAllLogged(friends, today, prefs)
         notifyNearMilestones(friends, today, prefs)
         notifyMissYou(repo, friends, today, prefs)
+        notifyWelcomeBack(friends, today, prefs)
         val iLogged = try {
             today in app.fitbite.core.data.DiaryRepository.getInstance(applicationContext).loggedDays(today).first()
         } catch (_: Exception) {
@@ -572,6 +597,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val BIRTHDAY_EVE_NOTIFICATION_ID = 4117
         private const val KEY_BIRTHDAY_EVE = "birthday_eve_day"
         private const val ANNIV_EVE_NOTIFICATION_ID = 4118
+        private const val WELCOME_NOTIFICATION_ID = 4119
         private const val KEY_ANNIV_EVE = "anniversary_eve_day"
         private const val KEY_GROUP_ALL = "group_all_logged"
         private const val KEY_DUO_RISK_DAY = "duo_risk_day"
@@ -579,6 +605,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val KEY_ANNIV_DAY = "anniversary_day"
         private const val KEY_MISS_DAY = "miss_you_day"
         private const val KEY_NEAR_DAY = "near_milestone_day"
+        private const val KEY_LAST_SEEN = "friend_last_logged_seen"
         private const val KEY_NUDGE_DAY = "challenge_nudge_day"
         private const val MORNING_NOTIFICATION_ID = 4109
         private const val KEY_MORNING = "morning_calls"
