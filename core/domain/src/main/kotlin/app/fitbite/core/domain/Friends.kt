@@ -70,7 +70,13 @@ data class FriendStatus(
     /** 最近解鎖的成就徽章名稱與解鎖的日子。 */
     val badge: String? = null,
     val badgeDay: Long? = null,
+    /** 這週的小目標（WeekGoal 名稱）與設定的日子。 */
+    val weekGoal: String? = null,
+    val weekGoalDay: Long? = null,
 ) {
+    /** 這週的小目標（暫停分享時不顯示）。 */
+    fun weekGoalOn(today: Long): WeekGoal? = if (paused) null else WeekGoal.current(weekGoal, weekGoalDay, today)
+
     /** 今天解鎖的徽章名稱（暫停分享時不顯示）。 */
     fun badgeOn(today: Long): String? =
         if (paused || badgeDay != today) null else badge?.takeIf { it.isNotBlank() }
@@ -95,6 +101,7 @@ data class FriendStatus(
         if (activeStreak > 0) parts += "連續 $activeStreak 天"
         if (waterDoneOn(today)) parts += "喝水達標"
         moodOn(today)?.let { parts += "心情 ${it.emoji} ${it.label}" }
+        weekGoalOn(today)?.let { parts += "小目標 ${it.text}" }
         return parts.joinToString(" · ")
     }
 }
@@ -102,6 +109,8 @@ data class FriendStatus(
 /** 朋友之間可以送的互動。每種對同一個朋友一天限送一次，避免洗版。 */
 enum class FriendInteraction(val label: String, val message: String) {
     CHEER("加油", "幫你加油！"),
+    /** 好友這週設了小目標時才出現（WeekGoal）。 */
+    GOAL_CHEER("小目標加油", "幫你這週的小目標加油 🌱"),
     POKE("戳一下", "戳了你一下：今天記得記錄喔"),
     WATER("喝水", "提醒你起來喝杯水"),
     VISIT("拜訪", "帶著夥伴來找你玩"),
@@ -202,6 +211,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             if (status.mealsOn(today).isNotEmpty()) add(MEAL_LIKE)
             if (status.answerOn(today) != null) add(ANSWER_LIKE)
             if (status.badgeOn(today) != null) add(BADGE_CHEER)
+            if (status.weekGoalOn(today) != null) add(GOAL_CHEER)
             if (hour in LUNCH_HOURS) add(LUNCH)
             if (hour in DINNER_HOURS) add(DINNER)
             // 對方說累了，晚上 7 點起就可以先說晚安。
