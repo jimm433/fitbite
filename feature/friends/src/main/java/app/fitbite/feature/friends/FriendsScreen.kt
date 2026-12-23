@@ -506,6 +506,7 @@ fun FriendsScreen(
 
     val appContext = LocalContext.current.applicationContext
     var pinned by remember { mutableStateOf(PinnedFriends.get(appContext)) }
+    var muted by remember { mutableStateOf(app.fitbite.core.data.MutedFriends.get(appContext)) }
     val groups = remember(groupVersion) { app.fitbite.core.data.FriendGroupStore.all(appContext) }
     val groupOptions = app.fitbite.core.domain.FriendGroups.filterOptions(groups)
     val activeGroup = groupFilter?.takeIf { it in groupOptions }
@@ -977,6 +978,8 @@ fun FriendsScreen(
                     },
                     pinned = friend.uid in pinned,
                     onTogglePin = { pinned = PinnedFriends.toggle(appContext, friend.uid) },
+                    muted = friend.uid in muted,
+                    onToggleMute = { muted = app.fitbite.core.data.MutedFriends.toggle(appContext, friend.uid) },
                 )
             }
         }
@@ -1243,6 +1246,8 @@ private fun FriendCard(
     group: String? = null,
     onGroup: () -> Unit = {},
     onTogglePin: () -> Unit = {},
+    muted: Boolean = false,
+    onToggleMute: () -> Unit = {},
 ) {
     val mascot = Mascot.entries.firstOrNull { it.name == friend.mascot } ?: Mascot.KAKA
     val action = remember(friend, today) { app.fitbite.core.domain.FriendPetAction.of(friend, today, java.time.LocalTime.now().hour) }
@@ -1253,7 +1258,7 @@ private fun FriendCard(
                 MascotAnimation(mascot, action, modifier = Modifier.size(56.dp))
                 Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(
-                        friend.name + (group?.let { " · $it" } ?: "") + if (pinned) " · 置頂" else "",
+                        friend.name + (group?.let { " · $it" } ?: "") + (if (pinned) " · 置頂" else "") + if (muted) " · 🔕" else "",
                         style = MaterialTheme.typography.titleMedium,
                     )
                     val seen = friend.updatedAtMillis?.takeIf { !friend.paused }?.let {
@@ -1285,6 +1290,10 @@ private fun FriendCard(
                         DropdownMenuItem(
                             text = { Text(if (pinned) "取消置頂" else "置頂這位好友") },
                             onClick = { menu = false; onTogglePin() },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(if (muted) "恢復這位好友的通知" else "靜音這位好友的通知") },
+                            onClick = { menu = false; onToggleMute() },
                         )
                         DropdownMenuItem(text = { Text("推薦食物給 ${friend.name}") }, onClick = { menu = false; onRecommend() })
                         DropdownMenuItem(text = { Text("送點心給夥伴") }, onClick = { menu = false; onSnack() })
