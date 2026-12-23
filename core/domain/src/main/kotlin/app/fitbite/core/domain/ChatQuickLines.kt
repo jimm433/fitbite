@@ -204,7 +204,7 @@ object ChatQuickLines {
     /** 每月 1 號、1 月 1 號、平安夜、聖誕節、跨年夜的一句話。 */
     private val HOLIDAY_WISHES = setOf(
         FriendInteraction.XMAS, FriendInteraction.NEW_YEAR, FriendInteraction.LUNAR_NEW_YEAR,
-        FriendInteraction.DRAGON_BOAT, FriendInteraction.MID_AUTUMN,
+        FriendInteraction.LANTERN, FriendInteraction.DRAGON_BOAT, FriendInteraction.MID_AUTUMN,
     )
 
     fun monthLine(today: Long): String? {
@@ -215,6 +215,7 @@ object ChatQuickLines {
             date.monthValue == 12 && date.dayOfMonth == 31 -> "今年辛苦了，明年也一起加油 🎆"
             date.monthValue == 12 && date.dayOfMonth in 26..30 -> "謝謝你今年的陪伴 🙏"
             FriendInteraction.isLunarNewYear(today) -> "新春快樂，過年也別忘了好好吃飯 🧧"
+            FriendInteraction.holidayOn(today) == FriendInteraction.LANTERN -> "元宵快樂，今年也一起慢慢來 🏮"
             FriendInteraction.holidayOn(today) == FriendInteraction.DRAGON_BOAT -> "端午安康 🐉"
             FriendInteraction.holidayOn(today) == FriendInteraction.MID_AUTUMN -> "中秋快樂，今晚一起看月亮 🌕"
             date.dayOfMonth != 1 -> null
