@@ -16,6 +16,16 @@ enum class WeekGoal(val label: String, val emoji: String) {
     val text: String get() = "$emoji $label"
 
     companion object {
+        /** 我跟哪些好友這週都選了「早點睡」：晚上 10 點提醒互道晚安。 */
+        fun sleepBuddies(mine: WeekGoal?, friends: List<FriendStatus>, today: Long): List<FriendStatus> =
+            if (mine != SLEEP) emptyList() else friends.filter { it.weekGoalOn(today) == SLEEP }
+
+        fun sleepNotice(names: List<String>): Pair<String, String>? = when {
+            names.isEmpty() -> null
+            names.size == 1 -> "一起早點睡 😴" to "你和${names[0]}這週都想早點睡，互道個晚安吧"
+            else -> "一起早點睡 😴" to "你和${names[0]}等 ${names.size} 位好友這週都想早點睡，互道個晚安吧"
+        }
+
         /** 週一早上 9 點到中午、這週還沒選小目標、有好友時提醒一次。 */
         fun shouldNudge(today: Long, hour: Int, hasGoal: Boolean, friendCount: Int, lastNudgeWeek: Long?): Boolean =
             weekStart(today) == today && hour in 9..11 && !hasGoal && friendCount > 0 && lastNudgeWeek != today
