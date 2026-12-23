@@ -1011,11 +1011,13 @@ private fun MyCard(
 ) {
     var menu by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
+    var notifySettings by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
     // 用自己選的夥伴；在設定裡隱藏夥伴時就不出現。
     val myPet by remember { MascotRepository.getInstance(ctx).preference }
         .collectAsStateWithLifecycle(initialValue = null)
     if (help) FriendsHelpDialog(onDismiss = { help = false })
+    if (notifySettings) FriendNotifyDialog(onDismiss = { notifySettings = false })
     FriendsPanel {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1036,6 +1038,7 @@ private fun MyCard(
                             onClick = { menu = false; onBirthday() },
                         )
                         DropdownMenuItem(text = { Text("好友玩法說明") }, onClick = { menu = false; help = true })
+                        DropdownMenuItem(text = { Text("好友通知設定") }, onClick = { menu = false; notifySettings = true })
                         val paused = account?.paused == true
                         DropdownMenuItem(
                             text = { Text(if (paused) "恢復分享我的狀態" else "暫停分享我的狀態") },

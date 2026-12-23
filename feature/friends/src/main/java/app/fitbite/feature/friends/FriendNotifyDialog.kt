@@ -1,0 +1,60 @@
+package app.fitbite.feature.friends
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import app.fitbite.core.domain.FriendNotifyKind
+
+/** 好友通知設定：每一類可以單獨關掉。 */
+@Composable
+internal fun FriendNotifyDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val state = remember {
+        mutableStateMapOf<FriendNotifyKind, Boolean>().apply {
+            FriendNotifyKind.entries.forEach { put(it, FriendNotifyPrefs.isOn(context, it)) }
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("好友通知") },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    "不想收的類型可以關掉。好友邀請一律會通知。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FriendNotifyKind.entries.forEach { kind ->
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(kind.label, style = MaterialTheme.typography.bodyLarge)
+                            Text(kind.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(
+                            checked = state[kind] != false,
+                            onCheckedChange = { on ->
+                                state[kind] = on
+                                FriendNotifyPrefs.set(context, kind, on)
+                            },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("好") } },
+    )
+}
