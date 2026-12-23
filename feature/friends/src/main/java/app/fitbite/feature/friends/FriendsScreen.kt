@@ -776,6 +776,17 @@ fun FriendsScreen(
                             },
                         )
                     },
+                    remember(state.friends, state.inbox, today) {
+                        app.fitbite.core.domain.MutualCare.topFriendLine(
+                            state.friends.map { f ->
+                                f.name to app.fitbite.core.domain.MutualCare.days(
+                                    app.fitbite.core.data.InteractionDays.get(appContext, f.uid),
+                                    state.inbox.filter { it.fromUid == f.uid && it.type != FriendInteraction.THANKS }.map { it.receivedDay() }.toSet(),
+                                    today,
+                                )
+                            },
+                        )
+                    },
                 ).joinToString("\n").ifEmpty { null },
                 hugsLine = app.fitbite.core.domain.CareHint.receivedLine(
                     state.inbox.count { it.type == FriendInteraction.HUG && it.receivedOn(today) },

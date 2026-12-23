@@ -39,6 +39,11 @@ object MutualCare {
         }
     }
 
+    /** 我的卡片：這 7 天最常互相關心的好友（3 天以上才顯示；同天數取先出現的）。 */
+    fun topFriendLine(daysByName: List<Pair<String, Int>>): String? =
+        daysByName.filter { it.second >= 3 }.maxByOrNull { it.second }
+            ?.let { (name, d) -> "💞 這 7 天你和 $name 最常互相關心（$d 天）" }
+
     /** 我的卡片：跟幾位好友連續 3 天以上互相關心中。 */
     fun myCardLine(friendsOnStreak: Int): String? =
         if (friendsOnStreak > 0) "🔥 你跟 $friendsOnStreak 位好友連續互相關心中" else null
