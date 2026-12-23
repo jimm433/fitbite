@@ -258,6 +258,7 @@ class FriendsRepository private constructor(private val context: Context) {
             mapOf("answer" to clean, "answerDay" to today)
         }
         db!!.collection("users").document(u.uid).set(update, SetOptions.merge()).await()
+        if (clean.isNotEmpty()) SocialStats.recordAnswerDay(context, today)
     }
 
     /** 暫停分享：清掉好友看得到的進度，只留名稱與夥伴。 */
