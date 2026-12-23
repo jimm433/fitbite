@@ -13,7 +13,8 @@ class ChatQuickLinesTest {
     @Test
     fun noFriend_afternoon_isBaseWithoutGoodNight() {
         val lines = ChatQuickLines.forFriend(null, today, 15)
-        assertEquals(ChatQuickLines.BASE - "晚安～", lines)
+        // 12/21 是週一：下午會多一句一起動一動。
+        assertEquals(listOf("坐好久了，一起起來動一動吧 🙆") + (ChatQuickLines.BASE - "晚安～"), lines)
     }
 
     @Test
