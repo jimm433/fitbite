@@ -74,6 +74,20 @@ data class Challenge(
     /** 今天大家都完成了沒。 */
     fun everyoneDone(today: Long): Boolean = members.isNotEmpty() && members.all { today in it.doneDays }
 
+    /** 全員都打勾連續幾天（今天還沒到齊就從昨天往回數，只算挑戰期間）。 */
+    fun allDoneStreak(today: Long): Int {
+        var day = minOf(today, endDay).let { if (everyoneDone(it)) it else it - 1 }
+        var n = 0
+        while (day >= startDay && everyoneDone(day)) {
+            n++
+            day--
+        }
+        return n
+    }
+
+    /** 至少連續 2 天全員到齊才顯示。 */
+    fun allDoneStreakLabel(today: Long): String? = allDoneStreak(today).takeIf { it >= 2 }?.let { "全員連續到齊 $it 天 🔥" }
+
     /** 挑戰結束後的一句總結（合作角度，不排名）。 */
     fun finishMessage(myUid: String?): String {
         val percent = (teamProgress() * 100).toInt()

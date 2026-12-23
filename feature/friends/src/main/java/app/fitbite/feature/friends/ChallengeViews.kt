@@ -81,6 +81,11 @@ internal fun ChallengeCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (!finished) {
+                        challenge.allDoneStreakLabel(today)?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
                 }
                 if (!finished && challenge.everyoneDone(today)) {
                     // 今天大家都完成了：卡卡出來歡呼一下。
