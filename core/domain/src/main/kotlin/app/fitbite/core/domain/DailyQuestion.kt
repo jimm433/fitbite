@@ -32,6 +32,13 @@ object DailyQuestion {
     fun questionOf(epochDay: Long): String = QUESTIONS[Math.floorMod(epochDay, QUESTIONS.size.toLong()).toInt()]
 
     /** 回答：去掉換行與多餘空白，最多 [ANSWER_MAX] 字。 */
+    /** 晚上 8–9 點：自己還沒回答、已有好友回答時提醒一次（每天最多一次）。 */
+    fun shouldNotify(hour: Int, today: Long, lastDay: Long?, iAnswered: Boolean, friendsAnswered: Int): Boolean =
+        hour in 20..21 && lastDay != today && !iAnswered && friendsAnswered > 0
+
+    fun notice(friendsAnswered: Int, today: Long): String =
+        "$friendsAnswered 位好友回答了「${questionOf(today)}」，你也來分享吧 💭"
+
     /** 今日一問卡的小統計：幾位好友回答了、幾位跟你一樣。 */
     fun answeredLine(answered: Int, total: Int, same: Int): String? = when {
         answered <= 0 || total <= 0 -> null
