@@ -46,6 +46,7 @@ object ChatQuickLines {
                 else -> Unit
             }
             weekLine(today, hour)?.let { add(it) }
+            monthLine(today)?.let { add(it) }
         }
         // 晚上才說晚安。
         val base = if (hour in 21..23 || hour in 0..3) BASE else BASE - "晚安～"
@@ -57,6 +58,16 @@ object ChatQuickLines {
         4 -> if (hour in 17..23) "這週辛苦了 🙌" else null
         5, 6 -> if (hour in 9..20) "週末愉快，好好休息 🌿" else null
         else -> null
+    }
+
+    /** 每月 1 號、1 月 1 號的一句話。 */
+    fun monthLine(today: Long): String? {
+        val date = java.time.LocalDate.ofEpochDay(today)
+        return when {
+            date.dayOfMonth != 1 -> null
+            date.monthValue == 1 -> "新年快樂！今年也一起慢慢來 🎊"
+            else -> "新的一個月，一起加油 ✨"
+        }
     }
 
     /** 明天是好友紀念日時的一句話；tomorrowDays 是明天成為好友第幾天。 */
