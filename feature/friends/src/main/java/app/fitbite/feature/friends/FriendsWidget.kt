@@ -119,6 +119,11 @@ class FriendsWidget : GlanceAppWidget() {
                     app.fitbite.core.domain.Mood.boardLine(friends, today)?.let {
                         Text(it.removePrefix("今天大家的"), style = TextStyle(color = InkSoft, fontSize = 11.sp), maxLines = 1)
                     }
+                    if (signedIn) {
+                        app.fitbite.core.domain.DailyQuestion.widgetLine(
+                            friends.count { it.answerOn(today) != null }, friends.size, myAnswer != null,
+                        )?.let { Text(it, style = TextStyle(color = InkSoft, fontSize = 11.sp), maxLines = 1) }
+                    }
                 }
                 Spacer(GlanceModifier.height(4.dp))
                 when {
