@@ -499,6 +499,7 @@ fun FriendsScreen(
                 app.fitbite.core.domain.WeekGoal.current(it.weekGoal, it.weekGoalDay, java.time.LocalDate.now().toEpochDay())
             },
             challenges = state.challenges,
+            myAnswer = state.account?.answerOn(java.time.LocalDate.now().toEpochDay()),
         )
     }
 

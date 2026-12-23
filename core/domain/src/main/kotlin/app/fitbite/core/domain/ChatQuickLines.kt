@@ -13,6 +13,7 @@ object ChatQuickLines {
         welcomedBack: Boolean = false,
         myWeekGoal: WeekGoal? = null,
         challenges: List<Challenge> = emptyList(),
+        myAnswer: String? = null,
     ): List<String> {
         val front = buildList {
             friend?.let { challengeLine(challenges, it.uid, today) }?.let { add(it) }
@@ -29,6 +30,7 @@ object ChatQuickLines {
                 Mood.GREAT -> add("看你心情很好耶 😄")
                 else -> Unit
             }
+            friend?.answerOn(today)?.let { answerLine(it, myAnswer) }?.let { add(it) }
             if (friend != null && friend.mealsOn(today).isNotEmpty()) add("你今天吃的看起來好好吃")
             if (friend != null && !friend.paused && friend.waterDoneOn(today)) add("今天喝水達標耶 💧")
             if (friend?.badgeOn(today) != null) add("恭喜拿到新徽章 🏅")
@@ -54,6 +56,15 @@ object ChatQuickLines {
         val base = if (hour in 21..23 || hour in 0..3) BASE else BASE - "晚安～"
         return (front + base).distinct()
     }
+
+    /** 對方今天回答了每日一問：一樣就說一樣，不一樣就接一句（太長的回答截短）。 */
+    fun answerLine(friendAnswer: String, myAnswer: String?): String =
+        if (FriendFeed.sameAnswer(friendAnswer, myAnswer)) {
+            "我們今天的回答一樣耶 😆"
+        } else {
+            val short = friendAnswer.trim().let { if (it.length > 12) it.take(12) + "…" else it }
+            "看到你回答「$short」，好有趣！"
+        }
 
     /** 和這位好友一起在進行中的挑戰：今天全員完成就慶祝，對方完成了就謝謝，否則互相打氣。 */
     fun challengeLine(challenges: List<Challenge>, friendUid: String, today: Long): String? {
