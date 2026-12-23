@@ -43,8 +43,11 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         // 早安叫醒另外在隔天早上通知。
         val fresh = items.filter { !it.read && it.createdAtMillis > lastSeen && it.type != FriendInteraction.MORNING }
         val nick = app.fitbite.core.data.FriendNicknames.getInstance(applicationContext)
+        // 靜音的好友：不跳通知，App 裡照樣看得到。
+        val muted = app.fitbite.core.data.MutedFriends.get(applicationContext)
         if (fresh.isNotEmpty()) {
-            notify(applicationContext, fresh.map { it.copy(fromName = nick.display(it.fromUid, it.fromName)) })
+            val audible = fresh.filter { it.fromUid !in muted }
+            if (audible.isNotEmpty()) notify(applicationContext, audible.map { it.copy(fromName = nick.display(it.fromUid, it.fromName)) })
             prefs.edit().putLong(KEY_LAST, fresh.maxOf { it.createdAtMillis }).apply()
         }
         // 順便更新好友小工具。
@@ -67,7 +70,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
                 messages.filter { it.fromUid.isNotEmpty() }.forEach {
                     ChatReadState.markIncoming(applicationContext, it.fromUid, it.message.createdAtMillis)
                 }
-                notifyMessages(applicationContext, messages.map { it.copy(fromName = nick.display(it.fromUid, it.fromName)) })
+                val audible = messages.filter { it.fromUid !in muted }
+                if (audible.isNotEmpty()) notifyMessages(applicationContext, audible.map { it.copy(fromName = nick.display(it.fromUid, it.fromName)) })
                 prefs.edit().putLong(KEY_LAST_MSG, messages.maxOf { it.message.createdAtMillis }).apply()
             }
         }
@@ -615,16 +619,19 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
     private suspend fun notifyFriendMilestones(repo: FriendsRepository, prefs: android.content.SharedPreferences) {
         val today = java.time.LocalDate.now().toEpochDay()
         val nick = app.fitbite.core.data.FriendNicknames.getInstance(applicationContext)
-        val friends = try {
+        val allFriends = try {
             repo.friendStatusesOnce().map { it.copy(name = nick.display(it.uid, it.name)) }
         } catch (_: Exception) {
             return
         }
-        app.fitbite.core.data.SocialStats.recordFriendCount(applicationContext, friends.size)
+        app.fitbite.core.data.SocialStats.recordFriendCount(applicationContext, allFriends.size)
         app.fitbite.core.data.SocialStats.recordFriendshipDays(
             applicationContext,
-            app.fitbite.core.domain.FriendDays.longest(friends.map { it.friendSinceDay }, today),
+            app.fitbite.core.domain.FriendDays.longest(allFriends.map { it.friendSinceDay }, today),
         )
+        // 靜音的好友不跳生日、里程碑等通知。
+        val muted = app.fitbite.core.data.MutedFriends.get(applicationContext)
+        val friends = allFriends.filter { it.uid !in muted }
         notifyBirthdays(friends, today, prefs)
         notifyBirthdayEve(friends, today, prefs)
         notifyAnniversaryEve(friends, today, prefs)
