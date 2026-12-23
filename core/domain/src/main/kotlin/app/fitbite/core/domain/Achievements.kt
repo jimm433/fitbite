@@ -83,6 +83,7 @@ object Achievements {
         val goodThingsSent: Int = 0,
         val warmUpsSent: Int = 0,
         val warmUpsReceived: Int = 0,
+        val coolDownsSent: Int = 0,
         val goodThingsReceived: Int = 0,
         /** 揪好友一起做好習慣（WeeklyRecap.HABIT_TYPES）的累計次數。 */
         val habitInvitesSent: Int = 0,
@@ -165,6 +166,7 @@ object Achievements {
         Badge("habit_20", "好習慣領隊", "揪好友一起做好習慣累計 20 次", stats.habitInvitesSent, 20),
         Badge("warm_up_5", "暖暖小隊", "冬天提醒好友穿暖 5 次", stats.warmUpsSent, 5),
         Badge("warm_up_recv_5", "被暖到了", "好友提醒你穿暖 5 次", stats.warmUpsReceived, 5),
+        Badge("cool_down_5", "消暑小隊", "夏天提醒好友多喝水消暑 5 次", stats.coolDownsSent, 5),
         Badge("good_thing_5", "小確幸分享家", "晚上邀好友分享好事 5 次", stats.goodThingsSent, 5),
         Badge("good_thing_recv_5", "收集小確幸", "好友邀你分享好事 5 次", stats.goodThingsReceived, 5),
         Badge("sunshine_5", "曬太陽小隊", "平日中午揪好友出去曬太陽 5 次", stats.sunshinesSent, 5),

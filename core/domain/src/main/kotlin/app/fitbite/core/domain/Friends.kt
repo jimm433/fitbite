@@ -230,12 +230,14 @@ enum class FriendInteraction(val label: String, val message: String) {
         fun extraGreetAllOf(hour: Int, today: Long? = null): FriendInteraction? = when {
             hour in PHONE_DOWN_HOURS -> PHONE_DOWN
             today != null && hour in WARM_UP_HOURS && isWinter(today) -> WARM_UP
+            today != null && hour in COOL_DOWN_HOURS && isSummer(today) -> COOL_DOWN
             else -> null
         }
 
         /** 第二個一鍵按鈕上的字。 */
         fun extraGreetAllText(type: FriendInteraction, n: Int): String = when (type) {
             WARM_UP -> "提醒大家穿暖一點 🧣（$n 位）"
+            COOL_DOWN -> "提醒大家多喝水消暑 🧊（$n 位）"
             else -> "揪大家早點放下手機 📵（$n 位）"
         }
 
