@@ -9,6 +9,16 @@ object CareHint {
     fun uids(friends: List<FriendStatus>, today: Long): List<String> =
         friends.filter { it.moodOn(today) in setOf(Mood.TIRED, Mood.STRESSED) }.map { it.uid }
 
+    /** 晚上 7–9 點提醒一次（每天最多一次）。 */
+    fun shouldNotify(hour: Int, today: Long, lastDay: Long?): Boolean = hour in 19..21 && lastDay != today
+
+    /** 通知內文：一位就叫名字，多位就說人數。 */
+    fun notice(names: List<String>): String? = when (names.size) {
+        0 -> null
+        1 -> "${names[0]} 今天說累了，送個抱抱吧 🤗"
+        else -> "今天有 ${names.size} 位好友說累了，送個抱抱吧 🤗"
+    }
+
     fun line(friends: List<FriendStatus>, today: Long): String? =
         count(friends, today).takeIf { it > 0 }?.let { "今天有 $it 位好友說累了或有壓力，送個抱抱吧 🤗" }
 }
