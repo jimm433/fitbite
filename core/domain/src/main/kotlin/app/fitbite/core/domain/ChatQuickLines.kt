@@ -28,6 +28,7 @@ object ChatQuickLines {
             friend?.let { anniversaryLine(FriendDays.daysTogether(it.friendSinceDay, today)) }?.let { add(it) }
             friend?.let { anniversaryEveLine(FriendDays.daysTogether(it.friendSinceDay, today + 1)) }?.let { add(it) }
             sameMoodLine(myMood, friend?.moodOn(today))?.let { add(it) }
+            askCheerLine(myMood, friend?.moodOn(today))?.let { add(it) }
             when (friend?.moodOn(today)) {
                 Mood.TIRED, Mood.STRESSED -> add("辛苦了，抱一個")
                 Mood.HUNGRY -> add("快去吃點好吃的！")
@@ -59,6 +60,14 @@ object ChatQuickLines {
         // 晚上才說晚安。
         val base = if (hour in 21..23 || hour in 0..3) BASE else BASE - "晚安～"
         return (front + base).distinct()
+    }
+
+    /** 自己今天說累了或有壓力（對方心情不一樣時）：可以跟好友討個打氣。 */
+    fun askCheerLine(mine: Mood?, theirs: Mood?): String? = when {
+        mine == theirs -> null
+        mine == Mood.TIRED -> "我今天有點累，幫我打打氣 🥺"
+        mine == Mood.STRESSED -> "我今天壓力有點大，陪我聊聊 🥺"
+        else -> null
     }
 
     /** 對方今天送過互動：回一句謝謝（抱抱、加油優先）。對方只是回謝就不再回謝。 */
