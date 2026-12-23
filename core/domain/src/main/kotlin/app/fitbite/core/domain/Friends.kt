@@ -166,6 +166,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     XMAS("聖誕快樂", "祝你聖誕快樂 🎄"),
     /** 12/31、1/1 才出現。 */
     NEW_YEAR("新年快樂", "新年快樂，新的一年也一起加油 🎊"),
+    /** 12/26–12/30 年末才出現：謝謝好友這一年的陪伴。 */
+    YEAR_THANKS("謝謝今年", "謝謝你今年的陪伴，明年也一起好好吃飯 🙏"),
     /** 好一陣子沒互動時才出現在好友卡上。 */
     HELLO("打招呼", "好久不見，想你了 👋 最近好嗎？"),
     /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
@@ -209,6 +211,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             GOODNIGHT -> "也說晚安 🌙"
             HIGH_FIVE -> "擊掌回去 ✋"
             HELLO -> "也打個招呼 👋"
+            YEAR_THANKS -> "也謝謝你 🙏"
             else -> null
         }
 
@@ -235,11 +238,18 @@ enum class FriendInteraction(val label: String, val message: String) {
             }
         }
 
+        /** 聖誕節過後、跨年前（12/26–12/30）是年末道謝的日子。 */
+        fun isYearEnd(today: Long): Boolean {
+            val d = java.time.LocalDate.ofEpochDay(today)
+            return d.monthValue == 12 && d.dayOfMonth in 26..30
+        }
+
         fun suggestedFor(status: FriendStatus, today: Long, hour: Int = -1): List<FriendInteraction> = buildList {
             if (Birthday.isToday(status.birthday, today)) add(BIRTHDAY)
             if (Birthday.daysUntil(status.birthday, today) in 1..3) add(BIRTHDAY_SOON)
             if (FriendDays.isAnniversary(FriendDays.daysTogether(status.friendSinceDay, today))) add(ANNIVERSARY)
             holidayOn(today)?.let { add(it) }
+            if (isYearEnd(today)) add(YEAR_THANKS)
             add(CHEER)
             if (status.paused) {
                 add(VISIT)
