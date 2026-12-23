@@ -960,6 +960,11 @@ fun FriendsScreen(
                     onGroup = { grouping = friend },
                     group = groups[friend.uid],
                     onChallenge = { challengeWith = friend.uid; creatingChallenge = true },
+                    myWeekGoal = state.account?.let { app.fitbite.core.domain.WeekGoal.current(it.weekGoal, it.weekGoalDay, today) },
+                    onJoinGoal = { goal ->
+                        onSetWeekGoal(goal)
+                        if (!sentToday(friend.uid, FriendInteraction.GOAL_CHEER)) onSend(friend, FriendInteraction.GOAL_CHEER)
+                    },
                     pinned = friend.uid in pinned,
                     onTogglePin = { pinned = PinnedFriends.toggle(appContext, friend.uid) },
                 )
@@ -1202,6 +1207,8 @@ private fun FriendCard(
     onMemories: () -> Unit = {},
     onNote: () -> Unit = {},
     onChallenge: () -> Unit = {},
+    myWeekGoal: app.fitbite.core.domain.WeekGoal? = null,
+    onJoinGoal: (app.fitbite.core.domain.WeekGoal) -> Unit = {},
     onMorningCall: () -> Unit = {},
     onQuote: () -> Unit = {},
     onNickname: () -> Unit = {},
@@ -1240,6 +1247,13 @@ private fun FriendCard(
                         DropdownMenuItem(text = { Text("設定分組") }, onClick = { menu = false; onGroup() })
                         if (!friend.paused) {
                             DropdownMenuItem(text = { Text("約 ${friend.name} 一起挑戰") }, onClick = { menu = false; onChallenge() })
+                            // 對方這週有小目標、跟自己的不一樣：一鍵跟著設一樣的，順便幫對方加油。
+                            friend.weekGoalOn(today)?.takeIf { it != myWeekGoal }?.let { goal ->
+                                DropdownMenuItem(
+                                    text = { Text("跟 ${friend.name} 一起「${goal.label}」") },
+                                    onClick = { menu = false; onJoinGoal(goal) },
+                                )
+                            }
                         }
                         DropdownMenuItem(
                             text = { Text(if (pinned) "取消置頂" else "置頂這位好友") },
