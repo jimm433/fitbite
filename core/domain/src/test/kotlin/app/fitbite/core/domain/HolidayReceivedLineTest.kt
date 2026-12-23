@@ -12,3 +12,11 @@ class HolidayReceivedLineTest {
         assertNull(FriendInteraction.holidayReceivedLine(null, 3))
     }
 }
+
+class HolidayEmojiTest {
+    @Test fun emoji() {
+        assertEquals("🎄", FriendInteraction.holidayEmoji(java.time.LocalDate.of(2026, 12, 25).toEpochDay()))
+        assertEquals("🎊", FriendInteraction.holidayEmoji(java.time.LocalDate.of(2027, 1, 1).toEpochDay()))
+        assertNull(FriendInteraction.holidayEmoji(java.time.LocalDate.of(2027, 1, 2).toEpochDay()))
+    }
+}

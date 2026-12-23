@@ -88,11 +88,12 @@ class FriendsWidget : GlanceAppWidget() {
                     .padding(horizontal = 14.dp, vertical = 10.dp)
                     .clickable(actionStartActivity(open)),
             ) {
-                val title = if (wide && friends.isNotEmpty()) {
+                val base = if (wide && friends.isNotEmpty()) {
                     "好友今天 · " + FriendSquad.of(friends, today).headline()
                 } else {
                     "好友今天"
                 }
+                val title = app.fitbite.core.domain.FriendInteraction.holidayEmoji(today)?.let { "$it $base" } ?: base
                 Text(title, style = TextStyle(color = InkSoft, fontSize = 11.sp), maxLines = 1)
                 if (showChallenge && challenge != null) {
                     Text(
