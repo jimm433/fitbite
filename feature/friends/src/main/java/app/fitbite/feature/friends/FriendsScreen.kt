@@ -686,9 +686,14 @@ fun FriendsScreen(
                     .map { it.fromUid }
                     .toSet().size,
                 snacksToday = state.inbox.filter { it.type == FriendInteraction.SNACK && it.receivedOn(today) }.map { it.snack },
-                likesLine = app.fitbite.core.domain.CareHint.likesLine(
-                    state.inbox.count { (it.type == FriendInteraction.MEAL_LIKE || it.type == FriendInteraction.ANSWER_LIKE) && it.receivedOn(today) },
-                ),
+                likesLine = listOfNotNull(
+                    app.fitbite.core.domain.CareHint.likesLine(
+                        state.inbox.count { (it.type == FriendInteraction.MEAL_LIKE || it.type == FriendInteraction.ANSWER_LIKE) && it.receivedOn(today) },
+                    ),
+                    app.fitbite.core.domain.CareHint.happyLine(
+                        state.inbox.filter { it.type == FriendInteraction.HAPPY_TOO && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
+                    ),
+                ).joinToString("\n").ifEmpty { null },
                 hugsLine = app.fitbite.core.domain.CareHint.receivedLine(
                     state.inbox.count { it.type == FriendInteraction.HUG && it.receivedOn(today) },
                     state.account?.takeIf { !it.paused }?.let { Mood.today(it.mood, it.moodDay, today) },

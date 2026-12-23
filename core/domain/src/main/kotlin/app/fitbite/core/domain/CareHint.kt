@@ -27,6 +27,9 @@ object CareHint {
         count(friends, today).takeIf { it > 0 }?.let { "今天有 $it 位好友說累了或有壓力，送個抱抱吧 🤗" }
 
     /** 我的卡片：今天餐點或回答收到的讚。 */
+    /** 我的卡片：今天有幾位好友跟你「一起開心」。 */
+    fun happyLine(n: Int): String? = if (n > 0) "😄 今天有 $n 位好友跟你一起開心" else null
+
     fun likesLine(likes: Int): String? = if (likes > 0) "👍 今天你的分享收到 $likes 個讚" else null
 
     /** 我的卡片：今天收到的抱抱（說自己累了時多一句早點休息）。 */
