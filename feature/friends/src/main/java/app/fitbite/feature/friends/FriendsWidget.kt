@@ -59,6 +59,7 @@ class FriendsWidget : GlanceAppWidget() {
         }
         val today = LocalDate.now().toEpochDay()
         val welcomedBack = app.fitbite.core.data.WelcomeBackDays.today(context, today)
+        val hugged = friends.filter { repo.sentToday(it.uid, app.fitbite.core.domain.FriendInteraction.HUG) }.map { it.uid }.toSet()
         val activeChallenges = if (signedIn) {
             try {
                 repo.activeChallengesOnce(today)
@@ -124,6 +125,7 @@ class FriendsWidget : GlanceAppWidget() {
                             FriendRow(
                                 f, today, showMood = wide, onClick = actionStartActivity(openChat), back = f.uid in welcomedBack,
                                 challengeMark = app.fitbite.core.domain.ChallengeTogether.widgetMark(activeChallenges, f.uid, today),
+                                careMark = app.fitbite.core.domain.CareHint.widgetMark(f, today, f.uid in hugged),
                             )
                         }
                         if (ordered.size > rows) {
@@ -161,6 +163,7 @@ private fun FriendRow(
     onClick: androidx.glance.action.Action? = null,
     back: Boolean = false,
     challengeMark: String = "",
+    careMark: String = "",
 ) {
     val logged = f.loggedOn(today)
     val mood = if (showMood) f.moodOn(today) else null
@@ -174,6 +177,7 @@ private fun FriendRow(
                 // 今天隔了幾天又回來記錄。
                 if (back && f.loggedOn(today)) append(" 👋")
                 if (!f.paused) append(challengeMark)
+                append(careMark)
                 if (mood != null) append(" ${mood.emoji}")
                 // 寬版也顯示這週小目標的圖示。
                 if (showMood) f.weekGoalOn(today)?.let { append(" ${it.emoji}") }
