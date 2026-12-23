@@ -43,6 +43,16 @@ object DailyQuestion {
     fun likable(friends: List<FriendStatus>, today: Long, liked: (String) -> Boolean): List<String> =
         friends.filter { it.answerOn(today) != null && !liked(it.uid) }.map { it.uid }
 
+    /** 首頁提示：今天有好友「問問你」時的那一句。 */
+    fun askedLine(names: List<String>): String? {
+        val distinct = names.distinct()
+        return when (distinct.size) {
+            0 -> null
+            1 -> "${distinct[0]} 想知道你的答案 💭"
+            else -> "${distinct[0]} 等 ${distinct.size} 位好友想知道你的答案 💭"
+        }
+    }
+
     /** 你回答了以後，可以一次「問問」還沒回答、今天也還沒問過的好友。 */
     fun askable(iAnswered: Boolean, friends: List<FriendStatus>, today: Long, asked: (String) -> Boolean): List<String> =
         friends.filter { canAsk(iAnswered, it, today) && !asked(it.uid) }.map { it.uid }

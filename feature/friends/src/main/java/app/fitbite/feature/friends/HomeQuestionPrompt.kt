@@ -27,10 +27,19 @@ fun HomeQuestionPrompt(onOpen: () -> Unit) {
     if (!repo.available) return
     val account by repo.account.collectAsStateWithLifecycle(initialValue = null)
     val friends by remember { repo.friendStatuses }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val inbox by remember { repo.inbox }.collectAsStateWithLifecycle(initialValue = emptyList())
     val today = LocalDate.now().toEpochDay()
     val me = account ?: return
     if (me.paused || friends.isEmpty() || me.answerOn(today) != null) return
     val answered = friends.count { it.answerOn(today) != null }
+    // 今天有好友「問問你」：提示改成誰想知道你的答案。
+    val zone = java.time.ZoneId.systemDefault()
+    val asked = DailyQuestion.askedLine(
+        inbox.filter {
+            it.type == app.fitbite.core.domain.FriendInteraction.ASK_ANSWER &&
+                java.time.Instant.ofEpochMilli(it.createdAtMillis).atZone(zone).toLocalDate().toEpochDay() == today
+        }.map { it.fromName },
+    )
     Surface(
         modifier = Modifier.cardShadow().fillMaxWidth().clickable(onClick = onOpen),
         shape = MaterialTheme.shapes.large,
@@ -44,7 +53,7 @@ fun HomeQuestionPrompt(onOpen: () -> Unit) {
             )
             Text(DailyQuestion.questionOf(today), style = MaterialTheme.typography.titleSmall)
             Text(
-                "點這裡去回答 →",
+                if (asked != null) "$asked，點這裡去回答 →" else "點這裡去回答 →",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
             )
