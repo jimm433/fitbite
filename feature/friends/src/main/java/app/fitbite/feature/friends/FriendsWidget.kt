@@ -59,15 +59,16 @@ class FriendsWidget : GlanceAppWidget() {
         }
         val today = LocalDate.now().toEpochDay()
         val welcomedBack = app.fitbite.core.data.WelcomeBackDays.today(context, today)
-        val challenge = if (signedIn) {
+        val activeChallenges = if (signedIn) {
             try {
-                repo.activeChallengesOnce(today).maxByOrNull { it.startDay }
+                repo.activeChallengesOnce(today)
             } catch (_: Exception) {
-                null
+                emptyList()
             }
         } else {
-            null
+            emptyList()
         }
+        val challenge = activeChallenges.maxByOrNull { it.startDay }
         val open = (context.packageManager.getLaunchIntentForPackage(context.packageName)
             ?: Intent(Intent.ACTION_MAIN).setPackage(context.packageName)).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -120,7 +121,10 @@ class FriendsWidget : GlanceAppWidget() {
                         ordered.take(rows).forEach { f ->
                             // 點某位好友直接打開跟對方的聊天。
                             val openChat = Intent(open).putExtra(PendingChat.EXTRA_UID, f.uid)
-                            FriendRow(f, today, showMood = wide, onClick = actionStartActivity(openChat), back = f.uid in welcomedBack)
+                            FriendRow(
+                                f, today, showMood = wide, onClick = actionStartActivity(openChat), back = f.uid in welcomedBack,
+                                challengeMark = app.fitbite.core.domain.ChallengeTogether.widgetMark(activeChallenges, f.uid, today),
+                            )
                         }
                         if (ordered.size > rows) {
                             Text(
@@ -156,6 +160,7 @@ private fun FriendRow(
     showMood: Boolean = false,
     onClick: androidx.glance.action.Action? = null,
     back: Boolean = false,
+    challengeMark: String = "",
 ) {
     val logged = f.loggedOn(today)
     val mood = if (showMood) f.moodOn(today) else null
@@ -168,6 +173,7 @@ private fun FriendRow(
                 append(app.fitbite.core.domain.FriendDays.widgetMark(f.friendSinceDay, today))
                 // 今天隔了幾天又回來記錄。
                 if (back && f.loggedOn(today)) append(" 👋")
+                if (!f.paused) append(challengeMark)
                 if (mood != null) append(" ${mood.emoji}")
                 // 寬版也顯示這週小目標的圖示。
                 if (showMood) f.weekGoalOn(today)?.let { append(" ${it.emoji}") }
