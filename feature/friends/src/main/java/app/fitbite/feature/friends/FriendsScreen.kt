@@ -443,7 +443,14 @@ fun FriendsScreen(
                 state.inbox.filter { it.fromUid == f.uid }.map { it.receivedDay() }
         }
         val lines = remember(f, today, talked, noteVersion, state.challenges, state.account, state.inbox) {
-            listOfNotNull(app.fitbite.core.domain.FriendNote.line(app.fitbite.core.data.FriendNotes.get(ctx, f.uid))) +
+            listOfNotNull(
+                app.fitbite.core.domain.FriendNote.line(app.fitbite.core.data.FriendNotes.get(ctx, f.uid)),
+                app.fitbite.core.domain.MutualCare.line(
+                    app.fitbite.core.data.InteractionDays.get(ctx, f.uid),
+                    state.inbox.filter { it.fromUid == f.uid && it.type != FriendInteraction.THANKS }.map { it.receivedDay() }.toSet(),
+                    today,
+                ),
+            ) +
                 app.fitbite.core.domain.FriendMemories.lines(
                     f, today, duo, talked, state.challenges,
                     myWeekGoal = state.account?.let { app.fitbite.core.domain.WeekGoal.current(it.weekGoal, it.weekGoalDay, today) },
