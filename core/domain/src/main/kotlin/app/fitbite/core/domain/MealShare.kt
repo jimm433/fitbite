@@ -26,4 +26,8 @@ object MealShare {
 
     fun commonLine(common: List<String>): String? =
         if (common.isEmpty()) null else "你們今天都吃了 " + common.joinToString("、")
+
+    /** 今天有分享餐點、還沒按讚的好友。 */
+    fun likable(friends: List<FriendStatus>, today: Long, liked: (String) -> Boolean): List<String> =
+        friends.filter { it.mealsOn(today).isNotEmpty() && !liked(it.uid) }.map { it.uid }
 }

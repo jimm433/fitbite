@@ -193,6 +193,7 @@ fun FriendsRoute(
                 onHugAll = viewModel::hugAll,
                 onGreetAll = viewModel::greetAll,
                 onLikeAllAnswers = viewModel::likeAllAnswers,
+                onLikeAllMeals = viewModel::likeAllMeals,
                 onSetMood = viewModel::setMood,
                 onSetWeekGoal = viewModel::setWeekGoal,
                 onShareMeals = viewModel::shareMeals,
@@ -339,6 +340,7 @@ fun FriendsScreen(
     onHugAll: (List<String>) -> Unit = {},
     onGreetAll: (List<String>, FriendInteraction) -> Unit = { _, _ -> },
     onLikeAllAnswers: (List<String>) -> Unit = {},
+    onLikeAllMeals: (List<String>) -> Unit = {},
     onSetMood: (Mood?) -> Unit = {},
     onSetWeekGoal: (app.fitbite.core.domain.WeekGoal?) -> Unit = {},
     onShareMeals: () -> Unit = {},
@@ -774,6 +776,15 @@ fun FriendsScreen(
                 }
                 if (feed.isNotEmpty()) {
                     FeedCard(feed) { uid -> chatWith = state.friends.firstOrNull { it.uid == uid } }
+                }
+                // 好幾位好友今天分享了餐點：一次幫大家按讚。
+                val mealLikable = remember(state.friends, sentVersion, today) {
+                    app.fitbite.core.domain.MealShare.likable(state.friends, today) { sentToday(it, FriendInteraction.MEAL_LIKE) }
+                }
+                if (mealLikable.size >= 2) {
+                    TextButton(onClick = { onLikeAllMeals(mealLikable) }, enabled = !busy) {
+                        Text("幫今天分享餐點的 ${mealLikable.size} 位按讚 👍")
+                    }
                 }
             }
             item {
