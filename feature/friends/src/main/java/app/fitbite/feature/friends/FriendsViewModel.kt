@@ -259,6 +259,15 @@ class FriendsViewModel(
         _sentVersion.value++
     }
 
+    /** 一次回覆多則互動：晚安、擊掌這類回送同一種，其他回謝。 */
+    fun thankAll(items: List<InboxItem>) = run("已回覆 ${items.size} 則互動") {
+        items.forEach { item ->
+            val type = if (FriendInteraction.mirrorLabel(item.type) != null) item.type else FriendInteraction.THANKS
+            repo.send(item.fromUid, type)
+        }
+        _sentVersion.value++
+    }
+
     fun markRead(items: List<InboxItem>) {
         val ids = items.filter { !it.read }.map { it.id }
         if (ids.isEmpty()) return
