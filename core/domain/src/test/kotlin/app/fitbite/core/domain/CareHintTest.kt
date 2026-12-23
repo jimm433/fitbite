@@ -43,3 +43,10 @@ class CareHintWidgetTest {
         org.junit.Assert.assertEquals("", CareHint.widgetMark(tired, t + 1, hugged = false))
     }
 }
+
+class CareHintLikesTest {
+    @org.junit.Test fun likesLine() {
+        org.junit.Assert.assertNull(CareHint.likesLine(0))
+        org.junit.Assert.assertEquals("👍 今天你的分享收到 3 個讚", CareHint.likesLine(3))
+    }
+}

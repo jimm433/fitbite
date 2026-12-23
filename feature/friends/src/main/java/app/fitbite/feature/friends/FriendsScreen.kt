@@ -675,6 +675,9 @@ fun FriendsScreen(
                     .map { it.fromUid }
                     .toSet().size,
                 snacksToday = state.inbox.filter { it.type == FriendInteraction.SNACK && it.receivedOn(today) }.map { it.snack },
+                likesLine = app.fitbite.core.domain.CareHint.likesLine(
+                    state.inbox.count { (it.type == FriendInteraction.MEAL_LIKE || it.type == FriendInteraction.ANSWER_LIKE) && it.receivedOn(today) },
+                ),
                 hugsLine = app.fitbite.core.domain.CareHint.receivedLine(
                     state.inbox.count { it.type == FriendInteraction.HUG && it.receivedOn(today) },
                     state.account?.takeIf { !it.paused }?.let { Mood.today(it.mood, it.moodDay, today) },
@@ -1115,6 +1118,7 @@ private fun MyCard(
     friendGoalCounts: Map<app.fitbite.core.domain.WeekGoal, Int> = emptyMap(),
     snacksToday: List<String?> = emptyList(),
     hugsLine: String? = null,
+    likesLine: String? = null,
     receivedWeek: String? = null,
     topSender: String? = null,
     weeklyBuddy: String? = null,
@@ -1192,6 +1196,9 @@ private fun MyCard(
                 )
             }
             hugsLine?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp))
+            }
+            likesLine?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp))
             }
             PetSnack.receivedLine(snacksToday)?.let {
