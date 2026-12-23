@@ -90,6 +90,10 @@ object ChatQuickLines {
             got.any { it in CHEERS } -> "謝謝你的加油，我會努力的 💪"
             got.any { it == FriendInteraction.MEAL_LIKE || it == FriendInteraction.ANSWER_LIKE } -> "謝謝你的讚 😊"
             FriendInteraction.ASK_ANSWER in got -> "收到！我也去回答今日一問 💭"
+            FriendInteraction.EAT_WELL in got -> "收到！我去好好吃一餐 🍙"
+            FriendInteraction.HAPPY_TOO in got -> "有你一起開心，心情更好了 😄"
+            FriendInteraction.MORNING in got -> "收到，早餐會好好吃 ☀️"
+            FriendInteraction.GOODNIGHT in got -> "謝謝你，你也早點休息，晚安 🌙"
             else -> "謝謝你今天的關心 😊"
         }
     }
