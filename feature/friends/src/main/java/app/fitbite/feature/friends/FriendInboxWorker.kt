@@ -387,6 +387,23 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
     }
 
     /** 晚上好友說累了或有壓力、今天還沒抱過：提醒一次，可以直接送抱抱。 */
+    /** 晚上：好友回答了今日一問、自己還沒回答時提醒一次。 */
+    private suspend fun notifyQuestion(repo: FriendsRepository, friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
+        val last = prefs.getLong(KEY_QUESTION_DAY, -1L).takeIf { it >= 0 }
+        val answered = friends.count { it.answerOn(today) != null }
+        val hour = java.time.LocalTime.now().hour
+        if (!app.fitbite.core.domain.DailyQuestion.shouldNotify(hour, today, last, iAnswered = false, friendsAnswered = answered)) return
+        val me = try {
+            repo.account.first()
+        } catch (_: Exception) {
+            return
+        } ?: return
+        if (me.paused) return
+        prefs.edit().putLong(KEY_QUESTION_DAY, today).apply()
+        if (me.answerOn(today) != null) return
+        post(applicationContext, QUESTION_NOTIFICATION_ID, "今日一問", app.fitbite.core.domain.DailyQuestion.notice(answered, today))
+    }
+
     private fun notifyCare(repo: FriendsRepository, friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
         val last = prefs.getLong(KEY_CARE_DAY, -1L).takeIf { it >= 0 }
         if (!app.fitbite.core.domain.CareHint.shouldNotify(java.time.LocalTime.now().hour, today, last)) return
@@ -700,6 +717,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         notifyYearThanks(friends, today, prefs)
         notifyYearRecap(allFriends.size, today, prefs)
         notifyCare(repo, friends, today, prefs)
+        notifyQuestion(repo, friends, today, prefs)
         notifySleepTogether(repo, friends, today, prefs)
         notifyGoalWeekEnd(repo, today, prefs)
         val iLogged = try {
@@ -766,6 +784,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val YEAR_RECAP_NOTIFICATION_ID = 4126
         private const val CARE_NOTIFICATION_ID = 4127
         private const val KEY_CARE_DAY = "care_notify_day"
+        private const val KEY_QUESTION_DAY = "question_notify_day"
+        private const val QUESTION_NOTIFICATION_ID = 4128
         private const val KEY_YEAR_RECAP_YEAR = "year_recap_year"
         private const val KEY_YEAR_THANKS_YEAR = "year_thanks_year"
         private const val SLEEP_NOTIFICATION_ID = 4123
