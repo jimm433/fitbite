@@ -115,6 +115,10 @@ object SocialStats {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(KEY_SAME_ANSWERS, emptySet()).orEmpty()
             .count { it.substringBeforeLast('@') == uid }
 
+    /** 全部好友加起來回答一樣的次數（徽章用）。 */
+    fun sameAnswersTotal(context: Context): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(KEY_SAME_ANSWERS, emptySet()).orEmpty().size
+
     fun recordSameAnswers(context: Context, uids: Collection<String>, day: Long) {
         if (uids.isEmpty()) return
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
