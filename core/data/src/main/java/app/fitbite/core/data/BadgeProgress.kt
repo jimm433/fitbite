@@ -33,6 +33,7 @@ object BadgeProgress {
             stickersSent = SocialStats.sentOfType(context, "STICKER"),
             longestFriendship = SocialStats.longestFriendship(context),
             groupAllDays = SocialStats.groupAllDays(context),
+            goalCheersSent = SocialStats.sentOfType(context, "GOAL_CHEER"),
             anniversaryWishesSent = SocialStats.sentOfType(context, "ANNIVERSARY"),
             threeMealDays = entries.groupBy { it.epochDay }
                 .count { (_, list) -> Challenge.threeMealsLogged(list.map { it.mealType }) },
