@@ -99,6 +99,9 @@ object ChatQuickLines {
             FriendInteraction.GOODNIGHT in got -> "謝謝你，你也早點休息，晚安 🌙"
             FriendInteraction.RECOMMEND in got -> "謝謝推薦，下次吃吃看 😋"
             FriendInteraction.SNACK in got -> "謝謝你的點心，夥伴好開心 🍪"
+            FriendInteraction.LUNCH in got || FriendInteraction.DINNER in got -> "好呀，一起好好吃 🍽️"
+            FriendInteraction.WATER in got -> "收到，馬上去喝杯水 💧"
+            FriendInteraction.POKE in got -> "收到，現在就去記錄 ✍️"
             else -> "謝謝你今天的關心 😊"
         }
     }
