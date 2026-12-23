@@ -190,6 +190,7 @@ fun FriendsRoute(
                 onWaterAll = viewModel::waterAll,
                 onCheerAll = viewModel::cheerAll,
                 onHighFiveAll = viewModel::highFiveAll,
+                onHugAll = viewModel::hugAll,
                 onSetMood = viewModel::setMood,
                 onSetWeekGoal = viewModel::setWeekGoal,
                 onShareMeals = viewModel::shareMeals,
@@ -333,6 +334,7 @@ fun FriendsScreen(
     onWaterAll: (List<String>) -> Unit = {},
     onCheerAll: (List<String>) -> Unit = {},
     onHighFiveAll: (List<String>) -> Unit = {},
+    onHugAll: (List<String>) -> Unit = {},
     onSetMood: (Mood?) -> Unit = {},
     onSetWeekGoal: (app.fitbite.core.domain.WeekGoal?) -> Unit = {},
     onShareMeals: () -> Unit = {},
@@ -932,8 +934,19 @@ fun FriendsScreen(
             }
             app.fitbite.core.domain.CareHint.line(state.friends, today)?.let { hint ->
                 item {
-                    // 點一下就把需要關心的好友排到最前面。
-                    TextButton(onClick = { sort = FriendSort.CARE }) { Text(hint) }
+                    // 點一下就把需要關心的好友排到最前面；也可以一次抱抱大家。
+                    val huggable = remember(state.friends, sentVersion) {
+                        app.fitbite.core.domain.CareHint.uids(state.friends, today)
+                            .filterNot { sentToday(it, FriendInteraction.HUG) }
+                    }
+                    Column {
+                        TextButton(onClick = { sort = FriendSort.CARE }) { Text(hint) }
+                        if (huggable.isNotEmpty()) {
+                            OutlinedButton(onClick = { onHugAll(huggable) }, enabled = !busy) {
+                                Text("一次抱抱 ${huggable.size} 位 🤗")
+                            }
+                        }
+                    }
                 }
             }
             if (groupOptions.isNotEmpty()) {
