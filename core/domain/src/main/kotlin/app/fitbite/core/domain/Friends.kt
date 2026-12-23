@@ -181,6 +181,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     STRETCH("動一動", "坐好久了吧？一起起來伸展一下 🙆"),
     /** 週五傍晚到晚上：祝好友週末愉快。 */
     HAPPY_WEEKEND("週末愉快", "這週辛苦了，祝你週末愉快 🎉"),
+    /** 下午 3 點到 5 點：揪好友一起吃點水果（不談份量）。 */
+    FRUIT("揪吃水果", "下午了，一起吃點水果吧 🍎"),
     /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
     THANKS("回謝", "謝謝你！"),
     ;
@@ -217,6 +219,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
         /** 「週末愉快」出現的時段（週五）。 */
         val HAPPY_WEEKEND_HOURS = 17..23
+
+        /** 「揪吃水果」出現的時段（每天）。 */
+        val FRUIT_HOURS = 15..16
 
         /** 1970-01-01 是週四，所以 +3 後除以 7 餘 4 是週五。 */
         fun isFriday(epochDay: Long): Boolean = Math.floorMod(epochDay + 3, 7L) == 4L
@@ -255,6 +260,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             WEEKEND_WALK -> "好呀，一起走 🚶"
             STRETCH -> "好，一起動一動 🙆"
             HAPPY_WEEKEND -> "也祝你週末愉快 🎉"
+            FRUIT -> "好，一起吃水果 🍎"
             WEEK_THANKS -> "也謝謝你這週 💛"
             // 吃了一樣的東西是互相的：回一句「我也是」。
             SAME_MEAL -> "我也是，好有默契 😆"
@@ -351,6 +357,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             if (hour in WEEKEND_WALK_HOURS && isWeekend(today)) add(WEEKEND_WALK)
             if (hour in STRETCH_HOURS && !isWeekend(today)) add(STRETCH)
             if (hour in HAPPY_WEEKEND_HOURS && isFriday(today)) add(HAPPY_WEEKEND)
+            if (hour in FRUIT_HOURS) add(FRUIT)
             if (hour in WEEK_THANKS_HOURS && isSunday(today)) add(WEEK_THANKS)
             add(VISIT)
             if (status.loggedOn(today) && status.streak >= 3) add(HIGH_FIVE)
