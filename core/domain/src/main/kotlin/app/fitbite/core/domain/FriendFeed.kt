@@ -26,6 +26,7 @@ object FriendFeed {
         welcomedBack: Set<String> = emptySet(),
         myWeekGoal: WeekGoal? = null,
         challenges: List<Challenge> = emptyList(),
+        hugged: Set<String>? = null,
     ): List<Item> = buildList {
         // 生日不算進度，暫停分享時也照樣提醒。
         friends.filter { Birthday.isToday(it.birthday, today) }.forEach { f ->
@@ -96,7 +97,9 @@ object FriendFeed {
             }
             f.moodOn(today)?.let {
                 val same = if (it == myMood) "，跟你一樣" else ""
-                add(Item(f.uid, f.name, f.mascot, "今天心情 ${it.emoji} ${it.label}$same"))
+                // 說累了或有壓力、今天還沒抱過：順便提醒送個抱抱（hugged 為 null 時不提醒）。
+                val hug = if ((it == Mood.TIRED || it == Mood.STRESSED) && hugged != null && f.uid !in hugged) "，送個抱抱吧 🤗" else ""
+                add(Item(f.uid, f.name, f.mascot, "今天心情 ${it.emoji} ${it.label}$same$hug"))
             }
             if (f.waterDoneOn(today)) {
                 if (myWaterDone) {
