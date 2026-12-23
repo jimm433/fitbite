@@ -628,6 +628,10 @@ fun FriendsScreen(
                 onShareMeals = onShareMeals,
                 onUnshareMeals = onUnshareMeals,
                 birthdayWishes = state.inbox.count { it.type == FriendInteraction.BIRTHDAY && it.receivedOn(today) },
+                goalCheerers = state.inbox
+                    .filter { it.type == FriendInteraction.GOAL_CHEER && it.receivedDay() >= app.fitbite.core.domain.WeekGoal.weekStart(today) }
+                    .map { it.fromUid }
+                    .toSet().size,
                 snacksToday = state.inbox.filter { it.type == FriendInteraction.SNACK && it.receivedOn(today) }.map { it.snack },
                 receivedWeek = ReceivedWeek.line(state.inbox.filter { it.receivedWithin(today, 7) }.map { it.type }),
                 weeklyBuddy = weeklyBuddy,
@@ -980,6 +984,7 @@ private fun MyCard(
     onShareMeals: () -> Unit = {},
     onUnshareMeals: () -> Unit = {},
     birthdayWishes: Int = 0,
+    goalCheerers: Int = 0,
     snacksToday: List<String?> = emptyList(),
     receivedWeek: String? = null,
     topSender: String? = null,
@@ -1097,6 +1102,11 @@ private fun MyCard(
                     if (goal == null) "這週想培養什麼小習慣？選一個讓好友幫你加油" else "這週的小目標：${goal.text}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                if (goal != null) {
+                    app.fitbite.core.domain.WeekGoal.cheersLine(goalCheerers)?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.padding(top = 8.dp),

@@ -16,6 +16,10 @@ enum class WeekGoal(val label: String, val emoji: String) {
     val text: String get() = "$emoji $label"
 
     companion object {
+        /** 我的卡片：這週有幾位好友幫我的小目標加油；沒有就不顯示。 */
+        fun cheersLine(friends: Int): String? =
+            if (friends <= 0) null else "這週有 $friends 位好友幫你的小目標加油 💪"
+
         /** 這週的星期一（epoch day）。1970-01-01 是星期四。 */
         fun weekStart(day: Long): Long = day - Math.floorMod(day + 3, 7L)
 
