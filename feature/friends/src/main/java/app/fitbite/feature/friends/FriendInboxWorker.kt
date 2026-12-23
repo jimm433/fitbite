@@ -872,6 +872,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             chatUid: String? = null,
             action2: NotificationCompat.Action? = null,
         ) {
+            // 使用者在「好友通知」裡關掉的類型就不發。
+            if (!FriendNotifyPrefs.allows(context, id)) return
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                 PackageManager.PERMISSION_GRANTED
             ) {
