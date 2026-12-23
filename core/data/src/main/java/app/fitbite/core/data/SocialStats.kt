@@ -96,6 +96,22 @@ object SocialStats {
         if (day.toString() !in days) prefs.edit().putStringSet(KEY_GROUP_ALL_DAYS, days + day.toString()).apply()
     }
 
+    private const val KEY_TEAM_DONE_DAYS = "team_done_days"
+
+    /** 有挑戰全員都打勾的日期（一週回顧用）。 */
+    fun teamDoneDaysBetween(context: Context, start: Long, end: Long): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(KEY_TEAM_DONE_DAYS, emptySet()).orEmpty()
+            .count { it.toLongOrNull()?.let { d -> d in start..end } == true }
+
+    fun recordTeamDoneDay(context: Context, day: Long) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val days = prefs.getStringSet(KEY_TEAM_DONE_DAYS, emptySet()).orEmpty()
+        if (day.toString() in days) return
+        // 只留最近 60 天，避免無限長。
+        val kept = days.filter { (it.toLongOrNull() ?: 0L) >= day - 60 }.toSet()
+        prefs.edit().putStringSet(KEY_TEAM_DONE_DAYS, kept + day.toString()).apply()
+    }
+
     fun recordFriendCount(context: Context, count: Int) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (count > prefs.getInt(KEY_MAX_FRIENDS, 0)) prefs.edit().putInt(KEY_MAX_FRIENDS, count).apply()
