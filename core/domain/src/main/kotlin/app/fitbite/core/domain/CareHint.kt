@@ -65,6 +65,12 @@ object CareHint {
 
     fun sunshineLine(n: Int): String? = if (n > 0) "🌤️ 今天有 $n 位好友揪你午休出去曬太陽" else null
 
+    /** 我的卡片：這週（週一起）揪好友一起做好習慣幾次。 */
+    fun habitWeekLine(n: Int): String? = if (n > 0) "🌱 這週你揪好友一起做好習慣 $n 次" else null
+
+    /** 這週的週一（epoch day）。1970-01-01 是週四。 */
+    fun weekStart(today: Long): Long = today - Math.floorMod(today + 3, 7L)
+
     fun breatheLine(n: Int): String? = if (n > 0) "🍃 今天有 $n 位好友陪你深呼吸" else null
 
     fun fruitLine(n: Int): String? = if (n > 0) "🍎 今天有 $n 位好友揪你吃水果" else null
