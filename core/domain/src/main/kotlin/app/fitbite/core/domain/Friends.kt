@@ -156,6 +156,10 @@ enum class FriendInteraction(val label: String, val message: String) {
     BIRTHDAY_SOON("預祝生日", "你的生日快到了，先預祝生日快樂 🎁"),
     /** 好友紀念日（第 7、30、100… 天或滿週年）當天才出現。 */
     ANNIVERSARY("紀念日快樂", "今天是我們的好友紀念日，謝謝你一直都在 🎉"),
+    /** 12/24、12/25 才出現。 */
+    XMAS("聖誕快樂", "祝你聖誕快樂 🎄"),
+    /** 12/31、1/1 才出現。 */
+    NEW_YEAR("新年快樂", "新年快樂，新的一年也一起加油 🎊"),
     /** 好一陣子沒互動時才出現在好友卡上。 */
     HELLO("打招呼", "好久不見，想你了 👋 最近好嗎？"),
     /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
@@ -193,10 +197,21 @@ enum class FriendInteraction(val label: String, val message: String) {
         fun canFavorite(foodId: String?): Boolean = !foodId.isNullOrBlank() && !foodId.startsWith("U")
 
         /** 依好友今天的狀態，建議可以送什麼（還沒記錄才戳、有連續才擊掌）。 */
+        /** 今天有對應的節日祝福嗎（平安夜／聖誕、跨年夜／元旦）。 */
+        fun holidayOn(today: Long): FriendInteraction? {
+            val d = java.time.LocalDate.ofEpochDay(today)
+            return when {
+                d.monthValue == 12 && d.dayOfMonth in 24..25 -> XMAS
+                (d.monthValue == 12 && d.dayOfMonth == 31) || (d.monthValue == 1 && d.dayOfMonth == 1) -> NEW_YEAR
+                else -> null
+            }
+        }
+
         fun suggestedFor(status: FriendStatus, today: Long, hour: Int = -1): List<FriendInteraction> = buildList {
             if (Birthday.isToday(status.birthday, today)) add(BIRTHDAY)
             if (Birthday.daysUntil(status.birthday, today) in 1..3) add(BIRTHDAY_SOON)
             if (FriendDays.isAnniversary(FriendDays.daysTogether(status.friendSinceDay, today))) add(ANNIVERSARY)
+            holidayOn(today)?.let { add(it) }
             add(CHEER)
             if (status.paused) {
                 add(VISIT)
@@ -214,7 +229,6 @@ enum class FriendInteraction(val label: String, val message: String) {
             if (status.weekGoalOn(today) != null) add(GOAL_CHEER)
             if (hour in LUNCH_HOURS) add(LUNCH)
             if (hour in DINNER_HOURS) add(DINNER)
-            // 對方說累了，晚上 7 點起就可以先說晚安。
             // 對方說累了、或這週的小目標是早點睡，晚上 7／8 點起就可以先說晚安。
             val earlyNight = (status.moodOn(today) == Mood.TIRED && hour in 19..20) ||
                 (status.weekGoalOn(today) == WeekGoal.SLEEP && hour == 20)
