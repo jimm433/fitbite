@@ -131,6 +131,7 @@ object ChatQuickLines {
             FriendInteraction.WATER in got -> "收到，馬上去喝杯水 💧"
             FriendInteraction.WEEKEND_WALK in got -> "好呀，一起出去走走 🚶"
             FriendInteraction.STRETCH in got -> "好，我也起來伸展一下 🙆"
+            FriendInteraction.HAPPY_WEEKEND in got -> "謝謝，你也週末愉快 🎉"
             FriendInteraction.GOOD_MORNING in got -> "早安 ☀️ 今天也一起加油"
             FriendInteraction.WATER_CHEERS in got -> "乾杯 🥤 明天也一起喝夠水"
             FriendInteraction.SAME_MEAL in got -> "真的好有默契 😆"
