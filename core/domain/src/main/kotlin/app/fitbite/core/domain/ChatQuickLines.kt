@@ -45,10 +45,18 @@ object ChatQuickLines {
                 in 17..19 -> add("晚餐吃什麼？")
                 else -> Unit
             }
+            weekLine(today, hour)?.let { add(it) }
         }
         // 晚上才說晚安。
         val base = if (hour in 21..23 || hour in 0..3) BASE else BASE - "晚安～"
         return (front + base).distinct()
+    }
+
+    /** 週五傍晚說辛苦了、週末白天說週末愉快。1970-01-01 是星期四。 */
+    fun weekLine(today: Long, hour: Int): String? = when (Math.floorMod(today + 3, 7L).toInt()) {
+        4 -> if (hour in 17..23) "這週辛苦了 🙌" else null
+        5, 6 -> if (hour in 9..20) "週末愉快，好好休息 🌿" else null
+        else -> null
     }
 
     /** 明天是好友紀念日時的一句話；tomorrowDays 是明天成為好友第幾天。 */
