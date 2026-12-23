@@ -56,6 +56,7 @@ object BadgeProgress {
             pokesSent = SocialStats.sentOfType(context, "POKE"),
             waterRemindersSent = SocialStats.sentOfType(context, "WATER"),
             badgeCheersSent = SocialStats.sentOfType(context, "BADGE_CHEER"),
+            snacksReceived = SocialStats.receivedOfType(context, "SNACK"),
             invitesReceived = listOf("LUNCH", "DINNER", "WEEKEND_WALK").sumOf { SocialStats.receivedOfType(context, it) },
             likesSent = SocialStats.sentOfType(context, "MEAL_LIKE") + SocialStats.sentOfType(context, "ANSWER_LIKE"),
             bestTeamStreak = SocialStats.bestTeamStreak(context),
