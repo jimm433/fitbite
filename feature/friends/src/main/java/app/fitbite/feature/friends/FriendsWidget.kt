@@ -70,6 +70,7 @@ class FriendsWidget : GlanceAppWidget() {
             null
         }
         val hugged = friends.filter { repo.sentToday(it.uid, app.fitbite.core.domain.FriendInteraction.HUG) }.map { it.uid }.toSet()
+        val happySent = friends.filter { repo.sentToday(it.uid, app.fitbite.core.domain.FriendInteraction.HAPPY_TOO) }.map { it.uid }.toSet()
         val ateWell = friends.filter { repo.sentToday(it.uid, app.fitbite.core.domain.FriendInteraction.EAT_WELL) }.map { it.uid }.toSet()
         val activeChallenges = if (signedIn) {
             try {
@@ -149,6 +150,7 @@ class FriendsWidget : GlanceAppWidget() {
                                 challengeMark = app.fitbite.core.domain.ChallengeTogether.widgetMark(activeChallenges, f.uid, today),
                                 careMark = app.fitbite.core.domain.CareHint.widgetMark(f, today, f.uid in hugged) +
                                     app.fitbite.core.domain.CareHint.hungryMark(f, today, f.uid in ateWell) +
+                                    app.fitbite.core.domain.CareHint.happyMark(f, today, f.uid in happySent) +
                                     app.fitbite.core.domain.DailyQuestion.widgetMark(f.answerOn(today), myAnswer),
                             )
                         }
