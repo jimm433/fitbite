@@ -31,3 +31,15 @@ class CareHintReceivedTest {
         org.junit.Assert.assertEquals("🤗 今天收到 1 個抱抱，辛苦了，早點休息", CareHint.receivedLine(1, Mood.STRESSED))
     }
 }
+
+class CareHintWidgetTest {
+    @org.junit.Test fun widgetMark() {
+        val t = 20000L
+        val tired = FriendStatus("t", "T", "KAKA", 1, 0, null, null, mood = "STRESSED", moodDay = t)
+        val ok = FriendStatus("o", "O", "KAKA", 1, 0, null, null, mood = "GREAT", moodDay = t)
+        org.junit.Assert.assertEquals(" 🤗", CareHint.widgetMark(tired, t, hugged = false))
+        org.junit.Assert.assertEquals("", CareHint.widgetMark(tired, t, hugged = true))
+        org.junit.Assert.assertEquals("", CareHint.widgetMark(ok, t, hugged = false))
+        org.junit.Assert.assertEquals("", CareHint.widgetMark(tired, t + 1, hugged = false))
+    }
+}

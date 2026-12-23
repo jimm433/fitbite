@@ -9,6 +9,10 @@ object CareHint {
     fun uids(friends: List<FriendStatus>, today: Long): List<String> =
         friends.filter { it.moodOn(today) in setOf(Mood.TIRED, Mood.STRESSED) }.map { it.uid }
 
+    /** 好友小工具：說累了或有壓力、今天還沒抱過的好友名字旁加 🤗。 */
+    fun widgetMark(friend: FriendStatus, today: Long, hugged: Boolean): String =
+        if (!hugged && friend.moodOn(today) in setOf(Mood.TIRED, Mood.STRESSED)) " 🤗" else ""
+
     /** 晚上 7–9 點提醒一次（每天最多一次）。 */
     fun shouldNotify(hour: Int, today: Long, lastDay: Long?): Boolean = hour in 19..21 && lastDay != today
 
