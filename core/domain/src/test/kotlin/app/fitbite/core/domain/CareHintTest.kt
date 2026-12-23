@@ -23,3 +23,11 @@ class CareHintTest {
         assertNull(CareHint.notice(emptyList()))
     }
 }
+
+class CareHintReceivedTest {
+    @org.junit.Test fun receivedLine() {
+        org.junit.Assert.assertNull(CareHint.receivedLine(0, Mood.TIRED))
+        org.junit.Assert.assertEquals("🤗 今天收到 2 個抱抱", CareHint.receivedLine(2, Mood.GREAT))
+        org.junit.Assert.assertEquals("🤗 今天收到 1 個抱抱，辛苦了，早點休息", CareHint.receivedLine(1, Mood.STRESSED))
+    }
+}
