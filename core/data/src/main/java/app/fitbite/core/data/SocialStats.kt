@@ -125,6 +125,11 @@ object SocialStats {
     fun answerDays(context: Context): Int =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(KEY_ANSWER_DAYS, emptySet()).orEmpty().size
 
+    /** [from]..[to] 之間回答今日一問的天數。 */
+    fun answerDaysBetween(context: Context, from: Long, to: Long): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(KEY_ANSWER_DAYS, emptySet()).orEmpty()
+            .mapNotNull { it.toLongOrNull() }.count { it in from..to }
+
     fun recordAnswerDay(context: Context, day: Long) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val days = prefs.getStringSet(KEY_ANSWER_DAYS, emptySet()).orEmpty()
