@@ -64,6 +64,7 @@ object BadgeProgress {
             stretchesReceived = SocialStats.receivedOfType(context, "STRETCH"),
             weekendWishesSent = SocialStats.sentOfType(context, "HAPPY_WEEKEND"),
             weekendWishesReceived = SocialStats.receivedOfType(context, "HAPPY_WEEKEND"),
+            hugsReceived = SocialStats.receivedOfType(context, "HUG"),
             thanksReceived = SocialStats.receivedOfType(context, "THANKS"),
             invitesReceived = listOf("LUNCH", "DINNER", "WEEKEND_WALK").sumOf { SocialStats.receivedOfType(context, it) },
             likesSent = SocialStats.sentOfType(context, "MEAL_LIKE") + SocialStats.sentOfType(context, "ANSWER_LIKE"),
