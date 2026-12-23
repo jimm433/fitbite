@@ -142,6 +142,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     LUNCH("揪午餐", "中午一起吃清爽一點吧 🥗"),
     /** 傍晚 5 點到 8 點，揪好友晚餐好好吃、慢慢吃。 */
     DINNER("揪晚餐", "晚餐一起好好吃、慢慢吃吧 🍲"),
+    /** 早上 6 點到 10 點，跟好友說聲早安。 */
+    GOOD_MORNING("說早安", "早安 ☀️ 今天也一起好好吃飯"),
     /** 晚上 9 點到 12 點，跟好友說晚安、提醒早點睡。 */
     GOODNIGHT("說晚安", "今天辛苦了，早點休息，晚安 🌙"),
     /** 週末白天（早上 8 點到下午 5 點），揪好友出去走走。 */
@@ -185,6 +187,9 @@ enum class FriendInteraction(val label: String, val message: String) {
         /** 「揪晚餐」出現的時段。 */
         val DINNER_HOURS = 17..19
 
+        /** 「說早安」出現的時段。 */
+        val GOOD_MORNING_HOURS = 6..9
+
         /** 「說晚安」出現的時段。 */
         val GOODNIGHT_HOURS = 21..23
 
@@ -211,6 +216,7 @@ enum class FriendInteraction(val label: String, val message: String) {
         fun mirrorLabel(type: FriendInteraction): String? = when (type) {
             XMAS, NEW_YEAR, LUNAR_NEW_YEAR -> "也祝你${type.label}"
             GOODNIGHT -> "也說晚安 🌙"
+            GOOD_MORNING -> "也說早安 ☀️"
             HIGH_FIVE -> "擊掌回去 ✋"
             HELLO -> "也打個招呼 👋"
             YEAR_THANKS -> "也謝謝你 🙏"
@@ -295,6 +301,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             if (status.answerOn(today) != null) add(ANSWER_LIKE)
             if (status.badgeOn(today) != null) add(BADGE_CHEER)
             if (status.weekGoalOn(today) != null) add(GOAL_CHEER)
+            if (hour in GOOD_MORNING_HOURS) add(GOOD_MORNING)
             if (hour in LUNCH_HOURS) add(LUNCH)
             if (hour in DINNER_HOURS) add(DINNER)
             // 對方說累了、或這週的小目標是早點睡，晚上 7／8 點起就可以先說晚安。
