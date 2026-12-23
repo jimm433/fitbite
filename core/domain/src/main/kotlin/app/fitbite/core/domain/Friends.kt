@@ -197,6 +197,15 @@ enum class FriendInteraction(val label: String, val message: String) {
         fun canFavorite(foodId: String?): Boolean = !foodId.isNullOrBlank() && !foodId.startsWith("U")
 
         /** 依好友今天的狀態，建議可以送什麼（還沒記錄才戳、有連續才擊掌）。 */
+        /** 收到這幾種互動時，通知按鈕直接回送同一種（不是「回謝」），以及按鈕文字。 */
+        fun mirrorLabel(type: FriendInteraction): String? = when (type) {
+            XMAS, NEW_YEAR -> "也祝你${type.label}"
+            GOODNIGHT -> "也說晚安 🌙"
+            HIGH_FIVE -> "擊掌回去 ✋"
+            HELLO -> "也打個招呼 👋"
+            else -> null
+        }
+
         /** 小工具標題後面的節日小圖示。 */
         fun holidayEmoji(today: Long): String? = when (holidayOn(today)) {
             XMAS -> "🎄"
