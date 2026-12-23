@@ -1042,6 +1042,11 @@ fun FriendsScreen(
                     Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+            Mood.boardLine(shown, today)?.let { line ->
+                item {
+                    Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             items(sort.apply(shown, today, pinned, lastInteractions, state.challenges), key = { "f-${it.uid}" }) { friend ->
                 FriendCard(
                     friend = friend,

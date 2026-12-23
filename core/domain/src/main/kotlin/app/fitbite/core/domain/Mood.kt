@@ -15,6 +15,16 @@ enum class Mood(val emoji: String, val label: String) {
         /** 只在設定當天顯示。 */
         fun today(key: String?, day: Long?, today: Long): Mood? = if (day == today) fromKey(key) else null
 
+        /** 好友清單上方：大家今天的心情（至少 2 位分享時才顯示，依人數排）。 */
+        fun boardLine(friends: List<FriendStatus>, today: Long): String? {
+            val moods = friends.mapNotNull { it.moodOn(today) }
+            if (moods.size < 2) return null
+            val parts = moods.groupingBy { it }.eachCount().entries
+                .sortedWith(compareByDescending<Map.Entry<Mood, Int>> { it.value }.thenBy { it.key.ordinal })
+                .joinToString(" ") { "${it.key.emoji}×${it.value}" }
+            return "今天大家的心情：$parts"
+        }
+
         /** 兩人今天心情一樣時的一句話；累或壓力大時改成互相打氣。 */
         fun sameLine(mine: Mood?, theirs: Mood?): String? {
             if (mine == null || mine != theirs) return null
