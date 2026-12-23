@@ -41,6 +41,9 @@ internal fun ChallengeCard(
     remindable: List<String> = emptyList(),
     busy: Boolean = false,
     onRemind: (List<String>) -> Unit = {},
+    /** 全員完成或剛結束時，可以一鍵擊掌的好友。 */
+    highFivable: List<String> = emptyList(),
+    onHighFive: (List<String>) -> Unit = {},
     /** 挑戰結束後「再約一次」；null 表示不顯示（例如成員都不是自己的好友）。 */
     onAgain: (() -> Unit)? = null,
     /** 不是自己發起的挑戰可以在這支手機上藏起來。 */
@@ -121,6 +124,11 @@ internal fun ChallengeCard(
                         modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                     )
                     Text("$done/${challenge.days}", style = MaterialTheme.typography.labelMedium)
+                }
+            }
+            if (highFivable.isNotEmpty()) {
+                TextButton(onClick = { onHighFive(highFivable) }, enabled = !busy) {
+                    Text("跟大家擊掌 ✋（${highFivable.size} 位）")
                 }
             }
             if (finished && onAgain != null) {

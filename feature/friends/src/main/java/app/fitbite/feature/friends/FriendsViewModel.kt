@@ -245,6 +245,16 @@ class FriendsViewModel(
         }
     }
 
+    /** 挑戰全員完成或剛結束：一次跟大家擊掌（今天已經擊掌過的跳過）。 */
+    fun highFiveAll(uids: List<String>) {
+        val targets = uids.filterNot { repo.sentToday(it, FriendInteraction.HIGH_FIVE) }
+        if (targets.isEmpty()) return
+        run("已跟 ${targets.size} 位好友擊掌 ✋") {
+            targets.forEach { repo.send(it, FriendInteraction.HIGH_FIVE) }
+            _sentVersion.value++
+        }
+    }
+
     fun createChallenge(type: Challenge.Type, days: Int, friends: List<FriendStatus>, note: String) =
         run("挑戰開始了！${type.label} $days 天") { repo.createChallenge(type, days, friends, note) }
 
