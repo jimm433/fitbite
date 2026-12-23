@@ -344,6 +344,21 @@ enum class FriendInteraction(val label: String, val message: String) {
             else -> null
         }
 
+        /** 節日前一天在我的卡片提一句，好讓你先想想要祝福誰（當天已經是節日就不提）。 */
+        fun holidayEveLine(today: Long): String? {
+            if (holidayOn(today) != null) return null
+            val name = when (holidayOn(today + 1)) {
+                XMAS -> "平安夜"
+                NEW_YEAR -> "跨年夜"
+                LUNAR_NEW_YEAR -> "除夕"
+                LANTERN -> "元宵節"
+                DRAGON_BOAT -> "端午節"
+                MID_AUTUMN -> "中秋節"
+                else -> return null
+            }
+            return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
+        }
+
         /** 我的卡片：今天收到幾份節日祝福。 */
         fun holidayReceivedLine(type: FriendInteraction?, count: Int): String? {
             if (type == null || count <= 0) return null
