@@ -69,6 +69,8 @@ object BadgeProgress {
             fruitInvitesReceived = SocialStats.receivedOfType(context, "FRUIT"),
             breathesSent = SocialStats.sentOfType(context, "BREATHE"),
             phoneDownsSent = SocialStats.sentOfType(context, "PHONE_DOWN"),
+            breathesReceived = SocialStats.receivedOfType(context, "BREATHE"),
+            phoneDownsReceived = SocialStats.receivedOfType(context, "PHONE_DOWN"),
             thanksReceived = SocialStats.receivedOfType(context, "THANKS"),
             invitesReceived = listOf("LUNCH", "DINNER", "WEEKEND_WALK").sumOf { SocialStats.receivedOfType(context, it) },
             likesSent = SocialStats.sentOfType(context, "MEAL_LIKE") + SocialStats.sentOfType(context, "ANSWER_LIKE"),
