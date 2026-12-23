@@ -11,6 +11,7 @@ object ChatQuickLines {
         hour: Int,
         lastInteraction: Long? = null,
         welcomedBack: Boolean = false,
+        myWeekGoal: WeekGoal? = null,
     ): List<String> {
         val front = buildList {
             // 隔了幾天又回來記錄：只歡迎，不問為什麼沒記。
@@ -29,7 +30,10 @@ object ChatQuickLines {
             if (friend != null && friend.mealsOn(today).isNotEmpty()) add("你今天吃的看起來好好吃")
             if (friend != null && !friend.paused && friend.waterDoneOn(today)) add("今天喝水達標耶 💧")
             if (friend?.badgeOn(today) != null) add("恭喜拿到新徽章 🏅")
-            friend?.weekGoalOn(today)?.let { add("這週「${it.label}」一起加油 🌱") }
+            friend?.weekGoalOn(today)?.let {
+                if (it == myWeekGoal) add("我們這週都選了「${it.label}」，一起努力 🤝")
+                else add("這週「${it.label}」一起加油 🌱")
+            }
             // 連續記錄里程碑：只看天數，不提吃多少。
             if (friend != null && !friend.paused) {
                 FriendSquad.milestoneOf(friend, today)?.let { add("連續記錄 $it 天，好厲害 🎉") }
