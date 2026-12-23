@@ -708,8 +708,9 @@ fun FriendsScreen(
                 val myAnswer = state.account?.answerOn(today)
                 val myWaterDone = state.account?.waterDoneOn(today) == true
                 val iLoggedToday = state.account?.asStatus()?.loggedOn(today) ?: true
-                val feed = remember(state.friends, today, duoStreaks, myMood, myAnswer, myWaterDone, interactionStreaks, lastInteractions, iLoggedToday) {
-                    FriendFeed.today(state.friends, today, duoStreaks, myMood, myAnswer, myWaterDone, interactionStreaks, lastInteractions, iLoggedToday)
+                val welcomedBack = remember(state.friends, today) { app.fitbite.core.data.WelcomeBackDays.today(appContext, today) }
+                val feed = remember(state.friends, today, duoStreaks, myMood, myAnswer, myWaterDone, interactionStreaks, lastInteractions, iLoggedToday, welcomedBack) {
+                    FriendFeed.today(state.friends, today, duoStreaks, myMood, myAnswer, myWaterDone, interactionStreaks, lastInteractions, iLoggedToday, welcomedBack)
                 }
                 if (feed.isNotEmpty()) {
                     FeedCard(feed) { uid -> chatWith = state.friends.firstOrNull { it.uid == uid } }

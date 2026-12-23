@@ -302,6 +302,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         }
         val snapshot = seen + friends.mapNotNull { f -> f.lastLoggedDay?.let { f.uid to it } }
         prefs.edit().putStringSet(KEY_LAST_SEEN, snapshot.map { (uid, day) -> "$uid=$day" }.toSet()).apply()
+        app.fitbite.core.data.WelcomeBackDays.record(applicationContext, back.map { it.uid }, today)
         val (title, text) = app.fitbite.core.domain.WelcomeBack.notice(back.map { it.name }) ?: return
         val single = back.singleOrNull()?.uid
         val cheer = single?.let {
