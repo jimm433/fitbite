@@ -23,5 +23,9 @@ class YearRecapTest {
             YearRecap.notice(42, 3, 120),
         )
         assertEquals("你有 1 位好友。明年也一起好好吃飯 🎆", YearRecap.notice(0, 1, 1).second)
+        assertEquals(
+            "你有 2 位好友，今年有 45 天和好友一起記錄，送出了 10 次關心。明年也一起好好吃飯 🎆",
+            YearRecap.notice(10, 2, 1, duoDays = 45).second,
+        )
     }
 }
