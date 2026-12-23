@@ -433,6 +433,7 @@ fun FriendsScreen(
                 app.fitbite.core.domain.FriendMemories.lines(
                     f, today, duo, talked, state.challenges,
                     myWeekGoal = state.account?.let { app.fitbite.core.domain.WeekGoal.current(it.weekGoal, it.weekGoalDay, today) },
+                    myUid = state.account?.uid,
                 ) +
                 app.fitbite.core.domain.FriendMemories.recentReceived(
                     state.inbox.filter { it.fromUid == f.uid }.sortedByDescending { it.createdAtMillis }.map { it.receivedDay() to it.text },
