@@ -70,6 +70,7 @@ object BadgeProgress {
             breathesSent = SocialStats.sentOfType(context, "BREATHE"),
             phoneDownsSent = SocialStats.sentOfType(context, "PHONE_DOWN"),
             sunshinesSent = SocialStats.sentOfType(context, "SUNSHINE"),
+            habitInvitesSent = app.fitbite.core.domain.WeeklyRecap.HABIT_TYPES.sumOf { SocialStats.sentOfType(context, it.name) },
             breathesReceived = SocialStats.receivedOfType(context, "BREATHE"),
             phoneDownsReceived = SocialStats.receivedOfType(context, "PHONE_DOWN"),
             sunshinesReceived = SocialStats.receivedOfType(context, "SUNSHINE"),
