@@ -2007,7 +2007,7 @@ private fun BirthdayDialog(current: String?, onDismiss: () -> Unit, onSave: (Str
 
 private fun InboxItem.receivedOn(today: Long): Boolean = receivedDay() == today
 
-private fun InboxItem.receivedDay(): Long =
+internal fun InboxItem.receivedDay(): Long =
     java.time.Instant.ofEpochMilli(createdAtMillis).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay()
 
 /** 最近 [days] 天內（含今天）收到的。 */

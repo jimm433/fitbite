@@ -71,6 +71,19 @@ class FriendsWidget : GlanceAppWidget() {
         }
         val hugged = friends.filter { repo.sentToday(it.uid, app.fitbite.core.domain.FriendInteraction.HUG) }.map { it.uid }.toSet()
         val happySent = friends.filter { repo.sentToday(it.uid, app.fitbite.core.domain.FriendInteraction.HAPPY_TOO) }.map { it.uid }.toSet()
+        // 最近收到的互動（回謝不算），用來看連續互相關心；讀不到就不顯示。
+        val receivedDays: Map<String, Set<Long>> = if (signedIn && friends.isNotEmpty()) {
+            try {
+                kotlinx.coroutines.withTimeoutOrNull(3000) { repo.inbox.first() }.orEmpty()
+                    .filter { it.type != app.fitbite.core.domain.FriendInteraction.THANKS }
+                    .groupBy { it.fromUid }
+                    .mapValues { (_, items) -> items.map { it.receivedDay() }.toSet() }
+            } catch (_: Exception) {
+                emptyMap()
+            }
+        } else {
+            emptyMap()
+        }
         val ateWell = friends.filter { repo.sentToday(it.uid, app.fitbite.core.domain.FriendInteraction.EAT_WELL) }.map { it.uid }.toSet()
         val activeChallenges = if (signedIn) {
             try {
@@ -151,7 +164,14 @@ class FriendsWidget : GlanceAppWidget() {
                                 careMark = app.fitbite.core.domain.CareHint.widgetMark(f, today, f.uid in hugged) +
                                     app.fitbite.core.domain.CareHint.hungryMark(f, today, f.uid in ateWell) +
                                     app.fitbite.core.domain.CareHint.happyMark(f, today, f.uid in happySent) +
-                                    app.fitbite.core.domain.DailyQuestion.widgetMark(f.answerOn(today), myAnswer),
+                                    app.fitbite.core.domain.DailyQuestion.widgetMark(f.answerOn(today), myAnswer) +
+                                    app.fitbite.core.domain.CareHint.streakMark(
+                                        app.fitbite.core.domain.MutualCare.streak(
+                                            app.fitbite.core.data.InteractionDays.get(context, f.uid),
+                                            receivedDays[f.uid].orEmpty(),
+                                            today,
+                                        ),
+                                    ),
                             )
                         }
                         if (ordered.size > rows) {
