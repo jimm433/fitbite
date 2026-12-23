@@ -52,6 +52,7 @@ object BadgeProgress {
             recommendsSent = SocialStats.sentOfType(context, "RECOMMEND"),
             mealInvitesSent = SocialStats.sentOfType(context, "LUNCH") + SocialStats.sentOfType(context, "DINNER"),
             walkInvitesSent = SocialStats.sentOfType(context, "WEEKEND_WALK"),
+            stretchInvitesSent = SocialStats.sentOfType(context, "STRETCH"),
             visitsSent = SocialStats.sentOfType(context, "VISIT"),
             pokesSent = SocialStats.sentOfType(context, "POKE"),
             waterRemindersSent = SocialStats.sentOfType(context, "WATER"),
