@@ -221,6 +221,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             HIGH_FIVE -> "擊掌回去 ✋"
             HELLO -> "也打個招呼 👋"
             YEAR_THANKS -> "也謝謝你 🙏"
+            CHALLENGE_CHEER -> "一起打勾 💪"
             else -> null
         }
 

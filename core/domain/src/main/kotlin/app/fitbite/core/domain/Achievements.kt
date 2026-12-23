@@ -48,6 +48,7 @@ object Achievements {
         /** 跟好友說早安的次數。 */
         val goodMorningsSent: Int = 0,
         val highFivesSent: Int = 0,
+        val challengeCheersSent: Int = 0,
         /** 挑戰裡全員連續到齊最長幾天。 */
         val bestTeamStreak: Int = 0,
         /** 早午晚餐都有記錄的天數（只看有沒有吃，不看吃多少）。 */
@@ -95,6 +96,7 @@ object Achievements {
         Badge("team_streak_3", "默契小隊", "挑戰裡連續 3 天全員都完成", stats.bestTeamStreak, 3),
         Badge("good_morning_5", "早安使者", "跟好友說 5 次早安", stats.goodMorningsSent, 5),
         Badge("high_five_10", "擊掌達人", "跟好友擊掌 10 次", stats.highFivesSent, 10),
+        Badge("challenge_cheer_5", "挑戰啦啦隊", "幫一起挑戰的好友加油 5 次", stats.challengeCheersSent, 5),
         Badge("year_thanks_3", "感恩的心", "年末向好友說「謝謝今年」3 次", stats.yearThanksSent, 3),
         Badge("hello_3", "重新聯絡", "主動跟好久沒互動的好友打招呼 3 次", stats.hellosSent, 3),
         Badge("cheers_5", "喝水夥伴", "和好友一起喝水達標並乾杯 5 次", stats.waterCheersSent, 5),
