@@ -89,6 +89,8 @@ object ChatQuickLines {
         return when {
             got.isEmpty() -> null
             FriendInteraction.BIRTHDAY in got -> "謝謝你的生日祝福 🎂"
+            FriendInteraction.BADGE_CHEER in got -> "謝謝你的恭喜，好開心 🏅"
+            FriendInteraction.HIGH_FIVE in got -> "耶，擊掌 🙌 一起繼續加油"
             FriendInteraction.HUG in got -> "謝謝你的抱抱，好多了 🤗"
             got.any { it in CHEERS } -> "謝謝你的加油，我會努力的 💪"
             got.any { it == FriendInteraction.MEAL_LIKE || it == FriendInteraction.ANSWER_LIKE } -> "謝謝你的讚 😊"
