@@ -215,7 +215,10 @@ enum class FriendInteraction(val label: String, val message: String) {
             if (hour in LUNCH_HOURS) add(LUNCH)
             if (hour in DINNER_HOURS) add(DINNER)
             // 對方說累了，晚上 7 點起就可以先說晚安。
-            if (hour in GOODNIGHT_HOURS || (status.moodOn(today) == Mood.TIRED && hour in 19..20)) add(GOODNIGHT)
+            // 對方說累了、或這週的小目標是早點睡，晚上 7／8 點起就可以先說晚安。
+            val earlyNight = (status.moodOn(today) == Mood.TIRED && hour in 19..20) ||
+                (status.weekGoalOn(today) == WeekGoal.SLEEP && hour == 20)
+            if (hour in GOODNIGHT_HOURS || earlyNight) add(GOODNIGHT)
             if (hour in WEEKEND_WALK_HOURS && isWeekend(today)) add(WEEKEND_WALK)
             if (hour in WEEK_THANKS_HOURS && isSunday(today)) add(WEEK_THANKS)
             add(VISIT)
