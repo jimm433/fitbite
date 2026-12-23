@@ -13,6 +13,10 @@ object CareHint {
     fun widgetMark(friend: FriendStatus, today: Long, hugged: Boolean): String =
         if (!hugged && friend.moodOn(today) in setOf(Mood.TIRED, Mood.STRESSED)) " 🤗" else ""
 
+    /** 好友小工具：說好餓、今天還沒提醒過的好友名字旁加 🍚。 */
+    fun hungryMark(friend: FriendStatus, today: Long, reminded: Boolean): String =
+        if (!reminded && friend.moodOn(today) == Mood.HUNGRY) " 🍚" else ""
+
     /** 晚上 7–9 點提醒一次（每天最多一次）。 */
     fun shouldNotify(hour: Int, today: Long, lastDay: Long?): Boolean = hour in 19..21 && lastDay != today
 
