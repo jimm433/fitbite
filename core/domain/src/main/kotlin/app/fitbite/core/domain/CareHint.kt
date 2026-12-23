@@ -22,6 +22,9 @@ object CareHint {
         if (!sent && friend.moodOn(today) == Mood.GREAT) " ✨" else ""
 
     /** 小工具：連續 3 天以上互相關心的好友名字旁加 🔥。 */
+    /** 對方今天揪我或跟我問候、我還沒回。 */
+    fun answerMark(pending: Boolean): String = if (pending) " 💌" else ""
+
     fun streakMark(mutualStreak: Int): String = if (mutualStreak >= 3) " 🔥" else ""
 
     /** 晚上 7–9 點提醒一次（每天最多一次）。 */
