@@ -868,7 +868,12 @@ fun FriendsScreen(
                             val received = state.inbox.filter { it.fromUid == f.uid && it.type != FriendInteraction.THANKS }.map { it.receivedDay() }.toSet()
                             if (today !in sent || today !in received) return@mapNotNull null
                             f.uid to app.fitbite.core.domain.MutualCare.streak(sent, received, today)
-                        }.toMap())
+                        }.toMap(),
+                        weekendWishesToReturn = state.inbox
+                            .filter { it.type == FriendInteraction.HAPPY_WEEKEND && it.receivedOn(today) }
+                            .map { it.fromUid }
+                            .filterNot { sentToday(it, FriendInteraction.HAPPY_WEEKEND) }
+                            .toSet())
                 }
                 if (feed.isNotEmpty()) {
                     FeedCard(feed) { uid -> chatWith = state.friends.firstOrNull { it.uid == uid } }

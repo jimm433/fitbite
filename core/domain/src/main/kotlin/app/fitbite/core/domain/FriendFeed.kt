@@ -37,6 +37,8 @@ object FriendFeed {
         mutualStreaksToKeep: Map<String, Int> = emptyMap(),
         /** 今天也互相關心了的好友，連續幾天（到 7、14、30 天時置頂一則）。 */
         mutualStreaksToday: Map<String, Int> = emptyMap(),
+        /** 今天祝我週末愉快、我還沒回祝的好友。 */
+        weekendWishesToReturn: Set<String> = emptySet(),
     ): List<Item> = buildList {
         // 生日不算進度，暫停分享時也照樣提醒。
         friends.filter { Birthday.isToday(it.birthday, today) }.forEach { f ->
@@ -72,6 +74,9 @@ object FriendFeed {
             // 連續互相關心中、今天還沒關心對方：溫和提一句，不催。
             mutualStreaksToday[f.uid]?.takeIf { it in MUTUAL_MILESTONES }?.let {
                 add(Item(f.uid, f.name, f.mascot, "你們連續互相關心 $it 天了 💞", highlight = true))
+            }
+            if (f.uid in weekendWishesToReturn) {
+                add(Item(f.uid, f.name, f.mascot, "祝你週末愉快 🎉 也回祝一聲吧"))
             }
             mutualStreaksToKeep[f.uid]?.takeIf { it >= 2 }?.let {
                 add(Item(f.uid, f.name, f.mascot, "你們已經連續 $it 天互相關心，今天也關心一下吧 💞"))
