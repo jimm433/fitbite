@@ -504,6 +504,7 @@ fun FriendsScreen(
             challenges = state.challenges,
             myAnswer = state.account?.answerOn(java.time.LocalDate.now().toEpochDay()),
             myMood = state.account?.takeIf { !it.paused }?.let { Mood.today(it.mood, it.moodDay, java.time.LocalDate.now().toEpochDay()) },
+            receivedToday = state.inbox.filter { it.fromUid == f.uid && it.receivedDay() == java.time.LocalDate.now().toEpochDay() }.map { it.type },
         )
     }
 

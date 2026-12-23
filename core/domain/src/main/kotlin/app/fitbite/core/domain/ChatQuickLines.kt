@@ -15,9 +15,11 @@ object ChatQuickLines {
         challenges: List<Challenge> = emptyList(),
         myAnswer: String? = null,
         myMood: Mood? = null,
+        receivedToday: List<FriendInteraction> = emptyList(),
     ): List<String> {
         val front = buildList {
             friend?.let { challengeLine(challenges, it.uid, today) }?.let { add(it) }
+            thanksLine(receivedToday)?.let { add(it) }
             // 隔了幾天又回來記錄：只歡迎，不問為什麼沒記。
             if (welcomedBack) add("歡迎回來！一起慢慢來 😊")
             if (InteractionStreak.wantsHello(lastInteraction, today)) add("好久不見！最近好嗎？")
@@ -58,6 +60,22 @@ object ChatQuickLines {
         val base = if (hour in 21..23 || hour in 0..3) BASE else BASE - "晚安～"
         return (front + base).distinct()
     }
+
+    /** 對方今天送過互動：回一句謝謝（抱抱、加油優先）。對方只是回謝就不再回謝。 */
+    fun thanksLine(received: List<FriendInteraction>): String? {
+        val got = received.filter { it != FriendInteraction.THANKS }
+        return when {
+            got.isEmpty() -> null
+            FriendInteraction.HUG in got -> "謝謝你的抱抱，好多了 🤗"
+            got.any { it in CHEERS } -> "謝謝你的加油，我會努力的 💪"
+            else -> "謝謝你今天的關心 😊"
+        }
+    }
+
+    private val CHEERS = setOf(
+        FriendInteraction.CHEER, FriendInteraction.GOAL_CHEER, FriendInteraction.CHALLENGE_CHEER,
+        FriendInteraction.QUOTE, FriendInteraction.ALMOST,
+    )
 
     /** 兩個人今天心情一樣：說出來（累或有壓力時互相打氣）。 */
     fun sameMoodLine(mine: Mood?, theirs: Mood?): String? {
