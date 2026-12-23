@@ -22,14 +22,25 @@ object SocialStats {
             .putInt(KEY_SENT, prefs.getInt(KEY_SENT, 0) + 1)
             .putInt(dayKey, prefs.getInt(dayKey, 0) + 1)
         if (type != null) edit.putInt("$KEY_TYPE_PREFIX$type", prefs.getInt("$KEY_TYPE_PREFIX$type", 0) + 1)
+        if (type != null && app.fitbite.core.domain.WeeklyRecap.HABIT_TYPES.any { it.name == type }) {
+            val habitKey = "$KEY_HABIT_DAY_PREFIX$today"
+            edit.putInt(habitKey, prefs.getInt(habitKey, 0) + 1)
+        }
         // 只留最近兩週的每日計數。
-        prefs.all.keys.filter { it.startsWith(KEY_DAY_PREFIX) }
-            .filter { (it.removePrefix(KEY_DAY_PREFIX).toLongOrNull() ?: 0L) < today - 14 }
+        prefs.all.keys.filter { it.startsWith(KEY_DAY_PREFIX) || it.startsWith(KEY_HABIT_DAY_PREFIX) }
+            .filter { (it.substringAfterLast("_").toLongOrNull() ?: 0L) < today - 14 }
             .forEach { edit.remove(it) }
         edit.apply()
     }
 
     private const val KEY_DAY_PREFIX = "sent_day_"
+    private const val KEY_HABIT_DAY_PREFIX = "habit_day_"
+
+    /** [from]..[to] 之間揪好友一起做好習慣的次數。 */
+    fun habitInvitesBetween(context: Context, from: Long, to: Long): Int {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return (from..to).sumOf { prefs.getInt("$KEY_HABIT_DAY_PREFIX$it", 0) }
+    }
     private const val KEY_TYPE_PREFIX = "sent_type_"
 
     /** [from]..[to]（epoch day）之間送出的好友互動次數。 */

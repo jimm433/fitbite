@@ -15,6 +15,12 @@ object WeeklyRecap {
     fun shouldSend(dayOfWeek: Int, hour: Int, weekStart: Long, lastSentWeekStart: Long?): Boolean =
         dayOfWeek == 7 && hour >= SEND_HOUR && lastSentWeekStart != weekStart
 
+    /** 算進「一起做好習慣」的互動。 */
+    val HABIT_TYPES = setOf(
+        FriendInteraction.STRETCH, FriendInteraction.FRUIT, FriendInteraction.BREATHE,
+        FriendInteraction.SUNSHINE, FriendInteraction.WEEKEND_WALK, FriendInteraction.PHONE_DOWN,
+    )
+
     fun message(
         loggedDays: Int,
         waterDays: Int,
@@ -32,6 +38,8 @@ object WeeklyRecap {
         sameAnswers: Int = 0,
         /** 這週有幾天你關心了好友、也收到好友的關心。 */
         mutualDays: Int = 0,
+        /** 這週揪好友一起做好習慣（伸展、水果、深呼吸、曬太陽、散步、放下手機）幾次。 */
+        habitInvites: Int = 0,
     ): String {
         val first = when {
             loggedDays >= 7 -> "這週 7 天全都有記錄，太穩了！"
@@ -50,6 +58,7 @@ object WeeklyRecap {
         if (received > 0) parts += "好友這週送了你 $received 次關心 💌"
         if (careDays >= 5) parts += "這週有 $careDays 天都有關心好友 💌"
         if (mutualDays >= 3) parts += "有 $mutualDays 天你和好友互相關心 💞"
+        if (habitInvites >= 2) parts += "揪好友一起做好習慣 $habitInvites 次 🌱"
         if (friendsCared >= 2) parts += "一共關心了 $friendsCared 位好友 🤝"
         if (groupAllDays > 0) parts += "好友分組全員到齊 $groupAllDays 天 🎉"
         if (teamDoneDays > 0) parts += "挑戰全員到齊 $teamDoneDays 天 🙌"

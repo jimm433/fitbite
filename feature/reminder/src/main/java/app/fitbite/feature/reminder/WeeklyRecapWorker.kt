@@ -64,7 +64,8 @@ class WeeklyRecapWorker(context: Context, params: WorkerParameters) : CoroutineW
             SocialStats.teamDoneDaysBetween(ctx, weekStart, today), SocialStats.receivedBetween(ctx, weekStart, today),
             SocialStats.answerDaysBetween(ctx, weekStart, today),
             sameAnswers = SocialStats.sameAnswersBetween(ctx, weekStart, today),
-            mutualDays = mutualDays)
+            mutualDays = mutualDays,
+            habitInvites = SocialStats.habitInvitesBetween(ctx, weekStart, today))
         if (notify(ctx, "${mascot.nameZh}的一週回顧", text)) {
             prefs.edit().putLong(KEY_LAST_WEEK, weekStart).apply()
         }
