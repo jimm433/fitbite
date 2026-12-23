@@ -168,6 +168,8 @@ private fun FriendRow(
                 // 今天隔了幾天又回來記錄。
                 if (back && f.loggedOn(today)) append(" 👋")
                 if (mood != null) append(" ${mood.emoji}")
+                // 寬版也顯示這週小目標的圖示。
+                if (showMood) f.weekGoalOn(today)?.let { append(" ${it.emoji}") }
             },
             style = TextStyle(color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium),
             maxLines = 1,
