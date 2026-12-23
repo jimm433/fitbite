@@ -108,6 +108,22 @@ object SocialStats {
         if (day.toString() !in days) prefs.edit().putStringSet(KEY_ANSWER_DAYS, days + day.toString()).apply()
     }
 
+    private const val KEY_SAME_ANSWERS = "same_answers"
+
+    /** 和某位好友每日一問回答一樣的次數（存 uid@日期 避免重複）。 */
+    fun sameAnswers(context: Context, uid: String): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(KEY_SAME_ANSWERS, emptySet()).orEmpty()
+            .count { it.substringBeforeLast('@') == uid }
+
+    fun recordSameAnswers(context: Context, uids: Collection<String>, day: Long) {
+        if (uids.isEmpty()) return
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val set = prefs.getStringSet(KEY_SAME_ANSWERS, emptySet()).orEmpty()
+        val add = uids.map { "$it@$day" }
+        if (set.containsAll(add)) return
+        prefs.edit().putStringSet(KEY_SAME_ANSWERS, set + add).apply()
+    }
+
     private const val KEY_TEAM_DONE_DAYS = "team_done_days"
 
     /** 有挑戰全員都打勾的日期（一週回顧用）。 */

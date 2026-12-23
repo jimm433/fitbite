@@ -434,6 +434,7 @@ fun FriendsScreen(
                     f, today, duo, talked, state.challenges,
                     myWeekGoal = state.account?.let { app.fitbite.core.domain.WeekGoal.current(it.weekGoal, it.weekGoalDay, today) },
                     myUid = state.account?.uid,
+                    sameAnswers = SocialStats.sameAnswers(ctx, f.uid),
                 ) +
                 app.fitbite.core.domain.FriendMemories.recentReceived(
                     state.inbox.filter { it.fromUid == f.uid }.sortedByDescending { it.createdAtMillis }.map { it.receivedDay() to it.text },
@@ -579,6 +580,15 @@ fun FriendsScreen(
     }
     val duoWeeks = remember(state.friends, today, duoVersion) {
         state.friends.associate { it.uid to DuoStreak.week(DuoDays.get(appContext, it.uid), today) }
+    }
+    // 每日一問和好友回答一樣：記下來給「我們的小檔案」用。
+    LaunchedEffect(state.friends, state.account) {
+        val mine = state.account?.answerOn(today) ?: return@LaunchedEffect
+        SocialStats.recordSameAnswers(
+            appContext,
+            state.friends.filter { f -> f.answerOn(today)?.let { FriendFeed.sameAnswer(it, mine) } == true }.map { it.uid },
+            today,
+        )
     }
     LaunchedEffect(state.challenges) {
         SocialStats.recordChallengesFinished(appContext, state.challenges.filter { it.isFinished(today) }.map { it.id })
