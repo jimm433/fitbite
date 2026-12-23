@@ -138,6 +138,16 @@ object SocialStats {
         if (days > prefs.getInt(KEY_MUTUAL_STREAK, 0)) prefs.edit().putInt(KEY_MUTUAL_STREAK, days).apply()
     }
 
+    /** 跟某位好友連續互相關心最長幾天（我們的小檔案用）。 */
+    fun bestMutualStreakWith(context: Context, uid: String): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("$KEY_MUTUAL_STREAK@$uid", 0)
+
+    fun recordMutualStreakWith(context: Context, uid: String, days: Int) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val key = "$KEY_MUTUAL_STREAK@$uid"
+        if (days > prefs.getInt(key, 0)) prefs.edit().putInt(key, days).apply()
+    }
+
     private const val KEY_GROUP_ALL_DAYS = "group_all_days"
 
     /** 有分組全員都記錄的天數（徽章用，存日期避免重複）。 */
