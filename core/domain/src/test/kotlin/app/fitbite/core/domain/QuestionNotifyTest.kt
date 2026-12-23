@@ -21,3 +21,12 @@ class QuestionNotifyTest {
         assertEquals(FriendNotifyKind.FRIEND_NEWS, FriendNotifyKind.of(4128))
     }
 }
+
+class SameAnswerNoticeTest {
+    @org.junit.Test fun notice() {
+        org.junit.Assert.assertNull(DailyQuestion.sameNotice(emptyList(), "麵"))
+        org.junit.Assert.assertEquals("你和 小美 今天的回答一樣：「麵」💭", DailyQuestion.sameNotice(listOf("小美"), "麵"))
+        org.junit.Assert.assertEquals("有 2 位好友今天的回答跟你一樣：「麵」💭", DailyQuestion.sameNotice(listOf("A", "B"), "麵"))
+        org.junit.Assert.assertEquals(FriendNotifyKind.FRIEND_NEWS, FriendNotifyKind.of(4129))
+    }
+}

@@ -43,6 +43,13 @@ object DailyQuestion {
     fun likable(friends: List<FriendStatus>, today: Long, liked: (String) -> Boolean): List<String> =
         friends.filter { it.answerOn(today) != null && !liked(it.uid) }.map { it.uid }
 
+    /** 好友今天的回答跟你一樣：通知內文（一位叫名字，多位說人數）。 */
+    fun sameNotice(names: List<String>, answer: String): String? = when (names.size) {
+        0 -> null
+        1 -> "你和 ${names[0]} 今天的回答一樣：「$answer」💭"
+        else -> "有 ${names.size} 位好友今天的回答跟你一樣：「$answer」💭"
+    }
+
     /** 今日一問卡的小統計：幾位好友回答了、幾位跟你一樣。 */
     fun answeredLine(answered: Int, total: Int, same: Int): String? = when {
         answered <= 0 || total <= 0 -> null
