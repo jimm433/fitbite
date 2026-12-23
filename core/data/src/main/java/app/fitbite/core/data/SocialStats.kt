@@ -69,6 +69,17 @@ object SocialStats {
         if (days > prefs.getInt(KEY_LONGEST_FRIENDSHIP, 0)) prefs.edit().putInt(KEY_LONGEST_FRIENDSHIP, days).apply()
     }
 
+    private const val KEY_TEAM_STREAK = "best_team_streak"
+
+    /** 挑戰裡全員連續到齊最長幾天（徽章用）。 */
+    fun bestTeamStreak(context: Context): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_TEAM_STREAK, 0)
+
+    fun recordTeamStreak(context: Context, days: Int) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (days > prefs.getInt(KEY_TEAM_STREAK, 0)) prefs.edit().putInt(KEY_TEAM_STREAK, days).apply()
+    }
+
     private const val KEY_GROUP_ALL_DAYS = "group_all_days"
 
     /** 有分組全員都記錄的天數（徽章用，存日期避免重複）。 */

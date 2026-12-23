@@ -627,6 +627,9 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         val notified = prefs.getStringSet(KEY_TEAM_DONE, emptySet()).orEmpty()
             .filter { it.substringAfterLast('@').toLongOrNull() == today }
             .toSet()
+        // 記下最長的全員連續到齊天數（徽章「默契小隊」用）。
+        active.filter { it.members.size >= 2 }.maxOfOrNull { it.allDoneStreak(today) }
+            ?.let { app.fitbite.core.data.SocialStats.recordTeamStreak(applicationContext, it) }
         val fresh = active.filter { it.members.size >= 2 && it.everyoneDone(today) }
             .map { it to "${it.id}@$today" }
             .filter { it.second !in notified }

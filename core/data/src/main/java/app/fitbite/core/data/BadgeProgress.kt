@@ -37,6 +37,7 @@ object BadgeProgress {
             holidayWishesSent = SocialStats.sentOfType(context, "XMAS") + SocialStats.sentOfType(context, "NEW_YEAR") + SocialStats.sentOfType(context, "LUNAR_NEW_YEAR"),
             yearThanksSent = SocialStats.sentOfType(context, "YEAR_THANKS"),
             goodMorningsSent = SocialStats.sentOfType(context, "GOOD_MORNING"),
+            bestTeamStreak = SocialStats.bestTeamStreak(context),
             anniversaryWishesSent = SocialStats.sentOfType(context, "ANNIVERSARY"),
             threeMealDays = entries.groupBy { it.epochDay }
                 .count { (_, list) -> Challenge.threeMealsLogged(list.map { it.mealType }) },
