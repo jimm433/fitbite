@@ -723,6 +723,17 @@ fun FriendsScreen(
                         state.inbox.filter { it.type == FriendInteraction.EAT_WELL && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
                         state.account?.takeIf { !it.paused }?.let { Mood.today(it.mood, it.moodDay, today) },
                     ),
+                    remember(state.friends, state.inbox, today) {
+                        app.fitbite.core.domain.MutualCare.myCardLine(
+                            state.friends.count { f ->
+                                app.fitbite.core.domain.MutualCare.streak(
+                                    app.fitbite.core.data.InteractionDays.get(appContext, f.uid),
+                                    state.inbox.filter { it.fromUid == f.uid && it.type != FriendInteraction.THANKS }.map { it.receivedDay() }.toSet(),
+                                    today,
+                                ) >= 3
+                            },
+                        )
+                    },
                 ).joinToString("\n").ifEmpty { null },
                 hugsLine = app.fitbite.core.domain.CareHint.receivedLine(
                     state.inbox.count { it.type == FriendInteraction.HUG && it.receivedOn(today) },

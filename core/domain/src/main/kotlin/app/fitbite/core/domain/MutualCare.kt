@@ -19,6 +19,10 @@ object MutualCare {
         return n
     }
 
+    /** 我的卡片：跟幾位好友連續 3 天以上互相關心中。 */
+    fun myCardLine(friendsOnStreak: Int): String? =
+        if (friendsOnStreak > 0) "🔥 你跟 $friendsOnStreak 位好友連續互相關心中" else null
+
     /** 連續 2 天以上才顯示。 */
     fun streakLine(sent: Set<Long>, received: Set<Long>, today: Long): String? =
         streak(sent, received, today).takeIf { it >= 2 }?.let { "🔥 已經連續 $it 天互相關心" }
