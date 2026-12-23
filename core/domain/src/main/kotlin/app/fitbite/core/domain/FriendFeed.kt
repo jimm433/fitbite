@@ -5,7 +5,9 @@ package app.fitbite.core.domain
  */
 object FriendFeed {
     /** 今天互相揪了同一種好習慣。 */
-    fun habitTogetherLine(type: FriendInteraction): String = "今天你們互相揪了「${type.label}」，一起做好習慣 🌱"
+    fun habitTogetherLine(type: FriendInteraction): String = "$HABIT_TOGETHER_PREFIX${type.label}」，一起做好習慣 🌱"
+
+    const val HABIT_TOGETHER_PREFIX = "今天你們互相揪了「"
 
     /** 收到的互動旁要不要多一顆「聊聊」：邀你分享好事、或好久不見來打招呼時，直接到聊天說說。 */
     fun opensChat(type: FriendInteraction): Boolean =

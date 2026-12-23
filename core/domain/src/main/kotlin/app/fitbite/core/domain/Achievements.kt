@@ -86,6 +86,8 @@ object Achievements {
         val habitInvitesSent: Int = 0,
         /** 揪過好友做的好習慣有幾種（最多 WeeklyRecap.HABIT_TYPES.size）。 */
         val habitKindsSent: Int = 0,
+        /** 跟好友互相揪了同一種好習慣的天數。 */
+        val habitTogetherDays: Int = 0,
         val breathesReceived: Int = 0,
         val phoneDownsReceived: Int = 0,
         val sunshinesReceived: Int = 0,
@@ -156,6 +158,7 @@ object Achievements {
         Badge("walk_3", "散步好夥伴", "週末揪好友一起散步 3 次", stats.walkInvitesSent, 3),
         Badge("fruit_5", "水果小隊", "下午揪好友一起吃水果 5 次", stats.fruitInvitesSent, 5),
         Badge("breathe_3", "深呼吸夥伴", "陪有壓力的好友一起深呼吸 3 次", stats.breathesSent, 3),
+        Badge("habit_together_5", "好習慣默契", "跟好友互相揪了同一種好習慣 5 天", stats.habitTogetherDays, 5),
         Badge("habit_all", "好習慣全制霸", "動一動、吃水果、深呼吸、曬太陽、散步、放下手機都揪過好友", stats.habitKindsSent, WeeklyRecap.HABIT_TYPES.size),
         Badge("habit_20", "好習慣領隊", "揪好友一起做好習慣累計 20 次", stats.habitInvitesSent, 20),
         Badge("good_thing_5", "小確幸分享家", "晚上邀好友分享好事 5 次", stats.goodThingsSent, 5),
