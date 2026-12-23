@@ -32,6 +32,8 @@ object FriendFeed {
         /** 今天已送過「一起開心」的好友；null 時不提醒。 */
         happySent: Set<String>? = null,
         myMeals: List<String> = emptyList(),
+        /** 今天我還沒關心過的好友，你們連續互相關心了幾天。 */
+        mutualStreaksToKeep: Map<String, Int> = emptyMap(),
     ): List<Item> = buildList {
         // 生日不算進度，暫停分享時也照樣提醒。
         friends.filter { Birthday.isToday(it.birthday, today) }.forEach { f ->
@@ -63,6 +65,10 @@ object FriendFeed {
             // 好一陣子沒互動的好友今天有記錄：正好打聲招呼。
             if (f.loggedOn(today) && InteractionStreak.wantsHello(lastInteractions[f.uid], today)) {
                 add(Item(f.uid, f.name, f.mascot, "今天有記錄，你們好一陣子沒互動了，打聲招呼吧 👋"))
+            }
+            // 連續互相關心中、今天還沒關心對方：溫和提一句，不催。
+            mutualStreaksToKeep[f.uid]?.takeIf { it >= 2 }?.let {
+                add(Item(f.uid, f.name, f.mascot, "你們已經連續 $it 天互相關心，今天也關心一下吧 💞"))
             }
             interactionStreaks[f.uid]?.takeIf { it >= 7 && DuoStreak.isMilestone(it) }?.let {
                 add(Item(f.uid, f.name, f.mascot, "你們連續互動 $it 天了 ✨", highlight = true))
