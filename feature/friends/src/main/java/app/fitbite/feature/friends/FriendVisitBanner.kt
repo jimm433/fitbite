@@ -55,8 +55,11 @@ fun FriendVisitBanner(onOpen: () -> Unit) {
     val text = app.fitbite.core.domain.VisitBannerText.of(latest.type, fromName, mascot.nameZh, latest.text)
     // 首頁直接回謝：對方送的不是回謝、今天也還沒回謝過才顯示。
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // 晚安、擊掌、打招呼、節日祝福：改成回送同一種。
+    val mirror = FriendInteraction.mirrorLabel(latest.type)
+    val replyType = if (mirror != null) latest.type else FriendInteraction.THANKS
     var thanked by androidx.compose.runtime.saveable.rememberSaveable(latest.id) {
-        androidx.compose.runtime.mutableStateOf(repo.sentToday(latest.fromUid, FriendInteraction.THANKS))
+        androidx.compose.runtime.mutableStateOf(repo.sentToday(latest.fromUid, replyType))
     }
     val canThank = latest.type != FriendInteraction.THANKS && latest.fromUid.isNotBlank()
     Surface(
@@ -80,14 +83,14 @@ fun FriendVisitBanner(onOpen: () -> Unit) {
                         thanked = true
                         scope.launch {
                             try {
-                                repo.send(latest.fromUid, FriendInteraction.THANKS)
+                                repo.send(latest.fromUid, replyType)
                             } catch (_: Exception) {
                                 thanked = false
                             }
                         }
                     },
                     enabled = !thanked,
-                ) { Text(if (thanked) "已回謝" else "回謝") }
+                ) { Text(if (thanked) (if (mirror != null) "已送出" else "已回謝") else (mirror ?: "回謝")) }
             }
         }
     }
