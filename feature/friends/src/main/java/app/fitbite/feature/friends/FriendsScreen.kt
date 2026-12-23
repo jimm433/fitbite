@@ -776,6 +776,8 @@ fun FriendsScreen(
                     friends = state.friends,
                     busy = busy,
                     onAnswer = onAnswerQuestion,
+                    likedToday = { sentToday(it, FriendInteraction.ANSWER_LIKE) },
+                    onLike = { onSend(it, FriendInteraction.ANSWER_LIKE) },
                 )
             }
         }
