@@ -1012,6 +1012,12 @@ fun FriendsScreen(
                     } else {
                         null
                     },
+                    // 邀你分享好事：直接打開聊天，說說今天的小確幸。
+                    onChat = if (app.fitbite.core.domain.FriendFeed.opensChat(item.type)) {
+                        state.friends.firstOrNull { it.uid == item.fromUid }?.let { f -> { chatWith = f } }
+                    } else {
+                        null
+                    },
                 )
             }
         }
@@ -1947,6 +1953,7 @@ private fun InboxRow(
     onDelete: () -> Unit,
     onThank: (() -> Unit)? = null,
     onSaveFood: (() -> Unit)? = null,
+    onChat: (() -> Unit)? = null,
 ) {
     val thankLabel = FriendInteraction.mirrorLabel(item.type) ?: "回謝"
     FriendsPanel {
@@ -1971,6 +1978,9 @@ private fun InboxRow(
             }
             if (onSaveFood != null) {
                 TextButton(onClick = onSaveFood) { Text("收藏") }
+            }
+            if (onChat != null) {
+                TextButton(onClick = onChat) { Text("聊聊") }
             }
             if (onThank != null) {
                 TextButton(onClick = onThank) { Text(thankLabel) }

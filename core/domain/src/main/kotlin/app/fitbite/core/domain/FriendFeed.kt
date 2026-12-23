@@ -4,6 +4,9 @@ package app.fitbite.core.domain
  * 好友今天的動態：從好友狀態整理成一則則短句（不含任何數字型的飲食資料）。
  */
 object FriendFeed {
+    /** 收到的互動旁要不要多一顆「聊聊」：邀你分享好事時，直接到聊天說說。 */
+    fun opensChat(type: FriendInteraction): Boolean = type == FriendInteraction.GOOD_THING
+
 
     /** 幾天沒記錄才提一句；太久（可能已經不用了）就不再提。 */
     const val MISSING_DAYS = 3L
