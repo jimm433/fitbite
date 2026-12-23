@@ -69,6 +69,7 @@ object Achievements {
         val badgeCheersSent: Int = 0,
         val invitesReceived: Int = 0,
         val snacksReceived: Int = 0,
+        val visitsReceived: Int = 0,
         val cheersReceived: Int = 0,
         /** 挑戰裡全員連續到齊最長幾天。 */
         val bestTeamStreak: Int = 0,
@@ -134,6 +135,7 @@ object Achievements {
         Badge("badge_cheer_3", "恭喜達人", "恭喜好友解鎖新徽章 3 次", stats.badgeCheersSent, 3),
         Badge("invited_5", "人氣飯友", "收到好友揪吃飯或散步 5 次", stats.invitesReceived, 5),
         Badge("snack_recv_5", "夥伴好開心", "夥伴收到好友送的點心 5 次", stats.snacksReceived, 5),
+        Badge("visit_recv_10", "熱鬧小屋", "好友的夥伴來串門子 10 次", stats.visitsReceived, 10),
         Badge("cheer_recv_10", "被大家打氣", "收到好友的加油或抱抱 10 次", stats.cheersReceived, 10),
         Badge("received_30", "被愛滿滿", "收到好友的關心 30 次", stats.received, 30),
         Badge("ask_5", "好奇寶寶", "「問問」好友今日一問的答案 5 次", stats.asksSent, 5),
