@@ -187,6 +187,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     /** 晚上 10 點後：揪好友一起早點放下手機休息。 */
     PHONE_DOWN("放下手機", "今晚一起早點放下手機，好好休息吧 📵"),
     BREATHE("一起深呼吸", "壓力大的時候，我們一起慢慢深呼吸三次吧 🍃"),
+    /** 平日中午：揪好友午休出去走走、曬曬太陽（不談步數）。 */
+    SUNSHINE("曬太陽", "午休出去走走、曬曬太陽吧 🌤️"),
     /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
     THANKS("回謝", "謝謝你！"),
     ;
@@ -232,6 +234,9 @@ enum class FriendInteraction(val label: String, val message: String) {
         /** 「揪吃水果」出現的時段（每天）。 */
         val FRUIT_HOURS = 15..16
 
+        /** 「曬太陽」出現的時段（平日午休）。 */
+        val SUNSHINE_HOURS = 12..13
+
         /** 「放下手機」出現的時段。 */
         val PHONE_DOWN_HOURS = 22..23
 
@@ -275,6 +280,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             FRUIT -> "好，一起吃水果 🍎"
             BREATHE -> "好，一起深呼吸 🍃"
             PHONE_DOWN -> "好，一起放下手機 📵"
+            SUNSHINE -> "好，一起曬太陽 🌤️"
             WEEK_THANKS -> "也謝謝你這週 💛"
             // 吃了一樣的東西是互相的：回一句「我也是」。
             SAME_MEAL -> "我也是，好有默契 😆"
@@ -374,6 +380,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             if (hour in FRUIT_HOURS) add(FRUIT)
             if (status.moodOn(today) == Mood.STRESSED) add(BREATHE)
             if (hour in PHONE_DOWN_HOURS) add(PHONE_DOWN)
+            if (hour in SUNSHINE_HOURS && !isWeekend(today)) add(SUNSHINE)
             if (hour in WEEK_THANKS_HOURS && isSunday(today)) add(WEEK_THANKS)
             add(VISIT)
             if (status.loggedOn(today) && status.streak >= 3) add(HIGH_FIVE)
