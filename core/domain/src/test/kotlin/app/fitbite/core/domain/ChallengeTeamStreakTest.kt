@@ -1,0 +1,27 @@
+package app.fitbite.core.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class ChallengeTeamStreakTest {
+    private fun c(a: Set<Long>, b: Set<Long>) = Challenge(
+        "c", Challenge.Type.LOG, startDay = 100, days = 7, ownerUid = "a",
+        members = listOf(Challenge.Member("a", "A", a), Challenge.Member("b", "B", b)),
+    )
+
+    @Test fun countsBackFromTodayOrYesterday() {
+        val ch = c(setOf(100, 101, 102, 103), setOf(101, 102, 103))
+        assertEquals(3, ch.allDoneStreak(103))
+        // 今天 104 還沒到齊：從昨天算。
+        assertEquals(3, ch.allDoneStreak(104))
+        assertEquals("全員連續到齊 3 天 🔥", ch.allDoneStreakLabel(104))
+    }
+
+    @Test fun brokenOrShort() {
+        val ch = c(setOf(100, 102), setOf(100, 102))
+        assertEquals(1, ch.allDoneStreak(102))
+        assertNull(ch.allDoneStreakLabel(102))
+        assertEquals(0, ch.allDoneStreak(104))
+    }
+}
