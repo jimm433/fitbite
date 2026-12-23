@@ -183,6 +183,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     HAPPY_WEEKEND("週末愉快", "這週辛苦了，祝你週末愉快 🎉"),
     /** 下午 3 點到 5 點：揪好友一起吃點水果（不談份量）。 */
     FRUIT("揪吃水果", "下午了，一起吃點水果吧 🍎"),
+    /** 對方今天說有壓力：揪對方一起深呼吸（不催、不問原因）。 */
+    BREATHE("一起深呼吸", "壓力大的時候，我們一起慢慢深呼吸三次吧 🍃"),
     /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
     THANKS("回謝", "謝謝你！"),
     ;
@@ -262,6 +264,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             STRETCH -> "好，一起動一動 🙆"
             HAPPY_WEEKEND -> "也祝你週末愉快 🎉"
             FRUIT -> "好，一起吃水果 🍎"
+            BREATHE -> "好，一起深呼吸 🍃"
             WEEK_THANKS -> "也謝謝你這週 💛"
             // 吃了一樣的東西是互相的：回一句「我也是」。
             SAME_MEAL -> "我也是，好有默契 😆"
@@ -359,6 +362,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             if (hour in STRETCH_HOURS && !isWeekend(today)) add(STRETCH)
             if (hour in HAPPY_WEEKEND_HOURS && isFriday(today)) add(HAPPY_WEEKEND)
             if (hour in FRUIT_HOURS) add(FRUIT)
+            if (status.moodOn(today) == Mood.STRESSED) add(BREATHE)
             if (hour in WEEK_THANKS_HOURS && isSunday(today)) add(WEEK_THANKS)
             add(VISIT)
             if (status.loggedOn(today) && status.streak >= 3) add(HIGH_FIVE)
