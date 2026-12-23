@@ -69,6 +69,7 @@ object BadgeProgress {
             fruitInvitesReceived = SocialStats.receivedOfType(context, "FRUIT"),
             breathesSent = SocialStats.sentOfType(context, "BREATHE"),
             phoneDownsSent = SocialStats.sentOfType(context, "PHONE_DOWN"),
+            sunshinesSent = SocialStats.sentOfType(context, "SUNSHINE"),
             breathesReceived = SocialStats.receivedOfType(context, "BREATHE"),
             phoneDownsReceived = SocialStats.receivedOfType(context, "PHONE_DOWN"),
             thanksReceived = SocialStats.receivedOfType(context, "THANKS"),
