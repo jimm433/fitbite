@@ -8,6 +8,7 @@ import org.junit.Test
 class ChallengeCheerTest {
     @Test fun mirror() {
         assertEquals("一起打勾 💪", FriendInteraction.mirrorLabel(FriendInteraction.CHALLENGE_CHEER))
+        assertEquals("也抱抱你 🤗", FriendInteraction.mirrorLabel(FriendInteraction.HUG))
     }
 
     private fun badge(n: Int) = Achievements.evaluate(
