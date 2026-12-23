@@ -37,6 +37,8 @@ object ChatQuickLines {
                 else -> Unit
             }
             friend?.answerOn(today)?.let { answerLine(it, myAnswer) }?.let { add(it) }
+            // 你回答了、對方還沒：在聊天裡也能問問。
+            if (friend != null && myAnswer != null && DailyQuestion.canAsk(true, friend, today)) add("今天的每日一問你會怎麼回答？💭")
             friend?.let { MealShare.common(myMeals, it.mealsOn(today)).firstOrNull() }?.let { add("我們今天都吃了「$it」耶 🍽️") }
             if (friend != null && friend.mealsOn(today).isNotEmpty()) add("你今天吃的看起來好好吃")
             if (friend != null && !friend.paused && friend.waterDoneOn(today)) add("今天喝水達標耶 💧")
