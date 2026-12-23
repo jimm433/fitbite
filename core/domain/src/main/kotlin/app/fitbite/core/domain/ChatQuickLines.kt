@@ -71,6 +71,9 @@ object ChatQuickLines {
         mine == theirs -> null
         mine == Mood.TIRED -> "我今天有點累，幫我打打氣 🥺"
         mine == Mood.STRESSED -> "我今天壓力有點大，陪我聊聊 🥺"
+        // 自己心情很好：分享給好友（對方累了就分一點好心情給對方）。
+        mine == Mood.GREAT && (theirs == Mood.TIRED || theirs == Mood.STRESSED) -> "分你一點我的好心情，打起精神 ✨"
+        mine == Mood.GREAT -> "我今天心情超好，分享給你 😄"
         else -> null
     }
 

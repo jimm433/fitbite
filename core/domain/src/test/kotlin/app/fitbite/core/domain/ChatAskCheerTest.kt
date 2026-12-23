@@ -13,7 +13,7 @@ class ChatAskCheerTest {
 
     @Test fun silentOtherwise() {
         assertNull(ChatQuickLines.askCheerLine(Mood.TIRED, Mood.TIRED))
-        assertNull(ChatQuickLines.askCheerLine(Mood.GREAT, null))
+        assertNull(ChatQuickLines.askCheerLine(Mood.OK, null))
         assertNull(ChatQuickLines.askCheerLine(null, null))
     }
 
