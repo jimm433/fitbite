@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.first
 
 /** 讀取本機資料算出成就徽章，並記住已經看過（通知過）的徽章。 */
 object BadgeProgress {
+    private val HOLIDAY_TYPES = listOf("XMAS", "NEW_YEAR", "LUNAR_NEW_YEAR", "LANTERN", "DRAGON_BOAT", "MID_AUTUMN")
+
     private const val PREFS = "badge_progress"
     private const val KEY_SEEN = "seen"
 
@@ -34,8 +36,9 @@ object BadgeProgress {
             longestFriendship = SocialStats.longestFriendship(context),
             groupAllDays = SocialStats.groupAllDays(context),
             goalCheersSent = SocialStats.sentOfType(context, "GOAL_CHEER"),
-            holidayWishesSent = SocialStats.sentOfType(context, "XMAS") + SocialStats.sentOfType(context, "NEW_YEAR") + SocialStats.sentOfType(context, "LUNAR_NEW_YEAR") +
-                SocialStats.sentOfType(context, "LANTERN") + SocialStats.sentOfType(context, "DRAGON_BOAT") + SocialStats.sentOfType(context, "MID_AUTUMN"),
+            holidayWishesSent = HOLIDAY_TYPES.sumOf { SocialStats.sentOfType(context, it) },
+            holidayWishesReceived = HOLIDAY_TYPES.sumOf { SocialStats.receivedOfType(context, it) },
+            holidayKindsSent = HOLIDAY_TYPES.count { SocialStats.sentOfType(context, it) > 0 },
             yearThanksSent = SocialStats.sentOfType(context, "YEAR_THANKS"),
             goodMorningsSent = SocialStats.sentOfType(context, "GOOD_MORNING"),
             highFivesSent = SocialStats.sentOfType(context, "HIGH_FIVE"),
