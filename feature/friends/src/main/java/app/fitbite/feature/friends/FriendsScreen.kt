@@ -770,7 +770,8 @@ fun FriendsScreen(
             item { SectionLabel(if (unread.isEmpty()) "收到的互動" else "收到的互動（${unread.size} 則新的）") }
             items(groupInbox(state.inbox).take(10), key = { "inbox-${it.first().id}" }) { group ->
                 val item = group.first().copy(read = group.all { it.read })
-                val thanked = remember(sentVersion, item.fromUid) { sentToday(item.fromUid, FriendInteraction.THANKS) }
+                val replyType = if (FriendInteraction.mirrorLabel(item.type) != null) item.type else FriendInteraction.THANKS
+                val thanked = remember(sentVersion, item.fromUid, replyType) { sentToday(item.fromUid, replyType) }
                 val canThank = item.type != FriendInteraction.THANKS &&
                     item.fromUid in state.friendshipByUid && !thanked
                 InboxRow(
@@ -1566,6 +1567,7 @@ private fun InboxRow(
     onThank: (() -> Unit)? = null,
     onSaveFood: (() -> Unit)? = null,
 ) {
+    val thankLabel = FriendInteraction.mirrorLabel(item.type) ?: "回謝"
     FriendsPanel {
         Row(
             modifier = Modifier.padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
@@ -1590,7 +1592,7 @@ private fun InboxRow(
                 TextButton(onClick = onSaveFood) { Text("收藏") }
             }
             if (onThank != null) {
-                TextButton(onClick = onThank) { Text("回謝") }
+                TextButton(onClick = onThank) { Text(thankLabel) }
             }
             IconButton(onClick = onDelete) { Icon(Icons.Filled.Close, contentDescription = "刪除") }
         }
