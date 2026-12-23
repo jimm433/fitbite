@@ -345,6 +345,8 @@ enum class FriendSort(val label: String) {
     CHALLENGE("一起挑戰"),
     /** 今天說累了或有壓力的排前面，其次是好幾天沒記錄的，方便關心一下。 */
     CARE("需要關心"),
+    /** 今天回答了今日一問的排前面，其次是還沒回答的（方便問問），暫停分享的排最後。 */
+    ANSWER("今日一問"),
     ;
 
     /** 依選的方式排序；置頂的好友永遠排最前面（彼此之間照同樣方式排）。 */
@@ -363,6 +365,15 @@ enum class FriendSort(val label: String) {
             OLDEST -> friends.sortedWith(compareBy<FriendStatus> { it.friendSinceDay ?: Long.MAX_VALUE }.thenBy { it.name })
             WEEK_GOAL -> friends.sortedWith(compareBy<FriendStatus> { it.weekGoalOn(today)?.ordinal ?: Int.MAX_VALUE }.thenBy { it.name })
             BIRTHDAY -> friends.sortedWith(compareBy<FriendStatus> { Birthday.daysUntil(it.birthday, today) ?: Int.MAX_VALUE }.thenBy { it.name })
+            ANSWER -> friends.sortedWith(
+                compareBy<FriendStatus> { f ->
+                    when {
+                        f.paused -> 2
+                        f.answerOn(today) != null -> 0
+                        else -> 1
+                    }
+                }.thenBy { it.name },
+            )
             CARE -> friends.sortedWith(
                 compareBy<FriendStatus> { f ->
                     when {
