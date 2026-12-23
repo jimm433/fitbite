@@ -14,6 +14,7 @@ object ChatQuickLines {
         myWeekGoal: WeekGoal? = null,
         challenges: List<Challenge> = emptyList(),
         myAnswer: String? = null,
+        myMood: Mood? = null,
     ): List<String> {
         val front = buildList {
             friend?.let { challengeLine(challenges, it.uid, today) }?.let { add(it) }
@@ -24,6 +25,7 @@ object ChatQuickLines {
             if (friend != null && Birthday.daysUntil(friend.birthday, today) in 1..3) add("生日快到了，先祝你生日快樂 🎁")
             friend?.let { anniversaryLine(FriendDays.daysTogether(it.friendSinceDay, today)) }?.let { add(it) }
             friend?.let { anniversaryEveLine(FriendDays.daysTogether(it.friendSinceDay, today + 1)) }?.let { add(it) }
+            sameMoodLine(myMood, friend?.moodOn(today))?.let { add(it) }
             when (friend?.moodOn(today)) {
                 Mood.TIRED, Mood.STRESSED -> add("辛苦了，抱一個")
                 Mood.HUNGRY -> add("快去吃點好吃的！")
@@ -55,6 +57,15 @@ object ChatQuickLines {
         // 晚上才說晚安。
         val base = if (hour in 21..23 || hour in 0..3) BASE else BASE - "晚安～"
         return (front + base).distinct()
+    }
+
+    /** 兩個人今天心情一樣：說出來（累或有壓力時互相打氣）。 */
+    fun sameMoodLine(mine: Mood?, theirs: Mood?): String? {
+        if (mine == null || mine != theirs) return null
+        return when (mine) {
+            Mood.TIRED, Mood.STRESSED -> "我今天也${mine.label}，一起撐過去 💪"
+            else -> "我今天也${mine.label} ${mine.emoji}，好巧！"
+        }
     }
 
     /** 對方今天回答了每日一問：一樣就說一樣，不一樣就接一句（太長的回答截短）。 */
