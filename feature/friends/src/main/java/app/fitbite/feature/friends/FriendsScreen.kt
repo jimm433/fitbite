@@ -823,12 +823,22 @@ fun FriendsScreen(
                 val iLoggedToday = state.account?.asStatus()?.loggedOn(today) ?: true
                 val welcomedBack = remember(state.friends, today) { app.fitbite.core.data.WelcomeBackDays.today(appContext, today) }
                 val myGoal = state.account?.takeIf { !it.paused }?.let { app.fitbite.core.domain.WeekGoal.current(it.weekGoal, it.weekGoalDay, today) }
-                val feed = remember(state.friends, today, duoStreaks, myMood, myAnswer, myWaterDone, interactionStreaks, lastInteractions, iLoggedToday, welcomedBack, myGoal, state.challenges, sentVersion) {
+                val feed = remember(state.friends, today, duoStreaks, myMood, myAnswer, myWaterDone, interactionStreaks, lastInteractions, iLoggedToday, welcomedBack, myGoal, state.challenges, sentVersion, state.inbox) {
                     FriendFeed.today(state.friends, today, duoStreaks, myMood, myAnswer, myWaterDone, interactionStreaks, lastInteractions, iLoggedToday, welcomedBack, myGoal, challenges = state.challenges,
                         hugged = state.friends.filter { sentToday(it.uid, FriendInteraction.HUG) }.map { it.uid }.toSet(),
                         ateWellSent = state.friends.filter { sentToday(it.uid, FriendInteraction.EAT_WELL) }.map { it.uid }.toSet(),
                         happySent = state.friends.filter { sentToday(it.uid, FriendInteraction.HAPPY_TOO) }.map { it.uid }.toSet(),
-                        myMeals = state.account?.takeIf { it.mealsDay == today && !it.paused }?.meals.orEmpty())
+                        myMeals = state.account?.takeIf { it.mealsDay == today && !it.paused }?.meals.orEmpty(),
+                        mutualStreaksToKeep = state.friends.mapNotNull { f ->
+                            val sent = app.fitbite.core.data.InteractionDays.get(appContext, f.uid)
+                            if (today in sent) return@mapNotNull null
+                            val streak = app.fitbite.core.domain.MutualCare.streak(
+                                sent,
+                                state.inbox.filter { it.fromUid == f.uid && it.type != FriendInteraction.THANKS }.map { it.receivedDay() }.toSet(),
+                                today,
+                            )
+                            if (streak > 0) f.uid to streak else null
+                        }.toMap())
                 }
                 if (feed.isNotEmpty()) {
                     FeedCard(feed) { uid -> chatWith = state.friends.firstOrNull { it.uid == uid } }
