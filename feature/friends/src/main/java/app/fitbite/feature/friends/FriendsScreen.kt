@@ -472,6 +472,7 @@ fun FriendsScreen(
                 ) +
                 listOfNotNull(
                     app.fitbite.core.domain.FriendMemories.topReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
+                    app.fitbite.core.domain.FriendMemories.habitsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
                 ) +
                 app.fitbite.core.domain.FriendMemories.recentReceived(
                     state.inbox.filter { it.fromUid == f.uid }.sortedByDescending { it.createdAtMillis }.map { it.receivedDay() to it.text },
