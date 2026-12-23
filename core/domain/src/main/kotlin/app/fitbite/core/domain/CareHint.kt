@@ -57,6 +57,10 @@ object CareHint {
     /** 我的卡片：今天幾位好友揪你起來動一動。 */
     fun stretchLine(n: Int): String? = if (n > 0) "🙆 今天有 $n 位好友揪你動一動" else null
 
+    /** 今天說有壓力、沒暫停分享的好友。 */
+    fun stressedUids(friends: List<FriendStatus>, today: Long): List<String> =
+        friends.filter { !it.paused && it.moodOn(today) == Mood.STRESSED }.map { it.uid }
+
     fun breatheLine(n: Int): String? = if (n > 0) "🍃 今天有 $n 位好友陪你深呼吸" else null
 
     fun fruitLine(n: Int): String? = if (n > 0) "🍎 今天有 $n 位好友揪你吃水果" else null
