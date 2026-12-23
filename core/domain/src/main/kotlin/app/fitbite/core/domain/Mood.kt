@@ -31,6 +31,10 @@ enum class Mood(val emoji: String, val label: String) {
         fun greatUids(friends: List<FriendStatus>, today: Long): List<String> =
             friends.filter { !it.paused && it.moodOn(today) == GREAT }.map { it.uid }
 
+        /** 今天說好餓、沒暫停分享的好友（可以一次提醒「好好吃一餐」）。 */
+        fun hungryUids(friends: List<FriendStatus>, today: Long): List<String> =
+            friends.filter { !it.paused && it.moodOn(today) == HUNGRY }.map { it.uid }
+
         /** 心情看板裡有人累了或有壓力：點看板就能把他們排到前面。 */
         fun boardHasCare(friends: List<FriendStatus>, today: Long): Boolean =
             friends.any { it.moodOn(today) == TIRED || it.moodOn(today) == STRESSED }
