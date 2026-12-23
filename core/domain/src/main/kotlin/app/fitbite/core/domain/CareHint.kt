@@ -71,6 +71,8 @@ object CareHint {
     /** 這週的週一（epoch day）。1970-01-01 是週四。 */
     fun weekStart(today: Long): Long = today - Math.floorMod(today + 3, 7L)
 
+    fun goodThingLine(n: Int): String? = if (n > 0) "🌟 今天有 $n 位好友想聽你的小確幸" else null
+
     fun breatheLine(n: Int): String? = if (n > 0) "🍃 今天有 $n 位好友陪你深呼吸" else null
 
     fun fruitLine(n: Int): String? = if (n > 0) "🍎 今天有 $n 位好友揪你吃水果" else null

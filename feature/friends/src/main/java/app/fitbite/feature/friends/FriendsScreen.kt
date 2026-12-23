@@ -756,6 +756,9 @@ fun FriendsScreen(
                     app.fitbite.core.domain.CareHint.habitWeekLine(
                         SocialStats.habitInvitesBetween(appContext, app.fitbite.core.domain.CareHint.weekStart(today), today),
                     ),
+                    app.fitbite.core.domain.CareHint.goodThingLine(
+                        state.inbox.filter { it.type == FriendInteraction.GOOD_THING && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
+                    ),
                     app.fitbite.core.domain.CareHint.sunshineLine(
                         state.inbox.filter { it.type == FriendInteraction.SUNSHINE && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
                     ),
