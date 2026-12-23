@@ -19,3 +19,10 @@ class InviteFeedTest {
         assertNull(FriendFeed.inviteLine(FriendInteraction.HUG))
     }
 }
+
+class GreetFeedTest {
+    @Test fun greetingsHaveLines() {
+        org.junit.Assert.assertEquals("跟你說早安 ☀️ 也回一聲早安吧", FriendFeed.inviteLine(FriendInteraction.GOOD_MORNING))
+        org.junit.Assert.assertEquals("跟你說晚安 🌙 也回一聲晚安吧", FriendFeed.inviteLine(FriendInteraction.GOODNIGHT))
+    }
+}

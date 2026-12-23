@@ -41,7 +41,7 @@ object FriendFeed {
         weekendWishesToReturn: Set<String> = emptySet(),
         /** 今天揪我動一動、我還沒回應的好友。 */
         stretchesToAnswer: Set<String> = emptySet(),
-        /** 今天揪我吃飯或散步、我還沒回應的好友（uid → 哪一種邀約）。 */
+        /** 今天揪我吃飯、散步，或跟我說早安晚安、我還沒回應的好友（uid → 哪一種）。 */
         invitesToAnswer: Map<String, FriendInteraction> = emptyMap(),
     ): List<Item> = buildList {
         // 生日不算進度，暫停分享時也照樣提醒。
@@ -172,6 +172,8 @@ object FriendFeed {
         FriendInteraction.LUNCH -> "揪你中午一起吃 🥗 回一聲吧"
         FriendInteraction.DINNER -> "揪你晚上一起吃 🍲 回一聲吧"
         FriendInteraction.WEEKEND_WALK -> "揪你週末一起散步 🚶 回一聲吧"
+        FriendInteraction.GOOD_MORNING -> "跟你說早安 ☀️ 也回一聲早安吧"
+        FriendInteraction.GOODNIGHT -> "跟你說晚安 🌙 也回一聲晚安吧"
         else -> null
     }
 
