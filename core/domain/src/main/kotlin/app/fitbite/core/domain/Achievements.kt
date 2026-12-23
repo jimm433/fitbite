@@ -169,6 +169,7 @@ object Achievements {
         Badge("warm_up_recv_5", "被暖到了", "好友提醒你穿暖 5 次", stats.warmUpsReceived, 5),
         Badge("cool_down_5", "消暑小隊", "夏天提醒好友多喝水消暑 5 次", stats.coolDownsSent, 5),
         Badge("cool_down_recv_5", "被照顧的夏天", "好友提醒你多喝水消暑 5 次", stats.coolDownsReceived, 5),
+        Badge("season_care_20", "四季暖心", "提醒好友穿暖或消暑合計 20 次", stats.warmUpsSent + stats.coolDownsSent, 20),
         Badge("good_thing_5", "小確幸分享家", "晚上邀好友分享好事 5 次", stats.goodThingsSent, 5),
         Badge("good_thing_recv_5", "收集小確幸", "好友邀你分享好事 5 次", stats.goodThingsReceived, 5),
         Badge("sunshine_5", "曬太陽小隊", "平日中午揪好友出去曬太陽 5 次", stats.sunshinesSent, 5),
