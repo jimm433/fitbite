@@ -90,6 +90,13 @@ object ChatQuickLines {
             got.isEmpty() -> null
             FriendInteraction.BIRTHDAY in got -> "謝謝你的生日祝福 🎂"
             FriendInteraction.ANNIVERSARY in got -> "紀念日快樂！謝謝你一直陪著我 🎉"
+            FriendInteraction.BIRTHDAY_SOON in got -> "謝謝你記得我的生日 🎁"
+            got.any { it == FriendInteraction.XMAS || it == FriendInteraction.NEW_YEAR || it == FriendInteraction.LUNAR_NEW_YEAR } ->
+                got.first { it == FriendInteraction.XMAS || it == FriendInteraction.NEW_YEAR || it == FriendInteraction.LUNAR_NEW_YEAR }
+                    .let { "也祝你${it.label}！" }
+            FriendInteraction.YEAR_THANKS in got -> "也謝謝你這一年的陪伴 🙏"
+            FriendInteraction.WEEK_THANKS in got -> "也謝謝你這週的陪伴 💛"
+            FriendInteraction.HELLO in got -> "好久不見！最近都好嗎 😊"
             FriendInteraction.BADGE_CHEER in got -> "謝謝你的恭喜，好開心 🏅"
             FriendInteraction.HIGH_FIVE in got -> "耶，擊掌 🙌 一起繼續加油"
             FriendInteraction.HUG in got -> "謝謝你的抱抱，好多了 🤗"
