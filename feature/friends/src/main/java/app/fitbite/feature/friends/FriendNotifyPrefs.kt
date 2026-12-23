@@ -14,6 +14,18 @@ object FriendNotifyPrefs {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(kind.name, on).apply()
     }
 
-    /** 這個通知編號現在可以發嗎（不在分類裡的，例如好友邀請，一律可以）。 */
-    fun allows(context: Context, id: Int): Boolean = FriendNotifyKind.of(id)?.let { isOn(context, it) } ?: true
+    private const val KEY_QUIET = "quiet_night"
+
+    fun quietNight(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_QUIET, false)
+
+    fun setQuietNight(context: Context, on: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_QUIET, on).apply()
+    }
+
+    /** 這個通知編號現在可以發嗎（不在分類裡的，例如好友邀請，一律可以；夜間勿擾時全部先不發）。 */
+    fun allows(context: Context, id: Int): Boolean {
+        if (quietNight(context) && FriendNotifyKind.isQuietHour(java.time.LocalTime.now().hour)) return false
+        return FriendNotifyKind.of(id)?.let { isOn(context, it) } ?: true
+    }
 }

@@ -17,3 +17,12 @@ class FriendNotifyKindTest {
         assertEquals(all.size, all.toSet().size)
     }
 }
+
+class QuietHourTest {
+    @Test fun hours() {
+        org.junit.Assert.assertTrue(FriendNotifyKind.isQuietHour(23))
+        org.junit.Assert.assertTrue(FriendNotifyKind.isQuietHour(3))
+        org.junit.Assert.assertFalse(FriendNotifyKind.isQuietHour(7))
+        org.junit.Assert.assertFalse(FriendNotifyKind.isQuietHour(22))
+    }
+}

@@ -12,5 +12,8 @@ enum class FriendNotifyKind(val label: String, val desc: String, val ids: Set<In
 
     companion object {
         fun of(id: Int): FriendNotifyKind? = entries.firstOrNull { id in it.ids }
+
+        /** 夜間勿擾：晚上 11 點到早上 7 點。 */
+        fun isQuietHour(hour: Int): Boolean = hour >= 23 || hour < 7
     }
 }

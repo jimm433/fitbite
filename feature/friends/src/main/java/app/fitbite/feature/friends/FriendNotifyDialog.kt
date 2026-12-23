@@ -11,7 +11,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,16 +31,24 @@ internal fun FriendNotifyDialog(onDismiss: () -> Unit) {
             FriendNotifyKind.entries.forEach { put(it, FriendNotifyPrefs.isOn(context, it)) }
         }
     }
+    var quiet by remember { mutableStateOf(FriendNotifyPrefs.quietNight(context)) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("好友通知") },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    "不想收的類型可以關掉。好友邀請一律會通知。",
+                    "不想收的類型可以關掉。好友邀請一律會通知（夜間勿擾時除外）。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text("夜間勿擾", style = MaterialTheme.typography.bodyLarge)
+                        Text("晚上 11 點到早上 7 點不跳好友通知，打開 App 還是看得到", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(checked = quiet, onCheckedChange = { quiet = it; FriendNotifyPrefs.setQuietNight(context, it) })
+                }
                 FriendNotifyKind.entries.forEach { kind ->
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
                         Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
