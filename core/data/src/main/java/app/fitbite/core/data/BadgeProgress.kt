@@ -64,6 +64,7 @@ object BadgeProgress {
             invitesReceived = listOf("LUNCH", "DINNER", "WEEKEND_WALK").sumOf { SocialStats.receivedOfType(context, it) },
             likesSent = SocialStats.sentOfType(context, "MEAL_LIKE") + SocialStats.sentOfType(context, "ANSWER_LIKE"),
             bestTeamStreak = SocialStats.bestTeamStreak(context),
+            bestMutualStreak = SocialStats.bestMutualStreak(context),
             anniversaryWishesSent = SocialStats.sentOfType(context, "ANNIVERSARY"),
             threeMealDays = entries.groupBy { it.epochDay }
                 .count { (_, list) -> Challenge.threeMealsLogged(list.map { it.mealType }) },
