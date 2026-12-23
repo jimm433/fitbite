@@ -191,6 +191,7 @@ fun FriendsRoute(
                 onCheerAll = viewModel::cheerAll,
                 onHighFiveAll = viewModel::highFiveAll,
                 onHugAll = viewModel::hugAll,
+                onHappyAll = viewModel::happyAll,
                 onGreetAll = viewModel::greetAll,
                 onLikeAllAnswers = viewModel::likeAllAnswers,
                 onAskAllAnswers = viewModel::askAllAnswers,
@@ -339,6 +340,7 @@ fun FriendsScreen(
     onCheerAll: (List<String>) -> Unit = {},
     onHighFiveAll: (List<String>) -> Unit = {},
     onHugAll: (List<String>) -> Unit = {},
+    onHappyAll: (List<String>) -> Unit = {},
     onGreetAll: (List<String>, FriendInteraction) -> Unit = { _, _ -> },
     onLikeAllAnswers: (List<String>) -> Unit = {},
     onAskAllAnswers: (List<String>) -> Unit = {},
@@ -979,6 +981,17 @@ fun FriendsScreen(
                                 Text("一次抱抱 ${huggable.size} 位 🤗")
                             }
                         }
+                    }
+                }
+            }
+            // 兩位以上好友今天心情很棒：一次跟大家一起開心。
+            item {
+                val happyable = remember(state.friends, sentVersion) {
+                    Mood.greatUids(state.friends, today).filterNot { sentToday(it, FriendInteraction.HAPPY_TOO) }
+                }
+                if (happyable.size >= 2) {
+                    OutlinedButton(onClick = { onHappyAll(happyable) }, enabled = !busy) {
+                        Text("跟心情很好的 ${happyable.size} 位一起開心 😄")
                     }
                 }
             }

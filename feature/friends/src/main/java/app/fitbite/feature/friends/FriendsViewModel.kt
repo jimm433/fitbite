@@ -295,6 +295,16 @@ class FriendsViewModel(
         }
     }
 
+    /** 一次跟今天心情很好的好友「一起開心」（今天送過的跳過）。 */
+    fun happyAll(uids: List<String>) {
+        val targets = uids.filterNot { repo.sentToday(it, FriendInteraction.HAPPY_TOO) }
+        if (targets.isEmpty()) return
+        run("已跟 ${targets.size} 位好友一起開心 😄") {
+            targets.forEach { repo.send(it, FriendInteraction.HAPPY_TOO) }
+            _sentVersion.value++
+        }
+    }
+
     /** 挑戰全員完成或剛結束：一次跟大家擊掌（今天已經擊掌過的跳過）。 */
     fun highFiveAll(uids: List<String>) {
         val targets = uids.filterNot { repo.sentToday(it, FriendInteraction.HIGH_FIVE) }
