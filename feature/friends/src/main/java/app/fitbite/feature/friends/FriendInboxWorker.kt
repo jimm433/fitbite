@@ -379,6 +379,22 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         post(applicationContext, YEAR_THANKS_NOTIFICATION_ID, "今年辛苦了 🙏", "謝謝今年陪你一起好好吃飯的好友吧", action)
     }
 
+    /** 晚上好友說累了或有壓力、今天還沒抱過：提醒一次，可以直接送抱抱。 */
+    private fun notifyCare(repo: FriendsRepository, friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
+        val last = prefs.getLong(KEY_CARE_DAY, -1L).takeIf { it >= 0 }
+        if (!app.fitbite.core.domain.CareHint.shouldNotify(java.time.LocalTime.now().hour, today, last)) return
+        val uids = app.fitbite.core.domain.CareHint.uids(friends, today).filterNot { repo.sentToday(it, FriendInteraction.HUG) }
+        val targets = friends.filter { it.uid in uids }
+        val text = app.fitbite.core.domain.CareHint.notice(targets.map { it.name }) ?: return
+        prefs.edit().putLong(KEY_CARE_DAY, today).apply()
+        val action = if (targets.size == 1) {
+            sendAction(applicationContext, targets[0].uid, CARE_NOTIFICATION_ID, FriendInteraction.HUG, "抱抱 🤗")
+        } else {
+            sendAllAction(applicationContext, targets.map { it.uid }, CARE_NOTIFICATION_ID, FriendInteraction.HUG, "全部抱抱 🤗")
+        }
+        post(applicationContext, CARE_NOTIFICATION_ID, "好友需要一點溫暖", text, action)
+    }
+
     /** 12/31 晚上的「今年和好友」小回顧（一年一次）。 */
     private fun notifyYearRecap(friendCount: Int, today: Long, prefs: android.content.SharedPreferences) {
         val last = prefs.getInt(KEY_YEAR_RECAP_YEAR, -1).takeIf { it >= 0 }
@@ -676,6 +692,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         notifyHoliday(friends, today, prefs)
         notifyYearThanks(friends, today, prefs)
         notifyYearRecap(allFriends.size, today, prefs)
+        notifyCare(repo, friends, today, prefs)
         notifySleepTogether(repo, friends, today, prefs)
         notifyGoalWeekEnd(repo, today, prefs)
         val iLogged = try {
@@ -740,6 +757,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val HOLIDAY_NOTIFICATION_ID = 4122
         private const val YEAR_THANKS_NOTIFICATION_ID = 4125
         private const val YEAR_RECAP_NOTIFICATION_ID = 4126
+        private const val CARE_NOTIFICATION_ID = 4127
+        private const val KEY_CARE_DAY = "care_notify_day"
         private const val KEY_YEAR_RECAP_YEAR = "year_recap_year"
         private const val KEY_YEAR_THANKS_YEAR = "year_thanks_year"
         private const val SLEEP_NOTIFICATION_ID = 4123

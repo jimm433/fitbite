@@ -13,4 +13,13 @@ class CareHintTest {
         assertNull(CareHint.line(listOf(g), 10))
         assertEquals(listOf("t"), CareHint.uids(listOf(t, p, g), 10))
     }
+
+    @Test fun notifyRules() {
+        org.junit.Assert.assertTrue(CareHint.shouldNotify(20, 10, 9))
+        org.junit.Assert.assertFalse(CareHint.shouldNotify(20, 10, 10))
+        org.junit.Assert.assertFalse(CareHint.shouldNotify(15, 10, null))
+        assertEquals("小美 今天說累了，送個抱抱吧 🤗", CareHint.notice(listOf("小美")))
+        assertEquals("今天有 2 位好友說累了，送個抱抱吧 🤗", CareHint.notice(listOf("A", "B")))
+        assertNull(CareHint.notice(emptyList()))
+    }
 }
