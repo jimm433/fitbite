@@ -369,6 +369,16 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         post(applicationContext, HOLIDAY_NOTIFICATION_ID, title, "送個祝福給好友吧", action)
     }
 
+    /** 年末（12/26–12/30）晚上提醒一次，一鍵謝謝所有好友今年的陪伴。 */
+    private fun notifyYearThanks(friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
+        val last = prefs.getInt(KEY_YEAR_THANKS_YEAR, -1).takeIf { it >= 0 }
+        if (!FriendInteraction.shouldRemindYearThanks(today, java.time.LocalTime.now().hour, friends.size, last)) return
+        prefs.edit().putInt(KEY_YEAR_THANKS_YEAR, java.time.LocalDate.ofEpochDay(today).year).apply()
+        val type = FriendInteraction.YEAR_THANKS
+        val action = sendAllAction(applicationContext, friends.map { it.uid }, YEAR_THANKS_NOTIFICATION_ID, type, "謝謝大家 🙏")
+        post(applicationContext, YEAR_THANKS_NOTIFICATION_ID, "今年辛苦了 🙏", "謝謝今年陪你一起好好吃飯的好友吧", action)
+    }
+
     /** 週一早上提醒自己選這週的小目標（每週最多一次）。 */
     private suspend fun nudgeWeekGoal(repo: FriendsRepository, friendCount: Int, today: Long, prefs: android.content.SharedPreferences) {
         val hour = java.time.LocalTime.now().hour
@@ -643,6 +653,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         notifyWeekGoals(friends, today, prefs)
         nudgeWeekGoal(repo, friends.size, today, prefs)
         notifyHoliday(friends, today, prefs)
+        notifyYearThanks(friends, today, prefs)
         notifySleepTogether(repo, friends, today, prefs)
         notifyGoalWeekEnd(repo, today, prefs)
         val iLogged = try {
@@ -705,6 +716,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val WEEK_GOAL_NOTIFICATION_ID = 4120
         private const val GOAL_NUDGE_NOTIFICATION_ID = 4121
         private const val HOLIDAY_NOTIFICATION_ID = 4122
+        private const val YEAR_THANKS_NOTIFICATION_ID = 4125
+        private const val KEY_YEAR_THANKS_YEAR = "year_thanks_year"
         private const val SLEEP_NOTIFICATION_ID = 4123
         private const val GOAL_WEEK_END_NOTIFICATION_ID = 4124
         private const val KEY_ANNIV_EVE = "anniversary_eve_day"

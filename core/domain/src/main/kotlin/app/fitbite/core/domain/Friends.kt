@@ -244,6 +244,11 @@ enum class FriendInteraction(val label: String, val message: String) {
             return d.monthValue == 12 && d.dayOfMonth in 26..30
         }
 
+        /** 年末晚上 7–9 點提醒一次「謝謝今年的好友」，一年最多一次（lastYear 是上次提醒的年份）。 */
+        fun shouldRemindYearThanks(today: Long, hour: Int, friendCount: Int, lastYear: Int?): Boolean =
+            friendCount > 0 && isYearEnd(today) && hour in 19..21 &&
+                lastYear != java.time.LocalDate.ofEpochDay(today).year
+
         fun suggestedFor(status: FriendStatus, today: Long, hour: Int = -1): List<FriendInteraction> = buildList {
             if (Birthday.isToday(status.birthday, today)) add(BIRTHDAY)
             if (Birthday.daysUntil(status.birthday, today) in 1..3) add(BIRTHDAY_SOON)
