@@ -786,6 +786,7 @@ fun FriendsScreen(
                     FriendFeed.today(state.friends, today, duoStreaks, myMood, myAnswer, myWaterDone, interactionStreaks, lastInteractions, iLoggedToday, welcomedBack, myGoal, challenges = state.challenges,
                         hugged = state.friends.filter { sentToday(it.uid, FriendInteraction.HUG) }.map { it.uid }.toSet(),
                         ateWellSent = state.friends.filter { sentToday(it.uid, FriendInteraction.EAT_WELL) }.map { it.uid }.toSet(),
+                        happySent = state.friends.filter { sentToday(it.uid, FriendInteraction.HAPPY_TOO) }.map { it.uid }.toSet(),
                         myMeals = state.account?.takeIf { it.mealsDay == today && !it.paused }?.meals.orEmpty())
                 }
                 if (feed.isNotEmpty()) {
