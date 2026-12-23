@@ -17,7 +17,7 @@ class ChatThanksLineTest {
 
     @Test fun cheerThenGeneric() {
         assertEquals("謝謝你的加油，我會努力的 💪", ChatQuickLines.thanksLine(listOf(FriendInteraction.WATER, FriendInteraction.CHALLENGE_CHEER)))
-        assertEquals("謝謝你今天的關心 😊", ChatQuickLines.thanksLine(listOf(FriendInteraction.VISIT)))
+        assertEquals("謝謝你帶夥伴來玩 🐾 下次換我去找你", ChatQuickLines.thanksLine(listOf(FriendInteraction.VISIT)))
     }
 
     @Test fun inQuickLines() {

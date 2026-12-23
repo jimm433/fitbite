@@ -127,6 +127,7 @@ object ChatQuickLines {
             FriendInteraction.WATER_CHEERS in got -> "乾杯 🥤 明天也一起喝夠水"
             FriendInteraction.SAME_MEAL in got -> "真的好有默契 😆"
             FriendInteraction.POKE in got -> "收到，現在就去記錄 ✍️"
+            FriendInteraction.VISIT in got -> "謝謝你帶夥伴來玩 🐾 下次換我去找你"
             else -> "謝謝你今天的關心 😊"
         }
     }
