@@ -29,6 +29,11 @@ object ChatQuickLines {
             if (friend != null && friend.mealsOn(today).isNotEmpty()) add("你今天吃的看起來好好吃")
             if (friend != null && !friend.paused && friend.waterDoneOn(today)) add("今天喝水達標耶 💧")
             if (friend?.badgeOn(today) != null) add("恭喜拿到新徽章 🏅")
+            // 連續記錄里程碑：只看天數，不提吃多少。
+            if (friend != null && !friend.paused) {
+                FriendSquad.milestoneOf(friend, today)?.let { add("連續記錄 $it 天，好厲害 🎉") }
+                FriendSquad.nearMilestoneOf(friend, today)?.let { add("再一天就連續 $it 天了，加油 🔥") }
+            }
             when (hour) {
                 in 5..10 -> add("早安！")
                 in 11..13 -> add("午餐吃了嗎？")
