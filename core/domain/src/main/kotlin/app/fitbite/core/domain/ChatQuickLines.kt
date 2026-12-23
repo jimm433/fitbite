@@ -214,6 +214,8 @@ object ChatQuickLines {
             date.monthValue == 12 && date.dayOfMonth == 25 -> "聖誕快樂 🎄"
             date.monthValue == 12 && date.dayOfMonth == 31 -> "今年辛苦了，明年也一起加油 🎆"
             date.monthValue == 12 && date.dayOfMonth in 26..30 -> "謝謝你今年的陪伴 🙏"
+            FriendInteraction.holidayOn(today) == null && FriendInteraction.holidayOn(today + 1) != null ->
+                FriendInteraction.holidayOn(today + 1)!!.let { "提前祝你${it.label} ${FriendInteraction.holidayEmoji(today + 1) ?: ""}".trim() }
             FriendInteraction.isLunarNewYear(today) -> "新春快樂，過年也別忘了好好吃飯 🧧"
             FriendInteraction.holidayOn(today) == FriendInteraction.LANTERN -> "元宵快樂，今年也一起慢慢來 🏮"
             FriendInteraction.holidayOn(today) == FriendInteraction.DRAGON_BOAT -> "端午安康 🐉"

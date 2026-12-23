@@ -14,6 +14,6 @@ class ChatMonthLineTest {
         assertEquals("平安夜快樂 🌟", ChatQuickLines.monthLine(d(2026, 12, 24)))
         assertEquals("聖誕快樂 🎄", ChatQuickLines.monthLine(d(2026, 12, 25)))
         assertEquals("今年辛苦了，明年也一起加油 🎆", ChatQuickLines.monthLine(d(2026, 12, 31)))
-        assertNull(ChatQuickLines.monthLine(d(2026, 12, 23)))
+        assertNull(ChatQuickLines.monthLine(d(2026, 12, 22)))
     }
 }
