@@ -11,6 +11,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -28,10 +29,13 @@ internal fun QuestionCard(
     friends: List<FriendStatus>,
     busy: Boolean,
     onAnswer: (String) -> Unit,
+    likedToday: (String) -> Boolean = { true },
+    onLike: (FriendStatus) -> Unit = {},
 ) {
     var editing by rememberSaveable(today) { mutableStateOf(myAnswer == null) }
     var draft by rememberSaveable(today) { mutableStateOf(myAnswer.orEmpty()) }
     val answers = friends.mapNotNull { f -> f.answerOn(today)?.let { f.name to it } }
+    var liked by remember(today) { mutableStateOf(emptySet<String>()) }
     FriendsPanel {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("今日一問", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -73,9 +77,16 @@ internal fun QuestionCard(
                 DailyQuestion.answeredLine(answers.size, friends.size, same)?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                answers.forEach { (name, answer) ->
+                friends.forEach { f ->
+                    val answer = f.answerOn(today) ?: return@forEach
                     val mark = if (app.fitbite.core.domain.FriendFeed.sameAnswer(answer, myAnswer)) "（跟你一樣）" else ""
-                    Text("$name：$answer$mark", style = MaterialTheme.typography.bodyMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("${f.name}：$answer$mark", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        // 直接在這裡按讚（一天一次）。
+                        if (f.uid !in liked && !likedToday(f.uid)) {
+                            TextButton(onClick = { liked = liked + f.uid; onLike(f) }, enabled = !busy) { Text("讚 👍") }
+                        }
+                    }
                 }
             }
         }
