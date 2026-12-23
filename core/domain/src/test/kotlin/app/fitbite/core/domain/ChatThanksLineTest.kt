@@ -24,4 +24,8 @@ class ChatThanksLineTest {
         val lines = ChatQuickLines.forFriend(null, 20000, 12, receivedToday = listOf(FriendInteraction.HUG))
         assertTrue(lines.first() == "謝謝你的抱抱，好多了 🤗")
     }
+
+    @Test fun likes() {
+        assertEquals("謝謝你的讚 😊", ChatQuickLines.thanksLine(listOf(FriendInteraction.WATER, FriendInteraction.ANSWER_LIKE)))
+    }
 }
