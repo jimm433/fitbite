@@ -80,6 +80,12 @@ object SocialStats {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_RECV_TOTAL, 0)
 
     /** [from]..[to] 之間收到的好友互動次數。 */
+    /** 這幾天裡，哪幾天有收到好友的關心（回謝不算）。 */
+    fun receivedDaysBetween(context: Context, from: Long, to: Long): Set<Long> {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return (from..to).filter { prefs.getInt("$KEY_RECV_PREFIX$it", 0) > 0 }.toSet()
+    }
+
     fun receivedBetween(context: Context, from: Long, to: Long): Int {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         return (from..to).sumOf { prefs.getInt("$KEY_RECV_PREFIX$it", 0) }
