@@ -21,6 +21,9 @@ object CareHint {
     fun happyMark(friend: FriendStatus, today: Long, sent: Boolean): String =
         if (!sent && friend.moodOn(today) == Mood.GREAT) " ✨" else ""
 
+    /** 小工具：連續 3 天以上互相關心的好友名字旁加 🔥。 */
+    fun streakMark(mutualStreak: Int): String = if (mutualStreak >= 3) " 🔥" else ""
+
     /** 晚上 7–9 點提醒一次（每天最多一次）。 */
     fun shouldNotify(hour: Int, today: Long, lastDay: Long?): Boolean = hour in 19..21 && lastDay != today
 
