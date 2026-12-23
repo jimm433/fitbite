@@ -45,6 +45,14 @@ object CareHint {
         else -> "🍙 今天有 $n 位好友提醒你好好吃一餐"
     }
 
+    /** 我的卡片：今天有幾位好友揪你吃飯或散步。 */
+    fun invitesLine(meals: Int, walks: Int): String? = when {
+        meals > 0 && walks > 0 -> "🍽️ 今天有 $meals 位好友揪你吃飯、$walks 位揪你散步"
+        meals > 0 -> "🍽️ 今天有 $meals 位好友揪你吃飯"
+        walks > 0 -> "🚶 今天有 $walks 位好友揪你散步"
+        else -> null
+    }
+
     fun likesLine(likes: Int): String? = if (likes > 0) "👍 今天你的分享收到 $likes 個讚" else null
 
     /** 我的卡片：今天收到的抱抱（說自己累了時多一句早點休息）。 */
