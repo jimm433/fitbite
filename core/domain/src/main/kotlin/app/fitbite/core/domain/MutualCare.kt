@@ -19,6 +19,19 @@ object MutualCare {
         return n
     }
 
+    /** 晚上 8–9 點提醒一次（每天最多一次）。 */
+    fun shouldNotifyKeep(hour: Int, today: Long, lastDay: Long?): Boolean = hour in 20..21 && lastDay != today
+
+    /** 連續 3 天以上互相關心、今天還沒關心對方：溫和提醒，不催。[streaks]：名字 → 連續天數。 */
+    fun keepNotice(streaks: List<Pair<String, Int>>): String? {
+        val list = streaks.filter { it.second >= 3 }
+        return when (list.size) {
+            0 -> null
+            1 -> "你和${list[0].first}已經連續 ${list[0].second} 天互相關心，今天也打聲招呼吧 💞"
+            else -> "你和 ${list.size} 位好友連續互相關心中，今天也打聲招呼吧 💞"
+        }
+    }
+
     /** 我的卡片：跟幾位好友連續 3 天以上互相關心中。 */
     fun myCardLine(friendsOnStreak: Int): String? =
         if (friendsOnStreak > 0) "🔥 你跟 $friendsOnStreak 位好友連續互相關心中" else null
