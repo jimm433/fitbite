@@ -746,6 +746,9 @@ fun FriendsScreen(
                             .filterNot { sentToday(it.fromUid, it.type) || sentToday(it.fromUid, FriendInteraction.THANKS) }
                             .map { it.fromUid }.distinct().size,
                     ),
+                    app.fitbite.core.domain.CareHint.phoneDownLine(
+                        state.inbox.filter { it.type == FriendInteraction.PHONE_DOWN && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
+                    ),
                     app.fitbite.core.domain.CareHint.breatheLine(
                         state.inbox.filter { it.type == FriendInteraction.BREATHE && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
                     ),
