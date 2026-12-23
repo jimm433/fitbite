@@ -49,6 +49,9 @@ object CareHint {
     }
 
     /** 我的卡片：今天有幾位好友揪你吃飯或散步。 */
+    /** 我的卡片：今天幾位好友揪你起來動一動。 */
+    fun stretchLine(n: Int): String? = if (n > 0) "🙆 今天有 $n 位好友揪你動一動" else null
+
     fun invitesLine(meals: Int, walks: Int): String? = when {
         meals > 0 && walks > 0 -> "🍽️ 今天有 $meals 位好友揪你吃飯、$walks 位揪你散步"
         meals > 0 -> "🍽️ 今天有 $meals 位好友揪你吃飯"

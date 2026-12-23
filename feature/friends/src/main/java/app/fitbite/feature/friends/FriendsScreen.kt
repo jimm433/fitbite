@@ -737,6 +737,9 @@ fun FriendsScreen(
                         state.inbox.filter { (it.type == FriendInteraction.LUNCH || it.type == FriendInteraction.DINNER) && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
                         state.inbox.filter { it.type == FriendInteraction.WEEKEND_WALK && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
                     ),
+                    app.fitbite.core.domain.CareHint.stretchLine(
+                        state.inbox.filter { it.type == FriendInteraction.STRETCH && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
+                    ),
                     app.fitbite.core.domain.CareHint.eatWellLine(
                         state.inbox.filter { it.type == FriendInteraction.EAT_WELL && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
                         state.account?.takeIf { !it.paused }?.let { Mood.today(it.mood, it.moodDay, today) },
