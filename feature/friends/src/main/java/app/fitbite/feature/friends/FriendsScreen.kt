@@ -474,6 +474,7 @@ fun FriendsScreen(
                     app.fitbite.core.domain.FriendMemories.topReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
                     app.fitbite.core.domain.FriendMemories.habitsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
                     app.fitbite.core.domain.FriendMemories.warmUpsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
+                    app.fitbite.core.domain.FriendMemories.coolDownsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
                 ) +
                 app.fitbite.core.domain.FriendMemories.recentReceived(
                     state.inbox.filter { it.fromUid == f.uid }.sortedByDescending { it.createdAtMillis }.map { it.receivedDay() to it.text },
@@ -756,6 +757,9 @@ fun FriendsScreen(
                     ),
                     app.fitbite.core.domain.CareHint.habitWeekLine(
                         SocialStats.habitInvitesBetween(appContext, app.fitbite.core.domain.CareHint.weekStart(today), today),
+                    ),
+                    app.fitbite.core.domain.CareHint.coolDownLine(
+                        state.inbox.filter { it.type == FriendInteraction.COOL_DOWN && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
                     ),
                     app.fitbite.core.domain.CareHint.warmUpLine(
                         state.inbox.filter { it.type == FriendInteraction.WARM_UP && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
