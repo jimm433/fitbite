@@ -1037,6 +1037,8 @@ private fun MyCard(
         .collectAsStateWithLifecycle(initialValue = null)
     if (help) FriendsHelpDialog(onDismiss = { help = false })
     if (notifySettings) FriendNotifyDialog(onDismiss = { notifySettings = false }, mutedNames = mutedNames, onUnmute = onUnmute)
+    // 設定視窗關掉時重新讀一次，讓「今天先安靜」的提示跟著更新。
+    var snoozed by remember(notifySettings) { mutableStateOf(FriendNotifyPrefs.snoozedToday(ctx)) }
     FriendsPanel {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1098,6 +1100,17 @@ private fun MyCard(
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
                     myPet?.takeIf { it.visible }?.let { MascotAnimation(it.mascot, MascotAction.FRUIT, modifier = Modifier.size(40.dp)) }
                     Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+            if (snoozed) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
+                    Text(
+                        "🔕 今天先安靜中，好友通知明天恢復",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = { FriendNotifyPrefs.setSnoozedToday(ctx, false); snoozed = false }) { Text("現在恢復") }
                 }
             }
             listOfNotNull(careToday, receivedWeek, topSender, weeklyBuddy, nextAnniversary).forEach {
