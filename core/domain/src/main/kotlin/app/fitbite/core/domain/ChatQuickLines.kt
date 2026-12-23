@@ -143,6 +143,7 @@ object ChatQuickLines {
             FriendInteraction.COOL_DOWN in got -> "謝謝提醒，我有喝水，你也別中暑喔 🧊"
             FriendInteraction.GOOD_THING in got -> "今天的小確幸，就是收到你的訊息 🌟"
             FriendInteraction.SUNSHINE in got -> "好，我也出去曬曬太陽 🌤️"
+            FriendInteraction.GOOD_LUCK in got -> "謝謝，你今天也一切順利 🍀"
             FriendInteraction.PHONE_DOWN in got -> "好，我也準備放下手機了，晚安 📵"
             FriendInteraction.BREATHE in got -> "謝謝你，深呼吸之後好多了 🍃"
             FriendInteraction.GOOD_MORNING in got -> "早安 ☀️ 今天也一起加油"
