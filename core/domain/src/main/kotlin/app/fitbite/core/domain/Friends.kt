@@ -225,8 +225,16 @@ enum class FriendInteraction(val label: String, val message: String) {
         /** 我的卡片：今天收到幾份節日祝福。 */
         fun holidayReceivedLine(type: FriendInteraction?, count: Int): String? {
             if (type == null || count <= 0) return null
-            return if (type == XMAS) "今天收到 $count 份聖誕祝福 🎄" else "今天收到 $count 份新年祝福 🎊"
+            return when (type) {
+                XMAS -> "今天收到 $count 份聖誕祝福 🎄"
+                NEW_YEAR -> "今天收到 $count 份新年祝福 🎊"
+                YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
+                else -> null
+            }
         }
+
+        /** 今天應景的祝福：節日當天是節日祝福，年末是「謝謝今年」。 */
+        fun seasonalWishOn(today: Long): FriendInteraction? = holidayOn(today) ?: if (isYearEnd(today)) YEAR_THANKS else null
 
         /** 今天有對應的節日祝福嗎（平安夜／聖誕、跨年夜／元旦）。 */
         fun holidayOn(today: Long): FriendInteraction? {

@@ -633,7 +633,7 @@ fun FriendsScreen(
                 onSetWeekGoal = onSetWeekGoal,
                 onShareMeals = onShareMeals,
                 onUnshareMeals = onUnshareMeals,
-                holidayLine = FriendInteraction.holidayOn(today)?.let { h ->
+                holidayLine = FriendInteraction.seasonalWishOn(today)?.let { h ->
                     FriendInteraction.holidayReceivedLine(h, state.inbox.count { it.type == h && it.receivedOn(today) })
                 },
                 birthdayWishes = state.inbox.count { it.type == FriendInteraction.BIRTHDAY && it.receivedOn(today) },

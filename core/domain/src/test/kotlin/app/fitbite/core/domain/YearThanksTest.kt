@@ -40,3 +40,20 @@ class YearThanksTest {
         assertEquals("也謝謝你 🙏", FriendInteraction.mirrorLabel(FriendInteraction.YEAR_THANKS))
     }
 }
+
+class YearThanksReceivedTest {
+    private fun d(m: Int, day: Int) = java.time.LocalDate.of(2026, m, day).toEpochDay()
+
+    @Test fun seasonalWish() {
+        org.junit.Assert.assertEquals(FriendInteraction.XMAS, FriendInteraction.seasonalWishOn(d(12, 25)))
+        org.junit.Assert.assertEquals(FriendInteraction.YEAR_THANKS, FriendInteraction.seasonalWishOn(d(12, 28)))
+        org.junit.Assert.assertEquals(FriendInteraction.NEW_YEAR, FriendInteraction.seasonalWishOn(d(12, 31)))
+        org.junit.Assert.assertNull(FriendInteraction.seasonalWishOn(d(12, 23)))
+    }
+
+    @Test fun receivedLine() {
+        org.junit.Assert.assertEquals("今天收到 2 份年末感謝 🙏", FriendInteraction.holidayReceivedLine(FriendInteraction.YEAR_THANKS, 2))
+        org.junit.Assert.assertNull(FriendInteraction.holidayReceivedLine(FriendInteraction.YEAR_THANKS, 0))
+        org.junit.Assert.assertNull(FriendInteraction.holidayReceivedLine(FriendInteraction.CHEER, 3))
+    }
+}
