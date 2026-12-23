@@ -1170,6 +1170,7 @@ fun FriendsScreen(
                             FriendInteraction.HAPPY_WEEKEND -> "🎉"
                             FriendInteraction.FRUIT -> "🍎"
                             FriendInteraction.SUNSHINE -> "🌤️"
+                            FriendInteraction.GOOD_THING -> "🌟"
                             else -> "☀️"
                         }
                         OutlinedButton(onClick = { onGreetAll(greetable, greet) }, enabled = !busy) {
@@ -1177,6 +1178,7 @@ fun FriendsScreen(
                                 if (greet == FriendInteraction.HAPPY_WEEKEND) "祝大家週末愉快 $emoji（${greetable.size} 位）"
                                 else if (greet == FriendInteraction.FRUIT) "揪大家吃水果 $emoji（${greetable.size} 位）"
                                 else if (greet == FriendInteraction.SUNSHINE) "揪大家午休曬太陽 $emoji（${greetable.size} 位）"
+                                else if (greet == FriendInteraction.GOOD_THING) "邀大家分享今天的好事 $emoji（${greetable.size} 位）"
                                 else "跟大家${greet.label.removePrefix("說")} $emoji（${greetable.size} 位）",
                             )
                         }
