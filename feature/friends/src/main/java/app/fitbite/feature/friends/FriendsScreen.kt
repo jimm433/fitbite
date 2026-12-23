@@ -1101,10 +1101,14 @@ fun FriendsScreen(
                         val emoji = when (greet) {
                             FriendInteraction.GOODNIGHT -> "🌙"
                             FriendInteraction.STRETCH -> "🙆"
+                            FriendInteraction.HAPPY_WEEKEND -> "🎉"
                             else -> "☀️"
                         }
                         OutlinedButton(onClick = { onGreetAll(greetable, greet) }, enabled = !busy) {
-                            Text("跟大家${greet.label.removePrefix("說")} $emoji（${greetable.size} 位）")
+                            Text(
+                                if (greet == FriendInteraction.HAPPY_WEEKEND) "祝大家週末愉快 $emoji（${greetable.size} 位）"
+                                else "跟大家${greet.label.removePrefix("說")} $emoji（${greetable.size} 位）",
+                            )
                         }
                     }
                 }
