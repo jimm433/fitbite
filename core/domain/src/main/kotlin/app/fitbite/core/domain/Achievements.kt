@@ -64,6 +64,8 @@ object Achievements {
         val mealInvitesSent: Int = 0,
         val walkInvitesSent: Int = 0,
         val visitsSent: Int = 0,
+        val pokesSent: Int = 0,
+        val waterRemindersSent: Int = 0,
         /** 挑戰裡全員連續到齊最長幾天。 */
         val bestTeamStreak: Int = 0,
         /** 早午晚餐都有記錄的天數（只看有沒有吃，不看吃多少）。 */
@@ -123,6 +125,8 @@ object Achievements {
         Badge("meal_invite_5", "揪飯好夥伴", "揪好友一起吃午餐或晚餐 5 次", stats.mealInvitesSent, 5),
         Badge("walk_3", "散步好夥伴", "週末揪好友一起散步 3 次", stats.walkInvitesSent, 3),
         Badge("visit_10", "串門子達人", "帶夥伴去拜訪好友 10 次", stats.visitsSent, 10),
+        Badge("poke_10", "記錄小鬧鐘", "戳好友提醒記錄 10 次", stats.pokesSent, 10),
+        Badge("water_10", "喝水提醒員", "提醒好友喝水 10 次", stats.waterRemindersSent, 10),
         Badge("received_30", "被愛滿滿", "收到好友的關心 30 次", stats.received, 30),
         Badge("ask_5", "好奇寶寶", "「問問」好友今日一問的答案 5 次", stats.asksSent, 5),
         Badge("answer_7", "每日一問常客", "回答 7 天每日一問", stats.answerDays, 7),
