@@ -36,16 +36,24 @@ internal fun FriendNotifyDialog(
         }
     }
     var quiet by remember { mutableStateOf(FriendNotifyPrefs.quietNight(context)) }
+    var snoozed by remember { mutableStateOf(FriendNotifyPrefs.snoozedToday(context)) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("好友通知") },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    "不想收的類型可以關掉。好友邀請一律會通知（夜間勿擾時除外）。",
+                    "不想收的類型可以關掉。好友邀請一律會通知（今天先安靜、夜間勿擾時除外）。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text("今天先安靜", style = MaterialTheme.typography.bodyLarge)
+                        Text("今天都不跳好友通知，明天自動恢復", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(checked = snoozed, onCheckedChange = { snoozed = it; FriendNotifyPrefs.setSnoozedToday(context, it) })
+                }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
                     Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                         Text("夜間勿擾", style = MaterialTheme.typography.bodyLarge)
