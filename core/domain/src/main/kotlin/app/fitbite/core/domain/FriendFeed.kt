@@ -24,6 +24,7 @@ object FriendFeed {
         lastInteractions: Map<String, Long?> = emptyMap(),
         iLoggedToday: Boolean = true,
         welcomedBack: Set<String> = emptySet(),
+        myWeekGoal: WeekGoal? = null,
     ): List<Item> = buildList {
         // 生日不算進度，暫停分享時也照樣提醒。
         friends.filter { Birthday.isToday(it.birthday, today) }.forEach { f ->
@@ -78,8 +79,12 @@ object FriendFeed {
             val meals = f.mealsOn(today)
             if (meals.isNotEmpty()) add(Item(f.uid, f.name, f.mascot, MealShare.summary(meals)))
             // 今天剛設定這週的小目標：提一句，好讓大家幫忙加油。
-            f.weekGoalOn(today)?.takeIf { f.weekGoalDay == today }?.let {
-                add(Item(f.uid, f.name, f.mascot, "這週的小目標：${it.text}，幫忙加油吧 🌱"))
+            val goal = f.weekGoalOn(today)
+            if (goal != null && goal == myWeekGoal) {
+                // 跟自己這週的小目標一樣：整週都提一句，一起互相打氣。
+                add(Item(f.uid, f.name, f.mascot, "這週的小目標跟你一樣：${goal.text}，一起加油 🤝", highlight = true))
+            } else if (goal != null && f.weekGoalDay == today) {
+                add(Item(f.uid, f.name, f.mascot, "這週的小目標：${goal.text}，幫忙加油吧 🌱"))
             }
             f.moodOn(today)?.let {
                 val same = if (it == myMood) "，跟你一樣" else ""
