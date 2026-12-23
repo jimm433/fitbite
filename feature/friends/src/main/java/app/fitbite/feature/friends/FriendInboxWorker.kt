@@ -740,17 +740,20 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             val title = if (items.size == 1) latest.fromName else "${items.size} 則好友互動"
             val text = if (items.size == 1) latest.text.removePrefix(latest.fromName).trim() else items.joinToString("、") { "${it.fromName}${it.type.label}" }
             // 只有一則、而且不是對方的回謝時，通知上直接放「回謝」按鈕。
+            // 收到節日祝福時，按鈕改成回送同一句祝福。
+            val holidayBack = latest.type in setOf(FriendInteraction.XMAS, FriendInteraction.NEW_YEAR)
             val thank = if (items.size == 1 && latest.type != FriendInteraction.THANKS && latest.fromUid.isNotBlank()) {
                 val intent = Intent(context, ThankReceiver::class.java)
                     .putExtra(ThankReceiver.EXTRA_UID, latest.fromUid)
                     .putExtra(ThankReceiver.EXTRA_NOTIFICATION_ID, NOTIFICATION_ID)
+                if (holidayBack) intent.putExtra(ThankReceiver.EXTRA_TYPE, latest.type.name)
                 val pending = PendingIntent.getBroadcast(
                     context,
                     latest.fromUid.hashCode(),
                     intent,
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 )
-                NotificationCompat.Action(0, "回謝", pending)
+                NotificationCompat.Action(0, if (holidayBack) "也祝你${latest.type.label}" else "回謝", pending)
             } else {
                 null
             }
