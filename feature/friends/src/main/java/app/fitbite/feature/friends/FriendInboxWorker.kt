@@ -358,13 +358,13 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         post(applicationContext, SLEEP_NOTIFICATION_ID, title, text, action, buddies.singleOrNull()?.uid)
     }
 
-    /** 聖誕／新年早上 9 點起提醒一次，可以一鍵祝所有好友。 */
+    /** 聖誕／新年／春節早上 9 點起提醒一次，可以一鍵祝所有好友。 */
     private fun notifyHoliday(friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
         val type = FriendInteraction.holidayOn(today) ?: return
         if (friends.isEmpty() || java.time.LocalTime.now().hour !in 9..21) return
         if (prefs.getLong(KEY_HOLIDAY_DAY, -1L) == today) return
         prefs.edit().putLong(KEY_HOLIDAY_DAY, today).apply()
-        val title = if (type == FriendInteraction.XMAS) "聖誕快樂 🎄" else "新年快樂 🎊"
+        val title = "${type.label} ${FriendInteraction.holidayEmoji(today) ?: ""}".trim()
         val action = sendAllAction(applicationContext, friends.map { it.uid }, HOLIDAY_NOTIFICATION_ID, type, "祝大家${type.label}")
         post(applicationContext, HOLIDAY_NOTIFICATION_ID, title, "送個祝福給好友吧", action)
     }
