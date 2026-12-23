@@ -173,6 +173,7 @@ object FriendFeed {
         FriendInteraction.DINNER -> "揪你晚上一起吃 🍲 回一聲吧"
         FriendInteraction.WEEKEND_WALK -> "揪你週末一起散步 🚶 回一聲吧"
         FriendInteraction.FRUIT -> "揪你一起吃點水果 🍎 回一聲吧"
+        FriendInteraction.BREATHE -> "陪你一起深呼吸 🍃 回一聲吧"
         FriendInteraction.GOOD_MORNING -> "跟你說早安 ☀️ 也回一聲早安吧"
         FriendInteraction.GOODNIGHT -> "跟你說晚安 🌙 也回一聲晚安吧"
         else -> null
