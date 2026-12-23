@@ -21,4 +21,11 @@ object CareHint {
 
     fun line(friends: List<FriendStatus>, today: Long): String? =
         count(friends, today).takeIf { it > 0 }?.let { "今天有 $it 位好友說累了或有壓力，送個抱抱吧 🤗" }
+
+    /** 我的卡片：今天收到的抱抱（說自己累了時多一句早點休息）。 */
+    fun receivedLine(hugs: Int, myMood: Mood?): String? = when {
+        hugs <= 0 -> null
+        myMood == Mood.TIRED || myMood == Mood.STRESSED -> "🤗 今天收到 $hugs 個抱抱，辛苦了，早點休息"
+        else -> "🤗 今天收到 $hugs 個抱抱"
+    }
 }
