@@ -455,6 +455,14 @@ fun FriendsScreen(
                     state.inbox.filter { it.fromUid == f.uid && it.type != FriendInteraction.THANKS }.map { it.receivedDay() }.toSet(),
                     today,
                 ),
+                app.fitbite.core.domain.MutualCare.bestLine(
+                    app.fitbite.core.data.SocialStats.bestMutualStreakWith(ctx, f.uid),
+                    app.fitbite.core.domain.MutualCare.streak(
+                        app.fitbite.core.data.InteractionDays.get(ctx, f.uid),
+                        state.inbox.filter { it.fromUid == f.uid && it.type != FriendInteraction.THANKS }.map { it.receivedDay() }.toSet(),
+                        today,
+                    ),
+                ),
             ) +
                 app.fitbite.core.domain.FriendMemories.lines(
                     f, today, duo, talked, state.challenges,
@@ -636,7 +644,7 @@ fun FriendsScreen(
                 app.fitbite.core.data.InteractionDays.get(appContext, f.uid),
                 state.inbox.filter { it.fromUid == f.uid && it.type != FriendInteraction.THANKS }.map { it.receivedDay() }.toSet(),
                 today,
-            )
+            ).also { SocialStats.recordMutualStreakWith(appContext, f.uid, it) }
         }?.let { SocialStats.recordMutualStreak(appContext, it) }
     }
     LaunchedEffect(state.challenges) {
