@@ -921,6 +921,10 @@ fun FriendsScreen(
                         invitesToAnswer = state.inbox
                             .filter { FriendFeed.inviteLine(it.type) != null && it.receivedOn(today) }
                             .filterNot { sentToday(it.fromUid, it.type) || sentToday(it.fromUid, FriendInteraction.THANKS) }
+                            .associate { it.fromUid to it.type },
+                        habitsTogether = state.inbox
+                            .filter { it.type in app.fitbite.core.domain.WeeklyRecap.HABIT_TYPES && it.receivedOn(today) }
+                            .filter { sentToday(it.fromUid, it.type) }
                             .associate { it.fromUid to it.type })
                 }
                 if (feed.isNotEmpty()) {

@@ -4,6 +4,9 @@ package app.fitbite.core.domain
  * 好友今天的動態：從好友狀態整理成一則則短句（不含任何數字型的飲食資料）。
  */
 object FriendFeed {
+    /** 今天互相揪了同一種好習慣。 */
+    fun habitTogetherLine(type: FriendInteraction): String = "今天你們互相揪了「${type.label}」，一起做好習慣 🌱"
+
     /** 收到的互動旁要不要多一顆「聊聊」：邀你分享好事、或好久不見來打招呼時，直接到聊天說說。 */
     fun opensChat(type: FriendInteraction): Boolean =
         type == FriendInteraction.GOOD_THING || type == FriendInteraction.HELLO
@@ -47,6 +50,8 @@ object FriendFeed {
         stretchesToAnswer: Set<String> = emptySet(),
         /** 今天揪我吃飯、散步，或跟我說早安晚安、我還沒回應的好友（uid → 哪一種）。 */
         invitesToAnswer: Map<String, FriendInteraction> = emptyMap(),
+        /** 今天跟我互相揪了同一種好習慣的好友（uid → 哪一種）。 */
+        habitsTogether: Map<String, FriendInteraction> = emptyMap(),
     ): List<Item> = buildList {
         // 生日不算進度，暫停分享時也照樣提醒。
         friends.filter { Birthday.isToday(it.birthday, today) }.forEach { f ->
@@ -84,6 +89,7 @@ object FriendFeed {
                 add(Item(f.uid, f.name, f.mascot, "你們連續互相關心 $it 天了 💞", highlight = true))
             }
             invitesToAnswer[f.uid]?.let { inviteLine(it) }?.let { add(Item(f.uid, f.name, f.mascot, it)) }
+            habitsTogether[f.uid]?.let { add(Item(f.uid, f.name, f.mascot, habitTogetherLine(it))) }
             if (f.uid in stretchesToAnswer) {
                 add(Item(f.uid, f.name, f.mascot, "揪你起來動一動 🙆 回一聲好吧"))
             }
