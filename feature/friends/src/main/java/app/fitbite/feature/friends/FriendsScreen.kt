@@ -1097,6 +1097,16 @@ fun FriendsScreen(
                                 Text("一次抱抱 ${huggable.size} 位 🤗")
                             }
                         }
+                        // 說有壓力的好友不只一位：也能一次陪大家深呼吸。
+                        val breathable = remember(state.friends, sentVersion) {
+                            app.fitbite.core.domain.CareHint.stressedUids(state.friends, today)
+                                .filterNot { sentToday(it, FriendInteraction.BREATHE) }
+                        }
+                        if (breathable.size >= 2) {
+                            OutlinedButton(onClick = { onGreetAll(breathable, FriendInteraction.BREATHE) }, enabled = !busy) {
+                                Text("陪 ${breathable.size} 位一起深呼吸 🍃")
+                            }
+                        }
                     }
                 }
             }
