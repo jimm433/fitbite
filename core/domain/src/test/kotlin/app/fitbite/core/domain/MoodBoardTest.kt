@@ -18,3 +18,12 @@ class MoodBoardTest {
         assertNull(Mood.boardLine(listOf(f("a", "TIRED"), f("b", null)), t))
     }
 }
+
+class MoodBoardCareTest {
+    @org.junit.Test fun hasCare() {
+        val t = 20000L
+        fun f(m: String) = FriendStatus(m, m, "KAKA", 1, 0, null, null, mood = m, moodDay = t)
+        org.junit.Assert.assertTrue(Mood.boardHasCare(listOf(f("GREAT"), f("STRESSED")), t))
+        org.junit.Assert.assertFalse(Mood.boardHasCare(listOf(f("GREAT"), f("OK")), t))
+    }
+}

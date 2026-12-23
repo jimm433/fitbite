@@ -1047,7 +1047,12 @@ fun FriendsScreen(
             }
             Mood.boardLine(shown, today)?.let { line ->
                 item {
-                    Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (Mood.boardHasCare(shown, today)) {
+                        // 有人累了：點一下把需要關心的排到前面。
+                        TextButton(onClick = { sort = FriendSort.CARE }) { Text("$line（看看誰需要關心）") }
+                    } else {
+                        Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
             items(sort.apply(shown, today, pinned, lastInteractions, state.challenges), key = { "f-${it.uid}" }) { friend ->

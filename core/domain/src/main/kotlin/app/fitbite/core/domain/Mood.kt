@@ -25,6 +25,10 @@ enum class Mood(val emoji: String, val label: String) {
             return "今天大家的心情：$parts"
         }
 
+        /** 心情看板裡有人累了或有壓力：點看板就能把他們排到前面。 */
+        fun boardHasCare(friends: List<FriendStatus>, today: Long): Boolean =
+            friends.any { it.moodOn(today) == TIRED || it.moodOn(today) == STRESSED }
+
         /** 兩人今天心情一樣時的一句話；累或壓力大時改成互相打氣。 */
         fun sameLine(mine: Mood?, theirs: Mood?): String? {
             if (mine == null || mine != theirs) return null
