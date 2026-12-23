@@ -873,6 +873,11 @@ fun FriendsScreen(
                             .filter { it.type == FriendInteraction.HAPPY_WEEKEND && it.receivedOn(today) }
                             .map { it.fromUid }
                             .filterNot { sentToday(it, FriendInteraction.HAPPY_WEEKEND) }
+                            .toSet(),
+                        stretchesToAnswer = state.inbox
+                            .filter { it.type == FriendInteraction.STRETCH && it.receivedOn(today) }
+                            .map { it.fromUid }
+                            .filterNot { sentToday(it, FriendInteraction.STRETCH) || sentToday(it, FriendInteraction.THANKS) }
                             .toSet())
                 }
                 if (feed.isNotEmpty()) {
