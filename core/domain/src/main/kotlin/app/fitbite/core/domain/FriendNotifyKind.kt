@@ -15,5 +15,8 @@ enum class FriendNotifyKind(val label: String, val desc: String, val ids: Set<In
 
         /** 夜間勿擾：晚上 11 點到早上 7 點。 */
         fun isQuietHour(hour: Int): Boolean = hour >= 23 || hour < 7
+
+        /** 「今天先安靜」：只在按下的那一天有效，隔天自動恢復。 */
+        fun isSnoozed(snoozeDay: Long?, today: Long): Boolean = snoozeDay != null && snoozeDay == today
     }
 }
