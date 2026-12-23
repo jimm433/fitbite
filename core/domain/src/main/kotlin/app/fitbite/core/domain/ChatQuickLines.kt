@@ -89,6 +89,7 @@ object ChatQuickLines {
         return when {
             got.isEmpty() -> null
             FriendInteraction.BIRTHDAY in got -> "謝謝你的生日祝福 🎂"
+            FriendInteraction.ANNIVERSARY in got -> "紀念日快樂！謝謝你一直陪著我 🎉"
             FriendInteraction.BADGE_CHEER in got -> "謝謝你的恭喜，好開心 🏅"
             FriendInteraction.HIGH_FIVE in got -> "耶，擊掌 🙌 一起繼續加油"
             FriendInteraction.HUG in got -> "謝謝你的抱抱，好多了 🤗"
@@ -104,6 +105,9 @@ object ChatQuickLines {
             FriendInteraction.LUNCH in got || FriendInteraction.DINNER in got -> "好呀，一起好好吃 🍽️"
             FriendInteraction.WATER in got -> "收到，馬上去喝杯水 💧"
             FriendInteraction.WEEKEND_WALK in got -> "好呀，一起出去走走 🚶"
+            FriendInteraction.GOOD_MORNING in got -> "早安 ☀️ 今天也一起加油"
+            FriendInteraction.WATER_CHEERS in got -> "乾杯 🥤 明天也一起喝夠水"
+            FriendInteraction.SAME_MEAL in got -> "真的好有默契 😆"
             FriendInteraction.POKE in got -> "收到，現在就去記錄 ✍️"
             else -> "謝謝你今天的關心 😊"
         }
