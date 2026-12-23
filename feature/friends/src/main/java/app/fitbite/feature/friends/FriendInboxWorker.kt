@@ -451,6 +451,30 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         post(applicationContext, CARE_NOTIFICATION_ID, "好友需要一點溫暖", text, action)
     }
 
+    /** 晚上提醒：連續互相關心 3 天以上、今天還沒關心對方的好友。 */
+    private suspend fun notifyMutualKeep(repo: FriendsRepository, friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
+        val last = prefs.getLong(KEY_MUTUAL_KEEP_DAY, -1L).takeIf { it >= 0 }
+        if (!app.fitbite.core.domain.MutualCare.shouldNotifyKeep(java.time.LocalTime.now().hour, today, last)) return
+        val inbox = try {
+            kotlinx.coroutines.withTimeoutOrNull(5000) { repo.inbox.first() }.orEmpty()
+        } catch (_: Exception) {
+            return
+        }
+        val received = inbox.filter { it.type != FriendInteraction.THANKS }.groupBy { it.fromUid }
+            .mapValues { (_, items) -> items.map { it.receivedDay() }.toSet() }
+        val targets = friends.filterNot { it.paused }.mapNotNull { f ->
+            val sent = app.fitbite.core.data.InteractionDays.get(applicationContext, f.uid)
+            if (today in sent) return@mapNotNull null
+            val streak = app.fitbite.core.domain.MutualCare.streak(sent, received[f.uid].orEmpty(), today)
+            if (streak >= 3) f to streak else null
+        }
+        val text = app.fitbite.core.domain.MutualCare.keepNotice(targets.map { it.first.name to it.second }) ?: return
+        prefs.edit().putLong(KEY_MUTUAL_KEEP_DAY, today).apply()
+        val single = targets.singleOrNull()?.first
+        val action = single?.let { sendAction(applicationContext, it.uid, MUTUAL_KEEP_NOTIFICATION_ID, FriendInteraction.CHEER, "加油 💪") }
+        post(applicationContext, MUTUAL_KEEP_NOTIFICATION_ID, "延續互相關心", text, action, chatUid = single?.uid)
+    }
+
     /** 12/31 晚上的「今年和好友」小回顧（一年一次）。 */
     private fun notifyYearRecap(friendCount: Int, today: Long, prefs: android.content.SharedPreferences) {
         val last = prefs.getInt(KEY_YEAR_RECAP_YEAR, -1).takeIf { it >= 0 }
@@ -749,6 +773,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         notifyYearThanks(friends, today, prefs)
         notifyYearRecap(allFriends.size, today, prefs)
         notifyCare(repo, friends, today, prefs)
+        notifyMutualKeep(repo, friends, today, prefs)
         notifyQuestion(repo, friends, today, prefs)
         notifySameAnswer(repo, friends, today, prefs)
         notifySleepTogether(repo, friends, today, prefs)
@@ -821,6 +846,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val QUESTION_NOTIFICATION_ID = 4128
         private const val KEY_SAME_ANSWER = "same_answer_notified"
         private const val SAME_ANSWER_NOTIFICATION_ID = 4129
+        private const val MUTUAL_KEEP_NOTIFICATION_ID = 4130
+        private const val KEY_MUTUAL_KEEP_DAY = "mutual_keep_day"
         private const val KEY_YEAR_RECAP_YEAR = "year_recap_year"
         private const val KEY_YEAR_THANKS_YEAR = "year_thanks_year"
         private const val SLEEP_NOTIFICATION_ID = 4123
