@@ -39,6 +39,7 @@ object BadgeProgress {
             goodMorningsSent = SocialStats.sentOfType(context, "GOOD_MORNING"),
             highFivesSent = SocialStats.sentOfType(context, "HIGH_FIVE"),
             challengeCheersSent = SocialStats.sentOfType(context, "CHALLENGE_CHEER"),
+            answerDays = SocialStats.answerDays(context),
             bestTeamStreak = SocialStats.bestTeamStreak(context),
             anniversaryWishesSent = SocialStats.sentOfType(context, "ANNIVERSARY"),
             threeMealDays = entries.groupBy { it.epochDay }

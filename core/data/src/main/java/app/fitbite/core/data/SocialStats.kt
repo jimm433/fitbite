@@ -96,6 +96,18 @@ object SocialStats {
         if (day.toString() !in days) prefs.edit().putStringSet(KEY_GROUP_ALL_DAYS, days + day.toString()).apply()
     }
 
+    private const val KEY_ANSWER_DAYS = "answer_days"
+
+    /** 回答過每日一問的天數（徽章用，存日期避免重複）。 */
+    fun answerDays(context: Context): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(KEY_ANSWER_DAYS, emptySet()).orEmpty().size
+
+    fun recordAnswerDay(context: Context, day: Long) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val days = prefs.getStringSet(KEY_ANSWER_DAYS, emptySet()).orEmpty()
+        if (day.toString() !in days) prefs.edit().putStringSet(KEY_ANSWER_DAYS, days + day.toString()).apply()
+    }
+
     private const val KEY_TEAM_DONE_DAYS = "team_done_days"
 
     /** 有挑戰全員都打勾的日期（一週回顧用）。 */
