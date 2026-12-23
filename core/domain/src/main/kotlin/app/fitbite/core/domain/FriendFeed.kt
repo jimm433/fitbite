@@ -23,6 +23,7 @@ object FriendFeed {
         interactionStreaks: Map<String, Int> = emptyMap(),
         lastInteractions: Map<String, Long?> = emptyMap(),
         iLoggedToday: Boolean = true,
+        welcomedBack: Set<String> = emptySet(),
     ): List<Item> = buildList {
         // 生日不算進度，暫停分享時也照樣提醒。
         friends.filter { Birthday.isToday(it.birthday, today) }.forEach { f ->
@@ -47,6 +48,10 @@ object FriendFeed {
                 }
             }
             FriendSquad.milestoneOf(f, today)?.let { add(Item(f.uid, f.name, f.mascot, "連續記錄 $it 天了 🎉", highlight = true)) }
+            // 隔了幾天又回來記錄：不提空了幾天，只歡迎回來。
+            if (f.uid in welcomedBack && f.loggedOn(today)) {
+                add(Item(f.uid, f.name, f.mascot, "回來記錄了，歡迎回來 👋", highlight = true))
+            }
             // 好一陣子沒互動的好友今天有記錄：正好打聲招呼。
             if (f.loggedOn(today) && InteractionStreak.wantsHello(lastInteractions[f.uid], today)) {
                 add(Item(f.uid, f.name, f.mascot, "今天有記錄，你們好一陣子沒互動了，打聲招呼吧 👋"))
