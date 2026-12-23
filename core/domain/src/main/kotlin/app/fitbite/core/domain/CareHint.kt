@@ -17,6 +17,10 @@ object CareHint {
     fun hungryMark(friend: FriendStatus, today: Long, reminded: Boolean): String =
         if (!reminded && friend.moodOn(today) == Mood.HUNGRY) " 🍚" else ""
 
+    /** 好友小工具：心情很棒、今天還沒一起開心過的好友名字旁加 ✨。 */
+    fun happyMark(friend: FriendStatus, today: Long, sent: Boolean): String =
+        if (!sent && friend.moodOn(today) == Mood.GREAT) " ✨" else ""
+
     /** 晚上 7–9 點提醒一次（每天最多一次）。 */
     fun shouldNotify(hour: Int, today: Long, lastDay: Long?): Boolean = hour in 19..21 && lastDay != today
 
