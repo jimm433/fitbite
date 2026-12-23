@@ -629,6 +629,16 @@ fun FriendsScreen(
             today,
         )
     }
+    // 記下跟好友連續互相關心最長幾天（「心有靈犀」徽章）。
+    LaunchedEffect(state.friends, state.inbox, today) {
+        state.friends.maxOfOrNull { f ->
+            app.fitbite.core.domain.MutualCare.streak(
+                app.fitbite.core.data.InteractionDays.get(appContext, f.uid),
+                state.inbox.filter { it.fromUid == f.uid && it.type != FriendInteraction.THANKS }.map { it.receivedDay() }.toSet(),
+                today,
+            )
+        }?.let { SocialStats.recordMutualStreak(appContext, it) }
+    }
     LaunchedEffect(state.challenges) {
         SocialStats.recordChallengesFinished(appContext, state.challenges.filter { it.isFinished(today) }.map { it.id })
     }
