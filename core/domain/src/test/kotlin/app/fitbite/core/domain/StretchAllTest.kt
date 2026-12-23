@@ -10,7 +10,7 @@ class StretchAllTest {
 
     @Test fun weekdayAfternoon() {
         assertEquals(FriendInteraction.STRETCH, FriendInteraction.greetAllOf(15, weekday))
-        assertNull(FriendInteraction.greetAllOf(15, saturday))
+        assertNull(FriendInteraction.greetAllOf(14, saturday))
         assertNull(FriendInteraction.greetAllOf(15))
     }
 }

@@ -740,6 +740,9 @@ fun FriendsScreen(
                     app.fitbite.core.domain.CareHint.stretchLine(
                         state.inbox.filter { it.type == FriendInteraction.STRETCH && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
                     ),
+                    app.fitbite.core.domain.CareHint.fruitLine(
+                        state.inbox.filter { it.type == FriendInteraction.FRUIT && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
+                    ),
                     app.fitbite.core.domain.CareHint.weekendLine(
                         state.inbox.filter { it.type == FriendInteraction.HAPPY_WEEKEND && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
                     ),
@@ -1119,11 +1122,13 @@ fun FriendsScreen(
                             FriendInteraction.GOODNIGHT -> "🌙"
                             FriendInteraction.STRETCH -> "🙆"
                             FriendInteraction.HAPPY_WEEKEND -> "🎉"
+                            FriendInteraction.FRUIT -> "🍎"
                             else -> "☀️"
                         }
                         OutlinedButton(onClick = { onGreetAll(greetable, greet) }, enabled = !busy) {
                             Text(
                                 if (greet == FriendInteraction.HAPPY_WEEKEND) "祝大家週末愉快 $emoji（${greetable.size} 位）"
+                                else if (greet == FriendInteraction.FRUIT) "揪大家吃水果 $emoji（${greetable.size} 位）"
                                 else "跟大家${greet.label.removePrefix("說")} $emoji（${greetable.size} 位）",
                             )
                         }

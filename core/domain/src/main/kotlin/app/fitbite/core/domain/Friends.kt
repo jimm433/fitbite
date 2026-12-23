@@ -208,6 +208,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             hour in GOODNIGHT_HOURS -> GOODNIGHT
             today != null && hour in STRETCH_HOURS && !isWeekend(today) -> STRETCH
             today != null && hour in HAPPY_WEEKEND_HOURS && isFriday(today) -> HAPPY_WEEKEND
+            today != null && hour in FRUIT_HOURS && isWeekend(today) -> FRUIT
             else -> null
         }
 
