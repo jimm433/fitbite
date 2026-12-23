@@ -311,6 +311,17 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         post(applicationContext, WELCOME_NOTIFICATION_ID, title, text, cheer, chatUid = single)
     }
 
+    /** 聖誕／新年早上 9 點起提醒一次，可以一鍵祝所有好友。 */
+    private fun notifyHoliday(friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
+        val type = FriendInteraction.holidayOn(today) ?: return
+        if (friends.isEmpty() || java.time.LocalTime.now().hour !in 9..21) return
+        if (prefs.getLong(KEY_HOLIDAY_DAY, -1L) == today) return
+        prefs.edit().putLong(KEY_HOLIDAY_DAY, today).apply()
+        val title = if (type == FriendInteraction.XMAS) "聖誕快樂 🎄" else "新年快樂 🎊"
+        val action = sendAllAction(applicationContext, friends.map { it.uid }, HOLIDAY_NOTIFICATION_ID, type, "祝大家${type.label}")
+        post(applicationContext, HOLIDAY_NOTIFICATION_ID, title, "送個祝福給好友吧", action)
+    }
+
     /** 週一早上提醒自己選這週的小目標（每週最多一次）。 */
     private suspend fun nudgeWeekGoal(repo: FriendsRepository, friendCount: Int, today: Long, prefs: android.content.SharedPreferences) {
         val hour = java.time.LocalTime.now().hour
@@ -581,6 +592,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         notifyWelcomeBack(friends, today, prefs)
         notifyWeekGoals(friends, today, prefs)
         nudgeWeekGoal(repo, friends.size, today, prefs)
+        notifyHoliday(friends, today, prefs)
         val iLogged = try {
             today in app.fitbite.core.data.DiaryRepository.getInstance(applicationContext).loggedDays(today).first()
         } catch (_: Exception) {
@@ -640,6 +652,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val WELCOME_NOTIFICATION_ID = 4119
         private const val WEEK_GOAL_NOTIFICATION_ID = 4120
         private const val GOAL_NUDGE_NOTIFICATION_ID = 4121
+        private const val HOLIDAY_NOTIFICATION_ID = 4122
         private const val KEY_ANNIV_EVE = "anniversary_eve_day"
         private const val KEY_GROUP_ALL = "group_all_logged"
         private const val KEY_DUO_RISK_DAY = "duo_risk_day"
@@ -650,6 +663,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val KEY_LAST_SEEN = "friend_last_logged_seen"
         private const val KEY_WEEK_GOALS = "week_goals_notified"
         private const val KEY_GOAL_NUDGE_WEEK = "week_goal_nudge_week"
+        private const val KEY_HOLIDAY_DAY = "holiday_notified_day"
         private const val KEY_NUDGE_DAY = "challenge_nudge_day"
         private const val MORNING_NOTIFICATION_ID = 4109
         private const val KEY_MORNING = "morning_calls"
