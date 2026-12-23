@@ -189,6 +189,7 @@ fun FriendsRoute(
                 onPokeAll = viewModel::pokeAll,
                 onWaterAll = viewModel::waterAll,
                 onCheerAll = viewModel::cheerAll,
+                onHighFiveAll = viewModel::highFiveAll,
                 onSetMood = viewModel::setMood,
                 onSetWeekGoal = viewModel::setWeekGoal,
                 onShareMeals = viewModel::shareMeals,
@@ -331,6 +332,7 @@ fun FriendsScreen(
     onPokeAll: (List<String>) -> Unit = {},
     onWaterAll: (List<String>) -> Unit = {},
     onCheerAll: (List<String>) -> Unit = {},
+    onHighFiveAll: (List<String>) -> Unit = {},
     onSetMood: (Mood?) -> Unit = {},
     onSetWeekGoal: (app.fitbite.core.domain.WeekGoal?) -> Unit = {},
     onShareMeals: () -> Unit = {},
@@ -865,6 +867,10 @@ fun FriendsScreen(
                     c.pendingToday(today, state.account?.uid).map { it.uid }
                         .filter { it in state.friendshipByUid && !sentToday(it, reminderType) }
                 }
+                val highFivable = remember(c, sentVersion, state.friendshipByUid) {
+                    c.highFiveTargets(today, state.account?.uid, state.friendshipByUid.keys)
+                        .filterNot { sentToday(it, FriendInteraction.HIGH_FIVE) }
+                }
                 ChallengeCard(
                     c,
                     today,
@@ -873,6 +879,8 @@ fun FriendsScreen(
                     remindable = remindable,
                     busy = busy,
                     onRemind = { uids -> if (c.type == Challenge.Type.WATER) onWaterAll(uids) else onPokeAll(uids) },
+                    highFivable = highFivable,
+                    onHighFive = onHighFiveAll,
                     onAgain = run {
                         val again = state.friends.filter { f -> c.members.any { it.uid == f.uid } }
                         if (again.isEmpty()) null else ({ onCreateChallenge(c.type, c.days, again, c.note) })

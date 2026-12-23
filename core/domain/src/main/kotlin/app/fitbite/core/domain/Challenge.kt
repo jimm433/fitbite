@@ -72,6 +72,16 @@ data class Challenge(
             (if (everyoneDone(today)) " 🙌" else "") +
             (allDoneStreak(today).takeIf { it >= 2 }?.let { " · 🔥$it" } ?: "")
 
+    /**
+     * 可以一鍵擊掌的成員：今天全員完成，或挑戰剛結束（3 天內）時，
+     * 回傳自己以外、也是自己好友的成員。
+     */
+    fun highFiveTargets(today: Long, myUid: String?, friendUids: Set<String>): List<String> {
+        val celebrate = (isActive(today) && everyoneDone(today)) || (isFinished(today) && today - endDay <= 3)
+        if (!celebrate) return emptyList()
+        return members.map { it.uid }.filter { it != myUid && it in friendUids }
+    }
+
     /** 今天大家都完成了沒。 */
     fun everyoneDone(today: Long): Boolean = members.isNotEmpty() && members.all { today in it.doneDays }
 
