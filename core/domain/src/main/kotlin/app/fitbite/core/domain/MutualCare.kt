@@ -9,4 +9,17 @@ object MutualCare {
         days(sent, received, today).takeIf { it > 0 }?.let {
             if (it == 7) "💞 這 7 天你們每天都互相關心" else "💞 這 7 天你們有 $it 天互相關心"
         }
+
+    /** 連續幾天互相關心（今天還沒互相關心的話從昨天往回算）。 */
+    fun streak(sent: Set<Long>, received: Set<Long>, today: Long): Int {
+        fun both(d: Long) = d in sent && d in received
+        var d = if (both(today)) today else today - 1
+        var n = 0
+        while (both(d)) { n++; d-- }
+        return n
+    }
+
+    /** 連續 2 天以上才顯示。 */
+    fun streakLine(sent: Set<Long>, received: Set<Long>, today: Long): String? =
+        streak(sent, received, today).takeIf { it >= 2 }?.let { "🔥 已經連續 $it 天互相關心" }
 }
