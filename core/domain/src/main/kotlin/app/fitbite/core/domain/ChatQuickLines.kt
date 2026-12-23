@@ -31,7 +31,15 @@ object ChatQuickLines {
             sameMoodLine(myMood, friend?.moodOn(today))?.let { add(it) }
             askCheerLine(myMood, friend?.moodOn(today))?.let { add(it) }
             when (friend?.moodOn(today)) {
-                Mood.TIRED, Mood.STRESSED -> add("辛苦了，抱一個")
+                Mood.TIRED -> {
+                    add("辛苦了，抱一個")
+                    add("今天早點休息喔 🌙")
+                }
+                Mood.STRESSED -> {
+                    add("辛苦了，抱一個")
+                    add("壓力大的時候，記得深呼吸 🍃")
+                }
+                Mood.OK -> add("今天還不錯就好 🙂")
                 Mood.HUNGRY -> {
                     add("快去吃點好吃的！")
                     // 你今天分享過餐點：推薦一道給說好餓的好友（只說吃什麼，不提份量）。
