@@ -878,7 +878,11 @@ fun FriendsScreen(
                             .filter { it.type == FriendInteraction.STRETCH && it.receivedOn(today) }
                             .map { it.fromUid }
                             .filterNot { sentToday(it, FriendInteraction.STRETCH) || sentToday(it, FriendInteraction.THANKS) }
-                            .toSet())
+                            .toSet(),
+                        invitesToAnswer = state.inbox
+                            .filter { FriendFeed.inviteLine(it.type) != null && it.receivedOn(today) }
+                            .filterNot { sentToday(it.fromUid, it.type) || sentToday(it.fromUid, FriendInteraction.THANKS) }
+                            .associate { it.fromUid to it.type })
                 }
                 if (feed.isNotEmpty()) {
                     FeedCard(feed) { uid -> chatWith = state.friends.firstOrNull { it.uid == uid } }
