@@ -34,7 +34,7 @@ object BadgeProgress {
             longestFriendship = SocialStats.longestFriendship(context),
             groupAllDays = SocialStats.groupAllDays(context),
             goalCheersSent = SocialStats.sentOfType(context, "GOAL_CHEER"),
-            holidayWishesSent = SocialStats.sentOfType(context, "XMAS") + SocialStats.sentOfType(context, "NEW_YEAR"),
+            holidayWishesSent = SocialStats.sentOfType(context, "XMAS") + SocialStats.sentOfType(context, "NEW_YEAR") + SocialStats.sentOfType(context, "LUNAR_NEW_YEAR"),
             yearThanksSent = SocialStats.sentOfType(context, "YEAR_THANKS"),
             anniversaryWishesSent = SocialStats.sentOfType(context, "ANNIVERSARY"),
             threeMealDays = entries.groupBy { it.epochDay }

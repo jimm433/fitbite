@@ -166,6 +166,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     XMAS("聖誕快樂", "祝你聖誕快樂 🎄"),
     /** 12/31、1/1 才出現。 */
     NEW_YEAR("新年快樂", "新年快樂，新的一年也一起加油 🎊"),
+    /** 農曆除夕到初三才出現。 */
+    LUNAR_NEW_YEAR("新春快樂", "新春快樂，祝你新的一年健康順利 🧧"),
     /** 12/26–12/30 年末才出現：謝謝好友這一年的陪伴。 */
     YEAR_THANKS("謝謝今年", "謝謝你今年的陪伴，明年也一起好好吃飯 🙏"),
     /** 好一陣子沒互動時才出現在好友卡上。 */
@@ -207,7 +209,7 @@ enum class FriendInteraction(val label: String, val message: String) {
         /** 依好友今天的狀態，建議可以送什麼（還沒記錄才戳、有連續才擊掌）。 */
         /** 收到這幾種互動時，通知按鈕直接回送同一種（不是「回謝」），以及按鈕文字。 */
         fun mirrorLabel(type: FriendInteraction): String? = when (type) {
-            XMAS, NEW_YEAR -> "也祝你${type.label}"
+            XMAS, NEW_YEAR, LUNAR_NEW_YEAR -> "也祝你${type.label}"
             GOODNIGHT -> "也說晚安 🌙"
             HIGH_FIVE -> "擊掌回去 ✋"
             HELLO -> "也打個招呼 👋"
@@ -219,6 +221,7 @@ enum class FriendInteraction(val label: String, val message: String) {
         fun holidayEmoji(today: Long): String? = when (seasonalWishOn(today)) {
             XMAS -> "🎄"
             NEW_YEAR -> "🎊"
+            LUNAR_NEW_YEAR -> "🧧"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -229,10 +232,22 @@ enum class FriendInteraction(val label: String, val message: String) {
             return when (type) {
                 XMAS -> "今天收到 $count 份聖誕祝福 🎄"
                 NEW_YEAR -> "今天收到 $count 份新年祝福 🎊"
+                LUNAR_NEW_YEAR -> "今天收到 $count 份新春祝福 🧧"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
         }
+
+        /** 農曆正月初一（國曆日期）；只列到 2030，之後沒有就不顯示。 */
+        private val LUNAR_NEW_YEAR_DAYS = listOf(
+            java.time.LocalDate.of(2027, 2, 6),
+            java.time.LocalDate.of(2028, 1, 26),
+            java.time.LocalDate.of(2029, 2, 13),
+            java.time.LocalDate.of(2030, 2, 3),
+        ).map { it.toEpochDay() }
+
+        /** 除夕到初三（初一前一天到初一後兩天）。 */
+        fun isLunarNewYear(today: Long): Boolean = LUNAR_NEW_YEAR_DAYS.any { today in (it - 1)..(it + 2) }
 
         /** 今天應景的祝福：節日當天是節日祝福，年末是「謝謝今年」。 */
         fun seasonalWishOn(today: Long): FriendInteraction? = holidayOn(today) ?: if (isYearEnd(today)) YEAR_THANKS else null
@@ -243,6 +258,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             return when {
                 d.monthValue == 12 && d.dayOfMonth in 24..25 -> XMAS
                 (d.monthValue == 12 && d.dayOfMonth == 31) || (d.monthValue == 1 && d.dayOfMonth == 1) -> NEW_YEAR
+                isLunarNewYear(today) -> LUNAR_NEW_YEAR
                 else -> null
             }
         }
