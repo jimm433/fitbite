@@ -224,9 +224,18 @@ enum class FriendInteraction(val label: String, val message: String) {
             else -> null
         }
 
-        /** 第二個一鍵按鈕：晚上 22–23 點除了說晚安，也可以揪大家放下手機。 */
-        fun extraGreetAllOf(hour: Int): FriendInteraction? =
-            if (hour in PHONE_DOWN_HOURS) PHONE_DOWN else null
+        /** 第二個一鍵按鈕：晚上 22–23 點除了說晚安，也可以揪大家放下手機；冬天早上除了說早安，也可以提醒大家穿暖。 */
+        fun extraGreetAllOf(hour: Int, today: Long? = null): FriendInteraction? = when {
+            hour in PHONE_DOWN_HOURS -> PHONE_DOWN
+            today != null && hour in WARM_UP_HOURS && isWinter(today) -> WARM_UP
+            else -> null
+        }
+
+        /** 第二個一鍵按鈕上的字。 */
+        fun extraGreetAllText(type: FriendInteraction, n: Int): String = when (type) {
+            WARM_UP -> "提醒大家穿暖一點 🧣（$n 位）"
+            else -> "揪大家早點放下手機 📵（$n 位）"
+        }
 
         /** 「揪散步」出現的時段（週六、週日）。 */
         val WEEKEND_WALK_HOURS = 8..17

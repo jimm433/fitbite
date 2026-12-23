@@ -756,6 +756,9 @@ fun FriendsScreen(
                     app.fitbite.core.domain.CareHint.habitWeekLine(
                         SocialStats.habitInvitesBetween(appContext, app.fitbite.core.domain.CareHint.weekStart(today), today),
                     ),
+                    app.fitbite.core.domain.CareHint.warmUpLine(
+                        state.inbox.filter { it.type == FriendInteraction.WARM_UP && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
+                    ),
                     app.fitbite.core.domain.CareHint.goodThingLine(
                         state.inbox.filter { it.type == FriendInteraction.GOOD_THING && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
                     ),
@@ -1201,14 +1204,14 @@ fun FriendsScreen(
                     }
                 }
             }
-            FriendInteraction.extraGreetAllOf(java.time.LocalTime.now().hour)?.let { extra ->
+            FriendInteraction.extraGreetAllOf(java.time.LocalTime.now().hour, today)?.let { extra ->
                 item {
                     val reachable = remember(state.friends, sentVersion, extra) {
                         state.friends.filter { !it.paused && !sentToday(it.uid, extra) }.map { it.uid }
                     }
                     if (reachable.size >= 2) {
                         OutlinedButton(onClick = { onGreetAll(reachable, extra) }, enabled = !busy) {
-                            Text("揪大家早點放下手機 📵（${reachable.size} 位）")
+                            Text(FriendInteraction.extraGreetAllText(extra, reachable.size))
                         }
                     }
                 }

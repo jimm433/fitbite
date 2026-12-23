@@ -73,6 +73,8 @@ object CareHint {
 
     fun goodThingLine(n: Int): String? = if (n > 0) "🌟 今天有 $n 位好友想聽你的小確幸" else null
 
+    fun warmUpLine(n: Int): String? = if (n > 0) "🧣 今天有 $n 位好友提醒你天冷穿暖" else null
+
     fun breatheLine(n: Int): String? = if (n > 0) "🍃 今天有 $n 位好友陪你深呼吸" else null
 
     fun fruitLine(n: Int): String? = if (n > 0) "🍎 今天有 $n 位好友揪你吃水果" else null
