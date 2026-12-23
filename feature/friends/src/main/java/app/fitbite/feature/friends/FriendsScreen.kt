@@ -1008,6 +1008,7 @@ fun FriendsScreen(
                     onGroup = { grouping = friend },
                     group = groups[friend.uid],
                     onChallenge = { challengeWith = friend.uid; creatingChallenge = true },
+                    challengeLine = app.fitbite.core.domain.ChallengeTogether.cardLine(state.challenges, friend.uid, today),
                     myWeekGoal = state.account?.let { app.fitbite.core.domain.WeekGoal.current(it.weekGoal, it.weekGoalDay, today) },
                     onJoinGoal = { goal ->
                         onSetWeekGoal(goal)
@@ -1300,6 +1301,7 @@ private fun FriendCard(
     onTogglePin: () -> Unit = {},
     muted: Boolean = false,
     onToggleMute: () -> Unit = {},
+    challengeLine: String? = null,
 ) {
     val mascot = Mascot.entries.firstOrNull { it.name == friend.mascot } ?: Mascot.KAKA
     val action = remember(friend, today) { app.fitbite.core.domain.FriendPetAction.of(friend, today, java.time.LocalTime.now().hour) }
@@ -1321,6 +1323,9 @@ private fun FriendCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    challengeLine?.takeIf { !friend.paused }?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    }
                 }
                 TextButton(onClick = onChat) { Text(if (unreadChat) "聊天 · 新留言" else "聊天") }
                 Box {
