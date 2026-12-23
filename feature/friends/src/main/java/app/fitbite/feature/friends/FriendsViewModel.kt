@@ -245,6 +245,16 @@ class FriendsViewModel(
         }
     }
 
+    /** 一次跟大家說早安或晚安（今天說過的跳過）。 */
+    fun greetAll(uids: List<String>, type: FriendInteraction) {
+        val targets = uids.filterNot { repo.sentToday(it, type) }
+        if (targets.isEmpty()) return
+        run("已跟 ${targets.size} 位好友${type.label.removePrefix("說")}") {
+            targets.forEach { repo.send(it, type) }
+            _sentVersion.value++
+        }
+    }
+
     /** 一次抱抱今天累了或有壓力的好友（今天抱過的跳過）。 */
     fun hugAll(uids: List<String>) {
         val targets = uids.filterNot { repo.sentToday(it, FriendInteraction.HUG) }

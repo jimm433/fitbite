@@ -191,6 +191,7 @@ fun FriendsRoute(
                 onCheerAll = viewModel::cheerAll,
                 onHighFiveAll = viewModel::highFiveAll,
                 onHugAll = viewModel::hugAll,
+                onGreetAll = viewModel::greetAll,
                 onSetMood = viewModel::setMood,
                 onSetWeekGoal = viewModel::setWeekGoal,
                 onShareMeals = viewModel::shareMeals,
@@ -335,6 +336,7 @@ fun FriendsScreen(
     onCheerAll: (List<String>) -> Unit = {},
     onHighFiveAll: (List<String>) -> Unit = {},
     onHugAll: (List<String>) -> Unit = {},
+    onGreetAll: (List<String>, FriendInteraction) -> Unit = { _, _ -> },
     onSetMood: (Mood?) -> Unit = {},
     onSetWeekGoal: (app.fitbite.core.domain.WeekGoal?) -> Unit = {},
     onShareMeals: () -> Unit = {},
@@ -953,6 +955,20 @@ fun FriendsScreen(
                             OutlinedButton(onClick = { onHugAll(huggable) }, enabled = !busy) {
                                 Text("一次抱抱 ${huggable.size} 位 🤗")
                             }
+                        }
+                    }
+                }
+            }
+            FriendInteraction.greetAllOf(java.time.LocalTime.now().hour)?.let { greet ->
+                // 早上一次說早安、晚上一次說晚安（暫停分享的好友和今天說過的不算）。
+                item {
+                    val greetable = remember(state.friends, sentVersion, greet) {
+                        state.friends.filter { !it.paused && !sentToday(it.uid, greet) }.map { it.uid }
+                    }
+                    if (greetable.size >= 2) {
+                        val emoji = if (greet == FriendInteraction.GOODNIGHT) "🌙" else "☀️"
+                        OutlinedButton(onClick = { onGreetAll(greetable, greet) }, enabled = !busy) {
+                            Text("跟大家${greet.label.removePrefix("說")} $emoji（${greetable.size} 位）")
                         }
                     }
                 }
