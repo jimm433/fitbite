@@ -1088,14 +1088,18 @@ fun FriendsScreen(
                     }
                 }
             }
-            FriendInteraction.greetAllOf(java.time.LocalTime.now().hour)?.let { greet ->
+            FriendInteraction.greetAllOf(java.time.LocalTime.now().hour, today)?.let { greet ->
                 // 早上一次說早安、晚上一次說晚安（暫停分享的好友和今天說過的不算）。
                 item {
                     val greetable = remember(state.friends, sentVersion, greet) {
                         state.friends.filter { !it.paused && !sentToday(it.uid, greet) }.map { it.uid }
                     }
                     if (greetable.size >= 2) {
-                        val emoji = if (greet == FriendInteraction.GOODNIGHT) "🌙" else "☀️"
+                        val emoji = when (greet) {
+                            FriendInteraction.GOODNIGHT -> "🌙"
+                            FriendInteraction.STRETCH -> "🙆"
+                            else -> "☀️"
+                        }
                         OutlinedButton(onClick = { onGreetAll(greetable, greet) }, enabled = !busy) {
                             Text("跟大家${greet.label.removePrefix("說")} $emoji（${greetable.size} 位）")
                         }

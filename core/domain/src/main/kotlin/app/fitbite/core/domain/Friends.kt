@@ -198,10 +198,11 @@ enum class FriendInteraction(val label: String, val message: String) {
         /** 「說晚安」出現的時段。 */
         val GOODNIGHT_HOURS = 21..23
 
-        /** 一次跟大家問候：早上說早安、晚上說晚安，其他時段沒有。 */
-        fun greetAllOf(hour: Int): FriendInteraction? = when (hour) {
-            in GOOD_MORNING_HOURS -> GOOD_MORNING
-            in GOODNIGHT_HOURS -> GOODNIGHT
+        /** 一次跟大家問候：早上說早安、晚上說晚安；給了 [today] 時，平日下午也能一次揪大家動一動。 */
+        fun greetAllOf(hour: Int, today: Long? = null): FriendInteraction? = when {
+            hour in GOOD_MORNING_HOURS -> GOOD_MORNING
+            hour in GOODNIGHT_HOURS -> GOODNIGHT
+            today != null && hour in STRETCH_HOURS && !isWeekend(today) -> STRETCH
             else -> null
         }
 
