@@ -30,6 +30,13 @@ object CareHint {
     /** 我的卡片：今天有幾位好友跟你「一起開心」。 */
     fun happyLine(n: Int): String? = if (n > 0) "😄 今天有 $n 位好友跟你一起開心" else null
 
+    /** 我的卡片：今天有幾位好友提醒你好好吃一餐（說自己好餓時多一句）。 */
+    fun eatWellLine(n: Int, myMood: Mood?): String? = when {
+        n <= 0 -> null
+        myMood == Mood.HUNGRY -> "🍙 今天有 $n 位好友提醒你好好吃一餐，快去吃吧"
+        else -> "🍙 今天有 $n 位好友提醒你好好吃一餐"
+    }
+
     fun likesLine(likes: Int): String? = if (likes > 0) "👍 今天你的分享收到 $likes 個讚" else null
 
     /** 我的卡片：今天收到的抱抱（說自己累了時多一句早點休息）。 */
