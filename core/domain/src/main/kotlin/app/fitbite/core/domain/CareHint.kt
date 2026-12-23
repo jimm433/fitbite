@@ -57,6 +57,8 @@ object CareHint {
     /** 我的卡片：今天幾位好友揪你起來動一動。 */
     fun stretchLine(n: Int): String? = if (n > 0) "🙆 今天有 $n 位好友揪你動一動" else null
 
+    fun breatheLine(n: Int): String? = if (n > 0) "🍃 今天有 $n 位好友陪你深呼吸" else null
+
     fun fruitLine(n: Int): String? = if (n > 0) "🍎 今天有 $n 位好友揪你吃水果" else null
 
     fun weekendLine(n: Int): String? = if (n > 0) "🎉 今天有 $n 位好友祝你週末愉快" else null
