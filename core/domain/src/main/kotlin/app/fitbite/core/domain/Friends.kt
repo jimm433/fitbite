@@ -235,6 +235,9 @@ enum class FriendInteraction(val label: String, val message: String) {
             HAPPY_TOO -> "也一起開心 😄"
             WATER_CHEERS -> "也乾杯 🥤"
             ANNIVERSARY -> "也祝紀念日快樂 🎉"
+            // 被揪吃飯或散步：回送同一種，等於說「好呀」。
+            LUNCH, DINNER -> "好呀，一起吃 🍽️"
+            WEEKEND_WALK -> "好呀，一起走 🚶"
             else -> null
         }
 
