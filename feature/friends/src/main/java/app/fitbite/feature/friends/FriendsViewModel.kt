@@ -250,8 +250,12 @@ class FriendsViewModel(
 
     fun deleteChallenge(c: Challenge) = run("已刪除挑戰") { repo.deleteChallenge(c.id) }
 
-    fun thank(item: InboxItem) = run("已回謝 ${item.fromName}") {
-        repo.send(item.fromUid, FriendInteraction.THANKS)
+    fun thank(item: InboxItem) = run(
+        if (FriendInteraction.mirrorLabel(item.type) != null) "已回送給 ${item.fromName}" else "已回謝 ${item.fromName}",
+    ) {
+        // 晚安、擊掌、打招呼、節日祝福：回送同一種。
+        val type = if (FriendInteraction.mirrorLabel(item.type) != null) item.type else FriendInteraction.THANKS
+        repo.send(item.fromUid, type)
         _sentVersion.value++
     }
 
