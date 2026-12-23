@@ -619,6 +619,8 @@ fun FriendsScreen(
         item { NotificationPermissionCard() }
         item {
             MyCard(
+                mutedNames = state.friends.filter { it.uid in muted }.associate { it.uid to it.name },
+                onUnmute = { uid -> muted = app.fitbite.core.data.MutedFriends.toggle(appContext, uid) },
                 account = state.account,
                 onShare = onShareCode,
                 onRename = { renaming = true },
@@ -1010,6 +1012,8 @@ private fun MyCard(
     topSender: String? = null,
     weeklyBuddy: String? = null,
     careToday: String? = null,
+    mutedNames: Map<String, String> = emptyMap(),
+    onUnmute: (String) -> Unit = {},
     nextAnniversary: String? = null,
 ) {
     var menu by remember { mutableStateOf(false) }
@@ -1020,7 +1024,7 @@ private fun MyCard(
     val myPet by remember { MascotRepository.getInstance(ctx).preference }
         .collectAsStateWithLifecycle(initialValue = null)
     if (help) FriendsHelpDialog(onDismiss = { help = false })
-    if (notifySettings) FriendNotifyDialog(onDismiss = { notifySettings = false })
+    if (notifySettings) FriendNotifyDialog(onDismiss = { notifySettings = false }, mutedNames = mutedNames, onUnmute = onUnmute)
     FriendsPanel {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

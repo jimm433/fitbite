@@ -24,7 +24,11 @@ import app.fitbite.core.domain.FriendNotifyKind
 
 /** 好友通知設定：每一類可以單獨關掉。 */
 @Composable
-internal fun FriendNotifyDialog(onDismiss: () -> Unit) {
+internal fun FriendNotifyDialog(
+    onDismiss: () -> Unit,
+    mutedNames: Map<String, String> = emptyMap(),
+    onUnmute: (String) -> Unit = {},
+) {
     val context = LocalContext.current
     val state = remember {
         mutableStateMapOf<FriendNotifyKind, Boolean>().apply {
@@ -62,6 +66,16 @@ internal fun FriendNotifyDialog(onDismiss: () -> Unit) {
                                 FriendNotifyPrefs.set(context, kind, on)
                             },
                         )
+                    }
+                }
+                // 在好友卡「⋮」靜音過的好友：集中在這裡，一鍵恢復。
+                if (mutedNames.isNotEmpty()) {
+                    Text("已靜音的好友", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
+                    mutedNames.forEach { (uid, name) ->
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                            Text("🔕 $name", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { onUnmute(uid) }) { Text("恢復") }
+                        }
                     }
                 }
             }
