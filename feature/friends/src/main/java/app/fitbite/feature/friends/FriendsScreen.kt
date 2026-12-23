@@ -450,6 +450,11 @@ fun FriendsScreen(
                     state.inbox.filter { it.fromUid == f.uid && it.type != FriendInteraction.THANKS }.map { it.receivedDay() }.toSet(),
                     today,
                 ),
+                app.fitbite.core.domain.MutualCare.streakLine(
+                    app.fitbite.core.data.InteractionDays.get(ctx, f.uid),
+                    state.inbox.filter { it.fromUid == f.uid && it.type != FriendInteraction.THANKS }.map { it.receivedDay() }.toSet(),
+                    today,
+                ),
             ) +
                 app.fitbite.core.domain.FriendMemories.lines(
                     f, today, duo, talked, state.challenges,
