@@ -495,6 +495,7 @@ fun FriendsScreen(
             myWeekGoal = state.account?.let {
                 app.fitbite.core.domain.WeekGoal.current(it.weekGoal, it.weekGoalDay, java.time.LocalDate.now().toEpochDay())
             },
+            challenges = state.challenges,
         )
     }
 
