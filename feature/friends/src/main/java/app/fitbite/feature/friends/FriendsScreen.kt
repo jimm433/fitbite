@@ -182,6 +182,7 @@ fun FriendsRoute(
                 onDeleteInbox = viewModel::deleteInbox,
                 onCreateChallenge = viewModel::createChallenge,
                 onThank = viewModel::thank,
+                onThankAll = viewModel::thankAll,
                 onSetPaused = viewModel::setPaused,
                 onError = viewModel::showError,
                 onDeleteChallenge = viewModel::deleteChallenge,
@@ -323,6 +324,7 @@ fun FriendsScreen(
     onCreateChallenge: (Challenge.Type, Int, List<FriendStatus>, String) -> Unit = { _, _, _, _ -> },
     onDeleteChallenge: (Challenge) -> Unit = {},
     onThank: (InboxItem) -> Unit = {},
+    onThankAll: (List<InboxItem>) -> Unit = {},
     onSetPaused: (Boolean) -> Unit = {},
     onError: (String) -> Unit = {},
     onShareApp: () -> Unit = {},
@@ -777,7 +779,27 @@ fun FriendsScreen(
         }
         val unread = state.inbox.filter { !it.read }
         if (section == FriendsSection.TODAY && state.inbox.isNotEmpty()) {
-            item { SectionLabel(if (unread.isEmpty()) "收到的互動" else "收到的互動（${unread.size} 則新的）") }
+            item {
+                // 還沒回的互動（每位好友每種回覆只算一次）：可以一次全部回。
+                val toReply = remember(state.inbox, state.friendshipByUid, sentVersion) {
+                    groupInbox(state.inbox).take(10).map { it.first() }
+                        .filter { it.type != FriendInteraction.THANKS && it.fromUid in state.friendshipByUid }
+                        .filterNot { i ->
+                            val reply = if (FriendInteraction.mirrorLabel(i.type) != null) i.type else FriendInteraction.THANKS
+                            sentToday(i.fromUid, reply)
+                        }
+                        .distinctBy { i -> i.fromUid to (if (FriendInteraction.mirrorLabel(i.type) != null) i.type else FriendInteraction.THANKS) }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SectionLabel(
+                        if (unread.isEmpty()) "收到的互動" else "收到的互動（${unread.size} 則新的）",
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (toReply.size >= 2) {
+                        TextButton(onClick = { onThankAll(toReply) }, enabled = !busy) { Text("全部回覆（${toReply.size}）") }
+                    }
+                }
+            }
             items(groupInbox(state.inbox).take(10), key = { "inbox-${it.first().id}" }) { group ->
                 val item = group.first().copy(read = group.all { it.read })
                 val replyType = if (FriendInteraction.mirrorLabel(item.type) != null) item.type else FriendInteraction.THANKS
