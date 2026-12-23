@@ -192,6 +192,7 @@ fun FriendsRoute(
                 onHighFiveAll = viewModel::highFiveAll,
                 onHugAll = viewModel::hugAll,
                 onHappyAll = viewModel::happyAll,
+                onEatWellAll = viewModel::eatWellAll,
                 onGreetAll = viewModel::greetAll,
                 onLikeAllAnswers = viewModel::likeAllAnswers,
                 onAskAllAnswers = viewModel::askAllAnswers,
@@ -341,6 +342,7 @@ fun FriendsScreen(
     onHighFiveAll: (List<String>) -> Unit = {},
     onHugAll: (List<String>) -> Unit = {},
     onHappyAll: (List<String>) -> Unit = {},
+    onEatWellAll: (List<String>) -> Unit = {},
     onGreetAll: (List<String>, FriendInteraction) -> Unit = { _, _ -> },
     onLikeAllAnswers: (List<String>) -> Unit = {},
     onAskAllAnswers: (List<String>) -> Unit = {},
@@ -992,6 +994,15 @@ fun FriendsScreen(
                 if (happyable.size >= 2) {
                     OutlinedButton(onClick = { onHappyAll(happyable) }, enabled = !busy) {
                         Text("跟心情很好的 ${happyable.size} 位一起開心 😄")
+                    }
+                }
+                // 兩位以上好友說好餓：一次提醒大家好好吃一餐。
+                val hungry = remember(state.friends, sentVersion) {
+                    Mood.hungryUids(state.friends, today).filterNot { sentToday(it, FriendInteraction.EAT_WELL) }
+                }
+                if (hungry.size >= 2) {
+                    OutlinedButton(onClick = { onEatWellAll(hungry) }, enabled = !busy) {
+                        Text("提醒說好餓的 ${hungry.size} 位好好吃一餐 🍚")
                     }
                 }
             }

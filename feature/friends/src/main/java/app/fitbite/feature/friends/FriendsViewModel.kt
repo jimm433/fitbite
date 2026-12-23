@@ -305,6 +305,16 @@ class FriendsViewModel(
         }
     }
 
+    /** 一次提醒今天說好餓的好友「好好吃一餐」（今天送過的跳過）。 */
+    fun eatWellAll(uids: List<String>) {
+        val targets = uids.filterNot { repo.sentToday(it, FriendInteraction.EAT_WELL) }
+        if (targets.isEmpty()) return
+        run("已提醒 ${targets.size} 位好友好好吃一餐 🍚") {
+            targets.forEach { repo.send(it, FriendInteraction.EAT_WELL) }
+            _sentVersion.value++
+        }
+    }
+
     /** 挑戰全員完成或剛結束：一次跟大家擊掌（今天已經擊掌過的跳過）。 */
     fun highFiveAll(uids: List<String>) {
         val targets = uids.filterNot { repo.sentToday(it, FriendInteraction.HIGH_FIVE) }
