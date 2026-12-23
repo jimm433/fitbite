@@ -12,8 +12,10 @@ object ChatQuickLines {
         lastInteraction: Long? = null,
         welcomedBack: Boolean = false,
         myWeekGoal: WeekGoal? = null,
+        challenges: List<Challenge> = emptyList(),
     ): List<String> {
         val front = buildList {
+            friend?.let { challengeLine(challenges, it.uid, today) }?.let { add(it) }
             // 隔了幾天又回來記錄：只歡迎，不問為什麼沒記。
             if (welcomedBack) add("歡迎回來！一起慢慢來 😊")
             if (InteractionStreak.wantsHello(lastInteraction, today)) add("好久不見！最近好嗎？")
@@ -51,6 +53,17 @@ object ChatQuickLines {
         // 晚上才說晚安。
         val base = if (hour in 21..23 || hour in 0..3) BASE else BASE - "晚安～"
         return (front + base).distinct()
+    }
+
+    /** 和這位好友一起在進行中的挑戰：今天全員完成就慶祝，對方完成了就謝謝，否則互相打氣。 */
+    fun challengeLine(challenges: List<Challenge>, friendUid: String, today: Long): String? {
+        val shared = challenges.filter { c -> c.isActive(today) && c.members.any { it.uid == friendUid } }
+        if (shared.isEmpty()) return null
+        return when {
+            shared.any { it.everyoneDone(today) } -> "今天挑戰大家都完成了 🙌"
+            shared.any { c -> c.members.any { it.uid == friendUid && today in it.doneDays } } -> "看到你挑戰打勾了，我也要跟上 💪"
+            else -> "挑戰今天也一起加油 💪"
+        }
     }
 
     /** 週五傍晚說辛苦了、週末白天說週末愉快。1970-01-01 是星期四。 */
