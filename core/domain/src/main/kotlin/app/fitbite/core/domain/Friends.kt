@@ -193,6 +193,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     GOOD_THING("分享好事", "今天也有好事發生嗎？跟我分享一件小確幸吧 🌟"),
     /** 冬天（12～2 月）早上：提醒好友天冷穿暖一點、喝杯溫的。 */
     WARM_UP("穿暖一點", "天冷了，記得穿暖一點、喝杯溫的 🧣"),
+    /** 夏天（6～8 月）下午：提醒好友天熱多喝水、待在涼快的地方。 */
+    COOL_DOWN("消暑提醒", "天氣好熱，記得多喝水、待在涼快的地方 🧊"),
     /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
     THANKS("回謝", "謝謝你！"),
     ;
@@ -252,6 +254,12 @@ enum class FriendInteraction(val label: String, val message: String) {
         /** 「穿暖一點」出現的時段（冬天早上）。 */
         val WARM_UP_HOURS = 7..10
 
+        /** 「消暑提醒」出現的時段（夏天下午）。 */
+        val COOL_DOWN_HOURS = 13..16
+
+        /** 6、7、8 月算夏天。 */
+        fun isSummer(epochDay: Long): Boolean = java.time.LocalDate.ofEpochDay(epochDay).monthValue in setOf(6, 7, 8)
+
         /** 12、1、2 月算冬天。 */
         fun isWinter(epochDay: Long): Boolean = java.time.LocalDate.ofEpochDay(epochDay).monthValue in setOf(12, 1, 2)
 
@@ -307,6 +315,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             SUNSHINE -> "好，一起曬太陽 🌤️"
             GOOD_THING -> "好，跟你說一件今天的好事 🌟"
             WARM_UP -> "你也要穿暖喔 🧣"
+            COOL_DOWN -> "你也要多喝水、別中暑喔 🧊"
             WEEK_THANKS -> "也謝謝你這週 💛"
             // 吃了一樣的東西是互相的：回一句「我也是」。
             SAME_MEAL -> "我也是，好有默契 😆"
@@ -409,6 +418,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             if (hour in SUNSHINE_HOURS && !isWeekend(today)) add(SUNSHINE)
             if (hour in GOOD_THING_HOURS) add(GOOD_THING)
             if (hour in WARM_UP_HOURS && isWinter(today)) add(WARM_UP)
+            if (hour in COOL_DOWN_HOURS && isSummer(today)) add(COOL_DOWN)
             if (hour in WEEK_THANKS_HOURS && isSunday(today)) add(WEEK_THANKS)
             add(VISIT)
             if (status.loggedOn(today) && status.streak >= 3) add(HIGH_FIVE)
