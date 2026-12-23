@@ -5,8 +5,16 @@ object ChatQuickLines {
 
     val BASE = listOf("加油！", "今天吃什麼？", "我記錄了 ✓", "一起去走走？", "記得喝水", "晚安～")
 
-    fun forFriend(friend: FriendStatus?, today: Long, hour: Int, lastInteraction: Long? = null): List<String> {
+    fun forFriend(
+        friend: FriendStatus?,
+        today: Long,
+        hour: Int,
+        lastInteraction: Long? = null,
+        welcomedBack: Boolean = false,
+    ): List<String> {
         val front = buildList {
+            // 隔了幾天又回來記錄：只歡迎，不問為什麼沒記。
+            if (welcomedBack) add("歡迎回來！一起慢慢來 😊")
             if (InteractionStreak.wantsHello(lastInteraction, today)) add("好久不見！最近好嗎？")
             if (friend != null && Birthday.isToday(friend.birthday, today)) add("生日快樂 🎂")
             if (friend != null && Birthday.daysUntil(friend.birthday, today) in 1..3) add("生日快到了，先祝你生日快樂 🎁")
