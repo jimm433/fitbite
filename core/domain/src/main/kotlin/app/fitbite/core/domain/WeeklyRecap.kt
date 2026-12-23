@@ -25,6 +25,7 @@ object WeeklyRecap {
         careDays: Int = 0,
         friendsCared: Int = 0,
         groupAllDays: Int = 0,
+        friendsBack: Int = 0,
     ): String {
         val first = when {
             loggedDays >= 7 -> "這週 7 天全都有記錄，太穩了！"
@@ -41,6 +42,7 @@ object WeeklyRecap {
         if (careDays >= 5) parts += "這週有 $careDays 天都有關心好友 💌"
         if (friendsCared >= 2) parts += "一共關心了 $friendsCared 位好友 🤝"
         if (groupAllDays > 0) parts += "好友分組全員到齊 $groupAllDays 天 🎉"
+        if (friendsBack > 0) parts += "有 $friendsBack 位好友隔了幾天又回來記錄 👋"
         return parts.joinToString(" ")
     }
 }
