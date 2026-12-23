@@ -16,6 +16,7 @@ object ChatQuickLines {
         myAnswer: String? = null,
         myMood: Mood? = null,
         receivedToday: List<FriendInteraction> = emptyList(),
+        myMeals: List<String> = emptyList(),
     ): List<String> {
         val front = buildList {
             friend?.let { challengeLine(challenges, it.uid, today) }?.let { add(it) }
@@ -36,6 +37,7 @@ object ChatQuickLines {
                 else -> Unit
             }
             friend?.answerOn(today)?.let { answerLine(it, myAnswer) }?.let { add(it) }
+            friend?.let { MealShare.common(myMeals, it.mealsOn(today)).firstOrNull() }?.let { add("我們今天都吃了「$it」耶 🍽️") }
             if (friend != null && friend.mealsOn(today).isNotEmpty()) add("你今天吃的看起來好好吃")
             if (friend != null && !friend.paused && friend.waterDoneOn(today)) add("今天喝水達標耶 💧")
             if (friend?.badgeOn(today) != null) add("恭喜拿到新徽章 🏅")
