@@ -58,7 +58,13 @@ object ChatQuickLines {
     /** 和這位好友一起在進行中的挑戰：今天全員完成就慶祝，對方完成了就謝謝，否則互相打氣。 */
     fun challengeLine(challenges: List<Challenge>, friendUid: String, today: Long): String? {
         val shared = challenges.filter { c -> c.isActive(today) && c.members.any { it.uid == friendUid } }
-        if (shared.isEmpty()) return null
+        if (shared.isEmpty()) {
+            // 剛一起走完挑戰（3 天內）：謝謝對方，約下次。
+            val justDone = challenges.any { c ->
+                c.isFinished(today) && today - c.endDay <= 3 && c.members.any { it.uid == friendUid }
+            }
+            return if (justDone) "這次挑戰辛苦了，下次再一起 💪" else null
+        }
         return when {
             shared.any { it.everyoneDone(today) } -> "今天挑戰大家都完成了 🙌"
             shared.any { c -> c.members.any { it.uid == friendUid && today in it.doneDays } } -> "看到你挑戰打勾了，我也要跟上 💪"

@@ -16,6 +16,9 @@ class ChatChallengeLineTest {
         assertEquals("挑戰今天也一起加油 💪", ChatQuickLines.challengeLine(listOf(c(emptySet(), emptySet())), "f", 102))
         assertNull(ChatQuickLines.challengeLine(listOf(c(emptySet(), emptySet())), "x", 102))
         assertNull(ChatQuickLines.challengeLine(listOf(c(emptySet(), emptySet())), "f", 120))
+        val end = c(emptySet(), emptySet()).endDay
+        assertEquals("這次挑戰辛苦了，下次再一起 💪", ChatQuickLines.challengeLine(listOf(c(emptySet(), emptySet())), "f", end + 2))
+        assertNull(ChatQuickLines.challengeLine(listOf(c(emptySet(), emptySet())), "f", end + 4))
     }
 
     @Test fun inQuickLines() {
