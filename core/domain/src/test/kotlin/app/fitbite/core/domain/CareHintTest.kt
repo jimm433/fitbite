@@ -1,0 +1,15 @@
+package app.fitbite.core.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class CareHintTest {
+    @Test fun line() {
+        val t = FriendStatus("t", "T", "KAKA", 1, 1, null, null, mood = Mood.TIRED.name, moodDay = 10)
+        val p = FriendStatus("p", "P", "KAKA", 1, 1, null, null, paused = true, mood = Mood.TIRED.name, moodDay = 10)
+        val g = FriendStatus("g", "G", "KAKA", 1, 1, null, null, mood = Mood.GREAT.name, moodDay = 10)
+        assertEquals("今天有 1 位好友說累了或有壓力，送個抱抱吧 🤗", CareHint.line(listOf(t, p, g), 10))
+        assertNull(CareHint.line(listOf(g), 10))
+    }
+}
