@@ -41,6 +41,8 @@ object FriendFeed {
         weekendWishesToReturn: Set<String> = emptySet(),
         /** 今天揪我動一動、我還沒回應的好友。 */
         stretchesToAnswer: Set<String> = emptySet(),
+        /** 今天揪我吃飯或散步、我還沒回應的好友（uid → 哪一種邀約）。 */
+        invitesToAnswer: Map<String, FriendInteraction> = emptyMap(),
     ): List<Item> = buildList {
         // 生日不算進度，暫停分享時也照樣提醒。
         friends.filter { Birthday.isToday(it.birthday, today) }.forEach { f ->
@@ -77,6 +79,7 @@ object FriendFeed {
             mutualStreaksToday[f.uid]?.takeIf { it in MUTUAL_MILESTONES }?.let {
                 add(Item(f.uid, f.name, f.mascot, "你們連續互相關心 $it 天了 💞", highlight = true))
             }
+            invitesToAnswer[f.uid]?.let { inviteLine(it) }?.let { add(Item(f.uid, f.name, f.mascot, it)) }
             if (f.uid in stretchesToAnswer) {
                 add(Item(f.uid, f.name, f.mascot, "揪你起來動一動 🙆 回一聲好吧"))
             }
@@ -164,6 +167,14 @@ object FriendFeed {
     }.sortedByDescending { it.highlight }
 
     /** 今日一問的回答一樣（忽略空白、大小寫與結尾標點）。 */
+    /** 邀約動態的一句話；不是邀約就回 null。 */
+    fun inviteLine(type: FriendInteraction): String? = when (type) {
+        FriendInteraction.LUNCH -> "揪你中午一起吃 🥗 回一聲吧"
+        FriendInteraction.DINNER -> "揪你晚上一起吃 🍲 回一聲吧"
+        FriendInteraction.WEEKEND_WALK -> "揪你週末一起散步 🚶 回一聲吧"
+        else -> null
+    }
+
     fun sameAnswer(a: String?, b: String?): Boolean {
         fun norm(s: String?) = s.orEmpty().lowercase().replace(Regex("\\s+"), "").trimEnd('!', '！', '.', '。', '~', '～')
         val x = norm(a)
