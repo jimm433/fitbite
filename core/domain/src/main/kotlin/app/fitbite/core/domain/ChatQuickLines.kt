@@ -115,8 +115,8 @@ object ChatQuickLines {
             FriendInteraction.BIRTHDAY in got -> "謝謝你的生日祝福 🎂"
             FriendInteraction.ANNIVERSARY in got -> "紀念日快樂！謝謝你一直陪著我 🎉"
             FriendInteraction.BIRTHDAY_SOON in got -> "謝謝你記得我的生日 🎁"
-            got.any { it == FriendInteraction.XMAS || it == FriendInteraction.NEW_YEAR || it == FriendInteraction.LUNAR_NEW_YEAR } ->
-                got.first { it == FriendInteraction.XMAS || it == FriendInteraction.NEW_YEAR || it == FriendInteraction.LUNAR_NEW_YEAR }
+            got.any { it in HOLIDAY_WISHES } ->
+                got.first { it in HOLIDAY_WISHES }
                     .let { "也祝你${it.label}！" }
             FriendInteraction.YEAR_THANKS in got -> "也謝謝你這一年的陪伴 🙏"
             FriendInteraction.WEEK_THANKS in got -> "也謝謝你這週的陪伴 💛"
@@ -202,6 +202,11 @@ object ChatQuickLines {
     }
 
     /** 每月 1 號、1 月 1 號、平安夜、聖誕節、跨年夜的一句話。 */
+    private val HOLIDAY_WISHES = setOf(
+        FriendInteraction.XMAS, FriendInteraction.NEW_YEAR, FriendInteraction.LUNAR_NEW_YEAR,
+        FriendInteraction.DRAGON_BOAT, FriendInteraction.MID_AUTUMN,
+    )
+
     fun monthLine(today: Long): String? {
         val date = java.time.LocalDate.ofEpochDay(today)
         return when {
@@ -210,6 +215,8 @@ object ChatQuickLines {
             date.monthValue == 12 && date.dayOfMonth == 31 -> "今年辛苦了，明年也一起加油 🎆"
             date.monthValue == 12 && date.dayOfMonth in 26..30 -> "謝謝你今年的陪伴 🙏"
             FriendInteraction.isLunarNewYear(today) -> "新春快樂，過年也別忘了好好吃飯 🧧"
+            FriendInteraction.holidayOn(today) == FriendInteraction.DRAGON_BOAT -> "端午安康 🐉"
+            FriendInteraction.holidayOn(today) == FriendInteraction.MID_AUTUMN -> "中秋快樂，今晚一起看月亮 🌕"
             date.dayOfMonth != 1 -> null
             date.monthValue == 1 -> "新年快樂！今年也一起慢慢來 🎊"
             else -> "新的一個月，一起加油 ✨"

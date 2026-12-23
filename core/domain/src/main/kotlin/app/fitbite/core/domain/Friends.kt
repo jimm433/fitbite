@@ -173,6 +173,10 @@ enum class FriendInteraction(val label: String, val message: String) {
     NEW_YEAR("新年快樂", "新年快樂，新的一年也一起加油 🎊"),
     /** 農曆除夕到初三才出現。 */
     LUNAR_NEW_YEAR("新春快樂", "新春快樂，祝你新的一年健康順利 🧧"),
+    /** 端午節當天（農曆五月初五）。 */
+    DRAGON_BOAT("端午安康", "端午節快樂，祝你平安健康 🐉"),
+    /** 中秋節當天（農曆八月十五）。 */
+    MID_AUTUMN("中秋快樂", "中秋節快樂，今晚一起看看月亮吧 🌕"),
     /** 12/26–12/30 年末才出現：謝謝好友這一年的陪伴。 */
     YEAR_THANKS("謝謝今年", "謝謝你今年的陪伴，明年也一起好好吃飯 🙏"),
     /** 好一陣子沒互動時才出現在好友卡上。 */
@@ -295,7 +299,7 @@ enum class FriendInteraction(val label: String, val message: String) {
         /** 依好友今天的狀態，建議可以送什麼（還沒記錄才戳、有連續才擊掌）。 */
         /** 收到這幾種互動時，通知按鈕直接回送同一種（不是「回謝」），以及按鈕文字。 */
         fun mirrorLabel(type: FriendInteraction): String? = when (type) {
-            XMAS, NEW_YEAR, LUNAR_NEW_YEAR -> "也祝你${type.label}"
+            XMAS, NEW_YEAR, LUNAR_NEW_YEAR, DRAGON_BOAT, MID_AUTUMN -> "也祝你${type.label}"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
             HIGH_FIVE -> "擊掌回去 ✋"
@@ -331,6 +335,8 @@ enum class FriendInteraction(val label: String, val message: String) {
             XMAS -> "🎄"
             NEW_YEAR -> "🎊"
             LUNAR_NEW_YEAR -> "🧧"
+            DRAGON_BOAT -> "🐉"
+            MID_AUTUMN -> "🌕"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -342,6 +348,8 @@ enum class FriendInteraction(val label: String, val message: String) {
                 XMAS -> "今天收到 $count 份聖誕祝福 🎄"
                 NEW_YEAR -> "今天收到 $count 份新年祝福 🎊"
                 LUNAR_NEW_YEAR -> "今天收到 $count 份新春祝福 🧧"
+                DRAGON_BOAT -> "今天收到 $count 份端午祝福 🐉"
+                MID_AUTUMN -> "今天收到 $count 份中秋祝福 🌕"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -353,6 +361,22 @@ enum class FriendInteraction(val label: String, val message: String) {
             java.time.LocalDate.of(2028, 1, 26),
             java.time.LocalDate.of(2029, 2, 13),
             java.time.LocalDate.of(2030, 2, 3),
+        ).map { it.toEpochDay() }
+
+        /** 端午節（國曆日期）；只列到 2030。 */
+        private val DRAGON_BOAT_DAYS = listOf(
+            java.time.LocalDate.of(2027, 6, 9),
+            java.time.LocalDate.of(2028, 5, 28),
+            java.time.LocalDate.of(2029, 6, 16),
+            java.time.LocalDate.of(2030, 6, 5),
+        ).map { it.toEpochDay() }
+
+        /** 中秋節（國曆日期）；只列到 2030。 */
+        private val MID_AUTUMN_DAYS = listOf(
+            java.time.LocalDate.of(2027, 9, 15),
+            java.time.LocalDate.of(2028, 10, 3),
+            java.time.LocalDate.of(2029, 9, 22),
+            java.time.LocalDate.of(2030, 9, 12),
         ).map { it.toEpochDay() }
 
         /** 除夕到初三（初一前一天到初一後兩天）。 */
@@ -368,6 +392,8 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 12 && d.dayOfMonth in 24..25 -> XMAS
                 (d.monthValue == 12 && d.dayOfMonth == 31) || (d.monthValue == 1 && d.dayOfMonth == 1) -> NEW_YEAR
                 isLunarNewYear(today) -> LUNAR_NEW_YEAR
+                today in DRAGON_BOAT_DAYS -> DRAGON_BOAT
+                today in MID_AUTUMN_DAYS -> MID_AUTUMN
                 else -> null
             }
         }

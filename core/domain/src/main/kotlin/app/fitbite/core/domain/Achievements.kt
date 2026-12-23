@@ -144,7 +144,7 @@ object Achievements {
         Badge("anniv_wish_1", "記得紀念日", "在好友紀念日送出一次祝福", stats.anniversaryWishesSent, 1),
         Badge("group_all_1", "全員到齊", "有一個好友分組全員同一天都記錄", stats.groupAllDays, 1),
         Badge("goal_cheer_3", "小目標啦啦隊", "幫好友的這週小目標加油 3 次", stats.goalCheersSent, 3),
-        Badge("holiday_3", "節日小天使", "在聖誕、新年或春節送出 3 次祝福", stats.holidayWishesSent, 3),
+        Badge("holiday_3", "節日小天使", "在聖誕、新年、春節、端午或中秋送出 3 次祝福", stats.holidayWishesSent, 3),
         Badge("team_streak_3", "默契小隊", "挑戰裡連續 3 天全員都完成", stats.bestTeamStreak, 3),
         Badge("mutual_streak_7", "天天惦記", "跟同一位好友連續 7 天互相關心", stats.bestMutualStreak, 7),
         Badge("good_morning_5", "早安使者", "跟好友說 5 次早安", stats.goodMorningsSent, 5),
