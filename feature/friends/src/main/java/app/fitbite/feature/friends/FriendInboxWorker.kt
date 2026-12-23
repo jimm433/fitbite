@@ -311,6 +311,31 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         post(applicationContext, WELCOME_NOTIFICATION_ID, title, text, cheer, chatUid = single)
     }
 
+    /** 週日晚上：這週的小目標辛苦了（每週一次）。 */
+    private suspend fun notifyGoalWeekEnd(repo: FriendsRepository, today: Long, prefs: android.content.SharedPreferences) {
+        val week = app.fitbite.core.domain.WeekGoal.weekStart(today)
+        if (!app.fitbite.core.domain.WeekGoal.isWeekEndTime(today, java.time.LocalTime.now().hour)) return
+        if (prefs.getLong(KEY_GOAL_WEEK_END, -1L) == week) return
+        val me = try {
+            repo.account.first()
+        } catch (_: Exception) {
+            return
+        } ?: return
+        prefs.edit().putLong(KEY_GOAL_WEEK_END, week).apply()
+        if (me.paused) return
+        val goal = app.fitbite.core.domain.WeekGoal.current(me.weekGoal, me.weekGoalDay, today) ?: return
+        val cheerers = try {
+            repo.inbox.first()
+                .filter { it.type == FriendInteraction.GOAL_CHEER &&
+                    java.time.Instant.ofEpochMilli(it.createdAtMillis).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay() >= week }
+                .map { it.fromUid }.toSet().size
+        } catch (_: Exception) {
+            0
+        }
+        val (title, text) = app.fitbite.core.domain.WeekGoal.weekEndNotice(goal, cheerers)
+        post(applicationContext, GOAL_WEEK_END_NOTIFICATION_ID, title, text)
+    }
+
     /** 我和好友這週都選「早點睡」：晚上 10 點提醒一次，一鍵跟大家說晚安。 */
     private suspend fun notifySleepTogether(repo: FriendsRepository, friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
         if (java.time.LocalTime.now().hour != 22 || prefs.getLong(KEY_SLEEP_DAY, -1L) == today) return
@@ -612,6 +637,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         nudgeWeekGoal(repo, friends.size, today, prefs)
         notifyHoliday(friends, today, prefs)
         notifySleepTogether(repo, friends, today, prefs)
+        notifyGoalWeekEnd(repo, today, prefs)
         val iLogged = try {
             today in app.fitbite.core.data.DiaryRepository.getInstance(applicationContext).loggedDays(today).first()
         } catch (_: Exception) {
@@ -673,6 +699,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val GOAL_NUDGE_NOTIFICATION_ID = 4121
         private const val HOLIDAY_NOTIFICATION_ID = 4122
         private const val SLEEP_NOTIFICATION_ID = 4123
+        private const val GOAL_WEEK_END_NOTIFICATION_ID = 4124
         private const val KEY_ANNIV_EVE = "anniversary_eve_day"
         private const val KEY_GROUP_ALL = "group_all_logged"
         private const val KEY_DUO_RISK_DAY = "duo_risk_day"
@@ -685,6 +712,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val KEY_GOAL_NUDGE_WEEK = "week_goal_nudge_week"
         private const val KEY_HOLIDAY_DAY = "holiday_notified_day"
         private const val KEY_SLEEP_DAY = "sleep_together_day"
+        private const val KEY_GOAL_WEEK_END = "goal_week_end_week"
         private const val KEY_NUDGE_DAY = "challenge_nudge_day"
         private const val MORNING_NOTIFICATION_ID = 4109
         private const val KEY_MORNING = "morning_calls"
