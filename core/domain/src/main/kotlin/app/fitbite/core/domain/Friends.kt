@@ -333,6 +333,8 @@ enum class FriendSort(val label: String) {
     BIRTHDAY("生日快到"),
     /** 一起進行中的挑戰最多的排前面；同樣多時，對方今天還沒打勾的排前面（方便幫忙加油）。 */
     CHALLENGE("一起挑戰"),
+    /** 今天說累了或有壓力的排前面，其次是好幾天沒記錄的，方便關心一下。 */
+    CARE("需要關心"),
     ;
 
     /** 依選的方式排序；置頂的好友永遠排最前面（彼此之間照同樣方式排）。 */
@@ -351,6 +353,16 @@ enum class FriendSort(val label: String) {
             OLDEST -> friends.sortedWith(compareBy<FriendStatus> { it.friendSinceDay ?: Long.MAX_VALUE }.thenBy { it.name })
             WEEK_GOAL -> friends.sortedWith(compareBy<FriendStatus> { it.weekGoalOn(today)?.ordinal ?: Int.MAX_VALUE }.thenBy { it.name })
             BIRTHDAY -> friends.sortedWith(compareBy<FriendStatus> { Birthday.daysUntil(it.birthday, today) ?: Int.MAX_VALUE }.thenBy { it.name })
+            CARE -> friends.sortedWith(
+                compareBy<FriendStatus> { f ->
+                    when {
+                        f.paused -> 3
+                        f.moodOn(today) in setOf(Mood.TIRED, Mood.STRESSED) -> 0
+                        f.lastLoggedDay?.let { today - it in FriendFeed.MISSING_DAYS..FriendFeed.MISSING_MAX_DAYS } == true -> 1
+                        else -> 2
+                    }
+                }.thenBy { it.name },
+            )
             CHALLENGE -> friends.sortedWith(
                 compareByDescending<FriendStatus> { ChallengeTogether.shared(challenges, it.uid, today).size }
                     .thenBy { f -> ChallengeTogether.shared(challenges, f.uid, today).all { c -> c.members.any { it.uid == f.uid && today in it.doneDays } } }
