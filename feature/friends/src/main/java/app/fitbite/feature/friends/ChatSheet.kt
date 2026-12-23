@@ -176,7 +176,9 @@ internal fun ChatSheet(
             }
             val quick = remember(friend, lastInteraction) {
                 val now = java.time.LocalDateTime.now()
-                ChatQuickLines.forFriend(friend, now.toLocalDate().toEpochDay(), now.hour, lastInteraction)
+                val day = now.toLocalDate().toEpochDay()
+                val back = friend?.uid?.let { it in app.fitbite.core.data.WelcomeBackDays.today(context, day) } == true
+                ChatQuickLines.forFriend(friend, day, now.hour, lastInteraction, welcomedBack = back)
             }
             val pet = myPet?.takeIf { it.visible }
             if (showStickers && pet != null) {
