@@ -75,6 +75,7 @@ object Achievements {
         val weekendWishesSent: Int = 0,
         val weekendWishesReceived: Int = 0,
         val hugsReceived: Int = 0,
+        val fruitInvitesSent: Int = 0,
         val thanksReceived: Int = 0,
         val cheersReceived: Int = 0,
         /** 挑戰裡全員連續到齊最長幾天。 */
@@ -138,6 +139,7 @@ object Achievements {
         Badge("recommend_5", "美食推薦家", "推薦食物給好友 5 次", stats.recommendsSent, 5),
         Badge("meal_invite_5", "揪飯好夥伴", "揪好友一起吃午餐或晚餐 5 次", stats.mealInvitesSent, 5),
         Badge("walk_3", "散步好夥伴", "週末揪好友一起散步 3 次", stats.walkInvitesSent, 3),
+        Badge("fruit_5", "水果小隊", "下午揪好友一起吃水果 5 次", stats.fruitInvitesSent, 5),
         Badge("stretch_5", "伸展小隊長", "平日下午揪好友起來動一動 5 次", stats.stretchInvitesSent, 5),
         Badge("visit_10", "串門子達人", "帶夥伴去拜訪好友 10 次", stats.visitsSent, 10),
         Badge("poke_10", "記錄小鬧鐘", "戳好友提醒記錄 10 次", stats.pokesSent, 10),
