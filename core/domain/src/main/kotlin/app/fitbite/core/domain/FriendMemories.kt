@@ -65,9 +65,20 @@ object FriendMemories {
         return if (n > 0) "💌 這 30 天有 $n 天互相關心" else null
     }
 
-    /** 分享到 LINE 等 App 的文字；不放備註這類只有自己看得到的內容。 */
+    /** 分享到 LINE 等 App 的文字；不放備註、收到的互動這類只有自己看得到的內容。 */
     fun shareText(friendName: String, lines: List<String>): String =
-        (listOf("我和 $friendName 在 FitBite 的小檔案：") + lines.filterNot { it.startsWith("📝") }).joinToString("\n")
+        (listOf("我和 $friendName 在 FitBite 的小檔案：") + lines.filterNot { it.startsWith("📝") || it.startsWith("📨") }).joinToString("\n")
+
+    /** 最近收到這位好友的幾則互動（新的在前），每則一行：「📨 昨天：…」。 */
+    fun recentReceived(items: List<Pair<Long, String>>, today: Long, limit: Int = 5): List<String> =
+        items.sortedByDescending { it.first }.take(limit).map { (day, text) ->
+            val whenText = when (val gap = today - day) {
+                0L -> "今天"
+                1L -> "昨天"
+                else -> "$gap 天前"
+            }
+            "📨 $whenText：$text"
+        }
 
     /** 和這位好友一起參加過幾個挑戰（自己看得到的挑戰裡有對方）。 */
     fun challengeLine(challenges: List<Challenge>, friendUid: String, today: Long): String? {
