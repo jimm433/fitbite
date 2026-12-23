@@ -483,6 +483,9 @@ fun FriendsScreen(
                 app.fitbite.core.data.InteractionDays.get(LocalContext.current, f.uid),
                 state.inbox.filter { it.fromUid == f.uid }.map { it.receivedDay() }.toSet(),
             ),
+            myWeekGoal = state.account?.let {
+                app.fitbite.core.domain.WeekGoal.current(it.weekGoal, it.weekGoalDay, java.time.LocalDate.now().toEpochDay())
+            },
         )
     }
 

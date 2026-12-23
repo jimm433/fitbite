@@ -64,6 +64,7 @@ internal fun ChatSheet(
     onError: (String) -> Unit,
     friend: FriendStatus? = null,
     lastInteraction: Long? = null,
+    myWeekGoal: app.fitbite.core.domain.WeekGoal? = null,
 ) {
     val context = LocalContext.current
     val repo = remember { FriendsRepository.getInstance(context) }
@@ -174,11 +175,11 @@ internal fun ChatSheet(
                 }
                 items(messages, key = { it.id }) { m -> Bubble(m, onLongPress = { if (m.mine) unsending = m }) }
             }
-            val quick = remember(friend, lastInteraction) {
+            val quick = remember(friend, lastInteraction, myWeekGoal) {
                 val now = java.time.LocalDateTime.now()
                 val day = now.toLocalDate().toEpochDay()
                 val back = friend?.uid?.let { it in app.fitbite.core.data.WelcomeBackDays.today(context, day) } == true
-                ChatQuickLines.forFriend(friend, day, now.hour, lastInteraction, welcomedBack = back)
+                ChatQuickLines.forFriend(friend, day, now.hour, lastInteraction, welcomedBack = back, myWeekGoal = myWeekGoal)
             }
             val pet = myPet?.takeIf { it.visible }
             if (showStickers && pet != null) {
