@@ -535,6 +535,11 @@ fun FriendsScreen(
                 state.inbox.filter { it.fromUid == f.uid && it.type != FriendInteraction.THANKS }.map { it.receivedDay() }.toSet(),
                 java.time.LocalDate.now().toEpochDay(),
             ),
+            mutualStreak = app.fitbite.core.domain.MutualCare.streak(
+                app.fitbite.core.data.InteractionDays.get(LocalContext.current, f.uid),
+                state.inbox.filter { it.fromUid == f.uid && it.type != FriendInteraction.THANKS }.map { it.receivedDay() }.toSet(),
+                java.time.LocalDate.now().toEpochDay(),
+            ),
         )
     }
 
