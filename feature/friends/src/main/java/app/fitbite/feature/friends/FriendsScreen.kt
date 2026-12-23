@@ -740,6 +740,12 @@ fun FriendsScreen(
                     app.fitbite.core.domain.CareHint.stretchLine(
                         state.inbox.filter { it.type == FriendInteraction.STRETCH && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
                     ),
+                    app.fitbite.core.domain.CareHint.pendingLine(
+                        state.inbox
+                            .filter { (FriendFeed.inviteLine(it.type) != null || it.type == FriendInteraction.STRETCH) && it.receivedOn(today) }
+                            .filterNot { sentToday(it.fromUid, it.type) || sentToday(it.fromUid, FriendInteraction.THANKS) }
+                            .map { it.fromUid }.distinct().size,
+                    ),
                     app.fitbite.core.domain.CareHint.fruitLine(
                         state.inbox.filter { it.type == FriendInteraction.FRUIT && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
                     ),
