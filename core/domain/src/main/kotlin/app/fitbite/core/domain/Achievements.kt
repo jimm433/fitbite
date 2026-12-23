@@ -124,6 +124,7 @@ object Achievements {
         Badge("duo_30", "形影不離", "和一位好友連續 30 天都有記錄", stats.bestDuoStreak, 30),
         Badge("streak_100", "百日不間斷", "連續記錄 100 天", stats.bestStreak, 100),
         Badge("meals_30", "三餐規律", "有 30 天早午晚餐都有記錄", stats.threeMealDays, 30),
+        Badge("answer_30", "每日一問達人", "回答 30 天每日一問", stats.answerDays, 30),
         Badge("friendship_100", "百日之交", "和一位好友成為好友滿 100 天", stats.longestFriendship, 100),
         Badge("days_365", "一整年", "累積記錄 365 天", stats.totalLoggedDays, 365),
     )
