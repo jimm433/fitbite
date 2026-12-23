@@ -60,10 +60,13 @@ object ChatQuickLines {
         else -> null
     }
 
-    /** 每月 1 號、1 月 1 號的一句話。 */
+    /** 每月 1 號、1 月 1 號、平安夜、聖誕節、跨年夜的一句話。 */
     fun monthLine(today: Long): String? {
         val date = java.time.LocalDate.ofEpochDay(today)
         return when {
+            date.monthValue == 12 && date.dayOfMonth == 24 -> "平安夜快樂 🌟"
+            date.monthValue == 12 && date.dayOfMonth == 25 -> "聖誕快樂 🎄"
+            date.monthValue == 12 && date.dayOfMonth == 31 -> "今年辛苦了，明年也一起加油 🎆"
             date.dayOfMonth != 1 -> null
             date.monthValue == 1 -> "新年快樂！今年也一起慢慢來 🎊"
             else -> "新的一個月，一起加油 ✨"
