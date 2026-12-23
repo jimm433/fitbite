@@ -76,6 +76,7 @@ object Achievements {
         val weekendWishesReceived: Int = 0,
         val hugsReceived: Int = 0,
         val fruitInvitesSent: Int = 0,
+        val fruitInvitesReceived: Int = 0,
         val thanksReceived: Int = 0,
         val cheersReceived: Int = 0,
         /** 挑戰裡全員連續到齊最長幾天。 */
@@ -151,6 +152,7 @@ object Achievements {
         Badge("weekend_5", "週末祝福使者", "週五傍晚祝好友週末愉快 5 次", stats.weekendWishesSent, 5),
         Badge("weekend_recv_5", "被祝福的週末", "收到好友的週末祝福 5 次", stats.weekendWishesReceived, 5),
         Badge("hug_recv_5", "被暖暖抱住", "收到好友的抱抱 5 次", stats.hugsReceived, 5),
+        Badge("fruit_recv_5", "水果被惦記", "好友揪你吃水果 5 次", stats.fruitInvitesReceived, 5),
         Badge("stretch_recv_5", "被揪著動一動", "好友揪你起來動一動 5 次", stats.stretchesReceived, 5),
         Badge("thanks_recv_10", "暖心好友", "你的關心被好友回謝 10 次", stats.thanksReceived, 10),
         Badge("cheer_recv_10", "被大家打氣", "收到好友的加油或抱抱 10 次", stats.cheersReceived, 10),
