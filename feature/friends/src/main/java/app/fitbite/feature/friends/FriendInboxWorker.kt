@@ -311,6 +311,27 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         post(applicationContext, WELCOME_NOTIFICATION_ID, title, text, cheer, chatUid = single)
     }
 
+    /** 好友今天設了這週的小目標：每位好友每週最多通知一次，提醒幫忙加油。 */
+    private fun notifyWeekGoals(friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
+        val week = app.fitbite.core.domain.WeekGoal.weekStart(today)
+        val notified = prefs.getStringSet(KEY_WEEK_GOALS, emptySet()).orEmpty()
+            .filter { it.substringAfterLast('@').toLongOrNull() == week }
+            .toSet()
+        val fresh = friends.filter { f ->
+            f.uid.isNotBlank() && f.weekGoalDay == today && f.weekGoalOn(today) != null && "${f.uid}@$week" !in notified
+        }
+        if (fresh.isEmpty()) return
+        prefs.edit().putStringSet(KEY_WEEK_GOALS, notified + fresh.map { "${it.uid}@$week" }).apply()
+        val first = fresh.first()
+        val goal = first.weekGoalOn(today) ?: return
+        val title = if (fresh.size == 1) "${first.name} 這週的小目標：${goal.text}" else "${first.name} 等 ${fresh.size} 位好友設了這週的小目標"
+        val single = fresh.singleOrNull()?.uid
+        val cheer = single?.let {
+            sendAction(applicationContext, it, WEEK_GOAL_NOTIFICATION_ID, FriendInteraction.GOAL_CHEER, "小目標加油 🌱")
+        }
+        post(applicationContext, WEEK_GOAL_NOTIFICATION_ID, title, "幫忙加個油，一起養成好習慣吧", cheer, chatUid = single)
+    }
+
     /** 明天是好友紀念日：前一晚 20 點後通知一次。 */
     private fun notifyAnniversaryEve(friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
         if (java.time.LocalTime.now().hour < 20) return
@@ -542,6 +563,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         notifyNearMilestones(friends, today, prefs)
         notifyMissYou(repo, friends, today, prefs)
         notifyWelcomeBack(friends, today, prefs)
+        notifyWeekGoals(friends, today, prefs)
         val iLogged = try {
             today in app.fitbite.core.data.DiaryRepository.getInstance(applicationContext).loggedDays(today).first()
         } catch (_: Exception) {
@@ -599,6 +621,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val KEY_BIRTHDAY_EVE = "birthday_eve_day"
         private const val ANNIV_EVE_NOTIFICATION_ID = 4118
         private const val WELCOME_NOTIFICATION_ID = 4119
+        private const val WEEK_GOAL_NOTIFICATION_ID = 4120
         private const val KEY_ANNIV_EVE = "anniversary_eve_day"
         private const val KEY_GROUP_ALL = "group_all_logged"
         private const val KEY_DUO_RISK_DAY = "duo_risk_day"
@@ -607,6 +630,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val KEY_MISS_DAY = "miss_you_day"
         private const val KEY_NEAR_DAY = "near_milestone_day"
         private const val KEY_LAST_SEEN = "friend_last_logged_seen"
+        private const val KEY_WEEK_GOALS = "week_goals_notified"
         private const val KEY_NUDGE_DAY = "challenge_nudge_day"
         private const val MORNING_NOTIFICATION_ID = 4109
         private const val KEY_MORNING = "morning_calls"
