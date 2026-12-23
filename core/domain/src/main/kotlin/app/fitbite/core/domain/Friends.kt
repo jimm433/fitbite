@@ -329,6 +329,8 @@ enum class FriendSort(val label: String) {
     WEEK_GOAL("小目標"),
     /** 生日最近的排前面（今天生日最前）；沒填生日的排最後。 */
     BIRTHDAY("生日快到"),
+    /** 一起進行中的挑戰最多的排前面；同樣多時，對方今天還沒打勾的排前面（方便幫忙加油）。 */
+    CHALLENGE("一起挑戰"),
     ;
 
     /** 依選的方式排序；置頂的好友永遠排最前面（彼此之間照同樣方式排）。 */
@@ -337,6 +339,7 @@ enum class FriendSort(val label: String) {
         today: Long,
         pinned: Set<String> = emptySet(),
         lastInteraction: Map<String, Long?> = emptyMap(),
+        challenges: List<Challenge> = emptyList(),
     ): List<FriendStatus> {
         val sorted = when (this) {
             NAME -> friends.sortedBy { it.name }
@@ -346,6 +349,11 @@ enum class FriendSort(val label: String) {
             OLDEST -> friends.sortedWith(compareBy<FriendStatus> { it.friendSinceDay ?: Long.MAX_VALUE }.thenBy { it.name })
             WEEK_GOAL -> friends.sortedWith(compareBy<FriendStatus> { it.weekGoalOn(today)?.ordinal ?: Int.MAX_VALUE }.thenBy { it.name })
             BIRTHDAY -> friends.sortedWith(compareBy<FriendStatus> { Birthday.daysUntil(it.birthday, today) ?: Int.MAX_VALUE }.thenBy { it.name })
+            CHALLENGE -> friends.sortedWith(
+                compareByDescending<FriendStatus> { ChallengeTogether.shared(challenges, it.uid, today).size }
+                    .thenBy { f -> ChallengeTogether.shared(challenges, f.uid, today).all { c -> c.members.any { it.uid == f.uid && today in it.doneDays } } }
+                    .thenBy { it.name },
+            )
         }
         return if (pinned.isEmpty()) sorted else sorted.sortedBy { it.uid !in pinned }
     }
