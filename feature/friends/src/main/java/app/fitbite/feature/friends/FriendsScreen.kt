@@ -927,6 +927,12 @@ fun FriendsScreen(
                             .filter { sentToday(it.fromUid, it.type) }
                             .associate { it.fromUid to it.type })
                 }
+                // 跟好友互相揪了同一種好習慣：記下這一天（徽章「好習慣默契」用）。
+                LaunchedEffect(feed, today) {
+                    if (feed.any { it.text.startsWith(FriendFeed.HABIT_TOGETHER_PREFIX) }) {
+                        SocialStats.recordHabitTogether(appContext, today)
+                    }
+                }
                 if (feed.isNotEmpty()) {
                     FeedCard(feed) { uid -> chatWith = state.friends.firstOrNull { it.uid == uid } }
                 }

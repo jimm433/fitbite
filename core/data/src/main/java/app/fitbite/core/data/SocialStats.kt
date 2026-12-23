@@ -102,6 +102,20 @@ object SocialStats {
         return (from..to).sumOf { prefs.getInt("$KEY_RECV_PREFIX$it", 0) }
     }
 
+    private const val KEY_HABIT_TOGETHER_DAYS = "habit_together_days"
+
+    /** 跟好友互相揪了同一種好習慣的日子（epoch day）。 */
+    fun habitTogetherDays(context: Context): Set<Long> =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getStringSet(KEY_HABIT_TOGETHER_DAYS, emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet()
+
+    fun recordHabitTogether(context: Context, epochDay: Long) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val days = prefs.getStringSet(KEY_HABIT_TOGETHER_DAYS, emptySet()).orEmpty()
+        if (epochDay.toString() in days) return
+        prefs.edit().putStringSet(KEY_HABIT_TOGETHER_DAYS, days + epochDay.toString()).apply()
+    }
+
     private const val KEY_QUEST_DAYS = "quest_complete_days"
 
     /** 每日小任務全部完成的日子（epoch day）。 */
