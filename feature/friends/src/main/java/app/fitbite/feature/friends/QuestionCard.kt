@@ -32,11 +32,14 @@ internal fun QuestionCard(
     likedToday: (String) -> Boolean = { true },
     onLike: (FriendStatus) -> Unit = {},
     onLikeAll: (List<String>) -> Unit = {},
+    askedToday: (String) -> Boolean = { true },
+    onAskAll: (List<String>) -> Unit = {},
 ) {
     var editing by rememberSaveable(today) { mutableStateOf(myAnswer == null) }
     var draft by rememberSaveable(today) { mutableStateOf(myAnswer.orEmpty()) }
     val answers = friends.mapNotNull { f -> f.answerOn(today)?.let { f.name to it } }
     var liked by remember(today) { mutableStateOf(emptySet<String>()) }
+    var asked by remember(today) { mutableStateOf(emptySet<String>()) }
     FriendsPanel {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("今日一問", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -94,6 +97,13 @@ internal fun QuestionCard(
                             TextButton(onClick = { liked = liked + f.uid; onLike(f) }, enabled = !busy) { Text("讚 👍") }
                         }
                     }
+                }
+            }
+            // 你回答了：一次問問還沒回答的好友。
+            val askable = DailyQuestion.askable(myAnswer != null, friends, today) { it in asked || askedToday(it) }
+            if (askable.isNotEmpty()) {
+                TextButton(onClick = { asked = asked + askable; onAskAll(askable) }, enabled = !busy) {
+                    Text("問問還沒回答的 ${askable.size} 位 💭")
                 }
             }
         }

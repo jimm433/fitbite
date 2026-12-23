@@ -43,6 +43,10 @@ object DailyQuestion {
     fun likable(friends: List<FriendStatus>, today: Long, liked: (String) -> Boolean): List<String> =
         friends.filter { it.answerOn(today) != null && !liked(it.uid) }.map { it.uid }
 
+    /** 你回答了以後，可以一次「問問」還沒回答、今天也還沒問過的好友。 */
+    fun askable(iAnswered: Boolean, friends: List<FriendStatus>, today: Long, asked: (String) -> Boolean): List<String> =
+        friends.filter { canAsk(iAnswered, it, today) && !asked(it.uid) }.map { it.uid }
+
     /** 好友今天的回答跟你一樣：通知內文（一位叫名字，多位說人數）。 */
     fun sameNotice(names: List<String>, answer: String): String? = when (names.size) {
         0 -> null

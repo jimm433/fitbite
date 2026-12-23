@@ -265,6 +265,16 @@ class FriendsViewModel(
         }
     }
 
+    /** 你回答了今日一問：一次問問還沒回答的好友（今天問過的跳過）。 */
+    fun askAllAnswers(uids: List<String>) {
+        val targets = uids.filterNot { repo.sentToday(it, FriendInteraction.ASK_ANSWER) }
+        if (targets.isEmpty()) return
+        run("已問問 ${targets.size} 位好友 💭") {
+            targets.forEach { repo.send(it, FriendInteraction.ASK_ANSWER) }
+            _sentVersion.value++
+        }
+    }
+
     /** 一次跟大家說早安或晚安（今天說過的跳過）。 */
     fun greetAll(uids: List<String>, type: FriendInteraction) {
         val targets = uids.filterNot { repo.sentToday(it, type) }
