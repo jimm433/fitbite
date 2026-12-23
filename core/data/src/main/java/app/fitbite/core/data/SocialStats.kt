@@ -147,6 +147,11 @@ object SocialStats {
     fun sameAnswersTotal(context: Context): Int =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(KEY_SAME_ANSWERS, emptySet()).orEmpty().size
 
+    /** 這段日子裡和好友回答一樣的次數（一週回顧用）。 */
+    fun sameAnswersBetween(context: Context, from: Long, to: Long): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(KEY_SAME_ANSWERS, emptySet()).orEmpty()
+            .mapNotNull { it.substringAfterLast('@').toLongOrNull() }.count { it in from..to }
+
     fun recordSameAnswers(context: Context, uids: Collection<String>, day: Long) {
         if (uids.isEmpty()) return
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
