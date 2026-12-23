@@ -29,6 +29,8 @@ object FriendFeed {
         hugged: Set<String>? = null,
         /** 今天已提醒過「好好吃一餐」的好友；null 時不提醒。 */
         ateWellSent: Set<String>? = null,
+        /** 今天已送過「一起開心」的好友；null 時不提醒。 */
+        happySent: Set<String>? = null,
         myMeals: List<String> = emptyList(),
     ): List<Item> = buildList {
         // 生日不算進度，暫停分享時也照樣提醒。
@@ -110,6 +112,8 @@ object FriendFeed {
                     (it == Mood.TIRED || it == Mood.STRESSED) && hugged != null && f.uid !in hugged -> "，送個抱抱吧 🤗"
                     // 說好餓、今天還沒提醒過：提醒對方好好吃一餐。
                     it == Mood.HUNGRY && ateWellSent != null && f.uid !in ateWellSent -> "，提醒對方好好吃一餐吧 🍚"
+                    // 心情很好、今天還沒一起開心過（跟你一樣時已經有一句，就不再加）。
+                    it == Mood.GREAT && same.isEmpty() && happySent != null && f.uid !in happySent -> "，一起開心一下吧 😄"
                     else -> ""
                 }
                 add(Item(f.uid, f.name, f.mascot, "今天心情 ${it.emoji} ${it.label}$same$hug"))
