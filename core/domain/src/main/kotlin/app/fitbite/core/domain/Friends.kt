@@ -241,6 +241,8 @@ enum class FriendInteraction(val label: String, val message: String) {
             WEEK_THANKS -> "也謝謝你這週 💛"
             // 吃了一樣的東西是互相的：回一句「我也是」。
             SAME_MEAL -> "我也是，好有默契 😆"
+            // 夥伴來串門子：換我帶夥伴去回訪。
+            VISIT -> "換我去串門子 🐾"
             else -> null
         }
 
