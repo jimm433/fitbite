@@ -874,7 +874,12 @@ fun FriendsScreen(
             }
             if (state.friends.size >= 3) {
                 item {
-                    SegmentedSelector(FriendSort.entries.map { it to it.label }, sort, { sort = it })
+                    // 排序選項多，用會換行的小膠囊，避免擠成一排看不清楚。
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FriendSort.entries.forEach { s ->
+                            FilterChip(selected = s == sort, onClick = { sort = s }, label = { Text(s.label) })
+                        }
+                    }
                 }
             }
             if (groupOptions.isNotEmpty()) {

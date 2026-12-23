@@ -320,6 +320,8 @@ enum class FriendSort(val label: String) {
     OLDEST("老朋友"),
     /** 這週有小目標的排前面，同一個小目標的排在一起。 */
     WEEK_GOAL("小目標"),
+    /** 生日最近的排前面（今天生日最前）；沒填生日的排最後。 */
+    BIRTHDAY("生日快到"),
     ;
 
     /** 依選的方式排序；置頂的好友永遠排最前面（彼此之間照同樣方式排）。 */
@@ -336,6 +338,7 @@ enum class FriendSort(val label: String) {
             MISSED -> friends.sortedWith(compareBy<FriendStatus> { lastInteraction[it.uid] ?: Long.MIN_VALUE }.thenBy { it.name })
             OLDEST -> friends.sortedWith(compareBy<FriendStatus> { it.friendSinceDay ?: Long.MAX_VALUE }.thenBy { it.name })
             WEEK_GOAL -> friends.sortedWith(compareBy<FriendStatus> { it.weekGoalOn(today)?.ordinal ?: Int.MAX_VALUE }.thenBy { it.name })
+            BIRTHDAY -> friends.sortedWith(compareBy<FriendStatus> { Birthday.daysUntil(it.birthday, today) ?: Int.MAX_VALUE }.thenBy { it.name })
         }
         return if (pinned.isEmpty()) sorted else sorted.sortedBy { it.uid !in pinned }
     }
