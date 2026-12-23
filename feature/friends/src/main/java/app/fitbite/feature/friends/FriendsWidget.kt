@@ -2,6 +2,7 @@ package app.fitbite.feature.friends
 
 import android.content.Context
 import android.content.Intent
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,6 +60,15 @@ class FriendsWidget : GlanceAppWidget() {
         }
         val today = LocalDate.now().toEpochDay()
         val welcomedBack = app.fitbite.core.data.WelcomeBackDays.today(context, today)
+        val myAnswer = if (signedIn) {
+            try {
+                repo.account.first()?.answerOn(today)
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
+        }
         val hugged = friends.filter { repo.sentToday(it.uid, app.fitbite.core.domain.FriendInteraction.HUG) }.map { it.uid }.toSet()
         val activeChallenges = if (signedIn) {
             try {
@@ -131,7 +141,8 @@ class FriendsWidget : GlanceAppWidget() {
                             FriendRow(
                                 f, today, showMood = wide, onClick = actionStartActivity(openChat), back = f.uid in welcomedBack,
                                 challengeMark = app.fitbite.core.domain.ChallengeTogether.widgetMark(activeChallenges, f.uid, today),
-                                careMark = app.fitbite.core.domain.CareHint.widgetMark(f, today, f.uid in hugged),
+                                careMark = app.fitbite.core.domain.CareHint.widgetMark(f, today, f.uid in hugged) +
+                                    app.fitbite.core.domain.DailyQuestion.widgetMark(f.answerOn(today), myAnswer),
                             )
                         }
                         if (ordered.size > rows) {

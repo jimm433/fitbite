@@ -30,3 +30,11 @@ class SameAnswerNoticeTest {
         org.junit.Assert.assertEquals(FriendNotifyKind.FRIEND_NEWS, FriendNotifyKind.of(4129))
     }
 }
+
+class SameAnswerWidgetTest {
+    @org.junit.Test fun mark() {
+        org.junit.Assert.assertEquals(" 💭", DailyQuestion.widgetMark("麵 ", "麵"))
+        org.junit.Assert.assertEquals("", DailyQuestion.widgetMark("飯", "麵"))
+        org.junit.Assert.assertEquals("", DailyQuestion.widgetMark("麵", null))
+    }
+}

@@ -50,6 +50,10 @@ object DailyQuestion {
         else -> "有 ${names.size} 位好友今天的回答跟你一樣：「$answer」💭"
     }
 
+    /** 好友小工具：今天的回答跟你一樣時，名字旁加 💭。 */
+    fun widgetMark(theirs: String?, mine: String?): String =
+        if (FriendFeed.sameAnswer(theirs, mine)) " 💭" else ""
+
     /** 今日一問卡的小統計：幾位好友回答了、幾位跟你一樣。 */
     fun answeredLine(answered: Int, total: Int, same: Int): String? = when {
         answered <= 0 || total <= 0 -> null
