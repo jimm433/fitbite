@@ -197,6 +197,12 @@ enum class FriendInteraction(val label: String, val message: String) {
         fun canFavorite(foodId: String?): Boolean = !foodId.isNullOrBlank() && !foodId.startsWith("U")
 
         /** 依好友今天的狀態，建議可以送什麼（還沒記錄才戳、有連續才擊掌）。 */
+        /** 我的卡片：今天收到幾份節日祝福。 */
+        fun holidayReceivedLine(type: FriendInteraction?, count: Int): String? {
+            if (type == null || count <= 0) return null
+            return if (type == XMAS) "今天收到 $count 份聖誕祝福 🎄" else "今天收到 $count 份新年祝福 🎊"
+        }
+
         /** 今天有對應的節日祝福嗎（平安夜／聖誕、跨年夜／元旦）。 */
         fun holidayOn(today: Long): FriendInteraction? {
             val d = java.time.LocalDate.ofEpochDay(today)

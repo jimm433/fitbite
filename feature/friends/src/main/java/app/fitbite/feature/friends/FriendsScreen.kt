@@ -630,6 +630,9 @@ fun FriendsScreen(
                 onSetWeekGoal = onSetWeekGoal,
                 onShareMeals = onShareMeals,
                 onUnshareMeals = onUnshareMeals,
+                holidayLine = FriendInteraction.holidayOn(today)?.let { h ->
+                    FriendInteraction.holidayReceivedLine(h, state.inbox.count { it.type == h && it.receivedOn(today) })
+                },
                 birthdayWishes = state.inbox.count { it.type == FriendInteraction.BIRTHDAY && it.receivedOn(today) },
                 friendGoalCounts = remember(state.friends, today) {
                     app.fitbite.core.domain.WeekGoal.counts(state.friends.map { it.weekGoalOn(today) })
@@ -995,6 +998,7 @@ private fun MyCard(
     onShareMeals: () -> Unit = {},
     onUnshareMeals: () -> Unit = {},
     birthdayWishes: Int = 0,
+    holidayLine: String? = null,
     goalCheerers: Int = 0,
     friendGoalCounts: Map<app.fitbite.core.domain.WeekGoal, Int> = emptyMap(),
     snacksToday: List<String?> = emptyList(),
@@ -1057,6 +1061,15 @@ private fun MyCard(
                         modifier = Modifier.padding(start = 8.dp),
                     )
                 }
+            }
+            holidayLine?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
             }
             PetSnack.receivedLine(snacksToday)?.let {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
