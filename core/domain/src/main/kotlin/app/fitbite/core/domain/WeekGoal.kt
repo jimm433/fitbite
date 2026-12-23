@@ -21,6 +21,14 @@ enum class WeekGoal(val label: String, val emoji: String) {
             weekStart(today) == today && hour in 9..11 && !hasGoal && friendCount > 0 && lastNudgeWeek != today
 
         /** 我的卡片：這週有幾位好友幫我的小目標加油；沒有就不顯示。 */
+        /** 好友這週各選了哪個小目標（只算還有效的），用來在選項旁標人數。 */
+        fun counts(friendGoals: List<WeekGoal?>): Map<WeekGoal, Int> =
+            friendGoals.filterNotNull().groupingBy { it }.eachCount()
+
+        /** 選項文字：有好友也選時加上「· N 位好友」。 */
+        fun chipLabel(goal: WeekGoal, friends: Int): String =
+            if (friends <= 0) goal.text else "${goal.text} · $friends"
+
         fun cheersLine(friends: Int): String? =
             if (friends <= 0) null else "這週有 $friends 位好友幫你的小目標加油 💪"
 
