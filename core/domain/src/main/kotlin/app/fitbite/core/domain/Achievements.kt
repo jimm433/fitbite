@@ -43,6 +43,8 @@ object Achievements {
         /** 幫好友的「這週小目標」加油的次數。 */
         val goalCheersSent: Int = 0,
         val holidayWishesSent: Int = 0,
+        /** 年末送出「謝謝今年」的次數。 */
+        val yearThanksSent: Int = 0,
         /** 早午晚餐都有記錄的天數（只看有沒有吃，不看吃多少）。 */
         val threeMealDays: Int = 0,
     ) {
@@ -85,6 +87,7 @@ object Achievements {
         Badge("group_all_1", "全員到齊", "有一個好友分組全員同一天都記錄", stats.groupAllDays, 1),
         Badge("goal_cheer_3", "小目標啦啦隊", "幫好友的這週小目標加油 3 次", stats.goalCheersSent, 3),
         Badge("holiday_3", "節日小天使", "在聖誕或新年送出 3 次祝福", stats.holidayWishesSent, 3),
+        Badge("year_thanks_3", "感恩的心", "年末向好友說「謝謝今年」3 次", stats.yearThanksSent, 3),
         Badge("hello_3", "重新聯絡", "主動跟好久沒互動的好友打招呼 3 次", stats.hellosSent, 3),
         Badge("cheers_5", "喝水夥伴", "和好友一起喝水達標並乾杯 5 次", stats.waterCheersSent, 5),
         Badge("sticker_10", "貼圖達人", "在聊天傳 10 張夥伴貼圖", stats.stickersSent, 10),
