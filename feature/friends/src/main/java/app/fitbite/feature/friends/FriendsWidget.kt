@@ -58,6 +58,7 @@ class FriendsWidget : GlanceAppWidget() {
             emptyList()
         }
         val today = LocalDate.now().toEpochDay()
+        val welcomedBack = app.fitbite.core.data.WelcomeBackDays.today(context, today)
         val challenge = if (signedIn) {
             try {
                 repo.activeChallengesOnce(today).maxByOrNull { it.startDay }
@@ -118,7 +119,7 @@ class FriendsWidget : GlanceAppWidget() {
                         ordered.take(rows).forEach { f ->
                             // 點某位好友直接打開跟對方的聊天。
                             val openChat = Intent(open).putExtra(PendingChat.EXTRA_UID, f.uid)
-                            FriendRow(f, today, showMood = wide, onClick = actionStartActivity(openChat))
+                            FriendRow(f, today, showMood = wide, onClick = actionStartActivity(openChat), back = f.uid in welcomedBack)
                         }
                         if (ordered.size > rows) {
                             Text(
@@ -153,6 +154,7 @@ private fun FriendRow(
     today: Long,
     showMood: Boolean = false,
     onClick: androidx.glance.action.Action? = null,
+    back: Boolean = false,
 ) {
     val logged = f.loggedOn(today)
     val mood = if (showMood) f.moodOn(today) else null
@@ -163,6 +165,8 @@ private fun FriendRow(
                 append(f.name)
                 append(app.fitbite.core.domain.Birthday.widgetMark(f.birthday, today))
                 append(app.fitbite.core.domain.FriendDays.widgetMark(f.friendSinceDay, today))
+                // 今天隔了幾天又回來記錄。
+                if (back && f.loggedOn(today)) append(" 👋")
                 if (mood != null) append(" ${mood.emoji}")
             },
             style = TextStyle(color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium),
