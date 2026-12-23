@@ -930,6 +930,12 @@ fun FriendsScreen(
                     }
                 }
             }
+            app.fitbite.core.domain.CareHint.line(state.friends, today)?.let { hint ->
+                item {
+                    // 點一下就把需要關心的好友排到最前面。
+                    TextButton(onClick = { sort = FriendSort.CARE }) { Text(hint) }
+                }
+            }
             if (groupOptions.isNotEmpty()) {
                 item {
                     SegmentedSelector(groupOptions.map { it to it }, activeGroup ?: app.fitbite.core.domain.FriendGroups.ALL, { groupFilter = it })
