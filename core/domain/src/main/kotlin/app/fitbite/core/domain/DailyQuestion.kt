@@ -32,5 +32,12 @@ object DailyQuestion {
     fun questionOf(epochDay: Long): String = QUESTIONS[Math.floorMod(epochDay, QUESTIONS.size.toLong()).toInt()]
 
     /** 回答：去掉換行與多餘空白，最多 [ANSWER_MAX] 字。 */
+    /** 今日一問卡的小統計：幾位好友回答了、幾位跟你一樣。 */
+    fun answeredLine(answered: Int, total: Int, same: Int): String? = when {
+        answered <= 0 || total <= 0 -> null
+        same > 0 -> "$answered/$total 位好友回答了，有 $same 位跟你一樣 😆"
+        else -> "$answered/$total 位好友回答了"
+    }
+
     fun cleanAnswer(raw: String): String = raw.replace(Regex("\\s+"), " ").trim().take(ANSWER_MAX)
 }

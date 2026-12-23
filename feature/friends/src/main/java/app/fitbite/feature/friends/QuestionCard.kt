@@ -69,8 +69,13 @@ internal fun QuestionCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
+                val same = answers.count { app.fitbite.core.domain.FriendFeed.sameAnswer(it.second, myAnswer) }
+                DailyQuestion.answeredLine(answers.size, friends.size, same)?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 answers.forEach { (name, answer) ->
-                    Text("$name：$answer", style = MaterialTheme.typography.bodyMedium)
+                    val mark = if (app.fitbite.core.domain.FriendFeed.sameAnswer(answer, myAnswer)) "（跟你一樣）" else ""
+                    Text("$name：$answer$mark", style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
