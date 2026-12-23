@@ -525,6 +525,11 @@ fun FriendsScreen(
             myMood = state.account?.takeIf { !it.paused }?.let { Mood.today(it.mood, it.moodDay, java.time.LocalDate.now().toEpochDay()) },
             myMeals = state.account?.takeIf { it.mealsDay == java.time.LocalDate.now().toEpochDay() && !it.paused }?.meals.orEmpty(),
             receivedToday = state.inbox.filter { it.fromUid == f.uid && it.receivedDay() == java.time.LocalDate.now().toEpochDay() }.map { it.type },
+            mutualDays = app.fitbite.core.domain.MutualCare.days(
+                app.fitbite.core.data.InteractionDays.get(LocalContext.current, f.uid),
+                state.inbox.filter { it.fromUid == f.uid && it.type != FriendInteraction.THANKS }.map { it.receivedDay() }.toSet(),
+                java.time.LocalDate.now().toEpochDay(),
+            ),
         )
     }
 
