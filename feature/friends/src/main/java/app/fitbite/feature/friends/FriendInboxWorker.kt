@@ -933,7 +933,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private fun goAnswerAction(context: Context): NotificationCompat.Action? =
             context.packageManager.getLaunchIntentForPackage(context.packageName)
                 ?.putExtra("app.fitbite.OPEN_TAB", "friends")
-                ?.let { PendingIntent.getActivity(context, 44, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
+                ?.let { PendingIntent.getActivity(context, 47, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
                 ?.let { NotificationCompat.Action(0, "去回答 💭", it) }
 
         /** 通知上的「喝了一杯」：直接記一杯水並收起這則通知。 */
