@@ -8,6 +8,7 @@ object FriendFeed {
     /** 幾天沒記錄才提一句；太久（可能已經不用了）就不再提。 */
     const val MISSING_DAYS = 3L
     const val MISSING_MAX_DAYS = 14L
+    val MUTUAL_MILESTONES = setOf(7, 14, 30)
 
     data class Item(val uid: String, val name: String, val mascot: String, val text: String, val highlight: Boolean = false)
 
@@ -34,6 +35,8 @@ object FriendFeed {
         myMeals: List<String> = emptyList(),
         /** 今天我還沒關心過的好友，你們連續互相關心了幾天。 */
         mutualStreaksToKeep: Map<String, Int> = emptyMap(),
+        /** 今天也互相關心了的好友，連續幾天（到 7、14、30 天時置頂一則）。 */
+        mutualStreaksToday: Map<String, Int> = emptyMap(),
     ): List<Item> = buildList {
         // 生日不算進度，暫停分享時也照樣提醒。
         friends.filter { Birthday.isToday(it.birthday, today) }.forEach { f ->
@@ -67,6 +70,9 @@ object FriendFeed {
                 add(Item(f.uid, f.name, f.mascot, "今天有記錄，你們好一陣子沒互動了，打聲招呼吧 👋"))
             }
             // 連續互相關心中、今天還沒關心對方：溫和提一句，不催。
+            mutualStreaksToday[f.uid]?.takeIf { it in MUTUAL_MILESTONES }?.let {
+                add(Item(f.uid, f.name, f.mascot, "你們連續互相關心 $it 天了 💞", highlight = true))
+            }
             mutualStreaksToKeep[f.uid]?.takeIf { it >= 2 }?.let {
                 add(Item(f.uid, f.name, f.mascot, "你們已經連續 $it 天互相關心，今天也關心一下吧 💞"))
             }
