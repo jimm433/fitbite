@@ -46,6 +46,8 @@ object SocialStats {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val today = java.time.LocalDate.now().toEpochDay()
         val edit = prefs.edit()
+        // 累計總數（徽章用），不會被清掉。
+        edit.putInt(KEY_RECV_TOTAL, prefs.getInt(KEY_RECV_TOTAL, 0) + days.size)
         days.filter { it >= today - 14 }.groupingBy { it }.eachCount().forEach { (day, n) ->
             edit.putInt("$KEY_RECV_PREFIX$day", prefs.getInt("$KEY_RECV_PREFIX$day", 0) + n)
         }
@@ -54,6 +56,12 @@ object SocialStats {
             .forEach { edit.remove(it) }
         edit.apply()
     }
+
+    private const val KEY_RECV_TOTAL = "recv_total"
+
+    /** 從開始計算以來收到的好友互動總數（不含回謝）。 */
+    fun receivedTotal(context: Context): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_RECV_TOTAL, 0)
 
     /** [from]..[to] 之間收到的好友互動次數。 */
     fun receivedBetween(context: Context, from: Long, to: Long): Int {
