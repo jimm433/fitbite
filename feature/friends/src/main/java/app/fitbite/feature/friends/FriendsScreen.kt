@@ -1171,6 +1171,18 @@ fun FriendsScreen(
                     }
                 }
             }
+            FriendInteraction.extraGreetAllOf(java.time.LocalTime.now().hour)?.let { extra ->
+                item {
+                    val reachable = remember(state.friends, sentVersion, extra) {
+                        state.friends.filter { !it.paused && !sentToday(it.uid, extra) }.map { it.uid }
+                    }
+                    if (reachable.size >= 2) {
+                        OutlinedButton(onClick = { onGreetAll(reachable, extra) }, enabled = !busy) {
+                            Text("揪大家早點放下手機 📵（${reachable.size} 位）")
+                        }
+                    }
+                }
+            }
             if (groupOptions.isNotEmpty()) {
                 item {
                     SegmentedSelector(groupOptions.map { it to it }, activeGroup ?: app.fitbite.core.domain.FriendGroups.ALL, { groupFilter = it })

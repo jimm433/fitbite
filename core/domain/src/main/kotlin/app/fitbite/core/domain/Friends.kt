@@ -216,6 +216,10 @@ enum class FriendInteraction(val label: String, val message: String) {
             else -> null
         }
 
+        /** 第二個一鍵按鈕：晚上 22–23 點除了說晚安，也可以揪大家放下手機。 */
+        fun extraGreetAllOf(hour: Int): FriendInteraction? =
+            if (hour in PHONE_DOWN_HOURS) PHONE_DOWN else null
+
         /** 「揪散步」出現的時段（週六、週日）。 */
         val WEEKEND_WALK_HOURS = 8..17
 
