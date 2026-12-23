@@ -81,6 +81,7 @@ object ChatQuickLines {
             // 平日下午：坐久了，一起起來伸展一下。
             if (hour in FriendInteraction.STRETCH_HOURS && !FriendInteraction.isWeekend(today)) add("坐好久了，一起起來動一動吧 🙆")
             if (hour in FriendInteraction.FRUIT_HOURS && FriendInteraction.isWeekend(today)) add("下午了，一起吃點水果吧 🍎")
+            if (hour in FriendInteraction.SUNSHINE_HOURS && !FriendInteraction.isWeekend(today)) add("午休一起出去曬曬太陽吧 🌤️")
             if (hour in FriendInteraction.PHONE_DOWN_HOURS) add("今晚一起早點放下手機休息吧 📵")
             weekLine(today, hour)?.let { add(it) }
             monthLine(today)?.let { add(it) }
