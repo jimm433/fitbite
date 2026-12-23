@@ -758,7 +758,8 @@ fun FriendsScreen(
                 val welcomedBack = remember(state.friends, today) { app.fitbite.core.data.WelcomeBackDays.today(appContext, today) }
                 val myGoal = state.account?.takeIf { !it.paused }?.let { app.fitbite.core.domain.WeekGoal.current(it.weekGoal, it.weekGoalDay, today) }
                 val feed = remember(state.friends, today, duoStreaks, myMood, myAnswer, myWaterDone, interactionStreaks, lastInteractions, iLoggedToday, welcomedBack, myGoal, state.challenges) {
-                    FriendFeed.today(state.friends, today, duoStreaks, myMood, myAnswer, myWaterDone, interactionStreaks, lastInteractions, iLoggedToday, welcomedBack, myGoal, challenges = state.challenges)
+                    FriendFeed.today(state.friends, today, duoStreaks, myMood, myAnswer, myWaterDone, interactionStreaks, lastInteractions, iLoggedToday, welcomedBack, myGoal, challenges = state.challenges,
+                        hugged = state.friends.filter { sentToday(it.uid, FriendInteraction.HUG) }.map { it.uid }.toSet())
                 }
                 if (feed.isNotEmpty()) {
                     FeedCard(feed) { uid -> chatWith = state.friends.firstOrNull { it.uid == uid } }
