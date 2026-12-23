@@ -49,3 +49,10 @@ class WeekGoalFeedTest {
         org.junit.Assert.assertTrue(f.summary(day).contains("小目標 💧 每天喝夠水"))
     }
 }
+
+class WeekGoalCheersLineTest {
+    @Test fun cheersLine() {
+        assertNull(WeekGoal.cheersLine(0))
+        assertEquals("這週有 2 位好友幫你的小目標加油 💪", WeekGoal.cheersLine(2))
+    }
+}
