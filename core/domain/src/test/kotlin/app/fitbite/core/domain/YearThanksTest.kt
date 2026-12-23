@@ -25,6 +25,17 @@ class YearThanksTest {
         assertTrue(FriendInteraction.YEAR_THANKS in FriendInteraction.suggestedFor(f.copy(paused = true), day, 12))
     }
 
+    @Test fun reminderOncePerYear() {
+        val day = d(2026, 12, 27)
+        assertTrue(FriendInteraction.shouldRemindYearThanks(day, 20, 2, null))
+        assertTrue(FriendInteraction.shouldRemindYearThanks(day, 20, 2, 2025))
+        assertFalse(FriendInteraction.shouldRemindYearThanks(day, 20, 2, 2026))
+        assertFalse(FriendInteraction.shouldRemindYearThanks(day, 20, 0, null))
+        assertFalse(FriendInteraction.shouldRemindYearThanks(day, 15, 2, null))
+        assertFalse(FriendInteraction.shouldRemindYearThanks(d(2026, 12, 31), 20, 2, null))
+        assertEquals(FriendNotifyKind.CELEBRATIONS, FriendNotifyKind.of(4125))
+    }
+
     @Test fun mirrorReply() {
         assertEquals("也謝謝你 🙏", FriendInteraction.mirrorLabel(FriendInteraction.YEAR_THANKS))
     }
