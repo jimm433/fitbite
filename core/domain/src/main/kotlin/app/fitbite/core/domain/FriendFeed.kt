@@ -27,6 +27,7 @@ object FriendFeed {
         myWeekGoal: WeekGoal? = null,
         challenges: List<Challenge> = emptyList(),
         hugged: Set<String>? = null,
+        myMeals: List<String> = emptyList(),
     ): List<Item> = buildList {
         // 生日不算進度，暫停分享時也照樣提醒。
         friends.filter { Birthday.isToday(it.birthday, today) }.forEach { f ->
@@ -79,7 +80,12 @@ object FriendFeed {
                 add(Item(f.uid, f.name, f.mascot, "回答今日一問：$it" + if (same) "（跟你一樣！）" else "", highlight = same))
             }
             val meals = f.mealsOn(today)
-            if (meals.isNotEmpty()) add(Item(f.uid, f.name, f.mascot, MealShare.summary(meals)))
+            if (meals.isNotEmpty()) {
+                // 跟自己今天分享的餐點有一樣的：特別標出來。
+                val common = MealShare.commonLine(MealShare.common(myMeals, meals))
+                if (common != null) add(Item(f.uid, f.name, f.mascot, "$common 🍽️", highlight = true))
+                else add(Item(f.uid, f.name, f.mascot, MealShare.summary(meals)))
+            }
             // 今天剛設定這週的小目標：提一句，好讓大家幫忙加油。
             val goal = f.weekGoalOn(today)
             if (goal != null && goal == myWeekGoal) {
