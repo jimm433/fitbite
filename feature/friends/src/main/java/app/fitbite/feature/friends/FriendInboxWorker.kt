@@ -58,7 +58,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             )
             app.fitbite.core.data.SocialStats.recordReceivedTypes(
                 applicationContext,
-                fresh.filter { it.type != FriendInteraction.THANKS }.map { it.type.name },
+                // 回謝也記下來（「暖心好友」徽章用），其他徽章只看各自的種類。
+                fresh.map { it.type.name },
             )
         }
         // 順便更新好友小工具。
