@@ -91,6 +91,12 @@ data class FriendStatus(
     fun loggedOn(today: Long): Boolean = lastLoggedDay == today
     fun waterDoneOn(today: Long): Boolean = waterDoneDay == today
 
+    /** App 看得出來的小目標今天做到了沒：喝夠水看喝水達標；其他習慣不猜。 */
+    fun goalDoneOn(today: Long): Boolean = when (weekGoalOn(today)) {
+        WeekGoal.WATER -> waterDoneOn(today)
+        else -> false
+    }
+
     /** 好友今天的狀態一句話，例如「今天記錄了 · 連續 12 天 · 喝水達標」。 */
     fun summary(today: Long): String {
         if (paused) return "暫停分享中"
@@ -101,7 +107,7 @@ data class FriendStatus(
         if (activeStreak > 0) parts += "連續 $activeStreak 天"
         if (waterDoneOn(today)) parts += "喝水達標"
         moodOn(today)?.let { parts += "心情 ${it.emoji} ${it.label}" }
-        weekGoalOn(today)?.let { parts += "小目標 ${it.text}" }
+        weekGoalOn(today)?.let { parts += "小目標 ${it.text}" + if (goalDoneOn(today)) " ✓" else "" }
         return parts.joinToString(" · ")
     }
 }
