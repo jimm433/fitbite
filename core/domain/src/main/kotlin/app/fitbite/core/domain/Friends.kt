@@ -216,9 +216,10 @@ enum class FriendInteraction(val label: String, val message: String) {
         }
 
         /** 小工具標題後面的節日小圖示。 */
-        fun holidayEmoji(today: Long): String? = when (holidayOn(today)) {
+        fun holidayEmoji(today: Long): String? = when (seasonalWishOn(today)) {
             XMAS -> "🎄"
             NEW_YEAR -> "🎊"
+            YEAR_THANKS -> "🙏"
             else -> null
         }
 
