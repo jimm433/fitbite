@@ -56,6 +56,10 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
                     java.time.Instant.ofEpochMilli(it.createdAtMillis).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay()
                 },
             )
+            app.fitbite.core.data.SocialStats.recordReceivedTypes(
+                applicationContext,
+                fresh.filter { it.type != FriendInteraction.THANKS }.map { it.type.name },
+            )
         }
         // 順便更新好友小工具。
         try {
