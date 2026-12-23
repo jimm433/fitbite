@@ -19,6 +19,13 @@ object MutualCare {
         return n
     }
 
+    /** 連續互相關心到 7、14、30 天：通知內文。 */
+    fun milestoneNotice(milestones: List<Pair<String, Int>>): String? = when (milestones.size) {
+        0 -> null
+        1 -> "你和${milestones[0].first}連續互相關心 ${milestones[0].second} 天了 💞 跟對方擊個掌吧"
+        else -> milestones.joinToString("、") { "${it.first} ${it.second} 天" } + "，你們連續互相關心好久了 💞"
+    }
+
     /** 晚上 8–9 點提醒一次（每天最多一次）。 */
     fun shouldNotifyKeep(hour: Int, today: Long, lastDay: Long?): Boolean = hour in 20..21 && lastDay != today
 
