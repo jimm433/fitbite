@@ -23,4 +23,10 @@ class ChallengeTogetherTest {
         org.junit.Assert.assertFalse(ChallengeTogether.friendPending(listOf(c("a", setOf(102))), "f", 102))
         org.junit.Assert.assertFalse(ChallengeTogether.friendPending(listOf(c("a", emptySet())), "x", 102))
     }
+
+    @Test fun widget() {
+        assertEquals(" 🏁", ChallengeTogether.widgetMark(listOf(c("a", emptySet())), "f", 102))
+        assertEquals(" 🏁✓", ChallengeTogether.widgetMark(listOf(c("a", setOf(102))), "f", 102))
+        assertEquals("", ChallengeTogether.widgetMark(listOf(c("a", emptySet())), "x", 102))
+    }
 }

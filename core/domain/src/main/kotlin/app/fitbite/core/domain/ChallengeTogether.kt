@@ -10,6 +10,12 @@ object ChallengeTogether {
     fun friendPending(challenges: List<Challenge>, friendUid: String, today: Long): Boolean =
         shared(challenges, friendUid, today).any { c -> c.members.any { it.uid == friendUid && today !in it.doneDays } }
 
+    /** 好友小工具名字後面的小標記：一起挑戰中 🏁，對方今天都打勾了 🏁✓。 */
+    fun widgetMark(challenges: List<Challenge>, friendUid: String, today: Long): String {
+        if (shared(challenges, friendUid, today).isEmpty()) return ""
+        return if (friendPending(challenges, friendUid, today)) " 🏁" else " 🏁✓"
+    }
+
     fun cardLine(challenges: List<Challenge>, friendUid: String, today: Long): String? {
         val list = shared(challenges, friendUid, today)
         if (list.isEmpty()) return null
