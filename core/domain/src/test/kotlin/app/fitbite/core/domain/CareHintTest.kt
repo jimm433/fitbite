@@ -11,5 +11,6 @@ class CareHintTest {
         val g = FriendStatus("g", "G", "KAKA", 1, 1, null, null, mood = Mood.GREAT.name, moodDay = 10)
         assertEquals("今天有 1 位好友說累了或有壓力，送個抱抱吧 🤗", CareHint.line(listOf(t, p, g), 10))
         assertNull(CareHint.line(listOf(g), 10))
+        assertEquals(listOf("t"), CareHint.uids(listOf(t, p, g), 10))
     }
 }
