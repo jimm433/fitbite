@@ -61,6 +61,8 @@ object CareHint {
     fun stressedUids(friends: List<FriendStatus>, today: Long): List<String> =
         friends.filter { !it.paused && it.moodOn(today) == Mood.STRESSED }.map { it.uid }
 
+    fun phoneDownLine(n: Int): String? = if (n > 0) "📵 今天有 $n 位好友揪你早點放下手機休息" else null
+
     fun breatheLine(n: Int): String? = if (n > 0) "🍃 今天有 $n 位好友陪你深呼吸" else null
 
     fun fruitLine(n: Int): String? = if (n > 0) "🍎 今天有 $n 位好友揪你吃水果" else null
