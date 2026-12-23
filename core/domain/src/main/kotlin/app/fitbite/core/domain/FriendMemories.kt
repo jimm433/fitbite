@@ -24,6 +24,7 @@ object FriendMemories {
         duoDays: Set<Long>,
         interactionDays: Set<Long> = emptySet(),
         challenges: List<Challenge> = emptyList(),
+        myWeekGoal: WeekGoal? = null,
     ): List<String> = buildList {
         FriendDays.daysTogether(friend.friendSinceDay, today)?.let { add("🤝 成為好友第 $it 天") }
         FriendDays.upcomingLine(FriendDays.daysTogether(friend.friendSinceDay, today))?.let { add(it) }
@@ -35,6 +36,7 @@ object FriendMemories {
             add("📅 還沒有同一天一起記錄過，今天就開始吧")
         }
         DuoStreak.of(duoDays, today).takeIf { it >= 2 }?.let { add("🔥 現在一起連續 $it 天") }
+        goalLine(friend.weekGoalOn(today), myWeekGoal)?.let { add(it) }
         interactionLine(interactionDays, today)?.let { add(it) }
         challengeLine(challenges, friend.uid, today)?.let { add(it) }
         lastLine(interactionDays.filter { it <= today }.maxOrNull(), today)?.let { add(it) }
@@ -48,6 +50,13 @@ object FriendMemories {
             }
             add("🎂 生日 ${Birthday.label(md)}$tail")
         }
+    }
+
+    /** 這週的小目標：跟自己一樣就特別說一聲。 */
+    fun goalLine(friendGoal: WeekGoal?, myGoal: WeekGoal?): String? = when {
+        friendGoal == null -> null
+        friendGoal == myGoal -> "🌱 這週你們的小目標都是「${friendGoal.text}」"
+        else -> "🌱 這週的小目標：${friendGoal.text}"
     }
 
     /** 這 30 天有幾天互相送過或收過互動。 */
