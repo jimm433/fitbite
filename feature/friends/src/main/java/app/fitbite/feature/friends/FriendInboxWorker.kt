@@ -389,6 +389,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             app.fitbite.core.data.SocialStats.interactionsSent(ctx),
             friendCount,
             app.fitbite.core.data.SocialStats.longestFriendship(ctx),
+            app.fitbite.core.data.DuoDays.daysBetween(ctx, java.time.LocalDate.ofEpochDay(today).withDayOfYear(1).toEpochDay(), today),
         )
         post(ctx, YEAR_RECAP_NOTIFICATION_ID, title, text)
     }
