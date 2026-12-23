@@ -51,6 +51,12 @@ class YearThanksReceivedTest {
         org.junit.Assert.assertNull(FriendInteraction.seasonalWishOn(d(12, 23)))
     }
 
+    @Test fun widgetEmoji() {
+        org.junit.Assert.assertEquals("🙏", FriendInteraction.holidayEmoji(d(12, 27)))
+        org.junit.Assert.assertEquals("🎄", FriendInteraction.holidayEmoji(d(12, 24)))
+        org.junit.Assert.assertNull(FriendInteraction.holidayEmoji(d(12, 23)))
+    }
+
     @Test fun receivedLine() {
         org.junit.Assert.assertEquals("今天收到 2 份年末感謝 🙏", FriendInteraction.holidayReceivedLine(FriendInteraction.YEAR_THANKS, 2))
         org.junit.Assert.assertNull(FriendInteraction.holidayReceivedLine(FriendInteraction.YEAR_THANKS, 0))
