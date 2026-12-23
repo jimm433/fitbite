@@ -73,6 +73,17 @@ object FriendMemories {
     fun shareText(friendName: String, lines: List<String>): String =
         (listOf("我和 $friendName 在 FitBite 的小檔案：") + lines.filterNot { it.startsWith("📝") || it.startsWith("📨") }).joinToString("\n")
 
+    /** 最近收到這位好友最多的幾種互動（回謝不算，至少 2 次才列）；以 📨 開頭，分享時不帶出去。 */
+    fun topReceived(types: List<FriendInteraction>, limit: Int = 3): String? {
+        val top = types.filter { it != FriendInteraction.THANKS }
+            .groupingBy { it }.eachCount()
+            .filterValues { it >= 2 }
+            .entries.sortedByDescending { it.value }
+            .take(limit)
+        if (top.isEmpty()) return null
+        return "📨 對方最近最常送你：" + top.joinToString("、") { "${it.key.label.removePrefix("說")} ×${it.value}" }
+    }
+
     /** 最近收到這位好友的幾則互動（新的在前），每則一行：「📨 昨天：…」。 */
     fun recentReceived(items: List<Pair<Long, String>>, today: Long, limit: Int = 5): List<String> =
         items.sortedByDescending { it.first }.take(limit).map { (day, text) ->
