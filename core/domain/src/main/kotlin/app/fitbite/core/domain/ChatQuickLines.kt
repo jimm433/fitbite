@@ -67,6 +67,7 @@ object ChatQuickLines {
             date.monthValue == 12 && date.dayOfMonth == 24 -> "平安夜快樂 🌟"
             date.monthValue == 12 && date.dayOfMonth == 25 -> "聖誕快樂 🎄"
             date.monthValue == 12 && date.dayOfMonth == 31 -> "今年辛苦了，明年也一起加油 🎆"
+            date.monthValue == 12 && date.dayOfMonth in 26..30 -> "謝謝你今年的陪伴 🙏"
             date.dayOfMonth != 1 -> null
             date.monthValue == 1 -> "新年快樂！今年也一起慢慢來 🎊"
             else -> "新的一個月，一起加油 ✨"
