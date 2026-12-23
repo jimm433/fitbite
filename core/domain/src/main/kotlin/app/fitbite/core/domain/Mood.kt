@@ -27,6 +27,10 @@ enum class Mood(val emoji: String, val label: String) {
             return "今天大家的心情：$parts$cheer"
         }
 
+        /** 今天心情很棒、沒暫停分享的好友（可以一次「一起開心」）。 */
+        fun greatUids(friends: List<FriendStatus>, today: Long): List<String> =
+            friends.filter { !it.paused && it.moodOn(today) == GREAT }.map { it.uid }
+
         /** 心情看板裡有人累了或有壓力：點看板就能把他們排到前面。 */
         fun boardHasCare(friends: List<FriendStatus>, today: Long): Boolean =
             friends.any { it.moodOn(today) == TIRED || it.moodOn(today) == STRESSED }
