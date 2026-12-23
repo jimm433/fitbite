@@ -628,6 +628,9 @@ fun FriendsScreen(
                 onShareMeals = onShareMeals,
                 onUnshareMeals = onUnshareMeals,
                 birthdayWishes = state.inbox.count { it.type == FriendInteraction.BIRTHDAY && it.receivedOn(today) },
+                friendGoalCounts = remember(state.friends, today) {
+                    app.fitbite.core.domain.WeekGoal.counts(state.friends.map { it.weekGoalOn(today) })
+                },
                 goalCheerers = state.inbox
                     .filter { it.type == FriendInteraction.GOAL_CHEER && it.receivedDay() >= app.fitbite.core.domain.WeekGoal.weekStart(today) }
                     .map { it.fromUid }
@@ -990,6 +993,7 @@ private fun MyCard(
     onUnshareMeals: () -> Unit = {},
     birthdayWishes: Int = 0,
     goalCheerers: Int = 0,
+    friendGoalCounts: Map<app.fitbite.core.domain.WeekGoal, Int> = emptyMap(),
     snacksToday: List<String?> = emptyList(),
     receivedWeek: String? = null,
     topSender: String? = null,
@@ -1107,6 +1111,9 @@ private fun MyCard(
                     if (goal == null) "這週想培養什麼小習慣？選一個讓好友幫你加油" else "這週的小目標：${goal.text}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                if (friendGoalCounts.isNotEmpty()) {
+                    Text("數字是這週也選了這個的好友人數", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 if (goal != null) {
                     app.fitbite.core.domain.WeekGoal.cheersLine(goalCheerers)?.let {
                         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
@@ -1121,7 +1128,7 @@ private fun MyCard(
                             selected = g == goal,
                             enabled = !busy,
                             onClick = { onSetWeekGoal(if (g == goal) null else g) },
-                            label = { Text(g.text) },
+                            label = { Text(app.fitbite.core.domain.WeekGoal.chipLabel(g, friendGoalCounts[g] ?: 0)) },
                         )
                     }
                 }
