@@ -404,6 +404,33 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         post(applicationContext, QUESTION_NOTIFICATION_ID, "今日一問", app.fitbite.core.domain.DailyQuestion.notice(answered, today))
     }
 
+    /** 好友今天的回答跟你一樣：每位好友每天最多通知一次。 */
+    private suspend fun notifySameAnswer(repo: FriendsRepository, friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
+        if (friends.none { it.answerOn(today) != null }) return
+        val me = try {
+            repo.account.first()
+        } catch (_: Exception) {
+            return
+        } ?: return
+        if (me.paused) return
+        val mine = me.answerOn(today) ?: return
+        val notified = prefs.getStringSet(KEY_SAME_ANSWER, emptySet()).orEmpty()
+        val fresh = friends.filter {
+            "${it.uid}@$today" !in notified && app.fitbite.core.domain.FriendFeed.sameAnswer(it.answerOn(today), mine)
+        }
+        if (fresh.isEmpty()) return
+        // 只留今天的紀錄，避免越存越多。
+        val kept = notified.filter { it.endsWith("@$today") }.toSet()
+        prefs.edit().putStringSet(KEY_SAME_ANSWER, kept + fresh.map { "${it.uid}@$today" }).apply()
+        val text = app.fitbite.core.domain.DailyQuestion.sameNotice(fresh.map { it.name }, mine) ?: return
+        val action = if (fresh.size == 1) {
+            sendAction(applicationContext, fresh[0].uid, SAME_ANSWER_NOTIFICATION_ID, FriendInteraction.ANSWER_LIKE, "讚回答 👍")
+        } else {
+            null
+        }
+        post(applicationContext, SAME_ANSWER_NOTIFICATION_ID, "心有靈犀", text, action, chatUid = fresh.singleOrNull()?.uid)
+    }
+
     private fun notifyCare(repo: FriendsRepository, friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
         val last = prefs.getLong(KEY_CARE_DAY, -1L).takeIf { it >= 0 }
         if (!app.fitbite.core.domain.CareHint.shouldNotify(java.time.LocalTime.now().hour, today, last)) return
@@ -718,6 +745,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         notifyYearRecap(allFriends.size, today, prefs)
         notifyCare(repo, friends, today, prefs)
         notifyQuestion(repo, friends, today, prefs)
+        notifySameAnswer(repo, friends, today, prefs)
         notifySleepTogether(repo, friends, today, prefs)
         notifyGoalWeekEnd(repo, today, prefs)
         val iLogged = try {
@@ -786,6 +814,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val KEY_CARE_DAY = "care_notify_day"
         private const val KEY_QUESTION_DAY = "question_notify_day"
         private const val QUESTION_NOTIFICATION_ID = 4128
+        private const val KEY_SAME_ANSWER = "same_answer_notified"
+        private const val SAME_ANSWER_NOTIFICATION_ID = 4129
         private const val KEY_YEAR_RECAP_YEAR = "year_recap_year"
         private const val KEY_YEAR_THANKS_YEAR = "year_thanks_year"
         private const val SLEEP_NOTIFICATION_ID = 4123
