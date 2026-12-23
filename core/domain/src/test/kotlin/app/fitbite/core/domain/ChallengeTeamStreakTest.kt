@@ -36,3 +36,14 @@ class ChallengeWidgetStreakTest {
         assertEquals("一起記錄 第 3 天 · 今天 0/2 人 · 🔥2", ch.widgetLine(102))
     }
 }
+
+class ChallengeTeamDoneFragmentTest {
+    @Test fun fragment() {
+        val ch = Challenge(
+            "c", Challenge.Type.LOG, startDay = 100, days = 7, ownerUid = "a",
+            members = listOf(Challenge.Member("a", "A", setOf(100, 101, 102)), Challenge.Member("b", "B", setOf(101, 102))),
+        )
+        assertEquals("「一起記錄」第 3 天（連續 2 天全員到齊）", ch.teamDoneFragment(102))
+        assertEquals("「一起記錄」第 2 天", ch.teamDoneFragment(101))
+    }
+}

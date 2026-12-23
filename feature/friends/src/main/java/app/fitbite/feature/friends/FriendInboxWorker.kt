@@ -631,7 +631,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             .map { it to "${it.id}@$today" }
             .filter { it.second !in notified }
         if (fresh.isEmpty()) return
-        val text = fresh.joinToString("、") { (c, _) -> "「${c.type.label}」第 ${c.dayNumber(today)} 天" } +
+        val text = fresh.joinToString("、") { (c, _) -> c.teamDoneFragment(today) } +
             " 今天全員都完成了！"
         val myUid = repo.myUid
         val mates = fresh.flatMap { (c, _) -> c.members.map { it.uid } }.filter { it != myUid }

@@ -86,6 +86,12 @@ data class Challenge(
         return n
     }
 
+    /** 全員到齊通知裡的一段：「「一起記錄」第 3 天（連續 3 天全員到齊）」。 */
+    fun teamDoneFragment(today: Long): String {
+        val streak = allDoneStreak(today)
+        return "「${type.label}」第 ${dayNumber(today)} 天" + if (streak >= 2) "（連續 $streak 天全員到齊）" else ""
+    }
+
     /** 至少連續 2 天全員到齊才顯示。 */
     fun allDoneStreakLabel(today: Long): String? = allDoneStreak(today).takeIf { it >= 2 }?.let { "全員連續到齊 $it 天 🔥" }
 
