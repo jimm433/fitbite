@@ -629,7 +629,7 @@ fun FriendsScreen(
             today,
         )
     }
-    // 記下跟好友連續互相關心最長幾天（「心有靈犀」徽章）。
+    // 記下跟好友連續互相關心最長幾天（「天天惦記」徽章）。
     LaunchedEffect(state.friends, state.inbox, today) {
         state.friends.maxOfOrNull { f ->
             app.fitbite.core.domain.MutualCare.streak(
