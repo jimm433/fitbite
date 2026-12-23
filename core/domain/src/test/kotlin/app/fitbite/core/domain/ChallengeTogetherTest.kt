@@ -17,4 +17,10 @@ class ChallengeTogetherTest {
         assertNull(ChallengeTogether.cardLine(listOf(c("a", emptySet())), "x", 102))
         assertNull(ChallengeTogether.cardLine(listOf(c("a", emptySet())), "f", 200))
     }
+
+    @Test fun pending() {
+        org.junit.Assert.assertTrue(ChallengeTogether.friendPending(listOf(c("a", emptySet())), "f", 102))
+        org.junit.Assert.assertFalse(ChallengeTogether.friendPending(listOf(c("a", setOf(102))), "f", 102))
+        org.junit.Assert.assertFalse(ChallengeTogether.friendPending(listOf(c("a", emptySet())), "x", 102))
+    }
 }

@@ -1018,6 +1018,7 @@ fun FriendsScreen(
                     group = groups[friend.uid],
                     onChallenge = { challengeWith = friend.uid; creatingChallenge = true },
                     challengeLine = app.fitbite.core.domain.ChallengeTogether.cardLine(state.challenges, friend.uid, today),
+                    challengePending = app.fitbite.core.domain.ChallengeTogether.friendPending(state.challenges, friend.uid, today),
                     myWeekGoal = state.account?.let { app.fitbite.core.domain.WeekGoal.current(it.weekGoal, it.weekGoalDay, today) },
                     onJoinGoal = { goal ->
                         onSetWeekGoal(goal)
@@ -1311,6 +1312,7 @@ private fun FriendCard(
     muted: Boolean = false,
     onToggleMute: () -> Unit = {},
     challengeLine: String? = null,
+    challengePending: Boolean = false,
 ) {
     val mascot = Mascot.entries.firstOrNull { it.name == friend.mascot } ?: Mascot.KAKA
     val action = remember(friend, today) { app.fitbite.core.domain.FriendPetAction.of(friend, today, java.time.LocalTime.now().hour) }
@@ -1482,6 +1484,7 @@ private fun FriendCard(
                     if (MealShare.common(myMeals, friend.mealsOn(today)).isNotEmpty()) add(FriendInteraction.SAME_MEAL)
                     if (myWaterDone && !friend.paused && friend.waterDoneOn(today)) add(FriendInteraction.WATER_CHEERS)
                     if (!friend.paused && InteractionStreak.wantsHello(lastInteraction, today)) add(FriendInteraction.HELLO)
+                    if (!friend.paused && challengePending) add(FriendInteraction.CHALLENGE_CHEER)
                 }
                 (FriendInteraction.suggestedFor(friend, today, java.time.LocalTime.now().hour) + extra).forEachIndexed { i, type ->
                     // sentVersion 變動時重新讀取「今天送過了沒」。

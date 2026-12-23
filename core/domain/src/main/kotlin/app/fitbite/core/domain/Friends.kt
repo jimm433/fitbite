@@ -117,6 +117,7 @@ enum class FriendInteraction(val label: String, val message: String) {
     CHEER("加油", "幫你加油！"),
     /** 好友這週設了小目標時才出現（WeekGoal）。 */
     GOAL_CHEER("小目標加油", "幫你這週的小目標加油 🌱"),
+    CHALLENGE_CHEER("挑戰加油", "我們的挑戰今天也一起打勾吧 💪"),
     POKE("戳一下", "戳了你一下：今天記得記錄喔"),
     WATER("喝水", "提醒你起來喝杯水"),
     VISIT("拜訪", "帶著夥伴來找你玩"),
