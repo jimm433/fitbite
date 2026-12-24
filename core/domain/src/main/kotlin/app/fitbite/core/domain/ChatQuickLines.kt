@@ -101,6 +101,7 @@ object ChatQuickLines {
             if (hour in FriendInteraction.PICNIC_HOURS && FriendInteraction.isWeekend(today) && FriendInteraction.isMildSeason(today)) add("天氣不錯，要不要一起去野餐？🧺")
             if (hour in FriendInteraction.WARM_SOUP_HOURS && FriendInteraction.isWinter(today)) add("天冷了，晚餐喝碗熱湯吧 🍲")
             if (hour in FriendInteraction.TEA_BREAK_HOURS && !FriendInteraction.isWeekend(today)) add("下午了，一起泡杯茶休息一下？🍵")
+            if (hour in FriendInteraction.BEDTIME_STRETCH_HOURS) add("睡前一起拉拉筋再睡吧 🧘")
             if (hour in FriendInteraction.BRUNCH_HOURS && FriendInteraction.isWeekend(today)) add("週末早上好，早午餐吃什麼？🥞")
             if (hour in FriendInteraction.EVENING_WALK_HOURS && !FriendInteraction.isWeekend(today)) add("吃飽了嗎？一起出去散散步吧 🌙")
             if (hour in FriendInteraction.VEGGIE_HOURS && FriendInteraction.isWeekend(today)) add("晚餐一起多吃一份青菜吧 🥦")
