@@ -120,6 +120,8 @@ object CareHint {
 
     fun postureLine(n: Int): String? = if (n > 0) "🪑 今天有 $n 位好友提醒你坐正、放鬆肩膀" else null
 
+    fun songLine(n: Int): String? = if (n > 0) "🎵 今天有 $n 位好友想聽你分享一首歌" else null
+
     fun brunchLine(n: Int): String? = if (n > 0) "🥞 今天有 $n 位好友揪你吃早午餐" else null
 
     fun eveningWalkLine(n: Int): String? = if (n > 0) "🌙 今天有 $n 位好友揪你飯後散步" else null
