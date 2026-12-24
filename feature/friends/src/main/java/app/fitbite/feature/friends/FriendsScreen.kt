@@ -762,6 +762,7 @@ fun FriendsScreen(
                         SocialStats.habitInvitesBetween(appContext, app.fitbite.core.domain.CareHint.weekStart(today), today),
                     ),
                     FriendInteraction.holidayEveLine(today),
+                    app.fitbite.core.domain.CareHint.yearEndLine(today, SocialStats.interactionsSent(appContext), SocialStats.receivedTotal(appContext)),
                     app.fitbite.core.domain.CareHint.clapLine(
                         state.inbox.filter { it.type == FriendInteraction.QUEST_CLAP && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
                     ),

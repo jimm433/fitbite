@@ -86,6 +86,13 @@ object CareHint {
 
     fun goodLuckLine(n: Int): String? = if (n > 0) "🍀 今天有 $n 位好友祝你一切順利" else null
 
+    /** 12/26–12/31：一年快結束時，回顧你和好友互相打氣的次數（送出＋收到）。 */
+    fun yearEndLine(today: Long, sent: Int, received: Int): String? {
+        val d = java.time.LocalDate.ofEpochDay(today)
+        val total = sent + received
+        return if (d.monthValue == 12 && d.dayOfMonth >= 26 && total > 0) "🎆 一年快結束了，你和好友互相打氣了 $total 次，謝謝彼此陪伴" else null
+    }
+
     fun clapLine(n: Int): String? = if (n > 0) "👏 今天有 $n 位好友幫你拍拍手" else null
 
     fun breatheLine(n: Int): String? = if (n > 0) "🍃 今天有 $n 位好友陪你深呼吸" else null
