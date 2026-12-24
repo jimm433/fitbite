@@ -130,6 +130,8 @@ object Achievements {
         val restDaysReceived: Int = 0,
         val bentosSent: Int = 0,
         val bentosReceived: Int = 0,
+        val posturesSent: Int = 0,
+        val posturesReceived: Int = 0,
         /** 送過幾種不同的互動（回謝不算）。 */
         val interactionKindsSent: Int = 0,
         /** 收過幾種不同的互動（回謝不算）。 */
@@ -281,6 +283,8 @@ object Achievements {
         Badge("rest_day_recv_5", "被提醒放鬆", "好友在週日提醒你好好放鬆 5 次", stats.restDaysReceived, 5),
         Badge("bento_5", "一起吃便當", "週日晚上約好友隔天一起帶便當 5 次", stats.bentosSent, 5),
         Badge("bento_recv_5", "被揪帶便當", "好友約你一起帶便當 5 次", stats.bentosReceived, 5),
+        Badge("posture_5", "坐姿小教練", "平日早上提醒好友坐正、放鬆肩膀 5 次", stats.posturesSent, 5),
+        Badge("posture_recv_5", "被提醒坐正", "好友提醒你坐正、放鬆肩膀 5 次", stats.posturesReceived, 5),
         Badge(
             "kitchen_trio", "廚房三重奏", "揪過好友備餐、下廚，也揪過試新菜色",
             listOf(stats.mealPrepsSent, stats.cooksSent, stats.tryNewSent).count { it > 0 }, 3,
