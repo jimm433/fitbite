@@ -102,6 +102,8 @@ object CareHint {
 
     fun picnicLine(n: Int): String? = if (n > 0) "🧺 今天有 $n 位好友揪你去野餐" else null
 
+    fun warmSoupLine(n: Int): String? = if (n > 0) "🍲 今天有 $n 位好友提醒你喝碗熱湯" else null
+
     fun brunchLine(n: Int): String? = if (n > 0) "🥞 今天有 $n 位好友揪你吃早午餐" else null
 
     fun eveningWalkLine(n: Int): String? = if (n > 0) "🌙 今天有 $n 位好友揪你飯後散步" else null
