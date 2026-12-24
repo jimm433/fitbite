@@ -26,8 +26,12 @@ object SocialStats {
             val habitKey = "$KEY_HABIT_DAY_PREFIX$today"
             edit.putInt(habitKey, prefs.getInt(habitKey, 0) + 1)
         }
+        if (type == "QUEST_CLAP") {
+            val clapKey = "$KEY_CLAP_DAY_PREFIX$today"
+            edit.putInt(clapKey, prefs.getInt(clapKey, 0) + 1)
+        }
         // 只留最近兩週的每日計數。
-        prefs.all.keys.filter { it.startsWith(KEY_DAY_PREFIX) || it.startsWith(KEY_HABIT_DAY_PREFIX) }
+        prefs.all.keys.filter { it.startsWith(KEY_DAY_PREFIX) || it.startsWith(KEY_HABIT_DAY_PREFIX) || it.startsWith(KEY_CLAP_DAY_PREFIX) }
             .filter { (it.substringAfterLast("_").toLongOrNull() ?: 0L) < today - 14 }
             .forEach { edit.remove(it) }
         edit.apply()
@@ -35,6 +39,13 @@ object SocialStats {
 
     private const val KEY_DAY_PREFIX = "sent_day_"
     private const val KEY_HABIT_DAY_PREFIX = "habit_day_"
+    private const val KEY_CLAP_DAY_PREFIX = "clap_day_"
+
+    /** [from]..[to] 之間幫完成小任務的好友拍拍手的次數。 */
+    fun clapsBetween(context: Context, from: Long, to: Long): Int {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return (from..to).sumOf { prefs.getInt("$KEY_CLAP_DAY_PREFIX$it", 0) }
+    }
 
     /** [from]..[to] 之間揪好友一起做好習慣的次數。 */
     fun habitInvitesBetween(context: Context, from: Long, to: Long): Int {
