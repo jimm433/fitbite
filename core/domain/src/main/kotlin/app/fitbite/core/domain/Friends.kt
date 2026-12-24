@@ -187,6 +187,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     MID_AUTUMN("中秋快樂", "中秋節快樂，今晚一起看看月亮吧 🌕"),
     /** 4/4 兒童節：今天也當個快樂的小孩。 */
     CHILDREN_DAY("兒童節快樂", "兒童節快樂，今天也當個開心的小孩 🎈"),
+    /** 4/22 世界地球日：一起做一件對地球好的小事。 */
+    EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
     WINTER_SOLSTICE("冬至快樂", "冬至快樂，記得吃碗熱熱的湯圓 🥣"),
     /** 12/26–12/30 年末才出現：謝謝好友這一年的陪伴。 */
@@ -337,7 +339,7 @@ enum class FriendInteraction(val label: String, val message: String) {
         /** 依好友今天的狀態，建議可以送什麼（還沒記錄才戳、有連續才擊掌）。 */
         /** 收到這幾種互動時，通知按鈕直接回送同一種（不是「回謝」），以及按鈕文字。 */
         fun mirrorLabel(type: FriendInteraction): String? = when (type) {
-            XMAS, NEW_YEAR, LUNAR_NEW_YEAR, LANTERN, DRAGON_BOAT, MID_AUTUMN, WINTER_SOLSTICE, CHILDREN_DAY -> "也祝你${type.label}"
+            XMAS, NEW_YEAR, LUNAR_NEW_YEAR, LANTERN, DRAGON_BOAT, MID_AUTUMN, WINTER_SOLSTICE, CHILDREN_DAY, EARTH_DAY -> "也祝你${type.label}"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
             HIGH_FIVE -> "擊掌回去 ✋"
@@ -381,6 +383,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             MID_AUTUMN -> "🌕"
             WINTER_SOLSTICE -> "🥣"
             CHILDREN_DAY -> "🎈"
+            EARTH_DAY -> "🌍"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -397,6 +400,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 MID_AUTUMN -> "中秋節"
                 WINTER_SOLSTICE -> "冬至"
                 CHILDREN_DAY -> "兒童節"
+                EARTH_DAY -> "世界地球日"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -414,6 +418,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 MID_AUTUMN -> "今天收到 $count 份中秋祝福 🌕"
                 WINTER_SOLSTICE -> "今天收到 $count 份冬至祝福 🥣"
                 CHILDREN_DAY -> "今天收到 $count 份兒童節祝福 🎈"
+                EARTH_DAY -> "今天收到 $count 份地球日祝福 🌍"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -477,6 +482,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 today in MID_AUTUMN_DAYS -> MID_AUTUMN
                 today in WINTER_SOLSTICE_DAYS -> WINTER_SOLSTICE
                 d.monthValue == 4 && d.dayOfMonth == 4 -> CHILDREN_DAY
+                d.monthValue == 4 && d.dayOfMonth == 22 -> EARTH_DAY
                 else -> null
             }
         }
