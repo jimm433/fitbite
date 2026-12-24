@@ -94,6 +94,8 @@ object Achievements {
         val newWeeksSent: Int = 0,
         val newWeeksReceived: Int = 0,
         val wellDonesReceived: Int = 0,
+        val veggiesSent: Int = 0,
+        val veggiesReceived: Int = 0,
         val goodLucksReceived: Int = 0,
         val goodThingsReceived: Int = 0,
         /** 揪好友一起做好習慣（WeeklyRecap.HABIT_TYPES）的累計次數。 */
@@ -197,6 +199,8 @@ object Achievements {
         Badge("new_week_4", "週一好夥伴", "週一早上跟好友說「新的一週」4 次", stats.newWeeksSent, 4),
         Badge("new_week_recv_4", "被期待的一週", "好友在週一跟你說「新的一週」4 次", stats.newWeeksReceived, 4),
         Badge("well_done_recv_5", "被體貼的傍晚", "好友跟你說「辛苦了」5 次", stats.wellDonesReceived, 5),
+        Badge("veggie_5", "青菜小隊長", "傍晚揪好友多吃一份青菜 5 次", stats.veggiesSent, 5),
+        Badge("veggie_recv_5", "被揪吃青菜", "好友揪你多吃青菜 5 次", stats.veggiesReceived, 5),
         Badge("good_thing_5", "小確幸分享家", "晚上邀好友分享好事 5 次", stats.goodThingsSent, 5),
         Badge("good_thing_recv_5", "收集小確幸", "好友邀你分享好事 5 次", stats.goodThingsReceived, 5),
         Badge("sunshine_5", "曬太陽小隊", "平日中午揪好友出去曬太陽 5 次", stats.sunshinesSent, 5),
