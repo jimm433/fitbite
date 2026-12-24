@@ -118,6 +118,8 @@ object Achievements {
         val warmSoupsReceived: Int = 0,
         val teaBreaksSent: Int = 0,
         val teaBreaksReceived: Int = 0,
+        val bedtimeStretchesSent: Int = 0,
+        val bedtimeStretchesReceived: Int = 0,
         /** 送過幾種不同的互動（回謝不算）。 */
         val interactionKindsSent: Int = 0,
         /** 收過幾種不同的互動（回謝不算）。 */
@@ -249,6 +251,8 @@ object Achievements {
         Badge("warm_soup_recv_5", "被暖到的冬天", "好友提醒你喝碗熱湯 5 次", stats.warmSoupsReceived, 5),
         Badge("tea_break_5", "午茶小夥伴", "平日下午揪好友喝杯茶 5 次", stats.teaBreaksSent, 5),
         Badge("tea_break_recv_5", "被揪喝茶", "好友揪你喝杯茶 5 次", stats.teaBreaksReceived, 5),
+        Badge("bedtime_stretch_5", "好眠伸展隊", "晚上揪好友睡前拉拉筋 5 次", stats.bedtimeStretchesSent, 5),
+        Badge("bedtime_stretch_recv_5", "被揪早點休息", "好友揪你睡前拉拉筋 5 次", stats.bedtimeStretchesReceived, 5),
         Badge("kinds_15", "關心百寶箱", "用 15 種不同的方式關心好友", stats.interactionKindsSent, 15),
         Badge("kinds_recv_10", "被滿滿關心", "收過好友 10 種不同的關心", stats.interactionKindsReceived, 10),
         Badge("good_thing_5", "小確幸分享家", "晚上邀好友分享好事 5 次", stats.goodThingsSent, 5),
