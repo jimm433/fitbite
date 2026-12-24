@@ -190,6 +190,7 @@ object ChatQuickLines {
             FriendInteraction.BENTO in got -> "好啊，明天中午一起吃便當 🍱"
             FriendInteraction.POSTURE in got -> "謝謝提醒，肩膀放鬆了 🪑"
             FriendInteraction.SONG in got -> "好啊，我想想今天聽了什麼 🎵"
+            FriendInteraction.CALL_FAMILY in got -> "謝謝提醒，等等就打給家人 📞"
             FriendInteraction.WARM_UP in got -> "謝謝提醒，我有穿暖，你也是喔 🧣"
             FriendInteraction.COOL_DOWN in got -> "謝謝提醒，我有喝水，你也別中暑喔 🧊"
             FriendInteraction.GOOD_THING in got -> "今天的小確幸，就是收到你的訊息 🌟"
