@@ -11,7 +11,7 @@ object FriendFeed {
 
     /** 收到的互動旁要不要多一顆「聊聊」：邀你分享好事、或好久不見來打招呼時，直接到聊天說說。 */
     fun opensChat(type: FriendInteraction): Boolean =
-        type == FriendInteraction.GOOD_THING || type == FriendInteraction.HELLO
+        type == FriendInteraction.GOOD_THING || type == FriendInteraction.HELLO || type == FriendInteraction.SONG
 
 
     /** 幾天沒記錄才提一句；太久（可能已經不用了）就不再提。 */
@@ -204,6 +204,7 @@ object FriendFeed {
         FriendInteraction.REST_DAY -> "提醒你週日好好放鬆一下 🛋️ 回一聲吧"
         FriendInteraction.BENTO -> "約你明天一起帶便當 🍱 回一聲吧"
         FriendInteraction.POSTURE -> "提醒你坐正、放鬆肩膀 🪑 回一聲吧"
+        FriendInteraction.SONG -> "想聽你今天喜歡的歌 🎵 回一聲吧"
         FriendInteraction.BREATHE -> "陪你一起深呼吸 🍃 回一聲吧"
         FriendInteraction.WARM_UP -> "提醒你天冷穿暖一點 🧣 回一聲吧"
         FriendInteraction.COOL_DOWN -> "提醒你天熱多喝水 🧊 回一聲吧"
