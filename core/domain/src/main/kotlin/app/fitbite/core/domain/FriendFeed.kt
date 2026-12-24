@@ -203,6 +203,7 @@ object FriendFeed {
         FriendInteraction.GROCERY -> "揪你週末一起去買菜 🛒 回一聲吧"
         FriendInteraction.REST_DAY -> "提醒你週日好好放鬆一下 🛋️ 回一聲吧"
         FriendInteraction.BENTO -> "約你明天一起帶便當 🍱 回一聲吧"
+        FriendInteraction.POSTURE -> "提醒你坐正、放鬆肩膀 🪑 回一聲吧"
         FriendInteraction.BREATHE -> "陪你一起深呼吸 🍃 回一聲吧"
         FriendInteraction.WARM_UP -> "提醒你天冷穿暖一點 🧣 回一聲吧"
         FriendInteraction.COOL_DOWN -> "提醒你天熱多喝水 🧊 回一聲吧"
