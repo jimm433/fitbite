@@ -318,6 +318,10 @@ object Achievements {
             listOf(stats.eyeRestsSent, stats.phoneDownsSent, stats.sunshinesSent).count { it > 0 }, 3,
         ),
         Badge(
+            "eye_care_recv_trio", "眼睛被照顧著", "收過好友的讓眼睛休息、放下手機和曬太陽提醒",
+            listOf(stats.eyeRestsReceived, stats.phoneDownsReceived, stats.sunshinesReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
