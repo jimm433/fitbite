@@ -266,6 +266,10 @@ object Achievements {
             listOf(stats.mealPrepsSent, stats.cooksSent, stats.tryNewSent).count { it > 0 }, 3,
         ),
         Badge(
+            "move_five", "一起動起來", "揪過好友散步、飯後散步、動一動、走樓梯和曬太陽",
+            listOf(stats.walkInvitesSent, stats.eveningWalksSent, stats.stretchInvitesSent, stats.stairsSent, stats.sunshinesSent).count { it > 0 }, 5,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
