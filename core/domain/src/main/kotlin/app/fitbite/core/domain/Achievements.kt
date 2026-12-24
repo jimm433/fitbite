@@ -361,6 +361,14 @@ object Achievements {
             listOf(stats.goodThingsReceived, stats.clapsReceived, stats.hugsReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "week_prep", "一週準備好了", "揪過好友一起買菜、一起備餐，也約好友帶便當",
+            listOf(stats.groceriesSent, stats.mealPrepsSent, stats.bentosSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "week_prep_recv", "被照顧好一整週", "收過好友揪你買菜、備餐，也被約一起帶便當",
+            listOf(stats.groceriesReceived, stats.mealPrepsReceived, stats.bentosReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
