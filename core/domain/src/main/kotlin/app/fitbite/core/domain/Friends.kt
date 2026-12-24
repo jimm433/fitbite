@@ -212,6 +212,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     QUEST_CLAP("拍拍手", "今天的小任務都完成了，幫你拍拍手 👏"),
     /** 平日傍晚下班下課時：跟好友說聲今天辛苦了。 */
     WELL_DONE("辛苦了", "今天辛苦了，晚上好好休息 🍵"),
+    /** 週一早上：跟好友說新的一週一起慢慢來。 */
+    NEW_WEEK("新的一週", "新的一週開始了，一起慢慢來 🌱"),
     /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
     THANKS("回謝", "謝謝你！"),
     ;
@@ -310,6 +312,11 @@ enum class FriendInteraction(val label: String, val message: String) {
         val WEEK_THANKS_HOURS = 14..22
 
         /** 1970-01-01 是週四，所以 +3 後除以 7 餘 6 是週日。 */
+        /** 「新的一週」出現的時段（週一早上）。 */
+        val NEW_WEEK_HOURS = 7..11
+
+        fun isMonday(epochDay: Long): Boolean = Math.floorMod(epochDay + 3, 7L) == 0L
+
         fun isSunday(epochDay: Long): Boolean = Math.floorMod(epochDay + 3, 7L) == 6L
 
         fun isWeekend(epochDay: Long): Boolean = Math.floorMod(epochDay + 3, 7L) >= 5
@@ -348,6 +355,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             COOL_DOWN -> "你也要多喝水、別中暑喔 🧊"
             GOOD_LUCK -> "也祝你順利 🍀"
             WELL_DONE -> "你也辛苦了 🍵"
+            NEW_WEEK -> "這週也一起加油 🌱"
             WEEK_THANKS -> "也謝謝你這週 💛"
             // 吃了一樣的東西是互相的：回一句「我也是」。
             SAME_MEAL -> "我也是，好有默契 😆"
@@ -502,6 +510,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             if (hour in COOL_DOWN_HOURS && isSummer(today)) add(COOL_DOWN)
             if (hour in GOOD_LUCK_HOURS && !isWeekend(today)) add(GOOD_LUCK)
             if (hour in WELL_DONE_HOURS && !isWeekend(today)) add(WELL_DONE)
+            if (hour in NEW_WEEK_HOURS && isMonday(today)) add(NEW_WEEK)
             if (hour in WEEK_THANKS_HOURS && isSunday(today)) add(WEEK_THANKS)
             add(VISIT)
             if (status.loggedOn(today) && status.streak >= 3) add(HIGH_FIVE)
