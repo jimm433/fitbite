@@ -70,6 +70,8 @@ object WeeklyRecap {
         teaBreaks: Int = 0,
         /** 這週揪好友睡前拉筋幾次。 */
         bedtimeStretches: Int = 0,
+        /** 這週提醒好友帶水壺幾次。 */
+        waterBottles: Int = 0,
     ): String {
         val first = when {
             loggedDays >= 7 -> "這週 7 天全都有記錄，太穩了！"
@@ -103,6 +105,7 @@ object WeeklyRecap {
         if (warmSoups > 0) parts += "提醒好友喝熱湯 $warmSoups 次 🍲"
         if (teaBreaks > 0) parts += "揪好友喝茶 $teaBreaks 次 🍵"
         if (bedtimeStretches > 0) parts += "揪好友睡前拉筋 $bedtimeStretches 次 🧘"
+        if (waterBottles > 0) parts += "提醒好友帶水壺 $waterBottles 次 🫗"
         if (habitTogetherDays > 0) parts += "有 $habitTogetherDays 天跟好友互相揪了同一種好習慣，好有默契 ✨"
         if (friendsCared >= 2) parts += "一共關心了 $friendsCared 位好友 🤝"
         if (groupAllDays > 0) parts += "好友分組全員到齊 $groupAllDays 天 🎉"
