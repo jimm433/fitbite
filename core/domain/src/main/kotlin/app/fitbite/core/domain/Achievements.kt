@@ -266,6 +266,10 @@ object Achievements {
             listOf(stats.mealPrepsSent, stats.cooksSent, stats.tryNewSent).count { it > 0 }, 3,
         ),
         Badge(
+            "kitchen_recv_trio", "被揪進廚房", "收過好友的一起備餐、一起下廚和揪試新菜",
+            listOf(stats.mealPrepsReceived, stats.cooksReceived, stats.tryNewReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "move_five", "一起動起來", "揪過好友散步、飯後散步、動一動、走樓梯和曬太陽",
             listOf(stats.walkInvitesSent, stats.eveningWalksSent, stats.stretchInvitesSent, stats.stairsSent, stats.sunshinesSent).count { it > 0 }, 5,
         ),
