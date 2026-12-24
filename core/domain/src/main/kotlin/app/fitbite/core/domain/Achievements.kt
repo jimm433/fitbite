@@ -191,6 +191,7 @@ object Achievements {
         Badge("good_luck_5", "幸運草使者", "平日早上祝好友順利 5 次", stats.goodLucksSent, 5),
         Badge("good_luck_recv_5", "好運滿滿", "好友祝你順利 5 次", stats.goodLucksReceived, 5),
         Badge("well_done_5", "辛苦你了", "平日傍晚跟好友說「辛苦了」5 次", stats.wellDonesSent, 5),
+        Badge("day_care_20", "一整天的關心", "早上祝好友順利、傍晚說辛苦了，合計 20 次", stats.goodLucksSent + stats.wellDonesSent, 20),
         Badge("well_done_recv_5", "被體貼的傍晚", "好友跟你說「辛苦了」5 次", stats.wellDonesReceived, 5),
         Badge("good_thing_5", "小確幸分享家", "晚上邀好友分享好事 5 次", stats.goodThingsSent, 5),
         Badge("good_thing_recv_5", "收集小確幸", "好友邀你分享好事 5 次", stats.goodThingsReceived, 5),
