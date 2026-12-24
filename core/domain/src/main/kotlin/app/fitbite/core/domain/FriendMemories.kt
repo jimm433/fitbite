@@ -113,6 +113,11 @@ object FriendMemories {
         types.count { it == FriendInteraction.WELL_DONE }.takeIf { it >= 2 }
             ?.let { "📨 對方最近跟你說辛苦了 $it 次 🍵" }
 
+    /** 這位好友最近在週一跟你說「新的一週」幾次；2 次以上才顯示，以 📨 開頭不分享。 */
+    fun newWeeksReceived(types: List<FriendInteraction>): String? =
+        types.count { it == FriendInteraction.NEW_WEEK }.takeIf { it >= 2 }
+            ?.let { "📨 對方最近 $it 個週一都跟你說新的一週一起慢慢來 🌱" }
+
     /** 這位好友最近幫你拍拍手幾次；2 次以上才顯示，以 📨 開頭不分享。 */
     fun clapsReceived(types: List<FriendInteraction>): String? =
         types.count { it == FriendInteraction.QUEST_CLAP }.takeIf { it >= 2 }
