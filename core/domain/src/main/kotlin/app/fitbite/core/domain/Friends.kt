@@ -199,6 +199,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 10/16 世界糧食日：一起珍惜每一餐。 */
     FOOD_DAY("世界糧食日", "世界糧食日，一起珍惜每一餐、好好吃飯 🌾"),
+
+    /** 9/29 世界心臟日：一起照顧心臟、輕鬆動一動。 */
+    HEART_DAY("世界心臟日", "世界心臟日，一起照顧好心臟，今天輕鬆走走吧 ❤️"),
     /** 4/22 世界地球日：一起做一件對地球好的小事。 */
     EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
@@ -424,6 +427,7 @@ enum class FriendInteraction(val label: String, val message: String) {
         fun mirrorLabel(type: FriendInteraction): String? = when (type) {
             XMAS, NEW_YEAR, LUNAR_NEW_YEAR, LANTERN, DRAGON_BOAT, MID_AUTUMN, WINTER_SOLSTICE, CHILDREN_DAY, EARTH_DAY, WATER_DAY, TEACHERS_DAY, FRIENDSHIP_DAY -> "也祝你${type.label}"
             FOOD_DAY -> "一起珍惜每一餐 🌾"
+            HEART_DAY -> "你也要好好照顧心臟 ❤️"
             HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
@@ -483,6 +487,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             TEACHERS_DAY -> "📚"
             FRIENDSHIP_DAY -> "🤝"
             FOOD_DAY -> "🌾"
+            HEART_DAY -> "❤️"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -505,6 +510,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 TEACHERS_DAY -> "教師節"
                 FRIENDSHIP_DAY -> "友誼日"
                 FOOD_DAY -> "世界糧食日"
+                HEART_DAY -> "世界心臟日"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -528,6 +534,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 TEACHERS_DAY -> "今天收到 $count 份教師節祝福 📚"
                 FRIENDSHIP_DAY -> "今天收到 $count 份友誼日祝福 🤝"
                 FOOD_DAY -> "今天收到 $count 份糧食日祝福 🌾"
+                HEART_DAY -> "今天收到 $count 份心臟日關心 ❤️"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -597,6 +604,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 9 && d.dayOfMonth == 28 -> TEACHERS_DAY
                 d.monthValue == 7 && d.dayOfMonth == 30 -> FRIENDSHIP_DAY
                 d.monthValue == 10 && d.dayOfMonth == 16 -> FOOD_DAY
+                d.monthValue == 9 && d.dayOfMonth == 29 -> HEART_DAY
                 else -> null
             }
         }
