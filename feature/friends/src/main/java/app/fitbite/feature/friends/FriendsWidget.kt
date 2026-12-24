@@ -86,6 +86,7 @@ class FriendsWidget : GlanceAppWidget() {
             .filter { it.type != app.fitbite.core.domain.FriendInteraction.THANKS }
             .groupBy { it.fromUid }
             .mapValues { (_, items) -> items.map { it.receivedDay() }.toSet() }
+        val receivedToday = inboxItems.count { it.type != app.fitbite.core.domain.FriendInteraction.THANKS && it.receivedDay() == today }
         // 今天揪我、跟我問候，我還沒回的好友：名字旁標 💌。
         val toAnswer = inboxItems
             .filter { (app.fitbite.core.domain.FriendFeed.inviteLine(it.type) != null || it.type == app.fitbite.core.domain.FriendInteraction.STRETCH) && it.receivedDay() == today }
@@ -128,7 +129,8 @@ class FriendsWidget : GlanceAppWidget() {
                 } else {
                     "好友今天"
                 }
-                val title = app.fitbite.core.domain.FriendInteraction.holidayEmoji(today)?.let { "$it $base" } ?: base
+                val title = (app.fitbite.core.domain.FriendInteraction.holidayEmoji(today)?.let { "$it $base" } ?: base) +
+                    app.fitbite.core.domain.CareHint.widgetReceivedSuffix(receivedToday)
                 Text(title, style = TextStyle(color = InkSoft, fontSize = 11.sp), maxLines = 1)
                 if (showChallenge && challenge != null) {
                     Text(
