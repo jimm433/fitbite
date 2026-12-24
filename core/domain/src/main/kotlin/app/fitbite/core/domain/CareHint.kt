@@ -19,7 +19,11 @@ object CareHint {
 
     /** 好友小工具：心情很棒、今天還沒一起開心過的好友名字旁加 ✨。 */
     /** 小工具：今天每日小任務都完成的好友名字旁加 ✅。 */
-    fun questsMark(friend: FriendStatus, today: Long): String = if (friend.questsDoneOn(today)) " ✅" else ""
+    fun questsMark(friend: FriendStatus, today: Long, meDone: Boolean = false): String = when {
+        !friend.questsDoneOn(today) -> ""
+        meDone -> " 🤝"
+        else -> " ✅"
+    }
 
     fun happyMark(friend: FriendStatus, today: Long, sent: Boolean): String =
         if (!sent && friend.moodOn(today) == Mood.GREAT) " ✨" else ""
