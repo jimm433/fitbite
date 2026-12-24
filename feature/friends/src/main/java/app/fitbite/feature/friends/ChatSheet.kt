@@ -97,6 +97,7 @@ internal fun ChatSheet(
                 try {
                     repo.sendMessage(friendUid, body)
                     if (ChatSticker.parse(body) != null) app.fitbite.core.data.SocialStats.recordSent(context, "STICKER")
+                    if (body in ChatQuickLines.REACTIONS) app.fitbite.core.data.SocialStats.recordSent(context, "EMOJI_REPLY")
                     if (body == text) text = ""
                 } catch (e: FriendError) {
                     onError(e.message ?: "送出失敗")

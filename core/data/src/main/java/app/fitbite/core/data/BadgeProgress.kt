@@ -33,6 +33,7 @@ object BadgeProgress {
             careStreak = app.fitbite.core.domain.Achievements.longestRun(InteractionDays.allDays(context)),
             birthdayWishesSent = SocialStats.sentOfType(context, "BIRTHDAY"),
             stickersSent = SocialStats.sentOfType(context, "STICKER"),
+            emojiRepliesSent = SocialStats.sentOfType(context, "EMOJI_REPLY"),
             longestFriendship = SocialStats.longestFriendship(context),
             groupAllDays = SocialStats.groupAllDays(context),
             goalCheersSent = SocialStats.sentOfType(context, "GOAL_CHEER"),

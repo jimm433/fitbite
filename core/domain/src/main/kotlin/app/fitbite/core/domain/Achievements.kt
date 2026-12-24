@@ -34,6 +34,7 @@ object Achievements {
         val birthdayWishesSent: Int = 0,
         /** 在聊天傳出的夥伴貼圖數。 */
         val stickersSent: Int = 0,
+        val emojiRepliesSent: Int = 0,
         /** 送出「紀念日快樂」的次數。 */
         val anniversaryWishesSent: Int = 0,
         /** 和某位好友成為好友最久幾天。 */
@@ -219,6 +220,7 @@ object Achievements {
         Badge("hello_3", "重新聯絡", "主動跟好久沒互動的好友打招呼 3 次", stats.hellosSent, 3),
         Badge("cheers_5", "喝水夥伴", "和好友一起喝水達標並乾杯 5 次", stats.waterCheersSent, 5),
         Badge("sticker_10", "貼圖達人", "在聊天傳 10 張夥伴貼圖", stats.stickersSent, 10),
+        Badge("emoji_reply_10", "秒回表情", "在聊天用表情回覆好友 10 次", stats.emojiRepliesSent, 10),
         Badge("meals_7", "好好吃飯", "有 7 天早午晚餐都有記錄", stats.threeMealDays, 7),
         Badge("streak_30", "一個月", "連續記錄 30 天", stats.bestStreak, 30),
         Badge("weigh_12", "穩定追蹤", "記錄體重 12 次", stats.weighIns, 12),
