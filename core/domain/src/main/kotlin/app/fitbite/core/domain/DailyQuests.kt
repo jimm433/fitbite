@@ -23,6 +23,10 @@ object DailyQuests {
     /** 今天也完成小任務的好友人數。 */
     fun friendsDoneLine(n: Int): String? = if (n > 0) "✅ 今天有 $n 位好友也完成了小任務" else null
 
+    /** 連續幾天跟好友一起完成小任務（算法同 [Streak.current]，今天還沒完成不算中斷）；2 天以上才顯示。 */
+    fun togetherStreakLine(togetherDays: Set<Long>, today: Long): String? =
+        Streak.current(togetherDays, today).takeIf { it >= 2 }?.let { "🤝 已經連續 $it 天跟好友一起完成小任務" }
+
     fun headline(quests: List<Quest>): String {
         val done = quests.count { it.done }
         return when (done) {

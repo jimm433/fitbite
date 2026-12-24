@@ -75,6 +75,12 @@ fun DailyQuestsCard(modifier: Modifier = Modifier) {
             DailyQuests.friendsDoneLine(friendsDone)?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            val togetherDays = remember(allDone, friendsDone, today) {
+                SocialStats.questsTogetherDays(context) + if (allDone && friendsDone > 0) setOf(today) else emptySet()
+            }
+            DailyQuests.togetherStreakLine(togetherDays, today)?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            }
             quests.forEach { q ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
