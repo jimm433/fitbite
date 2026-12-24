@@ -348,6 +348,14 @@ object Achievements {
             listOf(stats.brunchesReceived, stats.groceriesReceived, stats.restDaysReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "joy_four", "快樂製造機", "跟好友分享過好事、一起開心、拍拍手，也給過抱抱",
+            listOf(stats.goodThingsSent, stats.happyTooSent, stats.clapsSent, stats.hugsSent).count { it > 0 }, 4,
+        ),
+        Badge(
+            "joy_recv_trio", "被快樂包圍", "收過好友分享的好事、拍拍手和抱抱",
+            listOf(stats.goodThingsReceived, stats.clapsReceived, stats.hugsReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
