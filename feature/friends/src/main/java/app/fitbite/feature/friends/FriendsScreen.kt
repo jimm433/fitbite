@@ -478,6 +478,7 @@ fun FriendsScreen(
                     app.fitbite.core.domain.FriendMemories.coolDownsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
                     app.fitbite.core.domain.FriendMemories.goodLucksReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
                     app.fitbite.core.domain.FriendMemories.yearThanksReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
+                    app.fitbite.core.domain.FriendMemories.wellDonesReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
                     app.fitbite.core.domain.FriendMemories.clapsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
                 ) +
                 app.fitbite.core.domain.FriendMemories.recentReceived(
@@ -766,6 +767,9 @@ fun FriendsScreen(
                     app.fitbite.core.domain.CareHint.yearEndLine(today, SocialStats.interactionsSent(appContext), SocialStats.receivedTotal(appContext)),
                     app.fitbite.core.domain.CareHint.clapLine(
                         state.inbox.filter { it.type == FriendInteraction.QUEST_CLAP && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
+                    ),
+                    app.fitbite.core.domain.CareHint.wellDoneLine(
+                        state.inbox.filter { it.type == FriendInteraction.WELL_DONE && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
                     ),
                     app.fitbite.core.domain.CareHint.goodLuckLine(
                         state.inbox.filter { it.type == FriendInteraction.GOOD_LUCK && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
