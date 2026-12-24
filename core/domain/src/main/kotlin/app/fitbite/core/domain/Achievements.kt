@@ -112,6 +112,8 @@ object Achievements {
         val tryNewReceived: Int = 0,
         val picnicsSent: Int = 0,
         val picnicsReceived: Int = 0,
+        val warmSoupsSent: Int = 0,
+        val warmSoupsReceived: Int = 0,
         /** 送過幾種不同的互動（回謝不算）。 */
         val interactionKindsSent: Int = 0,
         /** 收過幾種不同的互動（回謝不算）。 */
@@ -237,6 +239,8 @@ object Achievements {
         Badge("try_new_recv_3", "被揪去冒險", "好友揪你試新菜色 3 次", stats.tryNewReceived, 3),
         Badge("picnic_3", "野餐籃隊長", "春秋週末揪好友野餐 3 次", stats.picnicsSent, 3),
         Badge("picnic_recv_3", "被揪去野餐", "好友揪你去野餐 3 次", stats.picnicsReceived, 3),
+        Badge("warm_soup_5", "熱湯小天使", "冬天傍晚提醒好友喝碗熱湯 5 次", stats.warmSoupsSent, 5),
+        Badge("warm_soup_recv_5", "被暖到的冬天", "好友提醒你喝碗熱湯 5 次", stats.warmSoupsReceived, 5),
         Badge("kinds_15", "關心百寶箱", "用 15 種不同的方式關心好友", stats.interactionKindsSent, 15),
         Badge("kinds_recv_10", "被滿滿關心", "收過好友 10 種不同的關心", stats.interactionKindsReceived, 10),
         Badge("good_thing_5", "小確幸分享家", "晚上邀好友分享好事 5 次", stats.goodThingsSent, 5),
