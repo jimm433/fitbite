@@ -122,6 +122,8 @@ object Achievements {
         val bedtimeStretchesReceived: Int = 0,
         val waterBottlesSent: Int = 0,
         val waterBottlesReceived: Int = 0,
+        val eyeRestsSent: Int = 0,
+        val eyeRestsReceived: Int = 0,
         /** 送過幾種不同的互動（回謝不算）。 */
         val interactionKindsSent: Int = 0,
         /** 收過幾種不同的互動（回謝不算）。 */
@@ -261,6 +263,8 @@ object Achievements {
         ),
         Badge("water_bottle_5", "水壺提醒員", "平日早上提醒好友帶水壺 5 次", stats.waterBottlesSent, 5),
         Badge("water_bottle_recv_5", "被提醒帶水壺", "好友提醒你帶水壺 5 次", stats.waterBottlesReceived, 5),
+        Badge("eye_rest_5", "護眼小幫手", "平日上午提醒好友讓眼睛休息 5 次", stats.eyeRestsSent, 5),
+        Badge("eye_rest_recv_5", "被提醒休息眼睛", "好友提醒你讓眼睛休息 5 次", stats.eyeRestsReceived, 5),
         Badge(
             "kitchen_trio", "廚房三重奏", "揪過好友備餐、下廚，也揪過試新菜色",
             listOf(stats.mealPrepsSent, stats.cooksSent, stats.tryNewSent).count { it > 0 }, 3,
