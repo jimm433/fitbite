@@ -262,6 +262,10 @@ object Achievements {
         Badge("water_bottle_5", "水壺提醒員", "平日早上提醒好友帶水壺 5 次", stats.waterBottlesSent, 5),
         Badge("water_bottle_recv_5", "被提醒帶水壺", "好友提醒你帶水壺 5 次", stats.waterBottlesReceived, 5),
         Badge(
+            "kitchen_trio", "廚房三重奏", "揪過好友備餐、下廚，也揪過試新菜色",
+            listOf(stats.mealPrepsSent, stats.cooksSent, stats.tryNewSent).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
