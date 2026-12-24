@@ -30,12 +30,16 @@ object SocialStats {
             val clapKey = "$KEY_CLAP_DAY_PREFIX$today"
             edit.putInt(clapKey, prefs.getInt(clapKey, 0) + 1)
         }
+        if (type == "EVENING_WALK") {
+            val walkKey = "$KEY_EVENING_WALK_DAY_PREFIX$today"
+            edit.putInt(walkKey, prefs.getInt(walkKey, 0) + 1)
+        }
         if (type == "VEGGIE") {
             val veggieKey = "$KEY_VEGGIE_DAY_PREFIX$today"
             edit.putInt(veggieKey, prefs.getInt(veggieKey, 0) + 1)
         }
         // 只留最近兩週的每日計數。
-        prefs.all.keys.filter { it.startsWith(KEY_DAY_PREFIX) || it.startsWith(KEY_HABIT_DAY_PREFIX) || it.startsWith(KEY_CLAP_DAY_PREFIX) || it.startsWith(KEY_VEGGIE_DAY_PREFIX) }
+        prefs.all.keys.filter { it.startsWith(KEY_DAY_PREFIX) || it.startsWith(KEY_HABIT_DAY_PREFIX) || it.startsWith(KEY_CLAP_DAY_PREFIX) || it.startsWith(KEY_VEGGIE_DAY_PREFIX) || it.startsWith(KEY_EVENING_WALK_DAY_PREFIX) }
             .filter { (it.substringAfterLast("_").toLongOrNull() ?: 0L) < today - 14 }
             .forEach { edit.remove(it) }
         edit.apply()
@@ -45,6 +49,13 @@ object SocialStats {
     private const val KEY_HABIT_DAY_PREFIX = "habit_day_"
     private const val KEY_CLAP_DAY_PREFIX = "clap_day_"
     private const val KEY_VEGGIE_DAY_PREFIX = "veggie_day_"
+    private const val KEY_EVENING_WALK_DAY_PREFIX = "evening_walk_day_"
+
+    /** [from]..[to] 之間揪好友飯後散步的次數。 */
+    fun eveningWalksBetween(context: Context, from: Long, to: Long): Int {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return (from..to).sumOf { prefs.getInt("$KEY_EVENING_WALK_DAY_PREFIX$it", 0) }
+    }
 
     /** [from]..[to] 之間揪好友晚餐多吃青菜的次數。 */
     fun veggiesBetween(context: Context, from: Long, to: Long): Int {
