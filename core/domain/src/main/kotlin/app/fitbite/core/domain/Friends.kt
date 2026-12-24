@@ -210,6 +210,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     GOOD_LUCK("祝你順利", "今天也祝你一切順利 🍀"),
     /** 好友今天的每日小任務都完成了：幫對方拍拍手。 */
     QUEST_CLAP("拍拍手", "今天的小任務都完成了，幫你拍拍手 👏"),
+    /** 平日傍晚下班下課時：跟好友說聲今天辛苦了。 */
+    WELL_DONE("辛苦了", "今天辛苦了，晚上好好休息 🍵"),
     /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
     THANKS("回謝", "謝謝你！"),
     ;
@@ -247,6 +249,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             today != null && hour in WARM_UP_HOURS && isWinter(today) -> WARM_UP
             today != null && hour in COOL_DOWN_HOURS && isSummer(today) -> COOL_DOWN
             today != null && hour in GOOD_LUCK_HOURS && !isWeekend(today) -> GOOD_LUCK
+            today != null && hour in WELL_DONE_HOURS && !isWeekend(today) -> WELL_DONE
             else -> null
         }
 
@@ -255,6 +258,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             WARM_UP -> "提醒大家穿暖一點 🧣（$n 位）"
             COOL_DOWN -> "提醒大家多喝水消暑 🧊（$n 位）"
             GOOD_LUCK -> "祝大家今天順利 🍀（$n 位）"
+            WELL_DONE -> "跟大家說聲辛苦了 🍵（$n 位）"
             QUEST_CLAP -> "幫完成小任務的好友拍拍手 👏（$n 位）"
             else -> "揪大家早點放下手機 📵（$n 位）"
         }
@@ -291,6 +295,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
         /** 「祝你順利」出現的時段（平日早上）。 */
         val GOOD_LUCK_HOURS = 7..9
+
+        /** 「辛苦了」出現的時段（平日傍晚下班下課）。 */
+        val WELL_DONE_HOURS = 17..18
 
         /** 「放下手機」出現的時段。 */
         val PHONE_DOWN_HOURS = 22..23
@@ -340,6 +347,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             WARM_UP -> "你也要穿暖喔 🧣"
             COOL_DOWN -> "你也要多喝水、別中暑喔 🧊"
             GOOD_LUCK -> "也祝你順利 🍀"
+            WELL_DONE -> "你也辛苦了 🍵"
             WEEK_THANKS -> "也謝謝你這週 💛"
             // 吃了一樣的東西是互相的：回一句「我也是」。
             SAME_MEAL -> "我也是，好有默契 😆"
@@ -493,6 +501,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             if (hour in WARM_UP_HOURS && isWinter(today)) add(WARM_UP)
             if (hour in COOL_DOWN_HOURS && isSummer(today)) add(COOL_DOWN)
             if (hour in GOOD_LUCK_HOURS && !isWeekend(today)) add(GOOD_LUCK)
+            if (hour in WELL_DONE_HOURS && !isWeekend(today)) add(WELL_DONE)
             if (hour in WEEK_THANKS_HOURS && isSunday(today)) add(WEEK_THANKS)
             add(VISIT)
             if (status.loggedOn(today) && status.streak >= 3) add(HIGH_FIVE)
