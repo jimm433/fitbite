@@ -425,6 +425,14 @@ object Achievements {
             listOf(stats.slowEatsReceived, stats.lunchNapsReceived, stats.teaBreaksReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "outdoor_four", "戶外好夥伴", "揪過好友曬太陽、看夕陽、飯後散步，也揪過去野餐",
+            listOf(stats.sunshinesSent, stats.sunsetsSent, stats.eveningWalksSent, stats.picnicsSent).count { it > 0 }, 4,
+        ),
+        Badge(
+            "outdoor_recv_four", "被揪去戶外", "收過好友揪你曬太陽、看夕陽、散步和野餐",
+            listOf(stats.sunshinesReceived, stats.sunsetsReceived, stats.eveningWalksReceived, stats.picnicsReceived).count { it > 0 }, 4,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
