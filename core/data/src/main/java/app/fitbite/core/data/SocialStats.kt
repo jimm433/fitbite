@@ -58,6 +58,10 @@ object SocialStats {
             val soupKey = "$KEY_WARM_SOUP_DAY_PREFIX$today"
             edit.putInt(soupKey, prefs.getInt(soupKey, 0) + 1)
         }
+        if (type == "TEA_BREAK") {
+            val teaKey = "$KEY_TEA_BREAK_DAY_PREFIX$today"
+            edit.putInt(teaKey, prefs.getInt(teaKey, 0) + 1)
+        }
         if (type == "BRUNCH") {
             val brunchKey = "$KEY_BRUNCH_DAY_PREFIX$today"
             edit.putInt(brunchKey, prefs.getInt(brunchKey, 0) + 1)
@@ -71,7 +75,7 @@ object SocialStats {
             edit.putInt(veggieKey, prefs.getInt(veggieKey, 0) + 1)
         }
         // 只留最近兩週的每日計數。
-        prefs.all.keys.filter { it.startsWith(KEY_DAY_PREFIX) || it.startsWith(KEY_HABIT_DAY_PREFIX) || it.startsWith(KEY_CLAP_DAY_PREFIX) || it.startsWith(KEY_VEGGIE_DAY_PREFIX) || it.startsWith(KEY_EVENING_WALK_DAY_PREFIX) || it.startsWith(KEY_BRUNCH_DAY_PREFIX) || it.startsWith(KEY_MEAL_PREP_DAY_PREFIX) || it.startsWith(KEY_SLOW_EAT_DAY_PREFIX) || it.startsWith(KEY_COOK_DAY_PREFIX) || it.startsWith(KEY_STAIRS_DAY_PREFIX) || it.startsWith(KEY_TRY_NEW_DAY_PREFIX) || it.startsWith(KEY_PICNIC_DAY_PREFIX) || it.startsWith(KEY_WARM_SOUP_DAY_PREFIX) }
+        prefs.all.keys.filter { it.startsWith(KEY_DAY_PREFIX) || it.startsWith(KEY_HABIT_DAY_PREFIX) || it.startsWith(KEY_CLAP_DAY_PREFIX) || it.startsWith(KEY_VEGGIE_DAY_PREFIX) || it.startsWith(KEY_EVENING_WALK_DAY_PREFIX) || it.startsWith(KEY_BRUNCH_DAY_PREFIX) || it.startsWith(KEY_MEAL_PREP_DAY_PREFIX) || it.startsWith(KEY_SLOW_EAT_DAY_PREFIX) || it.startsWith(KEY_COOK_DAY_PREFIX) || it.startsWith(KEY_STAIRS_DAY_PREFIX) || it.startsWith(KEY_TRY_NEW_DAY_PREFIX) || it.startsWith(KEY_PICNIC_DAY_PREFIX) || it.startsWith(KEY_WARM_SOUP_DAY_PREFIX) || it.startsWith(KEY_TEA_BREAK_DAY_PREFIX) }
             .filter { (it.substringAfterLast("_").toLongOrNull() ?: 0L) < today - 14 }
             .forEach { edit.remove(it) }
         edit.apply()
@@ -102,6 +106,14 @@ object SocialStats {
     fun warmSoupsBetween(context: Context, from: Long, to: Long): Int {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         return (from..to).sumOf { prefs.getInt("$KEY_WARM_SOUP_DAY_PREFIX$it", 0) }
+    }
+
+    private const val KEY_TEA_BREAK_DAY_PREFIX = "tea_break_day_"
+
+    /** [from]..[to] 之間揪好友喝茶的次數。 */
+    fun teaBreaksBetween(context: Context, from: Long, to: Long): Int {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return (from..to).sumOf { prefs.getInt("$KEY_TEA_BREAK_DAY_PREFIX$it", 0) }
     }
 
     /** [from]..[to] 之間揪好友試新菜色的次數。 */
