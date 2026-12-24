@@ -238,6 +238,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 11/14 世界糖尿病日：今天一起把一杯含糖飲料換成白開水。 */
     DIABETES_DAY("世界糖尿病日", "世界糖尿病日，今天一起喝杯白開水代替含糖飲料吧 💙"),
+
+    /** 10/10 世界心理健康日：問候彼此最近好不好。 */
+    MENTAL_HEALTH_DAY("世界心理健康日", "世界心理健康日，最近還好嗎？累了就休息一下，我在這裡 🫶"),
     /** 4/22 世界地球日：一起做一件對地球好的小事。 */
     EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
@@ -544,6 +547,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             OCEAN_DAY -> "好，今天一起不用吸管 🌊"
             BOOK_DAY -> "好，今晚一起看幾頁書 📖"
             DIABETES_DAY -> "好，今天一起多喝白開水 💙"
+            MENTAL_HEALTH_DAY -> "我也在這裡，一起好好照顧自己 🫶"
             HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
@@ -626,6 +630,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             OCEAN_DAY -> "🌊"
             BOOK_DAY -> "📖"
             DIABETES_DAY -> "💙"
+            MENTAL_HEALTH_DAY -> "🫶"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -661,6 +666,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 OCEAN_DAY -> "世界海洋日"
                 BOOK_DAY -> "世界閱讀日"
                 DIABETES_DAY -> "世界糖尿病日"
+                MENTAL_HEALTH_DAY -> "世界心理健康日"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -697,6 +703,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 OCEAN_DAY -> "今天收到 $count 份海洋日祝福 🌊"
                 BOOK_DAY -> "今天收到 $count 份閱讀日祝福 📖"
                 DIABETES_DAY -> "今天收到 $count 份健康提醒 💙"
+                MENTAL_HEALTH_DAY -> "今天收到 $count 份關心 🫶"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -779,6 +786,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 6 && d.dayOfMonth == 8 -> OCEAN_DAY
                 d.monthValue == 4 && d.dayOfMonth == 23 -> BOOK_DAY
                 d.monthValue == 11 && d.dayOfMonth == 14 -> DIABETES_DAY
+                d.monthValue == 10 && d.dayOfMonth == 10 -> MENTAL_HEALTH_DAY
                 else -> null
             }
         }
