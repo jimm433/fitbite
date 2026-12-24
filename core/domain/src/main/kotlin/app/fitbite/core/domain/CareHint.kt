@@ -82,6 +82,8 @@ object CareHint {
 
     fun goodLuckLine(n: Int): String? = if (n > 0) "🍀 今天有 $n 位好友祝你一切順利" else null
 
+    fun clapLine(n: Int): String? = if (n > 0) "👏 今天有 $n 位好友幫你拍拍手" else null
+
     fun breatheLine(n: Int): String? = if (n > 0) "🍃 今天有 $n 位好友陪你深呼吸" else null
 
     fun fruitLine(n: Int): String? = if (n > 0) "🍎 今天有 $n 位好友揪你吃水果" else null
