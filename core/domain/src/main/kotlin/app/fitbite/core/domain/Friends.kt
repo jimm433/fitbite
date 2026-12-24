@@ -214,6 +214,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 6/21 國際瑜伽日：一起伸展、深呼吸。 */
     YOGA_DAY("國際瑜伽日", "國際瑜伽日，今天一起伸展一下、深呼吸吧 🧘‍♀️"),
+
+    /** 10 月第二個週四 世界視覺日：提醒好友照顧眼睛。 */
+    SIGHT_DAY("世界視覺日", "世界視覺日，今天記得讓眼睛多休息、看看遠方 👓"),
     /** 4/22 世界地球日：一起做一件對地球好的小事。 */
     EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
@@ -478,6 +481,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             HAPPINESS_DAY -> "祝你今天也幸福 😊"
             SMILE_DAY -> "也回你一個微笑 🙂"
             YOGA_DAY -> "一起伸展、深呼吸 🧘‍♀️"
+            SIGHT_DAY -> "你也要好好照顧眼睛 👓"
             HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
@@ -547,6 +551,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             HAPPINESS_DAY -> "😊"
             SMILE_DAY -> "🙂"
             YOGA_DAY -> "🧘‍♀️"
+            SIGHT_DAY -> "👓"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -574,6 +579,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 HAPPINESS_DAY -> "國際幸福日"
                 SMILE_DAY -> "世界微笑日"
                 YOGA_DAY -> "國際瑜伽日"
+                SIGHT_DAY -> "世界視覺日"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -602,6 +608,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 HAPPINESS_DAY -> "今天收到 $count 份幸福祝福 😊"
                 SMILE_DAY -> "今天收到 $count 個微笑 🙂"
                 YOGA_DAY -> "今天收到 $count 份瑜伽日祝福 🧘‍♀️"
+                SIGHT_DAY -> "今天收到 $count 份護眼提醒 👓"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -676,6 +683,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 3 && d.dayOfMonth == 20 -> HAPPINESS_DAY
                 d.monthValue == 10 && d.dayOfMonth <= 7 && d.dayOfWeek == java.time.DayOfWeek.FRIDAY -> SMILE_DAY
                 d.monthValue == 6 && d.dayOfMonth == 21 -> YOGA_DAY
+                d.monthValue == 10 && d.dayOfMonth in 8..14 && d.dayOfWeek == java.time.DayOfWeek.THURSDAY -> SIGHT_DAY
                 else -> null
             }
         }
