@@ -104,6 +104,7 @@ object ChatQuickLines {
             if (hour in FriendInteraction.BEDTIME_STRETCH_HOURS) add("睡前一起拉拉筋再睡吧 🧘")
             if (hour in FriendInteraction.WATER_BOTTLE_HOURS && !FriendInteraction.isWeekend(today)) add("出門記得帶水壺喔 🫗")
             if (hour in FriendInteraction.EYE_REST_HOURS && !FriendInteraction.isWeekend(today)) add("看螢幕久了，一起看看遠方休息眼睛吧 👀")
+            if (hour in FriendInteraction.GROCERY_HOURS && FriendInteraction.isWeekend(today)) add("要不要一起去買菜，挑點新鮮蔬果？🛒")
             if (hour in FriendInteraction.BRUNCH_HOURS && FriendInteraction.isWeekend(today)) add("週末早上好，早午餐吃什麼？🥞")
             if (hour in FriendInteraction.EVENING_WALK_HOURS && !FriendInteraction.isWeekend(today)) add("吃飽了嗎？一起出去散散步吧 🌙")
             if (hour in FriendInteraction.VEGGIE_HOURS && FriendInteraction.isWeekend(today)) add("晚餐一起多吃一份青菜吧 🥦")
