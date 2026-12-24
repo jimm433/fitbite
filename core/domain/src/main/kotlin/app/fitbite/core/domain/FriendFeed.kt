@@ -193,6 +193,7 @@ object FriendFeed {
         FriendInteraction.SLOW_EAT -> "提醒你慢慢吃、好好嚐嚐味道 🐢 回一聲吧"
         FriendInteraction.COOK -> "揪你週末一起下廚 🍳 回一聲吧"
         FriendInteraction.STAIRS -> "揪你今天走一段樓梯 🪜 回一聲吧"
+        FriendInteraction.TRY_NEW -> "揪你今天試一道新菜色 🥗 回一聲吧"
         FriendInteraction.BREATHE -> "陪你一起深呼吸 🍃 回一聲吧"
         FriendInteraction.WARM_UP -> "提醒你天冷穿暖一點 🧣 回一聲吧"
         FriendInteraction.COOL_DOWN -> "提醒你天熱多喝水 🧊 回一聲吧"
