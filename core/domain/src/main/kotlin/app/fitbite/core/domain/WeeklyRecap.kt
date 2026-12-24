@@ -84,6 +84,8 @@ object WeeklyRecap {
         postures: Int = 0,
         /** 這週邀好友分享歌幾次。 */
         songs: Int = 0,
+        /** 這週提醒好友打給家人幾次。 */
+        familyCalls: Int = 0,
     ): String {
         val first = when {
             loggedDays >= 7 -> "這週 7 天全都有記錄，太穩了！"
@@ -124,6 +126,7 @@ object WeeklyRecap {
         if (bentos > 0) parts += "約好友帶便當 $bentos 次 🍱"
         if (postures > 0) parts += "提醒好友坐正 $postures 次 🪑"
         if (songs > 0) parts += "和好友交換歌單 $songs 次 🎵"
+        if (familyCalls > 0) parts += "提醒好友打給家人 $familyCalls 次 📞"
         if (habitTogetherDays > 0) parts += "有 $habitTogetherDays 天跟好友互相揪了同一種好習慣，好有默契 ✨"
         if (friendsCared >= 2) parts += "一共關心了 $friendsCared 位好友 🤝"
         if (groupAllDays > 0) parts += "好友分組全員到齊 $groupAllDays 天 🎉"
