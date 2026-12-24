@@ -255,6 +255,10 @@ object Achievements {
         Badge("tea_break_recv_5", "被揪喝茶", "好友揪你喝杯茶 5 次", stats.teaBreaksReceived, 5),
         Badge("bedtime_stretch_5", "好眠伸展隊", "晚上揪好友睡前拉拉筋 5 次", stats.bedtimeStretchesSent, 5),
         Badge("bedtime_stretch_recv_5", "被揪早點休息", "好友揪你睡前拉拉筋 5 次", stats.bedtimeStretchesReceived, 5),
+        Badge(
+            "goodnight_trio", "晚安三部曲", "跟好友說過晚安、揪過放下手機、也揪過睡前拉拉筋",
+            listOf(stats.goodnightsSent, stats.phoneDownsSent, stats.bedtimeStretchesSent).count { it > 0 }, 3,
+        ),
         Badge("water_bottle_5", "水壺提醒員", "平日早上提醒好友帶水壺 5 次", stats.waterBottlesSent, 5),
         Badge("water_bottle_recv_5", "被提醒帶水壺", "好友提醒你帶水壺 5 次", stats.waterBottlesReceived, 5),
         Badge("kinds_15", "關心百寶箱", "用 15 種不同的方式關心好友", stats.interactionKindsSent, 15),
