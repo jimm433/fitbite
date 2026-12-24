@@ -275,6 +275,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 週末傍晚 4 點到 6 點：揪好友一起去買菜，買點新鮮蔬果。 */
     GROCERY("揪買菜", "週末一起去買菜吧，挑點新鮮的蔬菜水果 🛒"),
+
+    /** 週日上午 10 點到 12 點：提醒好友今天好好放鬆、休息一下。 */
+    REST_DAY("好好放鬆", "週日了，今天就好好放鬆、休息一下吧 🛋️"),
     /** 對方今天說有壓力：揪對方一起深呼吸（不催、不問原因）。 */
     /** 晚上 10 點後：揪好友一起早點放下手機休息。 */
     PHONE_DOWN("放下手機", "今晚一起早點放下手機，好好休息吧 📵"),
@@ -416,6 +419,9 @@ enum class FriendInteraction(val label: String, val message: String) {
         /** 「揪買菜」出現的時段（週末傍晚）。 */
         val GROCERY_HOURS = 16..17
 
+        /** 「好好放鬆」出現的時段（週日上午）。 */
+        val REST_DAY_HOURS = 10..11
+
         /** 3–5 月和 9–11 月天氣比較舒服，適合野餐。 */
         fun isMildSeason(epochDay: Long): Boolean = java.time.LocalDate.ofEpochDay(epochDay).monthValue in setOf(3, 4, 5, 9, 10, 11)
 
@@ -524,6 +530,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             WATER_BOTTLE -> "你也記得帶水壺 🫗"
             EYE_REST -> "一起讓眼睛休息一下 👀"
             GROCERY -> "好呀，一起去買菜 🛒"
+            REST_DAY -> "你也好好放鬆一下 🛋️"
             BREATHE -> "好，一起深呼吸 🍃"
             PHONE_DOWN -> "好，一起放下手機 📵"
             SUNSHINE -> "好，一起曬太陽 🌤️"
@@ -762,6 +769,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             if (hour in WATER_BOTTLE_HOURS && !isWeekend(today)) add(WATER_BOTTLE)
             if (hour in EYE_REST_HOURS && !isWeekend(today)) add(EYE_REST)
             if (hour in GROCERY_HOURS && isWeekend(today)) add(GROCERY)
+            if (hour in REST_DAY_HOURS && isSunday(today)) add(REST_DAY)
             if (status.moodOn(today) == Mood.STRESSED) add(BREATHE)
             if (hour in PHONE_DOWN_HOURS) add(PHONE_DOWN)
             if (hour in SUNSHINE_HOURS && !isWeekend(today)) add(SUNSHINE)

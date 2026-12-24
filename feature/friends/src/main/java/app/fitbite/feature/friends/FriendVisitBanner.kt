@@ -47,7 +47,7 @@ fun FriendVisitBanner(onOpen: () -> Unit) {
         FriendInteraction.WATER, FriendInteraction.WATER_CHEERS, FriendInteraction.TEA_BREAK, FriendInteraction.WATER_BOTTLE -> MascotAction.WATER
         FriendInteraction.VISIT, FriendInteraction.HELLO -> MascotAction.WAVE
         FriendInteraction.SNACK, FriendInteraction.FRUIT, FriendInteraction.VEGGIE, FriendInteraction.BRUNCH, FriendInteraction.MEAL_PREP, FriendInteraction.SLOW_EAT, FriendInteraction.COOK, FriendInteraction.TRY_NEW, FriendInteraction.WARM_SOUP, FriendInteraction.GROCERY -> MascotAction.FRUIT
-        FriendInteraction.PHONE_DOWN, FriendInteraction.BEDTIME_STRETCH -> MascotAction.SLEEP
+        FriendInteraction.PHONE_DOWN, FriendInteraction.BEDTIME_STRETCH, FriendInteraction.REST_DAY -> MascotAction.SLEEP
         FriendInteraction.WEEKEND_WALK, FriendInteraction.EVENING_WALK, FriendInteraction.STRETCH, FriendInteraction.SUNSHINE, FriendInteraction.STAIRS, FriendInteraction.PICNIC -> MascotAction.WALK
         else -> MascotAction.CHEER
     }
