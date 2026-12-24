@@ -22,7 +22,8 @@ data class FriendSquad(
     /** 卡片第二行：喝水、小任務、里程碑。 */
     fun detailLine(): String = buildList {
         add("喝水達標 $water 位")
-        if (quests > 0) add("小任務完成 $quests 位")
+        if (sharing > 1 && quests == sharing) add("大家小任務都完成了 🎉")
+        else if (quests > 0) add("小任務完成 $quests 位")
         if (milestones.isNotEmpty()) add("${milestones.size} 位今天達成里程碑")
     }.joinToString(" · ")
 
