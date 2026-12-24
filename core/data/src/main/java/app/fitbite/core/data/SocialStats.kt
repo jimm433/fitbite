@@ -34,6 +34,10 @@ object SocialStats {
             val prepKey = "$KEY_MEAL_PREP_DAY_PREFIX$today"
             edit.putInt(prepKey, prefs.getInt(prepKey, 0) + 1)
         }
+        if (type == "SLOW_EAT") {
+            val slowKey = "$KEY_SLOW_EAT_DAY_PREFIX$today"
+            edit.putInt(slowKey, prefs.getInt(slowKey, 0) + 1)
+        }
         if (type == "BRUNCH") {
             val brunchKey = "$KEY_BRUNCH_DAY_PREFIX$today"
             edit.putInt(brunchKey, prefs.getInt(brunchKey, 0) + 1)
@@ -47,7 +51,7 @@ object SocialStats {
             edit.putInt(veggieKey, prefs.getInt(veggieKey, 0) + 1)
         }
         // 只留最近兩週的每日計數。
-        prefs.all.keys.filter { it.startsWith(KEY_DAY_PREFIX) || it.startsWith(KEY_HABIT_DAY_PREFIX) || it.startsWith(KEY_CLAP_DAY_PREFIX) || it.startsWith(KEY_VEGGIE_DAY_PREFIX) || it.startsWith(KEY_EVENING_WALK_DAY_PREFIX) || it.startsWith(KEY_BRUNCH_DAY_PREFIX) || it.startsWith(KEY_MEAL_PREP_DAY_PREFIX) }
+        prefs.all.keys.filter { it.startsWith(KEY_DAY_PREFIX) || it.startsWith(KEY_HABIT_DAY_PREFIX) || it.startsWith(KEY_CLAP_DAY_PREFIX) || it.startsWith(KEY_VEGGIE_DAY_PREFIX) || it.startsWith(KEY_EVENING_WALK_DAY_PREFIX) || it.startsWith(KEY_BRUNCH_DAY_PREFIX) || it.startsWith(KEY_MEAL_PREP_DAY_PREFIX) || it.startsWith(KEY_SLOW_EAT_DAY_PREFIX) }
             .filter { (it.substringAfterLast("_").toLongOrNull() ?: 0L) < today - 14 }
             .forEach { edit.remove(it) }
         edit.apply()
@@ -60,6 +64,13 @@ object SocialStats {
     private const val KEY_EVENING_WALK_DAY_PREFIX = "evening_walk_day_"
     private const val KEY_BRUNCH_DAY_PREFIX = "brunch_day_"
     private const val KEY_MEAL_PREP_DAY_PREFIX = "meal_prep_day_"
+    private const val KEY_SLOW_EAT_DAY_PREFIX = "slow_eat_day_"
+
+    /** [from]..[to] 之間提醒好友慢慢吃的次數。 */
+    fun slowEatsBetween(context: Context, from: Long, to: Long): Int {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return (from..to).sumOf { prefs.getInt("$KEY_SLOW_EAT_DAY_PREFIX$it", 0) }
+    }
 
     /** [from]..[to] 之間揪好友準備便當的次數。 */
     fun mealPrepsBetween(context: Context, from: Long, to: Long): Int {
