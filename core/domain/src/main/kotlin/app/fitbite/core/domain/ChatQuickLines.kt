@@ -231,7 +231,7 @@ object ChatQuickLines {
     private val HOLIDAY_WISHES = setOf(
         FriendInteraction.XMAS, FriendInteraction.NEW_YEAR, FriendInteraction.LUNAR_NEW_YEAR,
         FriendInteraction.LANTERN, FriendInteraction.DRAGON_BOAT, FriendInteraction.MID_AUTUMN,
-        FriendInteraction.WINTER_SOLSTICE, FriendInteraction.CHILDREN_DAY, FriendInteraction.EARTH_DAY, FriendInteraction.WATER_DAY, FriendInteraction.HEALTH_DAY, FriendInteraction.TEACHERS_DAY, FriendInteraction.FRIENDSHIP_DAY,
+        FriendInteraction.WINTER_SOLSTICE, FriendInteraction.CHILDREN_DAY, FriendInteraction.EARTH_DAY, FriendInteraction.WATER_DAY, FriendInteraction.HEALTH_DAY, FriendInteraction.TEACHERS_DAY, FriendInteraction.FRIENDSHIP_DAY, FriendInteraction.FOOD_DAY,
     )
 
     fun monthLine(today: Long): String? {
@@ -253,6 +253,7 @@ object ChatQuickLines {
             FriendInteraction.holidayOn(today) == FriendInteraction.WATER_DAY -> "今天是世界水資源日，你喝水了嗎 💧"
             FriendInteraction.holidayOn(today) == FriendInteraction.TEACHERS_DAY -> "教師節快樂，謝謝你常常分享好方法 📚"
             FriendInteraction.holidayOn(today) == FriendInteraction.FRIENDSHIP_DAY -> "友誼日快樂，有你一起記錄真好 🤝"
+            FriendInteraction.holidayOn(today) == FriendInteraction.FOOD_DAY -> "今天世界糧食日，一起好好吃每一餐 🌾"
             FriendInteraction.holidayOn(today) == FriendInteraction.HEALTH_DAY -> "今天是世界衛生日，記得好好吃飯、早點休息 💚"
             date.dayOfMonth != 1 -> null
             date.monthValue == 1 -> "新年快樂！今年也一起慢慢來 🎊"
