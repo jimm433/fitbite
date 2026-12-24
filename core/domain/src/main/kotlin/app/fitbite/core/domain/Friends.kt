@@ -245,6 +245,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 冬天（12–2 月）傍晚 5 點到 8 點：提醒好友晚餐來碗熱湯暖暖身。 */
     WARM_SOUP("喝碗熱湯", "天冷了，晚餐來碗熱湯暖暖身吧 🍲"),
+
+    /** 平日下午 3 點到 5 點：揪好友喝杯無糖茶、休息一下。 */
+    TEA_BREAK("揪喝杯茶", "下午了，來杯無糖茶休息一下吧 🍵"),
     /** 對方今天說有壓力：揪對方一起深呼吸（不催、不問原因）。 */
     /** 晚上 10 點後：揪好友一起早點放下手機休息。 */
     PHONE_DOWN("放下手機", "今晚一起早點放下手機，好好休息吧 📵"),
@@ -367,6 +370,9 @@ enum class FriendInteraction(val label: String, val message: String) {
         /** 「喝碗熱湯」出現的時段（冬天傍晚）。 */
         val WARM_SOUP_HOURS = 17..19
 
+        /** 「揪喝杯茶」出現的時段（平日下午）。 */
+        val TEA_BREAK_HOURS = 15..16
+
         /** 3–5 月和 9–11 月天氣比較舒服，適合野餐。 */
         fun isMildSeason(epochDay: Long): Boolean = java.time.LocalDate.ofEpochDay(epochDay).monthValue in setOf(3, 4, 5, 9, 10, 11)
 
@@ -465,6 +471,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             TRY_NEW -> "好，我也試一道新菜 🥗"
             PICNIC -> "好呀，一起去野餐 🧺"
             WARM_SOUP -> "你也喝碗熱湯暖暖身 🍲"
+            TEA_BREAK -> "一起喝杯茶休息一下 🍵"
             BREATHE -> "好，一起深呼吸 🍃"
             PHONE_DOWN -> "好，一起放下手機 📵"
             SUNSHINE -> "好，一起曬太陽 🌤️"
@@ -678,6 +685,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             if (hour in TRY_NEW_HOURS && isWednesday(today)) add(TRY_NEW)
             if (hour in PICNIC_HOURS && isWeekend(today) && isMildSeason(today)) add(PICNIC)
             if (hour in WARM_SOUP_HOURS && isWinter(today)) add(WARM_SOUP)
+            if (hour in TEA_BREAK_HOURS && !isWeekend(today)) add(TEA_BREAK)
             if (status.moodOn(today) == Mood.STRESSED) add(BREATHE)
             if (hour in PHONE_DOWN_HOURS) add(PHONE_DOWN)
             if (hour in SUNSHINE_HOURS && !isWeekend(today)) add(SUNSHINE)
