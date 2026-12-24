@@ -208,6 +208,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 3/20 國際幸福日：分享一件讓自己開心的小事。 */
     HAPPINESS_DAY("國際幸福日", "國際幸福日，今天也找一件讓自己開心的小事吧 😊"),
+
+    /** 10 月第一個週五 世界微笑日：送好友一個微笑。 */
+    SMILE_DAY("世界微笑日", "世界微笑日，送你一個大大的微笑 🙂"),
     /** 4/22 世界地球日：一起做一件對地球好的小事。 */
     EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
@@ -458,6 +461,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             HEART_DAY -> "你也要好好照顧心臟 ❤️"
             KINDNESS_DAY -> "你也對自己溫柔一點 🌼"
             HAPPINESS_DAY -> "祝你今天也幸福 😊"
+            SMILE_DAY -> "也回你一個微笑 🙂"
             HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
@@ -523,6 +527,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             HEART_DAY -> "❤️"
             KINDNESS_DAY -> "🌼"
             HAPPINESS_DAY -> "😊"
+            SMILE_DAY -> "🙂"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -548,6 +553,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 HEART_DAY -> "世界心臟日"
                 KINDNESS_DAY -> "世界善待日"
                 HAPPINESS_DAY -> "國際幸福日"
+                SMILE_DAY -> "世界微笑日"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -574,6 +580,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 HEART_DAY -> "今天收到 $count 份心臟日關心 ❤️"
                 KINDNESS_DAY -> "今天收到 $count 份溫柔的祝福 🌼"
                 HAPPINESS_DAY -> "今天收到 $count 份幸福祝福 😊"
+                SMILE_DAY -> "今天收到 $count 個微笑 🙂"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -646,6 +653,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 9 && d.dayOfMonth == 29 -> HEART_DAY
                 d.monthValue == 11 && d.dayOfMonth == 13 -> KINDNESS_DAY
                 d.monthValue == 3 && d.dayOfMonth == 20 -> HAPPINESS_DAY
+                d.monthValue == 10 && d.dayOfMonth <= 7 && d.dayOfWeek == java.time.DayOfWeek.FRIDAY -> SMILE_DAY
                 else -> null
             }
         }

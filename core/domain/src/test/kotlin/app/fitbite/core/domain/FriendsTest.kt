@@ -44,9 +44,11 @@ class FriendsTest {
 
     @Test
     fun pausedFriendShowsLittle() {
-        val paused = status(today, water = today).copy(paused = true)
-        assertEquals("暫停分享中", paused.summary(today))
-        assertEquals(listOf(FriendInteraction.CHEER, FriendInteraction.VISIT), FriendInteraction.suggestedFor(paused, today))
+        // 20_000 是 2024/10/4（10 月第一個週五＝世界微笑日），改用隔週避開節日。
+        val day = today + 7
+        val paused = status(day, water = day).copy(paused = true)
+        assertEquals("暫停分享中", paused.summary(day))
+        assertEquals(listOf(FriendInteraction.CHEER, FriendInteraction.VISIT), FriendInteraction.suggestedFor(paused, day))
     }
 
     @Test
