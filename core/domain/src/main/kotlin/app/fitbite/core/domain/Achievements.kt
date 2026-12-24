@@ -294,6 +294,10 @@ object Achievements {
             listOf(stats.goodLucksReceived, stats.wellDonesReceived, stats.newWeeksReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "cheer_sent_trio", "一路幫你打氣", "送過好友祝你順利、辛苦了和新的一週加油",
+            listOf(stats.goodLucksSent, stats.wellDonesSent, stats.newWeeksSent).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
