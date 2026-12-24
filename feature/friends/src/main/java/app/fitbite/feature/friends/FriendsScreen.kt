@@ -775,6 +775,9 @@ fun FriendsScreen(
                     app.fitbite.core.domain.CareHint.wellDoneLine(
                         state.inbox.filter { it.type == FriendInteraction.WELL_DONE && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
                     ),
+                    app.fitbite.core.domain.CareHint.veggieLine(
+                        state.inbox.filter { it.type == FriendInteraction.VEGGIE && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
+                    ),
                     app.fitbite.core.domain.CareHint.goodLuckLine(
                         state.inbox.filter { it.type == FriendInteraction.GOOD_LUCK && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
                     ),
