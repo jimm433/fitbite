@@ -23,6 +23,13 @@ object DailyQuests {
     /** 今天也完成小任務的好友人數。 */
     fun friendsDoneLine(n: Int): String? = if (n > 0) "✅ 今天有 $n 位好友也完成了小任務" else null
 
+    /** 通知內文：今天和哪些好友都完成了小任務；沒有就不通知。 */
+    fun togetherNotice(names: List<String>): String? = when {
+        names.isEmpty() -> null
+        names.size <= 2 -> "你和${names.joinToString("、")}今天都完成了小任務，幫對方拍拍手吧"
+        else -> "你和${names.take(2).joinToString("、")}等 ${names.size} 位好友今天都完成了小任務，幫大家拍拍手吧"
+    }
+
     /** 好友詳情：今天我和這位好友都完成了小任務。 */
     fun bothDoneLine(meDone: Boolean, friend: FriendStatus, today: Long): String? =
         if (meDone && friend.questsDoneOn(today)) "✅ 你們今天都完成了小任務" else null
