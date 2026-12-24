@@ -106,6 +106,8 @@ object Achievements {
         val slowEatsReceived: Int = 0,
         val cooksSent: Int = 0,
         val cooksReceived: Int = 0,
+        val stairsSent: Int = 0,
+        val stairsReceived: Int = 0,
         val goodLucksReceived: Int = 0,
         val goodThingsReceived: Int = 0,
         /** 揪好友一起做好習慣（WeeklyRecap.HABIT_TYPES）的累計次數。 */
@@ -221,6 +223,8 @@ object Achievements {
         Badge("slow_eat_recv_5", "被提醒慢慢吃", "好友提醒你慢慢吃 5 次", stats.slowEatsReceived, 5),
         Badge("cook_3", "週末小廚師", "週末揪好友一起下廚 3 次", stats.cooksSent, 3),
         Badge("cook_recv_3", "被揪下廚", "好友揪你一起下廚 3 次", stats.cooksReceived, 3),
+        Badge("stairs_5", "樓梯小隊", "平日上午揪好友走樓梯 5 次", stats.stairsSent, 5),
+        Badge("stairs_recv_5", "被揪走樓梯", "好友揪你走樓梯 5 次", stats.stairsReceived, 5),
         Badge("good_thing_5", "小確幸分享家", "晚上邀好友分享好事 5 次", stats.goodThingsSent, 5),
         Badge("good_thing_recv_5", "收集小確幸", "好友邀你分享好事 5 次", stats.goodThingsReceived, 5),
         Badge("sunshine_5", "曬太陽小隊", "平日中午揪好友出去曬太陽 5 次", stats.sunshinesSent, 5),
