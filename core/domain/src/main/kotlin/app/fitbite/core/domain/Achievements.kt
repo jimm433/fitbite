@@ -302,6 +302,10 @@ object Achievements {
             listOf(stats.warmUpsSent, stats.coolDownsSent, stats.warmSoupsSent).count { it > 0 }, 3,
         ),
         Badge(
+            "meal_sent_four", "揪你好好吃飯", "揪過好友吃早午餐、去野餐、慢慢吃和吃青菜",
+            listOf(stats.brunchesSent, stats.picnicsSent, stats.slowEatsSent, stats.veggiesSent).count { it > 0 }, 4,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
