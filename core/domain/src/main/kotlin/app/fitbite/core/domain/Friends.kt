@@ -220,6 +220,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 3 月春分前的週五 世界睡眠日：揪好友今晚早點睡。 */
     SLEEP_DAY("世界睡眠日", "世界睡眠日，今晚一起早點睡、好好休息吧 💤"),
+
+    /** 5 月第一個週日 世界大笑日：分享一件讓你笑出來的事。 */
+    LAUGHTER_DAY("世界大笑日", "世界大笑日，今天一起大笑一下吧 😆"),
     /** 4/22 世界地球日：一起做一件對地球好的小事。 */
     EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
@@ -498,6 +501,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             YOGA_DAY -> "一起伸展、深呼吸 🧘‍♀️"
             SIGHT_DAY -> "你也要好好照顧眼睛 👓"
             SLEEP_DAY -> "好，今晚一起早點睡 💤"
+            LAUGHTER_DAY -> "哈哈，你也要笑一個 😆"
             HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
@@ -571,6 +575,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             YOGA_DAY -> "🧘‍♀️"
             SIGHT_DAY -> "👓"
             SLEEP_DAY -> "💤"
+            LAUGHTER_DAY -> "😆"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -600,6 +605,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 YOGA_DAY -> "國際瑜伽日"
                 SIGHT_DAY -> "世界視覺日"
                 SLEEP_DAY -> "世界睡眠日"
+                LAUGHTER_DAY -> "世界大笑日"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -630,6 +636,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 YOGA_DAY -> "今天收到 $count 份瑜伽日祝福 🧘‍♀️"
                 SIGHT_DAY -> "今天收到 $count 份護眼提醒 👓"
                 SLEEP_DAY -> "今天收到 $count 份好眠祝福 💤"
+                LAUGHTER_DAY -> "今天收到 $count 份笑聲 😆"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -706,6 +713,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 6 && d.dayOfMonth == 21 -> YOGA_DAY
                 d.monthValue == 10 && d.dayOfMonth in 8..14 && d.dayOfWeek == java.time.DayOfWeek.THURSDAY -> SIGHT_DAY
                 d.monthValue == 3 && d.dayOfMonth in 13..19 && d.dayOfWeek == java.time.DayOfWeek.FRIDAY -> SLEEP_DAY
+                d.monthValue == 5 && d.dayOfMonth <= 7 && d.dayOfWeek == java.time.DayOfWeek.SUNDAY -> LAUGHTER_DAY
                 else -> null
             }
         }
