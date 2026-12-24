@@ -111,6 +111,7 @@ data class FriendStatus(
         val activeStreak = if (Streak.stillActive(lastLoggedDay, today)) streak else 0
         if (activeStreak > 0) parts += "連續 $activeStreak 天"
         if (waterDoneOn(today)) parts += "喝水達標"
+        if (questsDoneOn(today)) parts += "小任務完成 ✅"
         moodOn(today)?.let { parts += "心情 ${it.emoji} ${it.label}" }
         weekGoalOn(today)?.let { parts += "小目標 ${it.text}" + if (goalDoneOn(today)) " ✓" else "" }
         return parts.joinToString(" · ")
