@@ -172,6 +172,7 @@ object ChatQuickLines {
             FriendInteraction.TRY_NEW in got -> "好呀，試了跟你說好不好吃 🥗"
             FriendInteraction.PICNIC in got -> "好呀，我帶水果 🧺"
             FriendInteraction.WARM_SOUP in got -> "好，今晚喝碗熱湯 🍲"
+            FriendInteraction.TEA_BREAK in got -> "好呀，泡杯茶休息一下 🍵"
             FriendInteraction.WARM_UP in got -> "謝謝提醒，我有穿暖，你也是喔 🧣"
             FriendInteraction.COOL_DOWN in got -> "謝謝提醒，我有喝水，你也別中暑喔 🧊"
             FriendInteraction.GOOD_THING in got -> "今天的小確幸，就是收到你的訊息 🌟"
