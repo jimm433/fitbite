@@ -171,6 +171,7 @@ class FriendsWidget : GlanceAppWidget() {
                                 careMark = app.fitbite.core.domain.CareHint.widgetMark(f, today, f.uid in hugged) +
                                     app.fitbite.core.domain.CareHint.hungryMark(f, today, f.uid in ateWell) +
                                     app.fitbite.core.domain.CareHint.happyMark(f, today, f.uid in happySent) +
+                                    app.fitbite.core.domain.CareHint.questsMark(f, today) +
                                     app.fitbite.core.domain.DailyQuestion.widgetMark(f.answerOn(today), myAnswer) +
                                     app.fitbite.core.domain.CareHint.answerMark(f.uid in toAnswer) +
                                     app.fitbite.core.domain.CareHint.streakMark(
