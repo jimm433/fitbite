@@ -332,6 +332,10 @@ object Achievements {
             listOf(stats.groceriesSent, stats.mealPrepsSent, stats.cooksSent).count { it > 0 }, 3,
         ),
         Badge(
+            "grocery_to_table_recv", "一起從菜市場到餐桌", "收過好友揪你一起買菜、一起備餐和一起下廚",
+            listOf(stats.groceriesReceived, stats.mealPrepsReceived, stats.cooksReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
