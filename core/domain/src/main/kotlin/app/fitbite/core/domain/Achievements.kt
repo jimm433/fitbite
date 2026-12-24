@@ -413,6 +413,14 @@ object Achievements {
             listOf(stats.familyCallsReceived, stats.restDaysReceived, stats.brunchesReceived, stats.groceriesReceived).count { it > 0 }, 4,
         ),
         Badge(
+            "midday_trio", "午間充電站", "中午揪過好友慢慢吃、午休一下，也揪過喝杯茶",
+            listOf(stats.slowEatsSent, stats.lunchNapsSent, stats.teaBreaksSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "midday_recv_trio", "中午被照顧", "收過好友揪你慢慢吃、午休一下和喝杯茶",
+            listOf(stats.slowEatsReceived, stats.lunchNapsReceived, stats.teaBreaksReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
