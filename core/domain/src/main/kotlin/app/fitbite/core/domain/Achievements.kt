@@ -286,6 +286,10 @@ object Achievements {
             listOf(stats.phoneDownsReceived, stats.bedtimeStretchesReceived, stats.breathesReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "meal_recv_four", "被揪好好吃飯", "收過好友的揪早午餐、揪野餐、慢慢吃和揪吃青菜",
+            listOf(stats.brunchesReceived, stats.picnicsReceived, stats.slowEatsReceived, stats.veggiesReceived).count { it > 0 }, 4,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
