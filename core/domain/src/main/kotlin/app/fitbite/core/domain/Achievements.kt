@@ -374,6 +374,14 @@ object Achievements {
             listOf(stats.groceriesReceived, stats.mealPrepsReceived, stats.bentosReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "desk_care_four", "上班族保健員", "提醒過好友坐正、讓眼睛休息、走走樓梯，也揪過喝杯茶",
+            listOf(stats.posturesSent, stats.eyeRestsSent, stats.stairsSent, stats.teaBreaksSent).count { it > 0 }, 4,
+        ),
+        Badge(
+            "desk_care_recv_four", "上班也被照顧", "收過好友提醒你坐正、讓眼睛休息、走走樓梯和喝杯茶",
+            listOf(stats.posturesReceived, stats.eyeRestsReceived, stats.stairsReceived, stats.teaBreaksReceived).count { it > 0 }, 4,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
