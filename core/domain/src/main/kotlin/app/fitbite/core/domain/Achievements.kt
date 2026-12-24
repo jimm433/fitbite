@@ -97,6 +97,8 @@ object Achievements {
         /** 跟好友互相揪了同一種好習慣的天數。 */
         val habitTogetherDays: Int = 0,
         val questsTogetherDays: Int = 0,
+        val clapsSent: Int = 0,
+        val clapsReceived: Int = 0,
         val breathesReceived: Int = 0,
         val phoneDownsReceived: Int = 0,
         val sunshinesReceived: Int = 0,
@@ -137,6 +139,8 @@ object Achievements {
         Badge("streak_14", "兩週習慣", "連續記錄 14 天", stats.bestStreak, 14),
         Badge("entries_100", "記錄達人", "累積 100 筆飲食", stats.totalEntries, 100),
         Badge("quest_7", "任務達人", "有 7 天完成所有每日小任務", stats.questDays, 7),
+        Badge("clap_5", "掌聲鼓勵", "幫完成小任務的好友拍拍手 5 次", stats.clapsSent, 5),
+        Badge("clap_recv_5", "被拍拍手", "完成小任務後收到好友拍拍手 5 次", stats.clapsReceived, 5),
         Badge("quests_together_5", "小任務好夥伴", "跟好友在同一天都完成每日小任務 5 天", stats.questsTogetherDays, 5),
         Badge("cheer_30", "好友啦啦隊", "送出 30 次好友互動", stats.interactionsSent, 30),
         Badge("friends_3", "三五好友", "同時有 3 位好友", stats.friendCount, 3),
