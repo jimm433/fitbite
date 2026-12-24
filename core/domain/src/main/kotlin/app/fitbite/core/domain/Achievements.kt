@@ -387,6 +387,14 @@ object Achievements {
             listOf(stats.posturesReceived, stats.eyeRestsReceived, stats.stairsReceived, stats.teaBreaksReceived).count { it > 0 }, 4,
         ),
         Badge(
+            "evening_four", "晚上好時光", "晚上跟好友分享過小確幸、交換過歌、揪過散步，也說過晚安",
+            listOf(stats.goodThingsSent, stats.songsSent, stats.eveningWalksSent, stats.goodnightsSent).count { it > 0 }, 4,
+        ),
+        Badge(
+            "evening_recv_four", "晚上有人陪", "收過好友的小確幸邀請、分享歌邀請、散步邀約和睡前拉筋邀請",
+            listOf(stats.goodThingsReceived, stats.songsReceived, stats.eveningWalksReceived, stats.bedtimeStretchesReceived).count { it > 0 }, 4,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
