@@ -492,6 +492,7 @@ fun FriendsScreen(
                     app.fitbite.core.domain.FriendMemories.warmSoupsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
                     app.fitbite.core.domain.FriendMemories.teaBreaksReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
                     app.fitbite.core.domain.FriendMemories.bedtimeStretchesReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
+                    app.fitbite.core.domain.FriendMemories.waterBottlesReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
                     app.fitbite.core.domain.FriendMemories.kindsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
                     app.fitbite.core.domain.FriendMemories.clapsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
                 ) +
@@ -814,6 +815,9 @@ fun FriendsScreen(
                     ),
                     app.fitbite.core.domain.CareHint.bedtimeStretchLine(
                         state.inbox.filter { it.type == FriendInteraction.BEDTIME_STRETCH && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
+                    ),
+                    app.fitbite.core.domain.CareHint.waterBottleLine(
+                        state.inbox.filter { it.type == FriendInteraction.WATER_BOTTLE && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
                     ),
                     app.fitbite.core.domain.CareHint.brunchLine(
                         state.inbox.filter { it.type == FriendInteraction.BRUNCH && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
