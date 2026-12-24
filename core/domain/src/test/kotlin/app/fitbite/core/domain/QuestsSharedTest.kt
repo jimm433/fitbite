@@ -16,6 +16,6 @@ class QuestsSharedTest {
         assertFalse(done.questsDoneOn(today + 1))
         assertNull(DailyQuests.friendsDoneLine(0))
         assertEquals("✅ 今天有 2 位好友也完成了小任務", DailyQuests.friendsDoneLine(2))
-        assertTrue(FriendFeed.today(listOf(done), today).any { it.text == "今天的小任務都完成了 ✅" })
+        assertTrue(FriendFeed.today(listOf(done), today).any { it.text == "今天的小任務都完成了 ✅ 幫對方拍拍手吧" })
     }
 }

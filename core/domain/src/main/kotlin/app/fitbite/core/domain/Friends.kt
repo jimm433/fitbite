@@ -208,6 +208,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     COOL_DOWN("消暑提醒", "天氣好熱，記得多喝水、待在涼快的地方 🧊"),
     /** 平日早上：祝好友今天上班上課一切順利。 */
     GOOD_LUCK("祝你順利", "今天也祝你一切順利 🍀"),
+    /** 好友今天的每日小任務都完成了：幫對方拍拍手。 */
+    QUEST_CLAP("拍拍手", "今天的小任務都完成了，幫你拍拍手 👏"),
     /** 收到互動後回一句謝謝；不出現在好友卡的建議按鈕裡。 */
     THANKS("回謝", "謝謝你！"),
     ;
@@ -470,6 +472,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             if (status.mealsOn(today).isNotEmpty()) add(MEAL_LIKE)
             if (status.answerOn(today) != null) add(ANSWER_LIKE)
             if (status.badgeOn(today) != null) add(BADGE_CHEER)
+            if (status.questsDoneOn(today)) add(QUEST_CLAP)
             if (status.weekGoalOn(today) != null) add(GOAL_CHEER)
             if (hour in GOOD_MORNING_HOURS) add(GOOD_MORNING)
             if (hour in LUNCH_HOURS) add(LUNCH)
