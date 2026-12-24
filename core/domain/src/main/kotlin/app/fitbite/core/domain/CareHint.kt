@@ -97,6 +97,9 @@ object CareHint {
         return if (d.monthValue == 12 && d.dayOfMonth >= 26 && total > 0) "🎆 一年快結束了，你和好友互相打氣了 $total 次，謝謝彼此陪伴" else null
     }
 
+    /** 小工具標題後面：今天收到幾份好友的關心（回謝不算）；沒有就不加。 */
+    fun widgetReceivedSuffix(n: Int): String = if (n > 0) " · 💝 $n" else ""
+
     fun clapLine(n: Int): String? = if (n > 0) "👏 今天有 $n 位好友幫你拍拍手" else null
 
     fun breatheLine(n: Int): String? = if (n > 0) "🍃 今天有 $n 位好友陪你深呼吸" else null
