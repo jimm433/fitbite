@@ -93,6 +93,7 @@ object ChatQuickLines {
             if (hour in FriendInteraction.SUNSHINE_HOURS && !FriendInteraction.isWeekend(today)) add("午休一起出去曬曬太陽吧 🌤️")
             if (hour in FriendInteraction.GOOD_LUCK_HOURS && !FriendInteraction.isWeekend(today)) add("今天也祝你一切順利 🍀")
             if (hour in FriendInteraction.WELL_DONE_HOURS && !FriendInteraction.isWeekend(today)) add("今天辛苦了，晚上好好休息 🍵")
+            if (hour in FriendInteraction.NEW_WEEK_HOURS && FriendInteraction.isMonday(today)) add("新的一週開始了，一起慢慢來 🌱")
             if (hour in FriendInteraction.WARM_UP_HOURS && FriendInteraction.isWinter(today)) add("天冷了，記得穿暖一點、喝杯溫的 🧣")
             if (hour in FriendInteraction.COOL_DOWN_HOURS && FriendInteraction.isSummer(today)) add("天氣好熱，記得多喝水、待在涼快的地方 🧊")
             if (hour in FriendInteraction.GOOD_THING_HOURS) add("今天有什麼小確幸嗎？跟我說說 🌟")
@@ -157,6 +158,7 @@ object ChatQuickLines {
             FriendInteraction.SUNSHINE in got -> "好，我也出去曬曬太陽 🌤️"
             FriendInteraction.GOOD_LUCK in got -> "謝謝，你今天也一切順利 🍀"
             FriendInteraction.WELL_DONE in got -> "謝謝，你也辛苦了，好好休息 🍵"
+            FriendInteraction.NEW_WEEK in got -> "謝謝，這週我們一起慢慢來 🌱"
             FriendInteraction.PHONE_DOWN in got -> "好，我也準備放下手機了，晚安 📵"
             FriendInteraction.BREATHE in got -> "謝謝你，深呼吸之後好多了 🍃"
             FriendInteraction.GOOD_MORNING in got -> "早安 ☀️ 今天也一起加油"
