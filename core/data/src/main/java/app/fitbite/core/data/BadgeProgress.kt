@@ -42,6 +42,8 @@ object BadgeProgress {
             holidayKindsSent = HOLIDAY_TYPES.count { SocialStats.sentOfType(context, it) > 0 },
             interactionKindsSent = app.fitbite.core.domain.FriendInteraction.entries
                 .count { it != app.fitbite.core.domain.FriendInteraction.THANKS && SocialStats.sentOfType(context, it.name) > 0 },
+            interactionKindsReceived = app.fitbite.core.domain.FriendInteraction.entries
+                .count { it != app.fitbite.core.domain.FriendInteraction.THANKS && SocialStats.receivedOfType(context, it.name) > 0 },
             yearThanksSent = SocialStats.sentOfType(context, "YEAR_THANKS"),
             yearThanksReceived = SocialStats.receivedOfType(context, "YEAR_THANKS"),
             goodMorningsSent = SocialStats.sentOfType(context, "GOOD_MORNING"),
