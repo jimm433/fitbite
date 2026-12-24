@@ -7,11 +7,12 @@ import org.junit.Test
 
 class WarmUpExtrasTest {
     private val dec = java.time.LocalDate.of(2026, 12, 23).toEpochDay()
-    private val jul = java.time.LocalDate.of(2026, 7, 1).toEpochDay()
+    // 平日早上現在會是「祝你順利」，所以用夏天的週六確認沒有穿暖按鈕。
+    private val julSaturday = java.time.LocalDate.of(2026, 7, 4).toEpochDay()
 
     @Test fun extraButton() {
         assertEquals(FriendInteraction.WARM_UP, FriendInteraction.extraGreetAllOf(8, dec))
-        assertNull(FriendInteraction.extraGreetAllOf(8, jul))
+        assertNull(FriendInteraction.extraGreetAllOf(8, julSaturday))
         assertNull(FriendInteraction.extraGreetAllOf(8))
         assertEquals(FriendInteraction.PHONE_DOWN, FriendInteraction.extraGreetAllOf(22, dec))
         assertEquals("提醒大家穿暖一點 🧣（3 位）", FriendInteraction.extraGreetAllText(FriendInteraction.WARM_UP, 3))
