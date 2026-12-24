@@ -19,6 +19,7 @@ object ChatQuickLines {
         myMeals: List<String> = emptyList(),
         mutualDays: Int = 0,
         mutualStreak: Int = 0,
+        myQuestsDone: Boolean = false,
     ): List<String> {
         val front = buildList {
             friend?.let { challengeLine(challenges, it.uid, today) }?.let { add(it) }
@@ -56,7 +57,9 @@ object ChatQuickLines {
                 Mood.GREAT -> add("看你心情很好耶 😄")
                 else -> Unit
             }
-            if (friend?.questsDoneOn(today) == true) add("你今天小任務都完成了耶，好厲害 ✅")
+            if (friend?.questsDoneOn(today) == true) {
+                add(if (myQuestsDone) "我們今天小任務都完成了，明天也一起 🤝" else "你今天小任務都完成了耶，好厲害 ✅")
+            }
             friend?.answerOn(today)?.let { answerLine(it, myAnswer) }?.let { add(it) }
             // 你回答了、對方還沒：在聊天裡也能問問。
             if (friend != null && myAnswer != null && DailyQuestion.canAsk(true, friend, today)) add("今天的每日一問你會怎麼回答？💭")
