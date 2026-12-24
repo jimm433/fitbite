@@ -99,6 +99,11 @@ object FriendMemories {
         types.count { it == FriendInteraction.COOL_DOWN }.takeIf { it >= 2 }
             ?.let { "📨 對方最近提醒你消暑 $it 次 🧊" }
 
+    /** 這位好友最近祝你順利幾次；2 次以上才顯示，以 📨 開頭不分享。 */
+    fun goodLucksReceived(types: List<FriendInteraction>): String? =
+        types.count { it == FriendInteraction.GOOD_LUCK }.takeIf { it >= 2 }
+            ?.let { "📨 對方最近祝你順利 $it 次 🍀" }
+
     /** 最近收到這位好友的幾則互動（新的在前），每則一行：「📨 昨天：…」。 */
     fun recentReceived(items: List<Pair<Long, String>>, today: Long, limit: Int = 5): List<String> =
         items.sortedByDescending { it.first }.take(limit).map { (day, text) ->
