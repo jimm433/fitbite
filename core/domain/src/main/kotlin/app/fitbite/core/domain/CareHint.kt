@@ -84,6 +84,8 @@ object CareHint {
 
     fun coolDownLine(n: Int): String? = if (n > 0) "🧊 今天有 $n 位好友提醒你天熱多喝水" else null
 
+    fun newWeekLine(n: Int): String? = if (n > 0) "🌱 今天有 $n 位好友說新的一週一起慢慢來" else null
+
     fun wellDoneLine(n: Int): String? = if (n > 0) "🍵 今天有 $n 位好友說你辛苦了" else null
 
     fun goodLuckLine(n: Int): String? = if (n > 0) "🍀 今天有 $n 位好友祝你一切順利" else null

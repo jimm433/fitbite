@@ -83,6 +83,8 @@ object BadgeProgress {
             coolDownsReceived = SocialStats.receivedOfType(context, "COOL_DOWN"),
             goodLucksSent = SocialStats.sentOfType(context, "GOOD_LUCK"),
             wellDonesSent = SocialStats.sentOfType(context, "WELL_DONE"),
+            newWeeksSent = SocialStats.sentOfType(context, "NEW_WEEK"),
+            newWeeksReceived = SocialStats.receivedOfType(context, "NEW_WEEK"),
             wellDonesReceived = SocialStats.receivedOfType(context, "WELL_DONE"),
             goodLucksReceived = SocialStats.receivedOfType(context, "GOOD_LUCK"),
             goodThingsReceived = SocialStats.receivedOfType(context, "GOOD_THING"),
