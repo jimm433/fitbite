@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.first
 
 /** 讀取本機資料算出成就徽章，並記住已經看過（通知過）的徽章。 */
 object BadgeProgress {
-    private val HOLIDAY_TYPES = listOf("XMAS", "NEW_YEAR", "LUNAR_NEW_YEAR", "LANTERN", "DRAGON_BOAT", "MID_AUTUMN", "WINTER_SOLSTICE", "CHILDREN_DAY", "EARTH_DAY")
+    private val HOLIDAY_TYPES = listOf("XMAS", "NEW_YEAR", "LUNAR_NEW_YEAR", "LANTERN", "DRAGON_BOAT", "MID_AUTUMN", "WINTER_SOLSTICE", "CHILDREN_DAY", "EARTH_DAY", "WATER_DAY")
 
     private const val PREFS = "badge_progress"
     private const val KEY_SEEN = "seen"
