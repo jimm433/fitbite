@@ -138,6 +138,8 @@ object Achievements {
         val familyCallsReceived: Int = 0,
         val lunchNapsSent: Int = 0,
         val lunchNapsReceived: Int = 0,
+        val sunsetsSent: Int = 0,
+        val sunsetsReceived: Int = 0,
         /** 送過幾種不同的互動（回謝不算）。 */
         val interactionKindsSent: Int = 0,
         /** 收過幾種不同的互動（回謝不算）。 */
@@ -300,6 +302,8 @@ object Achievements {
         Badge("call_family_recv_5", "被提醒想家", "好友提醒你打給家人 5 次", stats.familyCallsReceived, 5),
         Badge("lunch_nap_5", "午休小隊長", "平日中午揪好友午休一下 5 次", stats.lunchNapsSent, 5),
         Badge("lunch_nap_recv_5", "被揪去午休", "好友揪你午休一下 5 次", stats.lunchNapsReceived, 5),
+        Badge("sunset_5", "夕陽同好會", "傍晚揪好友看看夕陽 5 次", stats.sunsetsSent, 5),
+        Badge("sunset_recv_5", "被揪看天空", "好友揪你看看夕陽 5 次", stats.sunsetsReceived, 5),
         Badge(
             "kitchen_trio", "廚房三重奏", "揪過好友備餐、下廚，也揪過試新菜色",
             listOf(stats.mealPrepsSent, stats.cooksSent, stats.tryNewSent).count { it > 0 }, 3,
