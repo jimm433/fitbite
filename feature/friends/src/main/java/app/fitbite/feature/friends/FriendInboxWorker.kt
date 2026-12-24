@@ -382,6 +382,17 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
     }
 
     /** 年末（12/26–12/30）晚上提醒一次，一鍵謝謝所有好友今年的陪伴。 */
+    /** 我今天完成了每日小任務、也有好友完成時，一天通知一次，可以直接幫對方拍拍手。 */
+    private fun notifyQuestsTogether(friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
+        if (prefs.getLong(KEY_QUESTS_TOGETHER_DAY, -1L) == today) return
+        if (today !in app.fitbite.core.data.SocialStats.questCompleteDays(applicationContext)) return
+        val done = friends.filter { it.questsDoneOn(today) }
+        val text = app.fitbite.core.domain.DailyQuests.togetherNotice(done.map { it.name }) ?: return
+        prefs.edit().putLong(KEY_QUESTS_TOGETHER_DAY, today).apply()
+        val action = sendAllAction(applicationContext, done.map { it.uid }, QUESTS_TOGETHER_NOTIFICATION_ID, FriendInteraction.QUEST_CLAP, "拍拍手 👏")
+        post(applicationContext, QUESTS_TOGETHER_NOTIFICATION_ID, "一起完成小任務 🤝", text, action)
+    }
+
     private fun notifyYearThanks(friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
         val last = prefs.getInt(KEY_YEAR_THANKS_YEAR, -1).takeIf { it >= 0 }
         if (!FriendInteraction.shouldRemindYearThanks(today, java.time.LocalTime.now().hour, friends.size, last)) return
@@ -796,6 +807,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         nudgeWeekGoal(repo, friends.size, today, prefs)
         notifyHoliday(friends, today, prefs)
         notifyYearThanks(friends, today, prefs)
+        notifyQuestsTogether(friends, today, prefs)
         notifyYearRecap(allFriends.size, today, prefs)
         notifyCare(repo, friends, today, prefs)
         notifyMutualKeep(repo, friends, today, prefs)
@@ -875,6 +887,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val MUTUAL_KEEP_NOTIFICATION_ID = 4130
         private const val KEY_MUTUAL_KEEP_DAY = "mutual_keep_day"
         private const val MUTUAL_MILESTONE_NOTIFICATION_ID = 4131
+        private const val QUESTS_TOGETHER_NOTIFICATION_ID = 4132
+        private const val KEY_QUESTS_TOGETHER_DAY = "quests_together_notify_day"
         private const val KEY_MUTUAL_MILESTONES = "mutual_milestones"
         private const val KEY_YEAR_RECAP_YEAR = "year_recap_year"
         private const val KEY_YEAR_THANKS_YEAR = "year_thanks_year"
