@@ -60,6 +60,7 @@ fun BadgesRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
             app.fitbite.core.data.SocialStats.interactionsSent(ctx),
             app.fitbite.core.data.SocialStats.receivedTotal(ctx),
             app.fitbite.core.domain.FriendInteraction.entries.associateWith { app.fitbite.core.data.SocialStats.sentOfType(ctx, it.name) },
+            app.fitbite.core.domain.FriendInteraction.entries.associateWith { app.fitbite.core.data.SocialStats.receivedOfType(ctx, it.name) },
         )
     }
 
