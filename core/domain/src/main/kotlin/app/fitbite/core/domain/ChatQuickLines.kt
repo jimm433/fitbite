@@ -111,6 +111,7 @@ object ChatQuickLines {
             if (hour in FriendInteraction.SONG_HOURS) add("今天有聽到什麼好歌嗎？分享給我 🎵")
             if (hour in FriendInteraction.CALL_FAMILY_HOURS && FriendInteraction.isWeekend(today)) add("週末有空記得打給家人喔 📞")
             if (hour in FriendInteraction.LUNCH_NAP_HOURS && !FriendInteraction.isWeekend(today)) add("吃飽記得閉眼休息一下 😴")
+            if (hour in FriendInteraction.SUNSET_HOURS) add("今天的天空你看了嗎？好美 🌇")
             if (hour in FriendInteraction.BRUNCH_HOURS && FriendInteraction.isWeekend(today)) add("週末早上好，早午餐吃什麼？🥞")
             if (hour in FriendInteraction.EVENING_WALK_HOURS && !FriendInteraction.isWeekend(today)) add("吃飽了嗎？一起出去散散步吧 🌙")
             if (hour in FriendInteraction.VEGGIE_HOURS && FriendInteraction.isWeekend(today)) add("晚餐一起多吃一份青菜吧 🥦")
