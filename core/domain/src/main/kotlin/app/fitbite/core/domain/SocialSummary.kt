@@ -4,11 +4,21 @@ package app.fitbite.core.domain
 object SocialSummary {
 
     /** [sentByType] 是每種互動送出的次數（回謝不算）。 */
-    fun line(sentTotal: Int, receivedTotal: Int, sentByType: Map<FriendInteraction, Int>): String? {
+    fun line(
+        sentTotal: Int,
+        receivedTotal: Int,
+        sentByType: Map<FriendInteraction, Int>,
+        receivedByType: Map<FriendInteraction, Int> = emptyMap(),
+    ): String? {
         if (sentTotal <= 0 && receivedTotal <= 0) return null
-        val top = sentByType.filterKeys { it != FriendInteraction.THANKS }.filterValues { it > 0 }
-            .maxByOrNull { it.value }?.key
         val base = "🤝 你送出 $sentTotal 次關心、收到 $receivedTotal 次"
-        return if (top != null) "$base，最常送「${top.label}」" else base
+        val parts = listOfNotNull(
+            top(sentByType)?.let { "最常送「${it.label}」" },
+            top(receivedByType)?.let { "最常收到「${it.label}」" },
+        )
+        return if (parts.isEmpty()) base else base + "，" + parts.joinToString("，")
     }
+
+    private fun top(byType: Map<FriendInteraction, Int>): FriendInteraction? =
+        byType.filterKeys { it != FriendInteraction.THANKS }.filterValues { it > 0 }.maxByOrNull { it.value }?.key
 }
