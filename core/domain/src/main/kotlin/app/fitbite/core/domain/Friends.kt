@@ -262,6 +262,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             today != null && hour in GOOD_LUCK_HOURS && !isWeekend(today) -> GOOD_LUCK
             today != null && hour in WELL_DONE_HOURS && !isWeekend(today) -> WELL_DONE
             today != null && hour in NEW_WEEK_HOURS && isMonday(today) -> NEW_WEEK
+            today != null && hour in VEGGIE_HOURS && isWeekend(today) -> VEGGIE
             else -> null
         }
 
@@ -273,6 +274,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             WELL_DONE -> "跟大家說聲辛苦了 🍵（$n 位）"
             NEW_WEEK -> "跟大家說新的一週一起慢慢來 🌱（$n 位）"
             QUEST_CLAP -> "幫完成小任務的好友拍拍手 👏（$n 位）"
+            VEGGIE -> "揪大家晚餐多吃一份青菜 🥦（$n 位）"
             else -> "揪大家早點放下手機 📵（$n 位）"
         }
 
