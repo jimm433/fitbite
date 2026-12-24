@@ -203,6 +203,11 @@ object FriendMemories {
         types.count { it == FriendInteraction.REST_DAY }.takeIf { it >= 2 }
             ?.let { "📨 對方最近提醒你好好放鬆 $it 次 🛋️" }
 
+    /** 這位好友最近約你帶便當幾次；2 次以上才顯示，以 📨 開頭不分享。 */
+    fun bentosReceived(types: List<FriendInteraction>): String? =
+        types.count { it == FriendInteraction.BENTO }.takeIf { it >= 2 }
+            ?.let { "📨 對方最近約你帶便當 $it 次 🍱" }
+
     /** 這位好友最近最常送你的互動（回謝不算）；同一種 3 次以上才顯示，以 📨 開頭不分享。 */
     fun topReceived(types: List<FriendInteraction>): String? =
         types.filter { it != FriendInteraction.THANKS }
