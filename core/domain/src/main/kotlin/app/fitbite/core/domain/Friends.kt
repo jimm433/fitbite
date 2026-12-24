@@ -255,6 +255,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             WARM_UP -> "提醒大家穿暖一點 🧣（$n 位）"
             COOL_DOWN -> "提醒大家多喝水消暑 🧊（$n 位）"
             GOOD_LUCK -> "祝大家今天順利 🍀（$n 位）"
+            QUEST_CLAP -> "幫完成小任務的好友拍拍手 👏（$n 位）"
             else -> "揪大家早點放下手機 📵（$n 位）"
         }
 
