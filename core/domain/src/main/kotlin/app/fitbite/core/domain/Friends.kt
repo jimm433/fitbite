@@ -184,6 +184,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     DRAGON_BOAT("端午安康", "端午節快樂，祝你平安健康 🐉"),
     /** 中秋節當天（農曆八月十五）。 */
     MID_AUTUMN("中秋快樂", "中秋節快樂，今晚一起看看月亮吧 🌕"),
+    /** 冬至當天：一起吃碗湯圓。 */
+    WINTER_SOLSTICE("冬至快樂", "冬至快樂，記得吃碗熱熱的湯圓 🥣"),
     /** 12/26–12/30 年末才出現：謝謝好友這一年的陪伴。 */
     YEAR_THANKS("謝謝今年", "謝謝你今年的陪伴，明年也一起好好吃飯 🙏"),
     /** 好一陣子沒互動時才出現在好友卡上。 */
@@ -332,7 +334,7 @@ enum class FriendInteraction(val label: String, val message: String) {
         /** 依好友今天的狀態，建議可以送什麼（還沒記錄才戳、有連續才擊掌）。 */
         /** 收到這幾種互動時，通知按鈕直接回送同一種（不是「回謝」），以及按鈕文字。 */
         fun mirrorLabel(type: FriendInteraction): String? = when (type) {
-            XMAS, NEW_YEAR, LUNAR_NEW_YEAR, LANTERN, DRAGON_BOAT, MID_AUTUMN -> "也祝你${type.label}"
+            XMAS, NEW_YEAR, LUNAR_NEW_YEAR, LANTERN, DRAGON_BOAT, MID_AUTUMN, WINTER_SOLSTICE -> "也祝你${type.label}"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
             HIGH_FIVE -> "擊掌回去 ✋"
@@ -374,6 +376,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             LANTERN -> "🏮"
             DRAGON_BOAT -> "🐉"
             MID_AUTUMN -> "🌕"
+            WINTER_SOLSTICE -> "🥣"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -388,6 +391,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 LANTERN -> "元宵節"
                 DRAGON_BOAT -> "端午節"
                 MID_AUTUMN -> "中秋節"
+                WINTER_SOLSTICE -> "冬至"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -403,6 +407,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 LANTERN -> "今天收到 $count 份元宵祝福 🏮"
                 DRAGON_BOAT -> "今天收到 $count 份端午祝福 🐉"
                 MID_AUTUMN -> "今天收到 $count 份中秋祝福 🌕"
+                WINTER_SOLSTICE -> "今天收到 $count 份冬至祝福 🥣"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -440,6 +445,14 @@ enum class FriendInteraction(val label: String, val message: String) {
             java.time.LocalDate.of(2030, 9, 12),
         ).map { it.toEpochDay() }
 
+        /** 冬至（台灣時間的國曆日期，用天文曆算出）；只列到 2030。 */
+        private val WINTER_SOLSTICE_DAYS = listOf(
+            java.time.LocalDate.of(2027, 12, 22),
+            java.time.LocalDate.of(2028, 12, 21),
+            java.time.LocalDate.of(2029, 12, 21),
+            java.time.LocalDate.of(2030, 12, 22),
+        ).map { it.toEpochDay() }
+
         /** 除夕到初三（初一前一天到初一後兩天）。 */
         fun isLunarNewYear(today: Long): Boolean = LUNAR_NEW_YEAR_DAYS.any { today in (it - 1)..(it + 2) }
 
@@ -456,6 +469,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 today in LANTERN_DAYS -> LANTERN
                 today in DRAGON_BOAT_DAYS -> DRAGON_BOAT
                 today in MID_AUTUMN_DAYS -> MID_AUTUMN
+                today in WINTER_SOLSTICE_DAYS -> WINTER_SOLSTICE
                 else -> null
             }
         }
