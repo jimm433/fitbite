@@ -5,6 +5,11 @@ object ChatQuickLines {
 
     val BASE = listOf("加油！", "今天吃什麼？", "我記錄了 ✓", "一起去走走？", "記得喝水", "晚安～")
 
+    /** 對方最後傳來一則訊息（不是自己傳的）時，可以一鍵回的表情。 */
+    val REACTIONS = listOf("❤️", "👍", "😂", "🥰", "👏")
+
+    fun reactionsFor(lastFromFriend: Boolean?): List<String> = if (lastFromFriend == true) REACTIONS else emptyList()
+
     fun forFriend(
         friend: FriendStatus?,
         today: Long,
