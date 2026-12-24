@@ -102,6 +102,10 @@ object SocialStats {
             val napKey = "$KEY_LUNCH_NAP_DAY_PREFIX$today"
             edit.putInt(napKey, prefs.getInt(napKey, 0) + 1)
         }
+        if (type == "SUNSET") {
+            val sunsetKey = "$KEY_SUNSET_DAY_PREFIX$today"
+            edit.putInt(sunsetKey, prefs.getInt(sunsetKey, 0) + 1)
+        }
         if (type == "BRUNCH") {
             val brunchKey = "$KEY_BRUNCH_DAY_PREFIX$today"
             edit.putInt(brunchKey, prefs.getInt(brunchKey, 0) + 1)
@@ -115,7 +119,7 @@ object SocialStats {
             edit.putInt(veggieKey, prefs.getInt(veggieKey, 0) + 1)
         }
         // 只留最近兩週的每日計數。
-        prefs.all.keys.filter { it.startsWith(KEY_DAY_PREFIX) || it.startsWith(KEY_HABIT_DAY_PREFIX) || it.startsWith(KEY_CLAP_DAY_PREFIX) || it.startsWith(KEY_VEGGIE_DAY_PREFIX) || it.startsWith(KEY_EVENING_WALK_DAY_PREFIX) || it.startsWith(KEY_BRUNCH_DAY_PREFIX) || it.startsWith(KEY_MEAL_PREP_DAY_PREFIX) || it.startsWith(KEY_SLOW_EAT_DAY_PREFIX) || it.startsWith(KEY_COOK_DAY_PREFIX) || it.startsWith(KEY_STAIRS_DAY_PREFIX) || it.startsWith(KEY_TRY_NEW_DAY_PREFIX) || it.startsWith(KEY_PICNIC_DAY_PREFIX) || it.startsWith(KEY_WARM_SOUP_DAY_PREFIX) || it.startsWith(KEY_TEA_BREAK_DAY_PREFIX) || it.startsWith(KEY_BEDTIME_STRETCH_DAY_PREFIX) || it.startsWith(KEY_WATER_BOTTLE_DAY_PREFIX) || it.startsWith(KEY_EYE_REST_DAY_PREFIX) || it.startsWith(KEY_GROCERY_DAY_PREFIX) || it.startsWith(KEY_REST_DAY_DAY_PREFIX) || it.startsWith(KEY_BENTO_DAY_PREFIX) || it.startsWith(KEY_POSTURE_DAY_PREFIX) || it.startsWith(KEY_SONG_DAY_PREFIX) || it.startsWith(KEY_CALL_FAMILY_DAY_PREFIX) || it.startsWith(KEY_LUNCH_NAP_DAY_PREFIX) }
+        prefs.all.keys.filter { it.startsWith(KEY_DAY_PREFIX) || it.startsWith(KEY_HABIT_DAY_PREFIX) || it.startsWith(KEY_CLAP_DAY_PREFIX) || it.startsWith(KEY_VEGGIE_DAY_PREFIX) || it.startsWith(KEY_EVENING_WALK_DAY_PREFIX) || it.startsWith(KEY_BRUNCH_DAY_PREFIX) || it.startsWith(KEY_MEAL_PREP_DAY_PREFIX) || it.startsWith(KEY_SLOW_EAT_DAY_PREFIX) || it.startsWith(KEY_COOK_DAY_PREFIX) || it.startsWith(KEY_STAIRS_DAY_PREFIX) || it.startsWith(KEY_TRY_NEW_DAY_PREFIX) || it.startsWith(KEY_PICNIC_DAY_PREFIX) || it.startsWith(KEY_WARM_SOUP_DAY_PREFIX) || it.startsWith(KEY_TEA_BREAK_DAY_PREFIX) || it.startsWith(KEY_BEDTIME_STRETCH_DAY_PREFIX) || it.startsWith(KEY_WATER_BOTTLE_DAY_PREFIX) || it.startsWith(KEY_EYE_REST_DAY_PREFIX) || it.startsWith(KEY_GROCERY_DAY_PREFIX) || it.startsWith(KEY_REST_DAY_DAY_PREFIX) || it.startsWith(KEY_BENTO_DAY_PREFIX) || it.startsWith(KEY_POSTURE_DAY_PREFIX) || it.startsWith(KEY_SONG_DAY_PREFIX) || it.startsWith(KEY_CALL_FAMILY_DAY_PREFIX) || it.startsWith(KEY_LUNCH_NAP_DAY_PREFIX) || it.startsWith(KEY_SUNSET_DAY_PREFIX) }
             .filter { (it.substringAfterLast("_").toLongOrNull() ?: 0L) < today - 14 }
             .forEach { edit.remove(it) }
         edit.apply()
@@ -197,6 +201,14 @@ object SocialStats {
     private const val KEY_CALL_FAMILY_DAY_PREFIX = "call_family_day_"
 
     private const val KEY_LUNCH_NAP_DAY_PREFIX = "lunch_nap_day_"
+
+    private const val KEY_SUNSET_DAY_PREFIX = "sunset_day_"
+
+    /** [from]..[to] 之間揪好友看夕陽的次數。 */
+    fun sunsetsBetween(context: Context, from: Long, to: Long): Int {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return (from..to).sumOf { prefs.getInt("$KEY_SUNSET_DAY_PREFIX$it", 0) }
+    }
 
     /** [from]..[to] 之間揪好友午休的次數。 */
     fun lunchNapsBetween(context: Context, from: Long, to: Long): Int {
