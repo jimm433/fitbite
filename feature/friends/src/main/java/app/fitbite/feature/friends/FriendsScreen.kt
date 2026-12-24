@@ -471,6 +471,7 @@ fun FriendsScreen(
                     sameAnswers = SocialStats.sameAnswers(ctx, f.uid),
                 ) +
                 listOfNotNull(
+                    app.fitbite.core.domain.DailyQuests.bothDoneLine(today in SocialStats.questCompleteDays(ctx), f, today),
                     app.fitbite.core.domain.FriendMemories.topReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
                     app.fitbite.core.domain.FriendMemories.habitsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
                     app.fitbite.core.domain.FriendMemories.warmUpsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
