@@ -178,6 +178,7 @@ object ChatQuickLines {
             FriendInteraction.TEA_BREAK in got -> "好呀，泡杯茶休息一下 🍵"
             FriendInteraction.BEDTIME_STRETCH in got -> "好，拉完筋就睡 🧘"
             FriendInteraction.WATER_BOTTLE in got -> "帶了！今天一起多喝水 🫗"
+            FriendInteraction.EYE_REST in got -> "好，看一下遠方休息眼睛 👀"
             FriendInteraction.WARM_UP in got -> "謝謝提醒，我有穿暖，你也是喔 🧣"
             FriendInteraction.COOL_DOWN in got -> "謝謝提醒，我有喝水，你也別中暑喔 🧊"
             FriendInteraction.GOOD_THING in got -> "今天的小確幸，就是收到你的訊息 🌟"
