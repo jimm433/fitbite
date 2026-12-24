@@ -96,6 +96,8 @@ object CareHint {
 
     fun cookLine(n: Int): String? = if (n > 0) "🍳 今天有 $n 位好友揪你一起下廚" else null
 
+    fun stairsLine(n: Int): String? = if (n > 0) "🪜 今天有 $n 位好友揪你走樓梯" else null
+
     fun brunchLine(n: Int): String? = if (n > 0) "🥞 今天有 $n 位好友揪你吃早午餐" else null
 
     fun eveningWalkLine(n: Int): String? = if (n > 0) "🌙 今天有 $n 位好友揪你飯後散步" else null
