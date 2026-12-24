@@ -46,6 +46,8 @@ object WeeklyRecap {
         questsTogetherDays: Int = 0,
         /** 這週幫完成小任務的好友拍拍手幾次。 */
         claps: Int = 0,
+        /** 這週揪好友晚餐多吃青菜幾次。 */
+        veggies: Int = 0,
     ): String {
         val first = when {
             loggedDays >= 7 -> "這週 7 天全都有記錄，太穩了！"
@@ -67,6 +69,7 @@ object WeeklyRecap {
         if (habitInvites >= 2) parts += "揪好友一起做好習慣 $habitInvites 次 🌱"
         if (questsTogetherDays > 0) parts += "有 $questsTogetherDays 天跟好友一起完成每日小任務 ✅"
         if (claps > 0) parts += "幫好友拍拍手 $claps 次 👏"
+        if (veggies > 0) parts += "揪好友多吃青菜 $veggies 次 🥦"
         if (habitTogetherDays > 0) parts += "有 $habitTogetherDays 天跟好友互相揪了同一種好習慣，好有默契 ✨"
         if (friendsCared >= 2) parts += "一共關心了 $friendsCared 位好友 🤝"
         if (groupAllDays > 0) parts += "好友分組全員到齊 $groupAllDays 天 🎉"
