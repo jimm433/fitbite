@@ -195,6 +195,7 @@ object FriendFeed {
         FriendInteraction.STAIRS -> "揪你今天走一段樓梯 🪜 回一聲吧"
         FriendInteraction.TRY_NEW -> "揪你今天試一道新菜色 🥗 回一聲吧"
         FriendInteraction.PICNIC -> "揪你週末一起去野餐 🧺 回一聲吧"
+        FriendInteraction.WARM_SOUP -> "提醒你晚餐喝碗熱湯暖暖身 🍲 回一聲吧"
         FriendInteraction.BREATHE -> "陪你一起深呼吸 🍃 回一聲吧"
         FriendInteraction.WARM_UP -> "提醒你天冷穿暖一點 🧣 回一聲吧"
         FriendInteraction.COOL_DOWN -> "提醒你天熱多喝水 🧊 回一聲吧"
