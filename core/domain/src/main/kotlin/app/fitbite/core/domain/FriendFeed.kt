@@ -197,6 +197,7 @@ object FriendFeed {
         FriendInteraction.PICNIC -> "揪你週末一起去野餐 🧺 回一聲吧"
         FriendInteraction.WARM_SOUP -> "提醒你晚餐喝碗熱湯暖暖身 🍲 回一聲吧"
         FriendInteraction.TEA_BREAK -> "揪你下午喝杯茶休息一下 🍵 回一聲吧"
+        FriendInteraction.BEDTIME_STRETCH -> "揪你睡前拉拉筋放鬆一下 🧘 回一聲吧"
         FriendInteraction.BREATHE -> "陪你一起深呼吸 🍃 回一聲吧"
         FriendInteraction.WARM_UP -> "提醒你天冷穿暖一點 🧣 回一聲吧"
         FriendInteraction.COOL_DOWN -> "提醒你天熱多喝水 🧊 回一聲吧"
