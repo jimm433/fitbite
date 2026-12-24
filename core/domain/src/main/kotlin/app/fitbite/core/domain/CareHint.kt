@@ -90,6 +90,8 @@ object CareHint {
 
     fun veggieLine(n: Int): String? = if (n > 0) "🥦 今天有 $n 位好友揪你晚餐多吃青菜" else null
 
+    fun eveningWalkLine(n: Int): String? = if (n > 0) "🌙 今天有 $n 位好友揪你飯後散步" else null
+
     fun goodLuckLine(n: Int): String? = if (n > 0) "🍀 今天有 $n 位好友祝你一切順利" else null
 
     /** 12/26–12/31：一年快結束時，回顧你和好友互相打氣的次數（送出＋收到）。 */
