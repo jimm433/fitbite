@@ -56,7 +56,10 @@ fun DailyQuestsCard(modifier: Modifier = Modifier) {
     )
     val allDone = quests.all { it.done }
     LaunchedEffect(allDone, today) {
-        if (allDone) SocialStats.recordQuestComplete(context, today)
+        if (allDone) {
+            SocialStats.recordQuestComplete(context, today)
+            if (friends.available) runCatching { friends.publishQuestsDone(today) }
+        }
     }
     Surface(
         modifier = modifier.cardShadow().fillMaxWidth(),
@@ -65,6 +68,9 @@ fun DailyQuestsCard(modifier: Modifier = Modifier) {
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(DailyQuests.headline(quests), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            DailyQuests.friendsDoneLine(friendList.count { it.questsDoneOn(today) })?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             quests.forEach { q ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(

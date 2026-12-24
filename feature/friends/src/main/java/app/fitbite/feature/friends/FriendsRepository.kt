@@ -208,6 +208,12 @@ class FriendsRepository private constructor(private val context: Context) {
             .await()
     }
 
+    /** 今天的每日小任務都完成了：讓好友看到（暫停分享時不送）。 */
+    suspend fun publishQuestsDone(today: Long) {
+        if (account.first()?.paused == true) return
+        publish(mapOf("questsDay" to today))
+    }
+
     /** 設定這週的小目標；傳 null 清除。 */
     suspend fun setWeekGoal(goal: app.fitbite.core.domain.WeekGoal?, today: Long) {
         val u = auth?.currentUser ?: return
@@ -279,6 +285,7 @@ class FriendsRepository private constructor(private val context: Context) {
                 "answerDay" to FieldValue.delete(),
                 "weekGoal" to FieldValue.delete(),
                 "weekGoalDay" to FieldValue.delete(),
+                "questsDay" to FieldValue.delete(),
             )
         } else {
             mapOf("paused" to false)
@@ -389,6 +396,7 @@ class FriendsRepository private constructor(private val context: Context) {
                         weekGoalDay = snap?.getLong("weekGoalDay"),
                         badge = snap?.getString("badge"),
                         badgeDay = snap?.getLong("badgeDay"),
+                        questsDay = snap?.getLong("questsDay"),
                     )
                 }
             },
@@ -602,6 +610,7 @@ class FriendsRepository private constructor(private val context: Context) {
                 weekGoalDay = snap?.getLong("weekGoalDay"),
                 badge = snap?.getString("badge"),
                 badgeDay = snap?.getLong("badgeDay"),
+                questsDay = snap?.getLong("questsDay"),
             )
         }.sortedBy { it.name }
     }
