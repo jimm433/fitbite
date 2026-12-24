@@ -200,6 +200,7 @@ object Achievements {
         Badge("holiday_recv_5", "收到滿滿祝福", "在節日收到好友祝福 5 次", stats.holidayWishesReceived, 5),
         Badge("holiday_kinds_4", "節日收集家", "在 4 種不同的節日送出祝福", stats.holidayKindsSent, 4),
         Badge("holiday_kinds_10", "一年四季都記得你", "在 10 種不同的節日送出祝福", stats.holidayKindsSent, 10),
+        Badge("holiday_kinds_20", "節日達人", "在 20 種不同的節日送出祝福", stats.holidayKindsSent, 20),
         Badge("holiday_recv_kinds_5", "被記得的節日", "在 5 種不同的節日收到好友祝福", stats.holidayKindsReceived, 5),
         Badge("team_streak_3", "默契小隊", "挑戰裡連續 3 天全員都完成", stats.bestTeamStreak, 3),
         Badge("mutual_streak_7", "天天惦記", "跟同一位好友連續 7 天互相關心", stats.bestMutualStreak, 7),
