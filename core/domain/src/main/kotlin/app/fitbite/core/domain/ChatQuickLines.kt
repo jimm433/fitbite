@@ -124,6 +124,7 @@ object ChatQuickLines {
             FriendInteraction.WEEK_THANKS in got -> "也謝謝你這週的陪伴 💛"
             FriendInteraction.HELLO in got -> "好久不見！最近都好嗎 😊"
             FriendInteraction.BADGE_CHEER in got -> "謝謝你的恭喜，好開心 🏅"
+            FriendInteraction.QUEST_CLAP in got -> "謝謝你的拍拍手，明天也一起完成 👏"
             FriendInteraction.HIGH_FIVE in got -> "耶，擊掌 🙌 一起繼續加油"
             FriendInteraction.HUG in got -> "謝謝你的抱抱，好多了 🤗"
             got.any { it in CHEERS } -> "謝謝你的加油，我會努力的 💪"
