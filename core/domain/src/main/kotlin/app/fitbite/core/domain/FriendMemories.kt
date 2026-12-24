@@ -158,6 +158,11 @@ object FriendMemories {
         types.count { it == FriendInteraction.TRY_NEW }.takeIf { it >= 2 }
             ?.let { "📨 對方最近揪你試新菜色 $it 次 🥗" }
 
+    /** 這位好友最近揪你野餐幾次；2 次以上才顯示，以 📨 開頭不分享。 */
+    fun picnicsReceived(types: List<FriendInteraction>): String? =
+        types.count { it == FriendInteraction.PICNIC }.takeIf { it >= 2 }
+            ?.let { "📨 對方最近揪你去野餐 $it 次 🧺" }
+
     /** 這位好友最近送過你幾種互動（回謝不算）；4 種以上才顯示，以 📨 開頭不分享。 */
     fun kindsReceived(types: List<FriendInteraction>): String? =
         types.filter { it != FriendInteraction.THANKS }.distinct().size.takeIf { it >= 4 }
