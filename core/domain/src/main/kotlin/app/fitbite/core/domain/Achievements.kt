@@ -298,6 +298,10 @@ object Achievements {
             listOf(stats.goodLucksSent, stats.wellDonesSent, stats.newWeeksSent).count { it > 0 }, 3,
         ),
         Badge(
+            "seasons_sent_trio", "冷暖都替你想到", "送過好友穿暖一點、消暑提醒和喝碗熱湯",
+            listOf(stats.warmUpsSent, stats.coolDownsSent, stats.warmSoupsSent).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
