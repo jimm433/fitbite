@@ -14,8 +14,17 @@ data class FriendSquad(
     val notWaterUids: List<String> = emptyList(),
     /** 今天剛好達成連續天數里程碑的好友：uid → 天數。 */
     val milestones: Map<String, Int>,
+    /** 今天每日小任務都完成的好友人數。 */
+    val quests: Int = 0,
 ) {
     val allLogged: Boolean get() = sharing > 0 && logged == sharing
+
+    /** 卡片第二行：喝水、小任務、里程碑。 */
+    fun detailLine(): String = buildList {
+        add("喝水達標 $water 位")
+        if (quests > 0) add("小任務完成 $quests 位")
+        if (milestones.isNotEmpty()) add("${milestones.size} 位今天達成里程碑")
+    }.joinToString(" · ")
 
     /** 卡片上的一句話。 */
     fun headline(): String = when {
@@ -38,6 +47,7 @@ data class FriendSquad(
                 notLoggedUids = active.filterNot { it.loggedOn(today) }.map { it.uid },
                 notWaterUids = active.filterNot { it.waterDoneOn(today) }.map { it.uid },
                 milestones = active.mapNotNull { f -> milestoneOf(f, today)?.let { f.uid to it } }.toMap(),
+                quests = active.count { it.questsDoneOn(today) },
             )
         }
 

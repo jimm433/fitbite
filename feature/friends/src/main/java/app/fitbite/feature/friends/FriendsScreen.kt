@@ -1883,8 +1883,7 @@ private fun SquadCard(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
                 )
                 Text(
-                    "喝水達標 ${squad.water} 位" +
-                        if (squad.milestones.isNotEmpty()) " · ${squad.milestones.size} 位今天達成里程碑" else "",
+                    squad.detailLine(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
