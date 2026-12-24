@@ -261,6 +261,10 @@ object Achievements {
         ),
         Badge("water_bottle_5", "水壺提醒員", "平日早上提醒好友帶水壺 5 次", stats.waterBottlesSent, 5),
         Badge("water_bottle_recv_5", "被提醒帶水壺", "好友提醒你帶水壺 5 次", stats.waterBottlesReceived, 5),
+        Badge(
+            "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
+            listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
+        ),
         Badge("kinds_15", "關心百寶箱", "用 15 種不同的方式關心好友", stats.interactionKindsSent, 15),
         Badge("kinds_recv_10", "被滿滿關心", "收過好友 10 種不同的關心", stats.interactionKindsReceived, 10),
         Badge("good_thing_5", "小確幸分享家", "晚上邀好友分享好事 5 次", stats.goodThingsSent, 5),
