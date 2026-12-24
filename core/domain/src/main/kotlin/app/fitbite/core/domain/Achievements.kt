@@ -399,6 +399,14 @@ object Achievements {
             listOf(stats.goodThingsReceived, stats.songsReceived, stats.eveningWalksReceived, stats.bedtimeStretchesReceived).count { it > 0 }, 4,
         ),
         Badge(
+            "weekend_heart_four", "週末暖心人", "週末提醒過好友打給家人、好好放鬆、吃頓早午餐，也揪過去買菜",
+            listOf(stats.familyCallsSent, stats.restDaysSent, stats.brunchesSent, stats.groceriesSent).count { it > 0 }, 4,
+        ),
+        Badge(
+            "weekend_heart_recv_four", "週末被惦記", "收過好友提醒你打給家人、好好放鬆、吃早午餐和去買菜",
+            listOf(stats.familyCallsReceived, stats.restDaysReceived, stats.brunchesReceived, stats.groceriesReceived).count { it > 0 }, 4,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
