@@ -5,13 +5,13 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class TopReceivedTest {
-    @Test fun topTypes() {
-        val t = listOf(
-            FriendInteraction.GOODNIGHT, FriendInteraction.GOODNIGHT, FriendInteraction.GOODNIGHT,
-            FriendInteraction.HUG, FriendInteraction.HUG,
-            FriendInteraction.THANKS, FriendInteraction.THANKS, FriendInteraction.WATER,
+    @Test fun mostFrequentKind() {
+        val types = listOf(
+            FriendInteraction.HUG, FriendInteraction.HUG, FriendInteraction.HUG,
+            FriendInteraction.CHEER, FriendInteraction.THANKS, FriendInteraction.THANKS, FriendInteraction.THANKS, FriendInteraction.THANKS,
         )
-        assertEquals("📨 對方最近最常送你：晚安 ×3、抱抱 ×2", FriendMemories.topReceived(t))
-        assertNull(FriendMemories.topReceived(listOf(FriendInteraction.HUG)))
+        assertEquals("📨 對方最常送你「${FriendInteraction.HUG.label}」（3 次）", FriendMemories.topReceived(types))
+        assertNull(FriendMemories.topReceived(listOf(FriendInteraction.HUG, FriendInteraction.HUG)))
+        assertNull(FriendMemories.topReceived(List(5) { FriendInteraction.THANKS }))
     }
 }
