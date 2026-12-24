@@ -54,6 +54,14 @@ fun BadgesRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
     var badges by remember { mutableStateOf<List<Achievements.Badge>?>(null) }
     LaunchedEffect(Unit) { badges = loadBadges(context.applicationContext) }
     val list = badges.orEmpty()
+    val social = remember(badges) {
+        val ctx = context.applicationContext
+        app.fitbite.core.domain.SocialSummary.line(
+            app.fitbite.core.data.SocialStats.interactionsSent(ctx),
+            app.fitbite.core.data.SocialStats.receivedTotal(ctx),
+            app.fitbite.core.domain.FriendInteraction.entries.associateWith { app.fitbite.core.data.SocialStats.sentOfType(ctx, it.name) },
+        )
+    }
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
@@ -67,7 +75,7 @@ fun BadgesRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 IconButton(onClick = onBack, modifier = Modifier.padding(top = 4.dp)) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
                 }
-                BadgesHero(unlocked = list.count { it.unlocked }, total = list.size)
+                BadgesHero(unlocked = list.count { it.unlocked }, total = list.size, social = social)
             }
         }
         items(list, key = { it.id }) { badge -> BadgeCard(badge) }
@@ -75,7 +83,7 @@ fun BadgesRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun BadgesHero(unlocked: Int, total: Int) {
+private fun BadgesHero(unlocked: Int, total: Int, social: String? = null) {
     val brand = LocalBrandPalette.current
     val shape = MaterialTheme.shapes.extraLarge
     Column(
@@ -109,6 +117,9 @@ private fun BadgesHero(unlocked: Int, total: Int) {
             style = MaterialTheme.typography.bodySmall,
             color = brand.inkSoft,
         )
+        if (social != null) {
+            Text(social, style = MaterialTheme.typography.bodySmall, color = brand.onHero)
+        }
     }
 }
 
