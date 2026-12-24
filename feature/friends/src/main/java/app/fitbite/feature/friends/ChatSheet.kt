@@ -218,6 +218,9 @@ internal fun ChatSheet(
                         )
                     }
                 }
+                items(ChatQuickLines.reactionsFor(messages.lastOrNull()?.let { !it.mine })) { emoji ->
+                    AssistChip(onClick = { send(emoji) }, label = { Text(emoji) }, enabled = !sending)
+                }
                 items(quick) { line ->
                     AssistChip(onClick = { send(line) }, label = { Text(line) }, enabled = !sending)
                 }
