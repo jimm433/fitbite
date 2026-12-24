@@ -306,6 +306,10 @@ object Achievements {
             listOf(stats.brunchesSent, stats.picnicsSent, stats.slowEatsSent, stats.veggiesSent).count { it > 0 }, 4,
         ),
         Badge(
+            "rest_sent_trio", "哄你好好休息", "送過好友放下手機、睡前拉拉筋和一起深呼吸",
+            listOf(stats.phoneDownsSent, stats.bedtimeStretchesSent, stats.breathesSent).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
