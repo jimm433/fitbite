@@ -104,6 +104,10 @@ object FriendMemories {
         types.count { it == FriendInteraction.GOOD_LUCK }.takeIf { it >= 2 }
             ?.let { "📨 對方最近祝你順利 $it 次 🍀" }
 
+    /** 這位好友今年年末有沒有跟你說「謝謝今年」，以 📨 開頭不分享。 */
+    fun yearThanksReceived(types: List<FriendInteraction>): String? =
+        if (FriendInteraction.YEAR_THANKS in types) "📨 對方謝謝你今年的陪伴 🙏" else null
+
     /** 這位好友最近幫你拍拍手幾次；2 次以上才顯示，以 📨 開頭不分享。 */
     fun clapsReceived(types: List<FriendInteraction>): String? =
         types.count { it == FriendInteraction.QUEST_CLAP }.takeIf { it >= 2 }
