@@ -232,6 +232,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 6/8 世界海洋日：一起少用一根吸管。 */
     OCEAN_DAY("世界海洋日", "世界海洋日，今天喝飲料一起不用吸管吧 🌊"),
+
+    /** 4/23 世界閱讀日：睡前放下手機，一起看幾頁書。 */
+    BOOK_DAY("世界閱讀日", "世界閱讀日，今晚放下手機一起看幾頁書吧 📖"),
     /** 4/22 世界地球日：一起做一件對地球好的小事。 */
     EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
@@ -530,6 +533,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             BIKE_DAY -> "好呀，一起去騎車 🚲"
             ENVIRONMENT_DAY -> "好，今天一起帶環保杯 🌱"
             OCEAN_DAY -> "好，今天一起不用吸管 🌊"
+            BOOK_DAY -> "好，今晚一起看幾頁書 📖"
             HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
@@ -609,6 +613,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             BIKE_DAY -> "🚲"
             ENVIRONMENT_DAY -> "🌱"
             OCEAN_DAY -> "🌊"
+            BOOK_DAY -> "📖"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -642,6 +647,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 BIKE_DAY -> "世界自行車日"
                 ENVIRONMENT_DAY -> "世界環境日"
                 OCEAN_DAY -> "世界海洋日"
+                BOOK_DAY -> "世界閱讀日"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -676,6 +682,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 BIKE_DAY -> "今天收到 $count 個騎車邀約 🚲"
                 ENVIRONMENT_DAY -> "今天收到 $count 份環境日祝福 🌱"
                 OCEAN_DAY -> "今天收到 $count 份海洋日祝福 🌊"
+                BOOK_DAY -> "今天收到 $count 份閱讀日祝福 📖"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -756,6 +763,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 6 && d.dayOfMonth == 3 -> BIKE_DAY
                 d.monthValue == 6 && d.dayOfMonth == 5 -> ENVIRONMENT_DAY
                 d.monthValue == 6 && d.dayOfMonth == 8 -> OCEAN_DAY
+                d.monthValue == 4 && d.dayOfMonth == 23 -> BOOK_DAY
                 else -> null
             }
         }
