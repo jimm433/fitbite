@@ -116,6 +116,7 @@ object FriendFeed {
                 FriendDays.label(days)?.let { add(Item(f.uid, f.name, f.mascot, it, highlight = true)) }
             }
             f.badgeOn(today)?.let { add(Item(f.uid, f.name, f.mascot, "解鎖了徽章「$it」🏅", highlight = true)) }
+            if (f.questsDoneOn(today)) add(Item(f.uid, f.name, f.mascot, "今天的小任務都完成了 ✅"))
             f.answerOn(today)?.let {
                 val same = sameAnswer(it, myAnswer)
                 add(Item(f.uid, f.name, f.mascot, "回答今日一問：$it" + if (same) "（跟你一樣！）" else "", highlight = same))

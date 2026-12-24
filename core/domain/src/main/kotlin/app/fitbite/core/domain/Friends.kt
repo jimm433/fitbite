@@ -73,7 +73,12 @@ data class FriendStatus(
     /** 這週的小目標（WeekGoal 名稱）與設定的日子。 */
     val weekGoal: String? = null,
     val weekGoalDay: Long? = null,
+    /** 每日小任務全部完成的日子（epoch day）。 */
+    val questsDay: Long? = null,
 ) {
+    /** 今天的每日小任務都完成了（暫停分享時不顯示）。 */
+    fun questsDoneOn(today: Long): Boolean = !paused && questsDay == today
+
     /** 這週的小目標（暫停分享時不顯示）。 */
     fun weekGoalOn(today: Long): WeekGoal? = if (paused) null else WeekGoal.current(weekGoal, weekGoalDay, today)
 

@@ -20,6 +20,9 @@ object DailyQuests {
         if (hasFriends) add(Quest("friend", "幫一位朋友加油", sentFriendInteraction))
     }
 
+    /** 今天也完成小任務的好友人數。 */
+    fun friendsDoneLine(n: Int): String? = if (n > 0) "✅ 今天有 $n 位好友也完成了小任務" else null
+
     fun headline(quests: List<Quest>): String {
         val done = quests.count { it.done }
         return when (done) {
