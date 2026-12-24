@@ -224,6 +224,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 中午 12 點到 2 點：提醒好友吃飯慢慢來、好好嚐嚐味道（不談份量）。 */
     SLOW_EAT("慢慢吃", "吃飯慢慢來，好好嚐嚐今天的味道吧 🐢"),
+
+    /** 週末下午 2 點到 5 點：揪好友試著自己煮一道菜（不談份量）。 */
+    COOK("揪下廚", "週末一起試著自己煮一道菜吧 🍳"),
     /** 對方今天說有壓力：揪對方一起深呼吸（不催、不問原因）。 */
     /** 晚上 10 點後：揪好友一起早點放下手機休息。 */
     PHONE_DOWN("放下手機", "今晚一起早點放下手機，好好休息吧 📵"),
@@ -325,6 +328,9 @@ enum class FriendInteraction(val label: String, val message: String) {
         /** 「慢慢吃」出現的時段（中午）。 */
         val SLOW_EAT_HOURS = 12..13
 
+        /** 「揪下廚」出現的時段（週末下午）。 */
+        val COOK_HOURS = 14..16
+
         /** 「揪早午餐」出現的時段（週末早上）。 */
         val BRUNCH_HOURS = 9..10
 
@@ -411,6 +417,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             BRUNCH -> "好呀，一起吃早午餐 🥞"
             MEAL_PREP -> "好，一起準備下週的便當 🍱"
             SLOW_EAT -> "好，我們都慢慢吃 🐢"
+            COOK -> "好，我也來煮一道 🍳"
             BREATHE -> "好，一起深呼吸 🍃"
             PHONE_DOWN -> "好，一起放下手機 📵"
             SUNSHINE -> "好，一起曬太陽 🌤️"
@@ -611,6 +618,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             if (hour in BRUNCH_HOURS && isWeekend(today)) add(BRUNCH)
             if (hour in MEAL_PREP_HOURS && isSunday(today)) add(MEAL_PREP)
             if (hour in SLOW_EAT_HOURS) add(SLOW_EAT)
+            if (hour in COOK_HOURS && isWeekend(today)) add(COOK)
             if (status.moodOn(today) == Mood.STRESSED) add(BREATHE)
             if (hour in PHONE_DOWN_HOURS) add(PHONE_DOWN)
             if (hour in SUNSHINE_HOURS && !isWeekend(today)) add(SUNSHINE)
