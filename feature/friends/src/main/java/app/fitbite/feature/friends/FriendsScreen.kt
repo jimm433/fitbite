@@ -1230,6 +1230,17 @@ fun FriendsScreen(
                     }
                 }
             }
+            // 今天小任務都完成、我還沒拍拍手的好友，2 位以上可以一次拍拍手。
+            item {
+                val clappable = remember(state.friends, sentVersion, today) {
+                    state.friends.filter { it.questsDoneOn(today) && !sentToday(it.uid, FriendInteraction.QUEST_CLAP) }.map { it.uid }
+                }
+                if (clappable.size >= 2) {
+                    OutlinedButton(onClick = { onGreetAll(clappable, FriendInteraction.QUEST_CLAP) }, enabled = !busy) {
+                        Text(FriendInteraction.extraGreetAllText(FriendInteraction.QUEST_CLAP, clappable.size))
+                    }
+                }
+            }
             if (groupOptions.isNotEmpty()) {
                 item {
                     SegmentedSelector(groupOptions.map { it to it }, activeGroup ?: app.fitbite.core.domain.FriendGroups.ALL, { groupFilter = it })
