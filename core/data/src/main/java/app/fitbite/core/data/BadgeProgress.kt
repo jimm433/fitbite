@@ -40,6 +40,7 @@ object BadgeProgress {
             holidayWishesReceived = HOLIDAY_TYPES.sumOf { SocialStats.receivedOfType(context, it) },
             holidayKindsSent = HOLIDAY_TYPES.count { SocialStats.sentOfType(context, it) > 0 },
             yearThanksSent = SocialStats.sentOfType(context, "YEAR_THANKS"),
+            yearThanksReceived = SocialStats.receivedOfType(context, "YEAR_THANKS"),
             goodMorningsSent = SocialStats.sentOfType(context, "GOOD_MORNING"),
             highFivesSent = SocialStats.sentOfType(context, "HIGH_FIVE"),
             challengeCheersSent = SocialStats.sentOfType(context, "CHALLENGE_CHEER"),

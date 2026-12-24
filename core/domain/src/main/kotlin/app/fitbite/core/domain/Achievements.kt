@@ -47,6 +47,7 @@ object Achievements {
         val holidayKindsSent: Int = 0,
         /** 年末送出「謝謝今年」的次數。 */
         val yearThanksSent: Int = 0,
+        val yearThanksReceived: Int = 0,
         /** 跟好友說早安的次數。 */
         val goodMorningsSent: Int = 0,
         val highFivesSent: Int = 0,
@@ -214,6 +215,7 @@ object Achievements {
         Badge("answer_7", "每日一問常客", "回答 7 天每日一問", stats.answerDays, 7),
         Badge("challenge_cheer_5", "挑戰啦啦隊", "幫一起挑戰的好友加油 5 次", stats.challengeCheersSent, 5),
         Badge("year_thanks_3", "感恩的心", "年末向好友說「謝謝今年」3 次", stats.yearThanksSent, 3),
+        Badge("year_thanks_recv_3", "被感謝的一年", "年末收到好友的「謝謝今年」3 次", stats.yearThanksReceived, 3),
         Badge("hello_3", "重新聯絡", "主動跟好久沒互動的好友打招呼 3 次", stats.hellosSent, 3),
         Badge("cheers_5", "喝水夥伴", "和好友一起喝水達標並乾杯 5 次", stats.waterCheersSent, 5),
         Badge("sticker_10", "貼圖達人", "在聊天傳 10 張夥伴貼圖", stats.stickersSent, 10),
