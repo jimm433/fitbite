@@ -112,6 +112,8 @@ object Achievements {
         val tryNewReceived: Int = 0,
         val picnicsSent: Int = 0,
         val picnicsReceived: Int = 0,
+        /** 送過幾種不同的互動（回謝不算）。 */
+        val interactionKindsSent: Int = 0,
         val goodLucksReceived: Int = 0,
         val goodThingsReceived: Int = 0,
         /** 揪好友一起做好習慣（WeeklyRecap.HABIT_TYPES）的累計次數。 */
@@ -233,6 +235,7 @@ object Achievements {
         Badge("try_new_recv_3", "被揪去冒險", "好友揪你試新菜色 3 次", stats.tryNewReceived, 3),
         Badge("picnic_3", "野餐籃隊長", "春秋週末揪好友野餐 3 次", stats.picnicsSent, 3),
         Badge("picnic_recv_3", "被揪去野餐", "好友揪你去野餐 3 次", stats.picnicsReceived, 3),
+        Badge("kinds_15", "關心百寶箱", "用 15 種不同的方式關心好友", stats.interactionKindsSent, 15),
         Badge("good_thing_5", "小確幸分享家", "晚上邀好友分享好事 5 次", stats.goodThingsSent, 5),
         Badge("good_thing_recv_5", "收集小確幸", "好友邀你分享好事 5 次", stats.goodThingsReceived, 5),
         Badge("sunshine_5", "曬太陽小隊", "平日中午揪好友出去曬太陽 5 次", stats.sunshinesSent, 5),
