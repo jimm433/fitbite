@@ -340,6 +340,14 @@ object Achievements {
             listOf(stats.groceriesReceived, stats.mealPrepsReceived, stats.cooksReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "slow_weekend", "週末慢活家", "揪過好友吃早午餐、一起買菜，也在週日提醒好友好好放鬆",
+            listOf(stats.brunchesSent, stats.groceriesSent, stats.restDaysSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "slow_weekend_recv", "被陪著慢慢過週末", "收過好友揪你吃早午餐、一起買菜，也被提醒週日好好放鬆",
+            listOf(stats.brunchesReceived, stats.groceriesReceived, stats.restDaysReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
