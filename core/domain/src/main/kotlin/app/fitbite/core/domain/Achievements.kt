@@ -438,6 +438,14 @@ object Achievements {
             listOf(stats.sunshinesReceived, stats.sunsetsReceived, stats.eveningWalksReceived, stats.picnicsReceived).count { it > 0 }, 4,
         ),
         Badge(
+            "bedtime_four", "好眠四步曲", "睡前揪過好友寫一句日記、放下手機、拉拉筋，也說過晚安",
+            listOf(stats.journalsSent, stats.phoneDownsSent, stats.bedtimeStretchesSent, stats.goodnightsSent).count { it > 0 }, 4,
+        ),
+        Badge(
+            "bedtime_recv_four", "睡前被陪著", "收過好友揪你寫日記、放下手機、拉拉筋和深呼吸",
+            listOf(stats.journalsReceived, stats.phoneDownsReceived, stats.bedtimeStretchesReceived, stats.breathesReceived).count { it > 0 }, 4,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
