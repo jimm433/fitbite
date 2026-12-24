@@ -205,6 +205,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 11/13 世界善待日：對朋友、也對自己溫柔一點。 */
     KINDNESS_DAY("世界善待日", "世界善待日，今天也要對自己溫柔一點喔 🌼"),
+
+    /** 3/20 國際幸福日：分享一件讓自己開心的小事。 */
+    HAPPINESS_DAY("國際幸福日", "國際幸福日，今天也找一件讓自己開心的小事吧 😊"),
     /** 4/22 世界地球日：一起做一件對地球好的小事。 */
     EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
@@ -446,6 +449,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             FOOD_DAY -> "一起珍惜每一餐 🌾"
             HEART_DAY -> "你也要好好照顧心臟 ❤️"
             KINDNESS_DAY -> "你也對自己溫柔一點 🌼"
+            HAPPINESS_DAY -> "祝你今天也幸福 😊"
             HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
@@ -509,6 +513,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             FOOD_DAY -> "🌾"
             HEART_DAY -> "❤️"
             KINDNESS_DAY -> "🌼"
+            HAPPINESS_DAY -> "😊"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -533,6 +538,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 FOOD_DAY -> "世界糧食日"
                 HEART_DAY -> "世界心臟日"
                 KINDNESS_DAY -> "世界善待日"
+                HAPPINESS_DAY -> "國際幸福日"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -558,6 +564,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 FOOD_DAY -> "今天收到 $count 份糧食日祝福 🌾"
                 HEART_DAY -> "今天收到 $count 份心臟日關心 ❤️"
                 KINDNESS_DAY -> "今天收到 $count 份溫柔的祝福 🌼"
+                HAPPINESS_DAY -> "今天收到 $count 份幸福祝福 😊"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -629,6 +636,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 10 && d.dayOfMonth == 16 -> FOOD_DAY
                 d.monthValue == 9 && d.dayOfMonth == 29 -> HEART_DAY
                 d.monthValue == 11 && d.dayOfMonth == 13 -> KINDNESS_DAY
+                d.monthValue == 3 && d.dayOfMonth == 20 -> HAPPINESS_DAY
                 else -> null
             }
         }
