@@ -116,6 +116,20 @@ object SocialStats {
         prefs.edit().putStringSet(KEY_HABIT_TOGETHER_DAYS, days + epochDay.toString()).apply()
     }
 
+    private const val KEY_QUESTS_TOGETHER_DAYS = "quests_together_days"
+
+    /** 自己和至少一位好友都完成每日小任務的日子（epoch day）。 */
+    fun questsTogetherDays(context: Context): Set<Long> =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getStringSet(KEY_QUESTS_TOGETHER_DAYS, emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet()
+
+    fun recordQuestsTogether(context: Context, epochDay: Long) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val days = prefs.getStringSet(KEY_QUESTS_TOGETHER_DAYS, emptySet()).orEmpty()
+        if (epochDay.toString() in days) return
+        prefs.edit().putStringSet(KEY_QUESTS_TOGETHER_DAYS, days + epochDay.toString()).apply()
+    }
+
     private const val KEY_QUEST_DAYS = "quest_complete_days"
 
     /** 每日小任務全部完成的日子（epoch day）。 */
