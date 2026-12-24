@@ -85,6 +85,7 @@ object BadgeProgress {
             habitInvitesSent = app.fitbite.core.domain.WeeklyRecap.HABIT_TYPES.sumOf { SocialStats.sentOfType(context, it.name) },
             habitTogetherDays = SocialStats.habitTogetherDays(context).size,
             questsTogetherDays = SocialStats.questsTogetherDays(context).size,
+            questsTogetherBestRun = Achievements.longestRun(SocialStats.questsTogetherDays(context)),
             clapsSent = SocialStats.sentOfType(context, "QUEST_CLAP"),
             clapsReceived = SocialStats.receivedOfType(context, "QUEST_CLAP"),
             habitKindsSent = app.fitbite.core.domain.WeeklyRecap.HABIT_TYPES.count { SocialStats.sentOfType(context, it.name) > 0 },
