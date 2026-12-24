@@ -42,6 +42,10 @@ object SocialStats {
             val cookKey = "$KEY_COOK_DAY_PREFIX$today"
             edit.putInt(cookKey, prefs.getInt(cookKey, 0) + 1)
         }
+        if (type == "STAIRS") {
+            val stairsKey = "$KEY_STAIRS_DAY_PREFIX$today"
+            edit.putInt(stairsKey, prefs.getInt(stairsKey, 0) + 1)
+        }
         if (type == "BRUNCH") {
             val brunchKey = "$KEY_BRUNCH_DAY_PREFIX$today"
             edit.putInt(brunchKey, prefs.getInt(brunchKey, 0) + 1)
@@ -55,7 +59,7 @@ object SocialStats {
             edit.putInt(veggieKey, prefs.getInt(veggieKey, 0) + 1)
         }
         // 只留最近兩週的每日計數。
-        prefs.all.keys.filter { it.startsWith(KEY_DAY_PREFIX) || it.startsWith(KEY_HABIT_DAY_PREFIX) || it.startsWith(KEY_CLAP_DAY_PREFIX) || it.startsWith(KEY_VEGGIE_DAY_PREFIX) || it.startsWith(KEY_EVENING_WALK_DAY_PREFIX) || it.startsWith(KEY_BRUNCH_DAY_PREFIX) || it.startsWith(KEY_MEAL_PREP_DAY_PREFIX) || it.startsWith(KEY_SLOW_EAT_DAY_PREFIX) || it.startsWith(KEY_COOK_DAY_PREFIX) }
+        prefs.all.keys.filter { it.startsWith(KEY_DAY_PREFIX) || it.startsWith(KEY_HABIT_DAY_PREFIX) || it.startsWith(KEY_CLAP_DAY_PREFIX) || it.startsWith(KEY_VEGGIE_DAY_PREFIX) || it.startsWith(KEY_EVENING_WALK_DAY_PREFIX) || it.startsWith(KEY_BRUNCH_DAY_PREFIX) || it.startsWith(KEY_MEAL_PREP_DAY_PREFIX) || it.startsWith(KEY_SLOW_EAT_DAY_PREFIX) || it.startsWith(KEY_COOK_DAY_PREFIX) || it.startsWith(KEY_STAIRS_DAY_PREFIX) }
             .filter { (it.substringAfterLast("_").toLongOrNull() ?: 0L) < today - 14 }
             .forEach { edit.remove(it) }
         edit.apply()
@@ -70,6 +74,13 @@ object SocialStats {
     private const val KEY_MEAL_PREP_DAY_PREFIX = "meal_prep_day_"
     private const val KEY_SLOW_EAT_DAY_PREFIX = "slow_eat_day_"
     private const val KEY_COOK_DAY_PREFIX = "cook_day_"
+    private const val KEY_STAIRS_DAY_PREFIX = "stairs_day_"
+
+    /** [from]..[to] 之間揪好友走樓梯的次數。 */
+    fun stairsBetween(context: Context, from: Long, to: Long): Int {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return (from..to).sumOf { prefs.getInt("$KEY_STAIRS_DAY_PREFIX$it", 0) }
+    }
 
     /** [from]..[to] 之間揪好友下廚的次數。 */
     fun cooksBetween(context: Context, from: Long, to: Long): Int {
