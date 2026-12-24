@@ -17,7 +17,7 @@ class WellDoneTest {
         assertFalse(FriendInteraction.WELL_DONE in FriendInteraction.suggestedFor(f, sat, 17))
         assertFalse(FriendInteraction.WELL_DONE in FriendInteraction.suggestedFor(f, wed, 20))
         assertEquals(FriendInteraction.WELL_DONE, FriendInteraction.extraGreetAllOf(18, wed))
-        assertNull(FriendInteraction.extraGreetAllOf(18, sat))
+        assertEquals(FriendInteraction.VEGGIE, FriendInteraction.extraGreetAllOf(18, sat))
         assertEquals("跟大家說聲辛苦了 🍵（2 位）", FriendInteraction.extraGreetAllText(FriendInteraction.WELL_DONE, 2))
         assertEquals("你也辛苦了 🍵", FriendInteraction.mirrorLabel(FriendInteraction.WELL_DONE))
         assertEquals("謝謝，你也辛苦了，好好休息 🍵", ChatQuickLines.thanksLine(listOf(FriendInteraction.WELL_DONE)))
