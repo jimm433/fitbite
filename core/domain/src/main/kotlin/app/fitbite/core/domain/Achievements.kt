@@ -742,6 +742,14 @@ object Achievements {
             listOf(stats.quotesSharedReceived, stats.readPagesReceived, stats.journalsReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "home_taste_trio", "家的味道", "跟好友聊過家鄉味、分享過食譜，也揪過打給家人",
+            listOf(stats.hometownsSent, stats.recipesSent, stats.familyCallsSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "home_taste_recv_trio", "被家的溫暖包圍", "收過好友的家鄉味、食譜分享和打給家人的提醒",
+            listOf(stats.hometownsReceived, stats.recipesReceived, stats.familyCallsReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
