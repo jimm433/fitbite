@@ -337,6 +337,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 10/20 國際樹懶日：放慢腳步也很好 */
     SLOTH_DAY("國際樹懶日", "國際樹懶日，今天一起慢慢來、好好休息 🦥"),
+
+    /** 9/8 國際識字日：用文字傳遞心意 */
+    LITERACY_DAY("國際識字日", "國際識字日，寫一句話送給你 ✏️"),
     /** 4/22 世界地球日：一起做一件對地球好的小事。 */
     EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
@@ -850,6 +853,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             CAT_DAY -> "一起當隻放鬆的貓 🐱"
             WEATHER_DAY -> "一起看看天氣 🌦️"
             SLOTH_DAY -> "一起慢慢來 🦥"
+            LITERACY_DAY -> "也寫一句給你 ✏️"
             HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
@@ -994,6 +998,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             CAT_DAY -> "🐱"
             WEATHER_DAY -> "🌦️"
             SLOTH_DAY -> "🦥"
+            LITERACY_DAY -> "✏️"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -1062,6 +1067,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 CAT_DAY -> "國際貓咪日"
                 WEATHER_DAY -> "世界氣象日"
                 SLOTH_DAY -> "國際樹懶日"
+                LITERACY_DAY -> "國際識字日"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -1131,6 +1137,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 CAT_DAY -> "今天收到 $count 份貓咪日祝福 🐱"
                 WEATHER_DAY -> "今天收到 $count 份氣象日祝福 🌦️"
                 SLOTH_DAY -> "收到慢慢來的祝福"
+                LITERACY_DAY -> "收到一句手寫心意"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -1246,6 +1253,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 10 && d.dayOfMonth == 29 -> CAT_DAY
                 d.monthValue == 3 && d.dayOfMonth == 23 -> WEATHER_DAY
                 d.monthValue == 10 && d.dayOfMonth == 20 -> SLOTH_DAY
+                d.monthValue == 9 && d.dayOfMonth == 8 -> LITERACY_DAY
                 else -> null
             }
         }
