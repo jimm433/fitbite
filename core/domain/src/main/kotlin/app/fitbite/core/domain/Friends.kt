@@ -426,6 +426,9 @@ enum class FriendInteraction(val label: String, val message: String) {
     /** 平日上午 10 點到 12 點：上班上課中，送對方一個微笑打打氣。 */
     SEND_SMILE("送個微笑", "忙碌的早上，送你一個微笑，今天也辛苦了 🙂"),
 
+    /** 平日早上 7 點到 9 點：跟對方分享一件今天期待的小事。 */
+    LOOK_FORWARD("分享期待的事", "新的一天，跟你分享一件我今天期待的小事 🌈"),
+
     /** 平日晚上 8 點到 10 點：約對方花 10 分鐘一起學點新東西。 */
     LEARN_NEW("學點新東西", "晚上花 10 分鐘學一點新東西吧，我們一起 💡"),
 
@@ -639,6 +642,9 @@ enum class FriendInteraction(val label: String, val message: String) {
         /** 「送個微笑」出現的時段（平日上午）。 */
         val SEND_SMILE_HOURS = 10..11
 
+        /** 「分享期待的事」出現的時段（平日早上）。 */
+        val LOOK_FORWARD_HOURS = 7..8
+
         /** 「學點新東西」出現的時段（平日晚上）。 */
         val LEARN_NEW_HOURS = 20..21
 
@@ -809,6 +815,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             RECIPE -> "我也分享一道給你 🍳"
             THINKING_OF_YOU -> "我也想到你 💭"
             SEND_SMILE -> "也回你一個微笑 🙂"
+            LOOK_FORWARD -> "我也分享一件 🌈"
             LEARN_NEW -> "我也來學一點 💡"
             SHOW_REC -> "我也推薦一部給你 🎬"
             WEEKEND_PLAN -> "我也說說我的計畫 🗓️"
@@ -1194,6 +1201,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             if (hour in RECIPE_HOURS && isWeekend(today)) add(RECIPE)
             if (hour in THINKING_OF_YOU_HOURS && !isWeekend(today)) add(THINKING_OF_YOU)
             if (hour in SEND_SMILE_HOURS && !isWeekend(today)) add(SEND_SMILE)
+            if (hour in LOOK_FORWARD_HOURS && !isWeekend(today)) add(LOOK_FORWARD)
             if (hour in LEARN_NEW_HOURS && !isWeekend(today)) add(LEARN_NEW)
             if (hour in SHOW_REC_HOURS && isWeekend(today)) add(SHOW_REC)
             if (hour in WEEKEND_PLAN_HOURS && java.time.LocalDate.ofEpochDay(today).dayOfWeek == java.time.DayOfWeek.FRIDAY) add(WEEKEND_PLAN)
