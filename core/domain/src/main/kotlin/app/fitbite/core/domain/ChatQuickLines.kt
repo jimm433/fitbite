@@ -120,6 +120,7 @@ object ChatQuickLines {
             if (hour in FriendInteraction.PRAISE_HOURS && !FriendInteraction.isWeekend(today)) add("今天有沒有一件小事，做得很棒？🌟")
             if (hour in FriendInteraction.READ_PAGES_HOURS && FriendInteraction.isWeekend(today)) add("最近在讀什麼書嗎？📖")
             if (hour in FriendInteraction.STARGAZE_HOURS && FriendInteraction.isWeekend(today)) add("你那邊今晚看得到月亮嗎？🌙")
+            if (hour in FriendInteraction.FUNNY_HOURS && !FriendInteraction.isWeekend(today)) add("今天有什麼讓你笑出來的事嗎？😄")
             if (hour in FriendInteraction.BRUNCH_HOURS && FriendInteraction.isWeekend(today)) add("週末早上好，早午餐吃什麼？🥞")
             if (hour in FriendInteraction.EVENING_WALK_HOURS && !FriendInteraction.isWeekend(today)) add("吃飽了嗎？一起出去散散步吧 🌙")
             if (hour in FriendInteraction.VEGGIE_HOURS && FriendInteraction.isWeekend(today)) add("晚餐一起多吃一份青菜吧 🥦")
