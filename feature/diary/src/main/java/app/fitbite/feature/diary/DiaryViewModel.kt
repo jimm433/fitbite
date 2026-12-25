@@ -1,5 +1,6 @@
 package app.fitbite.feature.diary
 
+import app.fitbite.core.model.Food
 import app.fitbite.core.domain.Portion
 import app.fitbite.core.data.FoodRepository
 import androidx.lifecycle.ViewModel
@@ -40,9 +41,16 @@ data class DiaryUiState(
     val week: WeeklyReport.Summary? = null,
     /** 前一天的紀錄，用來「照前一天吃的」一鍵帶入。 */
     val previousDay: List<DiaryEntry> = emptyList(),
-    /** 有一般份量的食物，紀錄旁邊顯示「1 碗」這類份量（key 是紀錄 id）。 */
-    val portionLabels: Map<Long, String> = emptyMap(),
+    /** 有一般份量的食物（key 是食物 id），修改紀錄時可以用份數選。 */
+    val servingFoods: Map<String, Food> = emptyMap(),
 ) {
+    /** 紀錄 id → 「1 碗（200 g）」這類份量說明。 */
+    val portionLabels: Map<Long, String>
+        get() = entries.mapNotNull { e ->
+            val food = e.foodId?.let { servingFoods[it] } ?: return@mapNotNull null
+            val grams = e.grams ?: return@mapNotNull null
+            e.id to Portion.describe(food, grams)
+        }.toMap()
     val previousByMeal: Map<MealType, List<DiaryEntry>> get() = previousDay.groupBy { it.mealType }
     val byMeal: Map<MealType, List<DiaryEntry>> get() = entries.groupBy { it.mealType }
     val isToday: Boolean get() = date == LocalDate.now()
@@ -108,7 +116,7 @@ class DiaryViewModel(
             targetKcal = targetKcal,
             week = targetKcal?.let { WeeklyReport.summarize(kcalByDay, end, it, len) },
             previousDay = previous,
-            portionLabels = portionLabels(entries),
+            servingFoods = servingFoods(entries),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -131,17 +139,12 @@ class DiaryViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    private suspend fun portionLabels(entries: List<DiaryEntry>): Map<Long, String> {
+    private suspend fun servingFoods(entries: List<DiaryEntry>): Map<String, Food> {
         val ids = entries.mapNotNull { it.foodId }.distinct()
         if (ids.isEmpty()) return emptyMap()
-        val byId = runCatching { foods.getByIds(ids) }.getOrDefault(emptyList())
+        return runCatching { foods.getByIds(ids) }.getOrDefault(emptyList())
             .filter { it.servingG != null }
             .associateBy { it.id }
-        return entries.mapNotNull { e ->
-            val food = e.foodId?.let { byId[it] } ?: return@mapNotNull null
-            val grams = e.grams ?: return@mapNotNull null
-            e.id to Portion.describe(food, grams)
-        }.toMap()
     }
 
     fun setReportLength(days: Int) {
