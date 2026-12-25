@@ -259,6 +259,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 5/21 國際茶日：一起泡杯無糖茶、慢慢喝。 */
     TEA_DAY("國際茶日", "國際茶日，一起泡杯無糖好茶慢慢喝 🍵"),
+
+    /** 11/1 世界蔬食日：今天一起多吃一份蔬菜。 */
+    VEG_DAY("世界蔬食日", "世界蔬食日，今天一起多吃一份蔬菜吧 🥦"),
     /** 4/22 世界地球日：一起做一件對地球好的小事。 */
     EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
@@ -608,6 +611,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             FAMILY_DAY -> "也祝你家人都好 🏡"
             VOLUNTEER_DAY -> "你也是，謝謝你的幫忙 🤲"
             TEA_DAY -> "我也泡一杯了 🍵"
+            VEG_DAY -> "好，我也多吃一份菜 🥦"
             HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
@@ -703,6 +707,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             FAMILY_DAY -> "🏡"
             VOLUNTEER_DAY -> "🤲"
             TEA_DAY -> "🍵"
+            VEG_DAY -> "🥦"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -745,6 +750,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 FAMILY_DAY -> "國際家庭日"
                 VOLUNTEER_DAY -> "國際志工日"
                 TEA_DAY -> "國際茶日"
+                VEG_DAY -> "世界蔬食日"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -788,6 +794,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 FAMILY_DAY -> "今天收到 $count 份給家人的祝福 🏡"
                 VOLUNTEER_DAY -> "今天收到 $count 聲謝謝 🤲"
                 TEA_DAY -> "今天收到 $count 杯好茶 🍵"
+                VEG_DAY -> "今天收到 $count 份蔬菜祝福 🥦"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -877,6 +884,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 5 && d.dayOfMonth == 15 -> FAMILY_DAY
                 d.monthValue == 12 && d.dayOfMonth == 5 -> VOLUNTEER_DAY
                 d.monthValue == 5 && d.dayOfMonth == 21 -> TEA_DAY
+                d.monthValue == 11 && d.dayOfMonth == 1 -> VEG_DAY
                 else -> null
             }
         }
