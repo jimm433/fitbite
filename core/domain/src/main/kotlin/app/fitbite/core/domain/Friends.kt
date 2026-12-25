@@ -298,6 +298,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 3/8 國際婦女節：謝謝身邊每一位努力生活的人。 */
     WOMENS_DAY("婦女節快樂", "婦女節快樂，謝謝身邊每一位努力生活的人 🌷"),
+
+    /** 6/1 世界牛奶日：一起喝杯牛奶或豆漿，補充一點蛋白質和鈣。 */
+    MILK_DAY("世界牛奶日", "世界牛奶日，今天一起喝杯牛奶或豆漿吧 🥛"),
     /** 4/22 世界地球日：一起做一件對地球好的小事。 */
     EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
@@ -714,6 +717,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             WILDLIFE_DAY -> "我也去看看身邊的花草 🦒"
             NATURE_DAY -> "我也去綠地走走 🌳"
             WOMENS_DAY -> "也祝你今天開心 🌷"
+            MILK_DAY -> "我也喝一杯 🥛"
             HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
@@ -831,6 +835,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             WILDLIFE_DAY -> "🦒"
             NATURE_DAY -> "🌳"
             WOMENS_DAY -> "🌷"
+            MILK_DAY -> "🥛"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -886,6 +891,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 WILDLIFE_DAY -> "世界野生動植物日"
                 NATURE_DAY -> "世界自然保育日"
                 WOMENS_DAY -> "婦女節"
+                MILK_DAY -> "世界牛奶日"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -942,6 +948,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 WILDLIFE_DAY -> "今天收到 $count 份野生動植物日祝福 🦒"
                 NATURE_DAY -> "今天收到 $count 份自然保育日祝福 🌳"
                 WOMENS_DAY -> "今天收到 $count 份婦女節祝福 🌷"
+                MILK_DAY -> "今天收到 $count 份牛奶日祝福 🥛"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -1044,6 +1051,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 3 && d.dayOfMonth == 3 -> WILDLIFE_DAY
                 d.monthValue == 7 && d.dayOfMonth == 28 -> NATURE_DAY
                 d.monthValue == 3 && d.dayOfMonth == 8 -> WOMENS_DAY
+                d.monthValue == 6 && d.dayOfMonth == 1 -> MILK_DAY
                 else -> null
             }
         }
