@@ -221,6 +221,7 @@ object FriendFeed {
         FriendInteraction.THINKING_OF_YOU -> "剛剛想到你了 💭 回一聲吧"
         FriendInteraction.SEND_SMILE -> "送你一個微笑 🙂 回一聲吧"
         FriendInteraction.PUZZLE -> "出個小謎題給你 🧩 回一聲吧"
+        FriendInteraction.DREAM_PLACE -> "想聽你最近想去哪裡走走 🗺️ 回一聲吧"
         FriendInteraction.GRATEFUL -> "想跟你交換一件今天感謝的事 🌻 回一聲吧"
         FriendInteraction.DREAM -> "想聽聽你最近的小夢想 🌠 回一聲吧"
         FriendInteraction.SHARE_PHOTO -> "想看你今天拍的照片 📸 回一聲吧"
