@@ -277,6 +277,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 6/18 國際野餐日：帶點簡單的食物，到戶外坐坐。 */
     PICNIC_DAY("國際野餐日", "國際野餐日，找塊草地一起坐坐、吃點東西吧 🧺"),
+
+    /** 8/8 父親節：一起跟照顧我們的家人說聲謝謝。 */
+    FATHERS_DAY("父親節", "父親節，今天一起跟照顧我們的家人說聲謝謝吧 👔"),
     /** 4/22 世界地球日：一起做一件對地球好的小事。 */
     EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
@@ -656,6 +659,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             BEE_DAY -> "我也吃了一份蔬果 🐝"
             DANCE_DAY -> "我也跟著音樂動起來了 💃"
             PICNIC_DAY -> "我也想去野餐了 🧺"
+            FATHERS_DAY -> "我也跟家人說謝謝了 👔"
             HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
@@ -761,6 +765,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             BEE_DAY -> "🐝"
             DANCE_DAY -> "💃"
             PICNIC_DAY -> "🧺"
+            FATHERS_DAY -> "👔"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -809,6 +814,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 BEE_DAY -> "世界蜜蜂日"
                 DANCE_DAY -> "國際舞蹈日"
                 PICNIC_DAY -> "國際野餐日"
+                FATHERS_DAY -> "父親節"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -858,6 +864,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 BEE_DAY -> "今天收到 $count 份蜜蜂日祝福 🐝"
                 DANCE_DAY -> "今天收到 $count 份跳舞邀請 💃"
                 PICNIC_DAY -> "今天收到 $count 份野餐邀請 🧺"
+                FATHERS_DAY -> "今天收到 $count 份父親節祝福 👔"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -953,6 +960,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 5 && d.dayOfMonth == 20 -> BEE_DAY
                 d.monthValue == 4 && d.dayOfMonth == 29 -> DANCE_DAY
                 d.monthValue == 6 && d.dayOfMonth == 18 -> PICNIC_DAY
+                d.monthValue == 8 && d.dayOfMonth == 8 -> FATHERS_DAY
                 else -> null
             }
         }
