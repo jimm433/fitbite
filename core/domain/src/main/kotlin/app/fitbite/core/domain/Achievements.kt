@@ -450,6 +450,14 @@ object Achievements {
             listOf(stats.journalsReceived, stats.phoneDownsReceived, stats.bedtimeStretchesReceived, stats.breathesReceived).count { it > 0 }, 4,
         ),
         Badge(
+            "morning_fresh_four", "清爽早晨", "早上揪過好友開窗透透氣、帶水壺、暖身，也說過早安",
+            listOf(stats.freshAirsSent, stats.waterBottlesSent, stats.warmUpsSent, stats.goodMorningsSent).count { it > 0 }, 4,
+        ),
+        Badge(
+            "morning_fresh_recv_four", "早上被叫醒", "收過好友揪你開窗、帶水壺、暖身和祝你好運",
+            listOf(stats.freshAirsReceived, stats.waterBottlesReceived, stats.warmUpsReceived, stats.goodLucksReceived).count { it > 0 }, 4,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
