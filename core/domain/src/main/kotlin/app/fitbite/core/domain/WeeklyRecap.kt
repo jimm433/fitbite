@@ -111,6 +111,7 @@ object WeeklyRecap {
         weekendPlans: Int = 0,
         showRecs: Int = 0,
         learnNews: Int = 0,
+        lookForwards: Int = 0,
     ): String {
         val first = when {
             loggedDays >= 7 -> "這週 7 天全都有記錄，太穩了！"
@@ -170,6 +171,7 @@ object WeeklyRecap {
         if (weekendPlans > 0) parts += "跟好友聊週末計畫 $weekendPlans 次 🗓️"
         if (showRecs > 0) parts += "跟好友推薦好劇 $showRecs 次 🎬"
         if (learnNews > 0) parts += "跟好友一起學新東西 $learnNews 次 💡"
+        if (lookForwards > 0) parts += "跟好友分享期待的事 $lookForwards 次 🌈"
         if (habitTogetherDays > 0) parts += "有 $habitTogetherDays 天跟好友互相揪了同一種好習慣，好有默契 ✨"
         if (friendsCared >= 2) parts += "一共關心了 $friendsCared 位好友 🤝"
         if (groupAllDays > 0) parts += "好友分組全員到齊 $groupAllDays 天 🎉"
