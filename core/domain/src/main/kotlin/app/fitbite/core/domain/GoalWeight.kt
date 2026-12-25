@@ -50,4 +50,14 @@ object GoalWeight {
         val weeks = if (reached) 0 else ceil(abs(remaining) / KG_PER_WEEK).toInt()
         return Progress(fraction, if (reached) 0.0 else abs(remaining), weeks)
     }
+
+    /**
+     * 目標體重對應的每日目標：還要減就是 LOSE、還要增就是 GAIN、已達成就 MAINTAIN。
+     * 用來提醒「每日目標」和「目標體重」方向不一致的情況。
+     */
+    fun suggestedGoalType(currentKg: Double, goalKg: Double): app.fitbite.core.model.GoalType = when {
+        abs(goalKg - currentKg) < 0.3 -> app.fitbite.core.model.GoalType.MAINTAIN
+        goalKg < currentKg -> app.fitbite.core.model.GoalType.LOSE
+        else -> app.fitbite.core.model.GoalType.GAIN
+    }
 }

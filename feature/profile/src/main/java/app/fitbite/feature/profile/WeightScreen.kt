@@ -142,6 +142,8 @@ fun WeightRoute(
                     goal = state.goal,
                     heightCm = height,
                     currentKg = state.latest?.kg,
+                    dailyGoalType = state.goalType,
+                    onDailyGoalType = viewModel::setDailyGoalType,
                     onSet = viewModel::setGoal,
                     onClear = viewModel::clearGoal,
                 )
@@ -209,6 +211,8 @@ private fun GoalPanel(
     goal: WeightGoal?,
     heightCm: Double,
     currentKg: Double?,
+    dailyGoalType: app.fitbite.core.model.GoalType?,
+    onDailyGoalType: (app.fitbite.core.model.GoalType) -> Unit,
     onSet: (Double) -> Unit,
     onClear: () -> Unit,
 ) {
@@ -230,7 +234,7 @@ private fun GoalPanel(
                 LinearProgressIndicator(progress = { p.fraction }, modifier = Modifier.fillMaxWidth())
                 Text(
                     text = if (p.reached) {
-                        "達成目標了！接下來維持住就好，每日目標可以改成「維持」。"
+                        "達成目標了！接下來維持住就好。"
                     } else {
                         val eta = LocalDate.now().plusWeeks(p.weeksLeft.toLong())
                             .format(DateTimeFormatter.ofPattern("M 月", Locale.TRADITIONAL_CHINESE))
@@ -240,6 +244,16 @@ private fun GoalPanel(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                val suggested = if (p.reached) app.fitbite.core.model.GoalType.MAINTAIN
+                    else GoalWeight.suggestedGoalType(currentKg, goal.goalKg)
+                if (dailyGoalType != null && dailyGoalType != suggested) {
+                    val label = goalTypeLabel(suggested)
+                    Text(
+                        text = "你的每日熱量目標現在是「${goalTypeLabel(dailyGoalType)}」，跟這個目標體重方向不一樣。",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    TextButton(onClick = { onDailyGoalType(suggested) }) { Text("每日目標改成「$label」") }
+                }
             } else if (goal == null && !editing) {
                 Text(
                     "設定一個健康範圍內的目標，看看用健康速度大概要多久。",
@@ -320,4 +334,10 @@ private fun WeightChart(history: List<WeighIn>) {
             drawCircle(color = line, radius = 4.dp.toPx(), center = point(it), style = Stroke(width = 2.dp.toPx()))
         }
     }
+}
+
+private fun goalTypeLabel(type: app.fitbite.core.model.GoalType): String = when (type) {
+    app.fitbite.core.model.GoalType.LOSE -> "減重"
+    app.fitbite.core.model.GoalType.MAINTAIN -> "維持"
+    app.fitbite.core.model.GoalType.GAIN -> "增重"
 }

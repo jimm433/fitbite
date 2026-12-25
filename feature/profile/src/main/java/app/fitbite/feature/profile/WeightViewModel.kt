@@ -26,6 +26,8 @@ data class WeightUiState(
     val goal: WeightGoal? = null,
     /** 未滿 18 歲、懷孕或哺乳中：不提供目標體重。 */
     val goalRestricted: Boolean = false,
+    /** 目前的每日目標（減重／維持／增重）。 */
+    val goalType: app.fitbite.core.model.GoalType? = null,
 ) {
     val latest: WeighIn? get() = history.lastOrNull()
 
@@ -52,7 +54,7 @@ class WeightViewModel(
         profile.profile,
         goals.goal,
     ) { history, settings, goal ->
-        WeightUiState(history, settings?.heightCm, goal, settings?.weightGoalRestricted == true)
+        WeightUiState(history, settings?.heightCm, goal, settings?.weightGoalRestricted == true, settings?.goalType)
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WeightUiState(emptyList()))
 
@@ -69,6 +71,13 @@ class WeightViewModel(
         viewModelScope.launch {
             val current = uiState.value.latest?.kg ?: profile.profile.first()?.weightKg ?: goalKg
             goals.set(goalKg, current)
+        }
+    }
+
+    /** 把每日目標改成跟目標體重同方向（例如達成後改成「維持」）。 */
+    fun setDailyGoalType(type: app.fitbite.core.model.GoalType) {
+        viewModelScope.launch {
+            profile.profile.first()?.let { profile.save(it.copy(goalType = type)) }
         }
     }
 
