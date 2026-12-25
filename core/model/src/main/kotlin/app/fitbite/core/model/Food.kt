@@ -1,6 +1,9 @@
 package app.fitbite.core.model
 
-/** 食物資料，營養素皆為每 100 公克含量；缺值為 null。 */
+/**
+ * 食物資料，營養素皆為每 100 公克含量；缺值為 null。
+ * 外食、小吃這類有「一般份量」的食物另外帶 [servingG]（一份幾公克）與 [servingUnit]（碗、個、杯…）。
+ */
 data class Food(
     val id: String,
     val nameZh: String,
@@ -15,6 +18,9 @@ data class Food(
     val fiberG: Double?,
     val sodiumMg: Double?,
     val source: FoodSource,
+    val servingG: Double? = null,
+    val servingUnit: String? = null,
 )
 
-enum class FoodSource { TFDA, USER }
+/** TFDA：食藥署資料；COMMON：App 內建的常見外食估算值；USER：使用者自訂。 */
+enum class FoodSource { TFDA, COMMON, USER }

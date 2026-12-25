@@ -11,7 +11,7 @@ import app.fitbite.core.model.FoodSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** 食物搜尋。資料來自 App 內建的食藥署資料，存在本機 SQLite，離線可用。 */
+/** 食物搜尋。資料來自 App 內建的食藥署資料與常見外食估算值，存在本機 SQLite，離線可用。 */
 interface FoodRepository {
     suspend fun search(query: String, limit: Int = 50): List<Food>
 
@@ -39,7 +39,7 @@ interface FoodRepository {
 }
 
 /**
- * 食物資料庫。版本號跟著內建資料走：更新 foods_tfda.csv 時遞增 [DATA_VERSION]，
+ * 食物資料庫。版本號跟著內建資料走：更新 foods_tfda.csv 或 foods_common.csv 時遞增 [DATA_VERSION]，
  * App 啟動後會重建資料表並重新匯入。
  */
 internal class FoodDatabaseHelper(private val context: Context) :
@@ -61,20 +61,82 @@ internal class FoodDatabaseHelper(private val context: Context) :
                 sugar_g REAL,
                 fiber_g REAL,
                 sodium_mg REAL,
-                source TEXT NOT NULL
+                source TEXT NOT NULL,
+                serving_g REAL,
+                serving_unit TEXT
             )
             """.trimIndent(),
         )
-        importAsset(db)
+        importAssets(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE food ADD COLUMN serving_g REAL")
+            db.execSQL("ALTER TABLE food ADD COLUMN serving_unit TEXT")
+        }
         // 只重新匯入內建資料，保留使用者自訂食物（source = USER）。
-        db.execSQL("DELETE FROM food WHERE source = '${FoodSource.TFDA.name}'")
-        importAsset(db)
+        db.execSQL("DELETE FROM food WHERE source != '${FoodSource.USER.name}'")
+        importAssets(db)
     }
 
-    private fun importAsset(db: SQLiteDatabase) {
+    private fun importAssets(db: SQLiteDatabase) {
+        importTfda(db)
+        importCommon(db)
+    }
+
+    /**
+     * 常見外食：CSV 裡的營養素是「一份」的量（方便核對），匯入時換算成每 100 g，
+     * 並記下一份幾公克與單位。
+     */
+    private fun importCommon(db: SQLiteDatabase) {
+        db.beginTransaction()
+        try {
+            context.assets.open(COMMON_ASSET).bufferedReader(Charsets.UTF_8).useLines { lines ->
+                var header: List<String>? = null
+                lines.forEach { line ->
+                    if (line.isBlank()) return@forEach
+                    val fields = CsvParser.parseLine(line)
+                    if (header == null) {
+                        header = fields
+                        return@forEach
+                    }
+                    val row = header.zip(fields).toMap()
+                    val serving = row["serving_g"]?.toDoubleOrNull()?.takeIf { it > 0 } ?: return@forEach
+                    val kcal = row["kcal"]?.toDoubleOrNull() ?: return@forEach
+                    val per100 = 100.0 / serving
+                    val values = ContentValues().apply {
+                        put("id", row["id"].orEmpty())
+                        put("name_zh", row["name_zh"].orEmpty())
+                        put("alias", row["alias"].orEmpty())
+                        put("name_en", "")
+                        put("category", row["category"].orEmpty())
+                        put("kcal", kcal * per100)
+                        putScaled("protein_g", row["protein_g"], per100)
+                        putScaled("fat_g", row["fat_g"], per100)
+                        putScaled("carb_g", row["carb_g"], per100)
+                        putScaled("sugar_g", row["sugar_g"], per100)
+                        putScaled("fiber_g", row["fiber_g"], per100)
+                        putScaled("sodium_mg", row["sodium_mg"], per100)
+                        put("source", FoodSource.COMMON.name)
+                        put("serving_g", serving)
+                        put("serving_unit", row["unit"].orEmpty())
+                    }
+                    db.insertWithOnConflict("food", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+                }
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    private fun ContentValues.putScaled(key: String, text: String?, factor: Double) {
+        val value = text?.toDoubleOrNull()
+        if (value == null) putNull(key) else put(key, value * factor)
+    }
+
+    private fun importTfda(db: SQLiteDatabase) {
         db.beginTransaction()
         try {
             context.assets.open(ASSET_NAME).bufferedReader(Charsets.UTF_8).useLines { lines ->
@@ -119,7 +181,8 @@ internal class FoodDatabaseHelper(private val context: Context) :
 
     companion object {
         const val ASSET_NAME = "foods_tfda.csv"
-        const val DATA_VERSION = 2
+        const val COMMON_ASSET = "foods_common.csv"
+        const val DATA_VERSION = 3
     }
 }
 
@@ -154,7 +217,7 @@ internal class SqliteFoodRepository(private val helper: FoodDatabaseHelper) : Fo
                     WHEN name_zh LIKE ? ESCAPE '\' THEN 2
                     ELSE 3
                 END,
-                CASE WHEN source = 'USER' THEN 0 ELSE 1 END,
+                CASE source WHEN 'USER' THEN 0 WHEN 'COMMON' THEN 1 ELSE 2 END,
                 length(name_zh)
             LIMIT ?
         """.trimIndent()
@@ -219,6 +282,8 @@ internal class SqliteFoodRepository(private val helper: FoodDatabaseHelper) : Fo
         fiberG = doubleOrNull("fiber_g"),
         sodiumMg = doubleOrNull("sodium_mg"),
         source = FoodSource.valueOf(getString(getColumnIndexOrThrow("source"))),
+        servingG = doubleOrNull("serving_g"),
+        servingUnit = getColumnIndex("serving_unit").takeIf { it >= 0 && !isNull(it) }?.let { getString(it) },
     )
 
     private fun Cursor.doubleOrNull(column: String): Double? {

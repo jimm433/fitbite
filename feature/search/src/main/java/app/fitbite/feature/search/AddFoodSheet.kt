@@ -32,12 +32,12 @@ import app.fitbite.core.designsystem.component.PrimaryButton
 import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.designsystem.component.SegmentedSelector
 import app.fitbite.core.domain.DiaryMath
+import app.fitbite.core.domain.Portion
 import app.fitbite.core.model.Food
+import app.fitbite.core.model.FoodSource
 import app.fitbite.core.model.MealType
 import java.time.LocalTime
 import kotlin.math.roundToInt
-
-private val QUICK_GRAMS = listOf(50, 100, 150, 200, 300)
 
 /** 選份量與餐別後加入今天的紀錄。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,11 +83,23 @@ fun AddFoodSheet(
                         }
                     }
                 }
+                val perServing = Portion.kcalPerServing(food)
                 Text(
-                    text = "每 100 g ${food.kcalPer100g.roundToInt()} 大卡",
+                    text = if (perServing != null && food.servingG != null) {
+                        "${Portion.describe(food, food.servingG!!)}約 $perServing 大卡"
+                    } else {
+                        "每 100 g ${food.kcalPer100g.roundToInt()} 大卡"
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (food.source == FoodSource.COMMON) {
+                    Text(
+                        text = "外食的份量和熱量是一般估算，各家店會有差異",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -99,11 +111,18 @@ fun AddFoodSheet(
                     placeholder = "100",
                     isError = gramsText.isNotEmpty() && grams == null,
                 )
+                if (food.servingG != null && grams != null) {
+                    Text(
+                        text = Portion.describe(food, grams),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    QUICK_GRAMS.forEach { g ->
-                        val selected = grams == g.toDouble()
+                    Portion.options(food).forEach { option ->
+                        val selected = grams == option.grams
                         Text(
-                            text = "$g g",
+                            text = option.label,
                             style = MaterialTheme.typography.labelLarge,
                             color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier
@@ -112,7 +131,7 @@ fun AddFoodSheet(
                                     if (selected) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.surfaceContainer,
                                 )
-                                .clickable { gramsText = g.toString() }
+                                .clickable { gramsText = option.grams.cleanGrams() }
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                         )
                     }

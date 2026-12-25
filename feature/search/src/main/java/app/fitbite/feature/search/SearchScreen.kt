@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import app.fitbite.core.designsystem.component.PillButton
+import app.fitbite.core.domain.Portion
 import app.fitbite.core.domain.MealRoulette
 import app.fitbite.core.designsystem.component.heroBackground
 import app.fitbite.core.designsystem.theme.LocalBrandPalette
@@ -76,7 +77,7 @@ fun SearchRoute(
             query = query,
             results = results,
             onQueryChange = viewModel::onQueryChange,
-            onFoodClick = { selected = RecentFood(it, 100.0) },
+            onFoodClick = { selected = RecentFood(it, Portion.defaultGrams(it)) },
             recent = recent,
             favorites = favorites,
             onRecentClick = { selected = it },
@@ -260,7 +261,7 @@ private fun FoodRow(food: Food, onClick: () -> Unit, lastGrams: Double? = null, 
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(text = food.nameZh, style = MaterialTheme.typography.titleMedium)
             val sub = listOfNotNull(
-                lastGrams?.let { "$gramsPrefix ${it.roundToInt()} g" },
+                lastGrams?.let { "$gramsPrefix ${Portion.describe(food, it)}" },
                 food.alias.takeIf { it.isNotBlank() && it != food.nameZh },
                 food.category.takeIf { it.isNotBlank() },
             ).joinToString(" · ")
@@ -280,9 +281,10 @@ private fun FoodRow(food: Food, onClick: () -> Unit, lastGrams: Double? = null, 
             )
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text(text = "${food.kcalPer100g.roundToInt()}", style = MaterialTheme.typography.titleLarge)
+            val perServing = Portion.kcalPerServing(food)
+            Text(text = "${perServing ?: food.kcalPer100g.roundToInt()}", style = MaterialTheme.typography.titleLarge)
             Text(
-                text = "大卡",
+                text = if (perServing != null) "大卡／1 ${food.servingUnit}" else "大卡／100 g",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
