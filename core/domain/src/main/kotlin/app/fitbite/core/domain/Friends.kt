@@ -325,6 +325,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 5/23 世界海龜日：像海龜一樣慢慢來，也想想乾淨的海洋。 */
     TURTLE_DAY("世界海龜日", "世界海龜日，今天就像海龜一樣慢慢來，不用急 🐢"),
+
+    /** 4/30 國際爵士樂日：放一首喜歡的音樂，讓心情輕鬆一點。 */
+    JAZZ_DAY("國際爵士樂日", "國際爵士樂日，放一首輕鬆的音樂，讓今天慢慢放鬆 🎷"),
     /** 4/22 世界地球日：一起做一件對地球好的小事。 */
     EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
@@ -804,6 +807,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             THEATRE_DAY -> "一起當自己的主角 🎭"
             SPACE_DAY -> "一起看看天空 🚀"
             TURTLE_DAY -> "一起慢慢來 🐢"
+            JAZZ_DAY -> "一起聽首音樂 🎷"
             HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
@@ -939,6 +943,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             THEATRE_DAY -> "🎭"
             SPACE_DAY -> "🚀"
             TURTLE_DAY -> "🐢"
+            JAZZ_DAY -> "🎷"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -1003,6 +1008,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 THEATRE_DAY -> "世界戲劇日"
                 SPACE_DAY -> "國際太空日"
                 TURTLE_DAY -> "世界海龜日"
+                JAZZ_DAY -> "國際爵士樂日"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -1068,6 +1074,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 THEATRE_DAY -> "今天收到 $count 份戲劇日祝福 🎭"
                 SPACE_DAY -> "今天收到 $count 份太空日祝福 🚀"
                 TURTLE_DAY -> "今天收到 $count 份海龜日祝福 🐢"
+                JAZZ_DAY -> "今天收到 $count 份爵士樂日祝福 🎷"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -1179,6 +1186,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 3 && d.dayOfMonth == 27 -> THEATRE_DAY
                 d.monthValue == 4 && d.dayOfMonth == 12 -> SPACE_DAY
                 d.monthValue == 5 && d.dayOfMonth == 23 -> TURTLE_DAY
+                d.monthValue == 4 && d.dayOfMonth == 30 -> JAZZ_DAY
                 else -> null
             }
         }
