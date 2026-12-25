@@ -253,6 +253,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 5/15 國際家庭日：祝好友和家人都好。 */
     FAMILY_DAY("國際家庭日", "國際家庭日，祝你和家人都平安健康 🏡"),
+
+    /** 12/5 國際志工日：謝謝彼此平常的小小幫忙。 */
+    VOLUNTEER_DAY("國際志工日", "國際志工日，謝謝你平常總是幫大家 🤲"),
     /** 4/22 世界地球日：一起做一件對地球好的小事。 */
     EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
@@ -588,6 +591,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             GRATITUDE_DAY -> "我也謝謝你 🙏"
             ANIMAL_DAY -> "我的夥伴也跟你問好 🐾"
             FAMILY_DAY -> "也祝你家人都好 🏡"
+            VOLUNTEER_DAY -> "你也是，謝謝你的幫忙 🤲"
             HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
@@ -679,6 +683,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             GRATITUDE_DAY -> "🙏"
             ANIMAL_DAY -> "🐾"
             FAMILY_DAY -> "🏡"
+            VOLUNTEER_DAY -> "🤲"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -719,6 +724,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 GRATITUDE_DAY -> "世界感恩日"
                 ANIMAL_DAY -> "世界動物日"
                 FAMILY_DAY -> "國際家庭日"
+                VOLUNTEER_DAY -> "國際志工日"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -760,6 +766,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 GRATITUDE_DAY -> "今天收到 $count 份感謝 🙏"
                 ANIMAL_DAY -> "今天夥伴收到 $count 聲問好 🐾"
                 FAMILY_DAY -> "今天收到 $count 份給家人的祝福 🏡"
+                VOLUNTEER_DAY -> "今天收到 $count 聲謝謝 🤲"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -847,6 +854,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 9 && d.dayOfMonth == 21 -> GRATITUDE_DAY
                 d.monthValue == 10 && d.dayOfMonth == 4 -> ANIMAL_DAY
                 d.monthValue == 5 && d.dayOfMonth == 15 -> FAMILY_DAY
+                d.monthValue == 12 && d.dayOfMonth == 5 -> VOLUNTEER_DAY
                 else -> null
             }
         }
