@@ -292,6 +292,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 3/3 世界野生動植物日：一起出門走走，看看身邊的花草和小動物。 */
     WILDLIFE_DAY("世界野生動植物日", "世界野生動植物日，今天出門看看路邊的花草和小動物吧 🦒"),
+
+    /** 7/28 世界自然保育日：找一棵樹、一片草地，一起親近大自然。 */
+    NATURE_DAY("世界自然保育日", "世界自然保育日，今天找個綠綠的地方走走吧 🌳"),
     /** 4/22 世界地球日：一起做一件對地球好的小事。 */
     EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
@@ -694,6 +697,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             PHOTO_DAY -> "我也拍了一張小風景 📷"
             EMOJI_DAY -> "我今天的心情是 😀"
             WILDLIFE_DAY -> "我也去看看身邊的花草 🦒"
+            NATURE_DAY -> "我也去綠地走走 🌳"
             HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
@@ -807,6 +811,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             PHOTO_DAY -> "📷"
             EMOJI_DAY -> "😀"
             WILDLIFE_DAY -> "🦒"
+            NATURE_DAY -> "🌳"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -860,6 +865,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 PHOTO_DAY -> "世界攝影日"
                 EMOJI_DAY -> "世界表情符號日"
                 WILDLIFE_DAY -> "世界野生動植物日"
+                NATURE_DAY -> "世界自然保育日"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -914,6 +920,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 PHOTO_DAY -> "今天收到 $count 份攝影日祝福 📷"
                 EMOJI_DAY -> "今天收到 $count 個表情祝福 😀"
                 WILDLIFE_DAY -> "今天收到 $count 份野生動植物日祝福 🦒"
+                NATURE_DAY -> "今天收到 $count 份自然保育日祝福 🌳"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -1014,6 +1021,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 8 && d.dayOfMonth == 19 -> PHOTO_DAY
                 d.monthValue == 7 && d.dayOfMonth == 17 -> EMOJI_DAY
                 d.monthValue == 3 && d.dayOfMonth == 3 -> WILDLIFE_DAY
+                d.monthValue == 7 && d.dayOfMonth == 28 -> NATURE_DAY
                 else -> null
             }
         }
