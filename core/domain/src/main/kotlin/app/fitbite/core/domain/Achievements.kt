@@ -464,6 +464,14 @@ object Achievements {
             listOf(stats.freshAirsReceived, stats.waterBottlesReceived, stats.warmUpsReceived, stats.goodLucksReceived).count { it > 0 }, 4,
         ),
         Badge(
+            "home_reset_trio", "週末居家整頓", "揪過好友整理一下、一起下廚，也一起備餐",
+            listOf(stats.tidyUpsSent, stats.cooksSent, stats.mealPrepsSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "home_reset_recv_trio", "家裡也被照顧", "收過好友揪你整理一下、一起下廚和備餐",
+            listOf(stats.tidyUpsReceived, stats.cooksReceived, stats.mealPrepsReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
