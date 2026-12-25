@@ -778,6 +778,14 @@ object Achievements {
             listOf(stats.lifeTipsReceived, stats.learnNewReceived, stats.tidyUpsReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "four_seasons_trio", "感受四季", "跟好友聊過喜歡的季節、揪過看夕陽，也分享過風景",
+            listOf(stats.seasonsSent, stats.sunsetsSent, stats.sceneriesSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "four_seasons_recv_trio", "收到四季的風景", "收過好友的季節故事、夕陽邀約和風景分享",
+            listOf(stats.seasonsReceived, stats.sunsetsReceived, stats.sceneriesReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
