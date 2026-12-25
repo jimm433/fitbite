@@ -562,6 +562,14 @@ object Achievements {
             listOf(stats.recipesReceived, stats.cooksReceived, stats.mealPrepsReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "warm_heart_trio", "暖心三連發", "跟好友說過想到你了，也抱抱過、誇過好友",
+            listOf(stats.thinkingOfYouSent, stats.hugsSent, stats.praisesSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "warm_heart_recv_trio", "被溫暖包圍", "收過好友的想到你了、抱抱和誇誇",
+            listOf(stats.thinkingOfYouReceived, stats.hugsReceived, stats.praisesReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
