@@ -93,7 +93,8 @@ class WeeklyRecapWorker(context: Context, params: WorkerParameters) : CoroutineW
             sunsets = SocialStats.sunsetsBetween(ctx, weekStart, today),
             journals = SocialStats.journalsBetween(ctx, weekStart, today),
             freshAirs = SocialStats.freshAirsBetween(ctx, weekStart, today),
-            tidyUps = SocialStats.tidyUpsBetween(ctx, weekStart, today))
+            tidyUps = SocialStats.tidyUpsBetween(ctx, weekStart, today),
+            hobbies = SocialStats.hobbiesBetween(ctx, weekStart, today))
         if (notify(ctx, "${mascot.nameZh}的一週回顧", text)) {
             prefs.edit().putLong(KEY_LAST_WEEK, weekStart).apply()
         }
