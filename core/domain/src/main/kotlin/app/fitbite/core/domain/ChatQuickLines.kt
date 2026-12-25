@@ -239,6 +239,7 @@ object ChatQuickLines {
             FriendInteraction.THINKING_OF_YOU in got -> "被想到好開心，我也想到你 💭"
             FriendInteraction.SEND_SMILE in got -> "收到微笑了，也回你一個 🙂"
             FriendInteraction.PUZZLE in got -> "收到謎題了，我想想 🧩"
+            FriendInteraction.ANIMAL_TALK in got -> "謝謝你跟我聊動物，好療癒 🐨"
             FriendInteraction.SMALL_WIN in got -> "謝謝你分享小進步，真的很棒 👣"
             FriendInteraction.SEASON in got -> "謝謝你跟我聊季節，好有畫面 🍂"
             FriendInteraction.LIFE_TIP in got -> "謝謝你的小撇步，學到了 🪄"
