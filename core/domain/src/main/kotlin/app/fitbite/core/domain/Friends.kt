@@ -343,6 +343,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 7/20 國際象棋日：一起動動腦 */
     CHESS_DAY("國際象棋日", "國際象棋日，改天一起下盤棋、動動腦吧 ♟️"),
+
+    /** 11/10 世界科學日：一起保持好奇心 */
+    SCIENCE_DAY("世界科學日", "世界科學日，一起保持好奇心、發現生活小驚喜 🔬"),
     /** 4/22 世界地球日：一起做一件對地球好的小事。 */
     EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
@@ -870,6 +873,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             SLOTH_DAY -> "一起慢慢來 🦥"
             LITERACY_DAY -> "也寫一句給你 ✏️"
             CHESS_DAY -> "來下一盤 ♟️"
+            SCIENCE_DAY -> "一起保持好奇 🔬"
             HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
@@ -1018,6 +1022,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             SLOTH_DAY -> "🦥"
             LITERACY_DAY -> "✏️"
             CHESS_DAY -> "♟️"
+            SCIENCE_DAY -> "🔬"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -1088,6 +1093,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 SLOTH_DAY -> "國際樹懶日"
                 LITERACY_DAY -> "國際識字日"
                 CHESS_DAY -> "國際象棋日"
+                SCIENCE_DAY -> "世界科學日"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -1159,6 +1165,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 SLOTH_DAY -> "收到慢慢來的祝福"
                 LITERACY_DAY -> "收到一句手寫心意"
                 CHESS_DAY -> "收到下棋邀約"
+                SCIENCE_DAY -> "收到好奇心祝福"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -1276,6 +1283,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 10 && d.dayOfMonth == 20 -> SLOTH_DAY
                 d.monthValue == 9 && d.dayOfMonth == 8 -> LITERACY_DAY
                 d.monthValue == 7 && d.dayOfMonth == 20 -> CHESS_DAY
+                d.monthValue == 11 && d.dayOfMonth == 10 -> SCIENCE_DAY
                 else -> null
             }
         }
