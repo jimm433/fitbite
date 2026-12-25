@@ -289,6 +289,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 7/17 世界表情符號日：用一個表情說說今天的心情。 */
     EMOJI_DAY("世界表情符號日", "世界表情符號日，用一個表情跟我說說今天的心情吧 😀"),
+
+    /** 3/3 世界野生動植物日：一起出門走走，看看身邊的花草和小動物。 */
+    WILDLIFE_DAY("世界野生動植物日", "世界野生動植物日，今天出門看看路邊的花草和小動物吧 🦒"),
     /** 4/22 世界地球日：一起做一件對地球好的小事。 */
     EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
@@ -690,6 +693,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             MOTHERS_DAY -> "我也跟家人說謝謝了 💐"
             PHOTO_DAY -> "我也拍了一張小風景 📷"
             EMOJI_DAY -> "我今天的心情是 😀"
+            WILDLIFE_DAY -> "我也去看看身邊的花草 🦒"
             HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
@@ -802,6 +806,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             MOTHERS_DAY -> "💐"
             PHOTO_DAY -> "📷"
             EMOJI_DAY -> "😀"
+            WILDLIFE_DAY -> "🦒"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -854,6 +859,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 MOTHERS_DAY -> "母親節"
                 PHOTO_DAY -> "世界攝影日"
                 EMOJI_DAY -> "世界表情符號日"
+                WILDLIFE_DAY -> "世界野生動植物日"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -907,6 +913,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 MOTHERS_DAY -> "今天收到 $count 份母親節祝福 💐"
                 PHOTO_DAY -> "今天收到 $count 份攝影日祝福 📷"
                 EMOJI_DAY -> "今天收到 $count 個表情祝福 😀"
+                WILDLIFE_DAY -> "今天收到 $count 份野生動植物日祝福 🦒"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -1006,6 +1013,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 5 && d.dayOfMonth in 8..14 && d.dayOfWeek == java.time.DayOfWeek.SUNDAY -> MOTHERS_DAY
                 d.monthValue == 8 && d.dayOfMonth == 19 -> PHOTO_DAY
                 d.monthValue == 7 && d.dayOfMonth == 17 -> EMOJI_DAY
+                d.monthValue == 3 && d.dayOfMonth == 3 -> WILDLIFE_DAY
                 else -> null
             }
         }
