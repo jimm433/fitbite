@@ -694,6 +694,14 @@ object Achievements {
             listOf(stats.gratefulsReceived, stats.goodThingsReceived, stats.journalsReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "explorer_trio", "小小探險家", "跟好友聊過想去的地方、分享過風景，也揪過野餐",
+            listOf(stats.placesSent, stats.sceneriesSent, stats.picnicsSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "explorer_recv_trio", "被邀去走走", "收過好友想去的地方、風景分享和野餐邀約",
+            listOf(stats.placesReceived, stats.sceneriesReceived, stats.picnicsReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
