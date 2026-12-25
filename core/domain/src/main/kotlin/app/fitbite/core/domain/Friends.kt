@@ -265,6 +265,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 1/21 國際擁抱日：送好友一個大大的擁抱。 */
     HUG_DAY("國際擁抱日", "國際擁抱日，送你一個大大的擁抱 🫂"),
+
+    /** 7/3 國際無塑袋日：一起帶環保袋出門。 */
+    BAG_FREE_DAY("國際無塑袋日", "國際無塑袋日，今天一起帶環保袋出門吧 🛍️"),
     /** 4/22 世界地球日：一起做一件對地球好的小事。 */
     EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
@@ -628,6 +631,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             TEA_DAY -> "我也泡一杯了 🍵"
             VEG_DAY -> "好，我也多吃一份菜 🥦"
             HUG_DAY -> "也給你一個擁抱 🫂"
+            BAG_FREE_DAY -> "我也帶好環保袋了 🛍️"
             HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
@@ -727,6 +731,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             TEA_DAY -> "🍵"
             VEG_DAY -> "🥦"
             HUG_DAY -> "🫂"
+            BAG_FREE_DAY -> "🛍️"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -771,6 +776,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 TEA_DAY -> "國際茶日"
                 VEG_DAY -> "世界蔬食日"
                 HUG_DAY -> "國際擁抱日"
+                BAG_FREE_DAY -> "國際無塑袋日"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -816,6 +822,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 TEA_DAY -> "今天收到 $count 杯好茶 🍵"
                 VEG_DAY -> "今天收到 $count 份蔬菜祝福 🥦"
                 HUG_DAY -> "今天收到 $count 個擁抱 🫂"
+                BAG_FREE_DAY -> "今天收到 $count 份環保提醒 🛍️"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -907,6 +914,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 5 && d.dayOfMonth == 21 -> TEA_DAY
                 d.monthValue == 11 && d.dayOfMonth == 1 -> VEG_DAY
                 d.monthValue == 1 && d.dayOfMonth == 21 -> HUG_DAY
+                d.monthValue == 7 && d.dayOfMonth == 3 -> BAG_FREE_DAY
                 else -> null
             }
         }
