@@ -219,6 +219,7 @@ object FriendFeed {
         FriendInteraction.FUNNY -> "想跟你分享一件好笑的事 😄 回一聲吧"
         FriendInteraction.RECIPE -> "跟你分享一道簡單料理 🍳 回一聲吧"
         FriendInteraction.THINKING_OF_YOU -> "剛剛想到你了 💭 回一聲吧"
+        FriendInteraction.SCENERY -> "跟你分享路上看到的風景 🏞️ 回一聲吧"
         FriendInteraction.BREATHE -> "陪你一起深呼吸 🍃 回一聲吧"
         FriendInteraction.WARM_UP -> "提醒你天冷穿暖一點 🧣 回一聲吧"
         FriendInteraction.COOL_DOWN -> "提醒你天熱多喝水 🧊 回一聲吧"
