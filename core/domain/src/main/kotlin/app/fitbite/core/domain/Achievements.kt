@@ -850,6 +850,14 @@ object Achievements {
             listOf(stats.scentTalksReceived, stats.freshAirsReceived, stats.plantCaresReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "colorful_days_trio", "繽紛的日子", "跟好友聊過喜歡的顏色、分享過風景，也揪過看夕陽",
+            listOf(stats.colorTalksSent, stats.sceneriesSent, stats.sunsetsSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "colorful_days_recv_trio", "收到滿滿色彩", "收過好友的顏色話題、風景分享和夕陽邀約",
+            listOf(stats.colorTalksReceived, stats.sceneriesReceived, stats.sunsetsReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
