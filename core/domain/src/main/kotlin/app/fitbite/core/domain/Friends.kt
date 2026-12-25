@@ -283,6 +283,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 5 月第二個週日 母親節：一起跟照顧我們的家人說聲謝謝。 */
     MOTHERS_DAY("母親節", "母親節，今天一起跟照顧我們的家人說聲謝謝吧 💐"),
+
+    /** 8/19 世界攝影日：拍一張今天的小風景。 */
+    PHOTO_DAY("世界攝影日", "世界攝影日，一起拍一張今天看到的小風景吧 📷"),
     /** 4/22 世界地球日：一起做一件對地球好的小事。 */
     EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
@@ -670,6 +673,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             PICNIC_DAY -> "我也想去野餐了 🧺"
             FATHERS_DAY -> "我也跟家人說謝謝了 👔"
             MOTHERS_DAY -> "我也跟家人說謝謝了 💐"
+            PHOTO_DAY -> "我也拍了一張小風景 📷"
             HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
@@ -778,6 +782,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             PICNIC_DAY -> "🧺"
             FATHERS_DAY -> "👔"
             MOTHERS_DAY -> "💐"
+            PHOTO_DAY -> "📷"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -828,6 +833,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 PICNIC_DAY -> "國際野餐日"
                 FATHERS_DAY -> "父親節"
                 MOTHERS_DAY -> "母親節"
+                PHOTO_DAY -> "世界攝影日"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -879,6 +885,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 PICNIC_DAY -> "今天收到 $count 份野餐邀請 🧺"
                 FATHERS_DAY -> "今天收到 $count 份父親節祝福 👔"
                 MOTHERS_DAY -> "今天收到 $count 份母親節祝福 💐"
+                PHOTO_DAY -> "今天收到 $count 份攝影日祝福 📷"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -976,6 +983,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 6 && d.dayOfMonth == 18 -> PICNIC_DAY
                 d.monthValue == 8 && d.dayOfMonth == 8 -> FATHERS_DAY
                 d.monthValue == 5 && d.dayOfMonth in 8..14 && d.dayOfWeek == java.time.DayOfWeek.SUNDAY -> MOTHERS_DAY
+                d.monthValue == 8 && d.dayOfMonth == 19 -> PHOTO_DAY
                 else -> null
             }
         }
