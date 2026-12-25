@@ -550,6 +550,14 @@ object Achievements {
             listOf(stats.funniesReceived, stats.goodThingsReceived, stats.praisesReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "recipe_kitchen_trio", "廚房三人行", "跟好友分享過食譜、揪過下廚，也一起備過餐",
+            listOf(stats.recipesSent, stats.cooksSent, stats.mealPrepsSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "recipe_kitchen_recv_trio", "被餵飽滿滿心意", "收過好友分享的食譜、下廚邀約和備餐邀約",
+            listOf(stats.recipesReceived, stats.cooksReceived, stats.mealPrepsReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
