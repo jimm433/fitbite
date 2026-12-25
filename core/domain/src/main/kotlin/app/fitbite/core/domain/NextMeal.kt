@@ -30,7 +30,42 @@ object NextMeal {
         val label: String get() = friendlyNames[food.id] ?: food.nameZh
     }
 
-    data class Plan(val mealBudgetKcal: Int, val proteinGapG: Int, val suggestions: List<Suggestion>, val light: Boolean)
+    data class Plan(
+        val mealBudgetKcal: Int,
+        val proteinGapG: Int,
+        val suggestions: List<Suggestion>,
+        val light: Boolean,
+        /** 外食的話可以點什麼（1 份就差不多這餐的量）。 */
+        val eatOut: List<EatOut> = emptyList(),
+    )
+
+    data class EatOut(val food: Food, val kcal: Int, val proteinG: Int, val unit: String)
+
+    private val BREAKFAST_CATEGORIES = setOf("早餐", "麵包", "超商")
+    private val MEAL_CATEGORIES = setOf("飯類", "麵類", "便當", "小吃", "日式", "韓式", "粥", "點心")
+
+    /**
+     * 外食推薦：從有一般份量的常見外食裡，挑 1 份熱量落在這餐預算 6～10 成的主餐，
+     * 蛋白質不夠時蛋白質多的優先。只剩輕食時不推外食。
+     */
+    fun eatOut(commons: List<Food>, budgetKcal: Int, proteinGapG: Int, hour: Int, light: Boolean, limit: Int = 3): List<EatOut> {
+        if (light) return emptyList()
+        val categories = if (hour < 10) BREAKFAST_CATEGORIES else MEAL_CATEGORIES
+        return commons.asSequence()
+            .filter { it.servingG != null && it.category in categories }
+            .map { f ->
+                val g = f.servingG!!
+                EatOut(f, (f.kcalPer100g * g / 100).roundToInt(), ((f.proteinG ?: 0.0) * g / 100).roundToInt(), f.servingUnit.orEmpty())
+            }
+            .filter { it.kcal in (budgetKcal * 0.6).roundToInt()..budgetKcal }
+            .sortedWith(
+                if (proteinGapG > 10) compareByDescending<EatOut> { it.proteinG.toDouble() / it.kcal.coerceAtLeast(1) }
+                else compareByDescending { it.kcal },
+            )
+            .distinctBy { it.food.category }
+            .take(limit)
+            .toList()
+    }
 
     /** 依時間估計今天還剩幾餐（含正在吃的這餐）。 */
     fun mealsLeft(hour: Int): Int = when {
@@ -40,7 +75,7 @@ object NextMeal {
         else -> 0
     }
 
-    fun plan(candidates: List<Food>, remainingKcal: Int, proteinGapG: Int, hour: Int): Plan {
+    fun plan(candidates: List<Food>, remainingKcal: Int, proteinGapG: Int, hour: Int, commons: List<Food> = emptyList()): Plan {
         val left = mealsLeft(hour)
         val light = left == 0 || remainingKcal < 250
         val budget = if (light) remainingKcal.coerceIn(100, 200) else (remainingKcal / left).coerceIn(250, 700)
@@ -71,6 +106,7 @@ object NextMeal {
             proteinGapG = proteinGapG.coerceAtLeast(0),
             suggestions = ordered.distinctBy { it.food.category }.take(3),
             light = light,
+            eatOut = eatOut(commons, budget, proteinGapG, hour, light),
         )
     }
 }

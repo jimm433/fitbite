@@ -82,6 +82,8 @@ class DashboardViewModel(
 
     private val candidates = flow { emit(runCatching { foods.getByIds(NextMeal.candidateIds) }.getOrDefault(emptyList())) }
 
+    private val commons = flow { emit(runCatching { foods.commonFoods() }.getOrDefault(emptyList())) }
+
     /** 每分鐘檢查一次日期與小時，讓跨日與角色動作自動更新。 */
     private val clock = flow {
         while (true) {
@@ -164,13 +166,14 @@ class DashboardViewModel(
             hour = hour,
             waterGoalMl = Hydration.goalMl(settings.weightKg),
         )
-    }.combine(candidates) { state, foods ->
+    }.combine(combine(candidates, commons) { a, b -> a to b }) { state, (foods, eatOut) ->
         state.copy(
             nextMeal = NextMeal.plan(
                 candidates = foods,
                 remainingKcal = state.target.kcal - state.consumedKcal,
                 proteinGapG = state.target.proteinG - state.consumedProteinG,
                 hour = state.hour,
+                commons = eatOut,
             ),
         )
     }.combine(todayWater) { state, ml -> state.copy(waterMl = ml) }

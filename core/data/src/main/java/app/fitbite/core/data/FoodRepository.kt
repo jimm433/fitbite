@@ -27,6 +27,9 @@ interface FoodRepository {
     /** 使用者自己新增的食物，新的在前。 */
     suspend fun customFoods(): List<Food>
 
+    /** 內建的常見外食（有一般份量），下一餐外食推薦用。 */
+    suspend fun commonFoods(): List<Food> = emptyList()
+
     /** 刪除自訂食物（內建資料不能刪）。已記錄的紀錄不受影響。 */
     suspend fun deleteCustom(id: String)
 
@@ -272,6 +275,12 @@ internal class SqliteFoodRepository(private val helper: FoodDatabaseHelper) : Fo
         }
         helper.writableDatabase.insertWithOnConflict("food", null, values, SQLiteDatabase.CONFLICT_REPLACE)
         saved
+    }
+
+    override suspend fun commonFoods(): List<Food> = withContext(Dispatchers.IO) {
+        helper.readableDatabase.rawQuery("SELECT * FROM food WHERE source = 'COMMON'", null).use { c ->
+            buildList { while (c.moveToNext()) add(c.toFood()) }
+        }
     }
 
     override suspend fun customFoods(): List<Food> = withContext(Dispatchers.IO) {
