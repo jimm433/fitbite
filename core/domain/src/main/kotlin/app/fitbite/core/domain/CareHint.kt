@@ -130,6 +130,8 @@ object CareHint {
 
     fun journalLine(n: Int): String? = if (n > 0) "✍️ 今天有 $n 位好友揪你寫一句日記" else null
 
+    fun freshAirLine(n: Int): String? = if (n > 0) "🪟 今天有 $n 位好友揪你開窗透透氣" else null
+
     fun brunchLine(n: Int): String? = if (n > 0) "🥞 今天有 $n 位好友揪你吃早午餐" else null
 
     fun eveningWalkLine(n: Int): String? = if (n > 0) "🌙 今天有 $n 位好友揪你飯後散步" else null
