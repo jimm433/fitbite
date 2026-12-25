@@ -6,9 +6,11 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.fitbite.core.data.BarcodeLookup
 import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.FavoriteRepository
 import app.fitbite.core.data.FoodRepository
+import app.fitbite.core.domain.BarcodeFood
 import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.model.Food
 import app.fitbite.core.model.MealType
@@ -64,6 +66,25 @@ class SearchViewModel(
 
     fun onQueryChange(value: String) {
         _query.value = value
+    }
+
+    /**
+     * 掃到條碼：先找手機裡存過的，沒有再上網查；查到就存起來（之後離線也找得到）。
+     */
+    fun lookupBarcode(code: String, then: (BarcodeLookup.Result) -> Unit) {
+        viewModelScope.launch {
+            val local = repository.getByIds(listOf(BarcodeFood.idFor(code))).firstOrNull()
+            if (local != null) {
+                then(BarcodeLookup.Result.Found(local))
+                return@launch
+            }
+            val result = BarcodeLookup.lookup(code)
+            if (result is BarcodeLookup.Result.Found) {
+                then(BarcodeLookup.Result.Found(repository.saveScanned(result.food)))
+            } else {
+                then(result)
+            }
+        }
     }
 
     /** 存自訂食物，存好後交給 [then]（例如接著打開加入紀錄的面板）。 */

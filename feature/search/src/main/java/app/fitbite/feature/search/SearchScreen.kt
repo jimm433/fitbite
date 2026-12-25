@@ -6,6 +6,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import app.fitbite.core.designsystem.component.PillButton
 import app.fitbite.core.domain.Portion
+import app.fitbite.core.domain.BarcodeFood
+import app.fitbite.core.data.BarcodeLookup
+import androidx.activity.compose.rememberLauncherForActivityResult
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import app.fitbite.core.domain.MealRoulette
 import app.fitbite.core.designsystem.component.heroBackground
 import app.fitbite.core.designsystem.theme.LocalBrandPalette
@@ -71,6 +76,26 @@ fun SearchRoute(
     var creating by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    var scanning by remember { mutableStateOf(false) }
+    val scanner = rememberLauncherForActivityResult(ScanContract()) { result ->
+        val code = result.contents?.trim() ?: return@rememberLauncherForActivityResult
+        if (!BarcodeFood.isProductCode(code)) {
+            scope.launch { snackbar.showSnackbar("這不是商品條碼，請掃包裝上的條碼") }
+            return@rememberLauncherForActivityResult
+        }
+        scanning = true
+        viewModel.lookupBarcode(code) { r ->
+            scanning = false
+            when (r) {
+                is BarcodeLookup.Result.Found -> selected = RecentFood(r.food, Portion.defaultGrams(r.food))
+                BarcodeLookup.Result.NotFound -> {
+                    creating = true
+                    scope.launch { snackbar.showSnackbar("資料庫裡還沒有這個商品，照包裝上的營養標示填一次就好") }
+                }
+                BarcodeLookup.Result.Offline -> scope.launch { snackbar.showSnackbar("連不上網路，等等再掃一次") }
+            }
+        }
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         SearchScreen(
@@ -82,6 +107,8 @@ fun SearchRoute(
             favorites = favorites,
             onRecentClick = { selected = it },
             onCreateCustom = { creating = true },
+            onScan = { if (!scanning) scanner.launch(barcodeScanOptions()) },
+            scanning = scanning,
         )
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
     }
@@ -129,9 +156,14 @@ fun SearchScreen(
     favorites: List<RecentFood> = emptyList(),
     onRecentClick: (RecentFood) -> Unit = {},
     onCreateCustom: () -> Unit = {},
+    onScan: () -> Unit = {},
+    scanning: Boolean = false,
 ) {
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = 24.dp)) {
-        Text(text = "搜尋食物", style = MaterialTheme.typography.headlineLarge)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(text = "搜尋食物", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.weight(1f))
+            PillButton(text = if (scanning) "查詢中…" else "📷 掃條碼", onClick = onScan)
+        }
         SearchField(
             query = query,
             onQueryChange = onQueryChange,
@@ -331,3 +363,9 @@ private fun Hint(text: String) {
 }
 
 private fun Double?.fmt(): String = if (this == null) "—" else "${"%.1f".format(this).removeSuffix(".0")} g"
+
+private fun barcodeScanOptions(): ScanOptions = ScanOptions()
+    .setDesiredBarcodeFormats(ScanOptions.EAN_13, ScanOptions.EAN_8, ScanOptions.UPC_A)
+    .setPrompt("對準包裝上的條碼")
+    .setBeepEnabled(false)
+    .setOrientationLocked(false)

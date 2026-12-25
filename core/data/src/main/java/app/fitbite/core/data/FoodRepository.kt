@@ -18,6 +18,9 @@ interface FoodRepository {
     /** 新增自訂食物（營養素以每 100 g 存），回傳存好的食物。 */
     suspend fun addCustom(food: Food): Food
 
+    /** 存下掃條碼查到的食物（id 固定，同一個條碼再掃會覆蓋），之後離線也找得到。 */
+    suspend fun saveScanned(food: Food): Food
+
     /** 依 id 取出多筆食物，找不到的略過。 */
     suspend fun getByIds(ids: List<String>): List<Food>
 
@@ -245,6 +248,29 @@ internal class SqliteFoodRepository(private val helper: FoodDatabaseHelper) : Fo
             put("source", saved.source.name)
         }
         helper.writableDatabase.insertOrThrow("food", null, values)
+        saved
+    }
+
+    override suspend fun saveScanned(food: Food): Food = withContext(Dispatchers.IO) {
+        val saved = food.copy(source = FoodSource.USER)
+        val values = ContentValues().apply {
+            put("id", saved.id)
+            put("name_zh", saved.nameZh)
+            put("alias", saved.alias)
+            put("name_en", saved.nameEn)
+            put("category", saved.category)
+            put("kcal", saved.kcalPer100g)
+            put("protein_g", saved.proteinG)
+            put("fat_g", saved.fatG)
+            put("carb_g", saved.carbG)
+            put("sugar_g", saved.sugarG)
+            put("fiber_g", saved.fiberG)
+            put("sodium_mg", saved.sodiumMg)
+            put("source", saved.source.name)
+            put("serving_g", saved.servingG)
+            put("serving_unit", saved.servingUnit)
+        }
+        helper.writableDatabase.insertWithOnConflict("food", null, values, SQLiteDatabase.CONFLICT_REPLACE)
         saved
     }
 
