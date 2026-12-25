@@ -156,6 +156,8 @@ object Achievements {
         val readPagesReceived: Int = 0,
         val stargazesSent: Int = 0,
         val stargazesReceived: Int = 0,
+        val funniesSent: Int = 0,
+        val funniesReceived: Int = 0,
         /** 送過幾種不同的互動（回謝不算）。 */
         val interactionKindsSent: Int = 0,
         /** 收過幾種不同的互動（回謝不算）。 */
@@ -341,6 +343,8 @@ object Achievements {
         Badge("read_pages_recv_5", "被揪著讀書", "好友揪你讀幾頁書 5 次", stats.readPagesReceived, 5),
         Badge("stargaze_5", "觀星夥伴", "週末晚上揪好友看看星星 5 次", stats.stargazesSent, 5),
         Badge("stargaze_recv_5", "被揪看月亮", "好友揪你看看星星 5 次", stats.stargazesReceived, 5),
+        Badge("funny_5", "笑點製造機", "平日晚上跟好友分享好笑的事 5 次", stats.funniesSent, 5),
+        Badge("funny_recv_5", "被逗笑了", "好友跟你分享好笑的事 5 次", stats.funniesReceived, 5),
         Badge(
             "kitchen_trio", "廚房三重奏", "揪過好友備餐、下廚，也揪過試新菜色",
             listOf(stats.mealPrepsSent, stats.cooksSent, stats.tryNewSent).count { it > 0 }, 3,
