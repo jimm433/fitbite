@@ -198,6 +198,7 @@ object ChatQuickLines {
             FriendInteraction.LUNCH_NAP in got -> "好，午休一下再繼續 😴"
             FriendInteraction.SUNSET in got -> "剛剛看了，今天的天空好美 🌇"
             FriendInteraction.JOURNAL in got -> "好，我寫一句今天的心情 ✍️"
+            FriendInteraction.FRESH_AIR in got -> "窗戶打開了，空氣好舒服 🪟"
             FriendInteraction.WARM_UP in got -> "謝謝提醒，我有穿暖，你也是喔 🧣"
             FriendInteraction.COOL_DOWN in got -> "謝謝提醒，我有喝水，你也別中暑喔 🧊"
             FriendInteraction.GOOD_THING in got -> "今天的小確幸，就是收到你的訊息 🌟"
