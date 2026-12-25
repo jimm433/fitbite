@@ -210,6 +210,7 @@ object FriendFeed {
         FriendInteraction.SUNSET -> "揪你抬頭看看夕陽 🌇 回一聲吧"
         FriendInteraction.JOURNAL -> "揪你睡前寫一句小日記 ✍️ 回一聲吧"
         FriendInteraction.FRESH_AIR -> "揪你早上開窗透透氣 🪟 回一聲吧"
+        FriendInteraction.TIDY_UP -> "揪你週末一起整理一下 🧹 回一聲吧"
         FriendInteraction.BREATHE -> "陪你一起深呼吸 🍃 回一聲吧"
         FriendInteraction.WARM_UP -> "提醒你天冷穿暖一點 🧣 回一聲吧"
         FriendInteraction.COOL_DOWN -> "提醒你天熱多喝水 🧊 回一聲吧"
