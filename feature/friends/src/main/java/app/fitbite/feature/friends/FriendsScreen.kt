@@ -515,6 +515,7 @@ fun FriendsScreen(
                     app.fitbite.core.domain.FriendMemories.thinkingOfYouReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
                     app.fitbite.core.domain.FriendMemories.smilesReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
                     app.fitbite.core.domain.FriendMemories.puzzlesReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
+                    app.fitbite.core.domain.FriendMemories.quotesSharedReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
                     app.fitbite.core.domain.FriendMemories.kindActsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
                     app.fitbite.core.domain.FriendMemories.comfortItemsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
                     app.fitbite.core.domain.FriendMemories.placesReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
@@ -918,6 +919,9 @@ fun FriendsScreen(
                     ),
                     app.fitbite.core.domain.CareHint.puzzleLine(
                         state.inbox.filter { it.type == FriendInteraction.PUZZLE && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
+                    ),
+                    app.fitbite.core.domain.CareHint.shareQuoteLine(
+                        state.inbox.filter { it.type == FriendInteraction.SHARE_QUOTE && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
                     ),
                     app.fitbite.core.domain.CareHint.kindActLine(
                         state.inbox.filter { it.type == FriendInteraction.KIND_ACT && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
