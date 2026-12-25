@@ -500,6 +500,14 @@ object Achievements {
             listOf(stats.tidyUpsReceived, stats.plantCaresReceived, stats.hobbiesReceived, stats.cooksReceived).count { it > 0 }, 4,
         ),
         Badge(
+            "cheer_words_four", "誇獎四連發", "送過好友誇誇你、拍拍手、抱抱和祝順利",
+            listOf(stats.praisesSent, stats.clapsSent, stats.hugsSent, stats.goodLucksSent).count { it > 0 }, 4,
+        ),
+        Badge(
+            "cheer_words_recv_four", "被好友誇翻天", "收過好友誇誇你、拍拍手、抱抱和祝順利",
+            listOf(stats.praisesReceived, stats.clapsReceived, stats.hugsReceived, stats.goodLucksReceived).count { it > 0 }, 4,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
