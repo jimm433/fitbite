@@ -754,6 +754,14 @@ object Achievements {
             listOf(stats.hometownsReceived, stats.recipesReceived, stats.familyCallsReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "playful_trio", "童心未泯", "跟好友聊過小時候、出過謎題，也分享過好笑的事",
+            listOf(stats.childhoodsSent, stats.puzzlesSent, stats.funniesSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "playful_recv_trio", "被童心感染", "收過好友的童年回憶、謎題和好笑的事",
+            listOf(stats.childhoodsReceived, stats.puzzlesReceived, stats.funniesReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
