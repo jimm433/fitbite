@@ -125,6 +125,7 @@ fun DiaryRoute(
     editing?.let { entry ->
         EditEntrySheet(
             entry = entry,
+            food = entry.foodId?.let { state?.servingFoods?.get(it) },
             onDismiss = { editing = null },
             onSave = {
                 viewModel.update(it)

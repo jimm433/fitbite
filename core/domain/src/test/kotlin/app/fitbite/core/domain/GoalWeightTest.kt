@@ -26,4 +26,11 @@ class GoalWeightTest {
         assertTrue(GoalWeight.progress(70.0, 63.5, 64.0).reached)
         assertTrue(GoalWeight.progress(55.0, 58.2, 58.0).reached)
     }
+
+    @Test
+    fun suggestedGoalTypeFollowsDirection() {
+        assertEquals(app.fitbite.core.model.GoalType.LOSE, GoalWeight.suggestedGoalType(70.0, 62.0))
+        assertEquals(app.fitbite.core.model.GoalType.GAIN, GoalWeight.suggestedGoalType(48.0, 52.0))
+        assertEquals(app.fitbite.core.model.GoalType.MAINTAIN, GoalWeight.suggestedGoalType(60.1, 60.0))
+    }
 }

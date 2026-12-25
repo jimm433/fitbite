@@ -1,5 +1,8 @@
 package app.fitbite.feature.diary
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,6 +38,8 @@ fun EditEntrySheet(
     onDismiss: () -> Unit,
     onSave: (DiaryEntry) -> Unit,
     onDelete: () -> Unit,
+    /** 有一般份量的食物時，可以直接選「½／1／2 碗」。 */
+    food: app.fitbite.core.model.Food? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val byGrams = entry.grams != null
@@ -70,6 +75,31 @@ fun EditEntrySheet(
                 placeholder = "100",
                 isError = amount.isNotEmpty() && value == null,
             )
+            val servingFood = food?.takeIf { it.servingG != null }
+            if (byGrams && servingFood != null) {
+                value?.let {
+                    Text(
+                        text = app.fitbite.core.domain.Portion.describe(servingFood, it),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    app.fitbite.core.domain.Portion.options(servingFood).forEach { option ->
+                        val selected = value == option.grams
+                        Text(
+                            text = option.label,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .clip(MaterialTheme.shapes.small)
+                                .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer)
+                                .clickable { amount = option.grams.roundToInt().toString() }
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+            }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionLabel("餐別")
                 SegmentedSelector(

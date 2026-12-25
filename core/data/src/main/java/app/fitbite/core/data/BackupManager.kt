@@ -23,11 +23,11 @@ object BackupManager {
     private val DATABASES = listOf("diary.db", "foods.db")
     private val SECRET_STORES = setOf("ai.preferences_pb")
     private val DB_SUFFIXES = listOf("", "-wal", "-shm", "-journal")
-    // 跟好友有關、重灌後還想留著的本機小資料（暱稱、置頂、一起記錄天數、互動次數、徽章）。
+    // 重灌後還想留著的本機小資料（好友暱稱、置頂、一起記錄天數、互動次數、徽章、夥伴親密度）。
     private val PREF_FILES = listOf(
         "friend_nicknames", "pinned_friends", "duo_days", "social_stats",
         "hidden_challenges", "badge_progress", "chat_read_state", "interaction_days",
-        "friend_notes", "friend_groups", "friend_notify", "muted_friends",
+        "friend_notes", "friend_groups", "friend_notify", "muted_friends", "pet_bond",
     ).map { "$it.xml" }
 
     private fun prefsDir(context: Context) = File(context.applicationInfo.dataDir, "shared_prefs")

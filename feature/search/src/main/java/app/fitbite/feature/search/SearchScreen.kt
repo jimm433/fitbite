@@ -218,13 +218,13 @@ fun SearchScreen(
                 ) {
                     QUICK_PICKS.forEach { PillButton(text = it, onClick = { onQueryChange(it) }) }
                 }
-                Hint("熱量與營養素皆以每 100 公克計。資料來源：衛福部食藥署食品營養成分資料庫。")
+                Hint("外食、便當、早餐店這類常見餐點以一般份量估算（例如 1 碗、1 個）；食材以每 100 公克計，資料來自衛福部食藥署食品營養成分資料庫。包裝食品可以按右上角掃條碼。")
             }
             results.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 MascotHint(
                     action = MascotAction.WAVE,
                     title = "找不到「$query」",
-                    body = "試試更短的關鍵字，例如「雞肉」，或自己新增一個。",
+                    body = "試試更短的關鍵字，例如「雞肉」；包裝食品可以掃條碼，或自己新增一個。",
                 )
                 PillButton(text = "新增自訂食物「$query」", onClick = onCreateCustom, filled = true)
             }
@@ -334,7 +334,7 @@ private fun ListLabel(text: String) {
     )
 }
 
-private val QUICK_PICKS = listOf("白飯", "雞胸肉", "地瓜", "茶葉蛋", "香蕉", "豆漿", "燙青菜", "鮭魚")
+private val QUICK_PICKS = listOf("滷肉飯", "雞腿飯", "牛肉麵", "水餃", "蛋餅", "白飯", "茶葉蛋", "地瓜", "香蕉", "燙青菜")
 
 @Composable
 private fun MascotHint(action: MascotAction, title: String, body: String) {
