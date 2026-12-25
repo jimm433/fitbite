@@ -476,6 +476,14 @@ object Achievements {
             listOf(stats.tidyUpsReceived, stats.cooksReceived, stats.mealPrepsReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "me_time_trio", "寵自己小組", "揪過好友做喜歡的事、好好放鬆，也分享過一首歌",
+            listOf(stats.hobbiesSent, stats.restDaysSent, stats.songsSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "me_time_recv_trio", "被提醒對自己好", "收過好友揪你做喜歡的事、好好放鬆和分享一首歌",
+            listOf(stats.hobbiesReceived, stats.restDaysReceived, stats.songsReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
