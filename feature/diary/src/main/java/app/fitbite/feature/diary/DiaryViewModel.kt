@@ -1,5 +1,7 @@
 package app.fitbite.feature.diary
 
+import app.fitbite.core.domain.Portion
+import app.fitbite.core.data.FoodRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -38,6 +40,8 @@ data class DiaryUiState(
     val week: WeeklyReport.Summary? = null,
     /** 前一天的紀錄，用來「照前一天吃的」一鍵帶入。 */
     val previousDay: List<DiaryEntry> = emptyList(),
+    /** 有一般份量的食物，紀錄旁邊顯示「1 碗」這類份量（key 是紀錄 id）。 */
+    val portionLabels: Map<Long, String> = emptyMap(),
 ) {
     val previousByMeal: Map<MealType, List<DiaryEntry>> get() = previousDay.groupBy { it.mealType }
     val byMeal: Map<MealType, List<DiaryEntry>> get() = entries.groupBy { it.mealType }
@@ -49,6 +53,7 @@ class DiaryViewModel(
     private val diary: DiaryRepository,
     profile: ProfileRepository,
     private val templateRepository: TemplateRepository,
+    private val foods: FoodRepository,
 ) : ViewModel() {
 
     val templates: StateFlow<List<MealTemplate>> = templateRepository.templates
@@ -103,6 +108,7 @@ class DiaryViewModel(
             targetKcal = targetKcal,
             week = targetKcal?.let { WeeklyReport.summarize(kcalByDay, end, it, len) },
             previousDay = previous,
+            portionLabels = portionLabels(entries),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -124,6 +130,19 @@ class DiaryViewModel(
             NutritionReport.of(diary.all(), end - (len - 1), end, goal)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private suspend fun portionLabels(entries: List<DiaryEntry>): Map<Long, String> {
+        val ids = entries.mapNotNull { it.foodId }.distinct()
+        if (ids.isEmpty()) return emptyMap()
+        val byId = runCatching { foods.getByIds(ids) }.getOrDefault(emptyList())
+            .filter { it.servingG != null }
+            .associateBy { it.id }
+        return entries.mapNotNull { e ->
+            val food = e.foodId?.let { byId[it] } ?: return@mapNotNull null
+            val grams = e.grams ?: return@mapNotNull null
+            e.id to Portion.describe(food, grams)
+        }.toMap()
+    }
 
     fun setReportLength(days: Int) {
         reportLength.value = days
@@ -187,6 +206,7 @@ class DiaryViewModel(
                     DiaryRepository.getInstance(app),
                     ProfileRepository.getInstance(app),
                     TemplateRepository.getInstance(app),
+                    FoodRepository.getInstance(app),
                 )
             }
         }

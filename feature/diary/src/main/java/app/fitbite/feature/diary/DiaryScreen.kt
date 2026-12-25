@@ -219,38 +219,40 @@ fun DiaryScreen(
     topFoods: List<app.fitbite.core.domain.TopFoods.Item> = emptyList(),
     nutrition: app.fitbite.core.domain.NutritionReport.Summary? = null,
 ) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        item { DateHeader(state.date, state.isToday, onPrevious, onNext, onPickDate) }
-        item { SummaryPanel(state) }
-        item { MealStampsRow(state) }
-        MealType.entries.forEach { meal ->
-            item(key = meal.name) {
-                MealSection(
-                    meal = meal,
-                    entries = state.byMeal[meal].orEmpty(),
-                    onSearchFood = onSearchFood.takeIf { state.isToday },
-                    onQuickAdd = { onQuickAdd(meal) },
-                    onDrink = { onDrink(meal) },
-                    onEatOut = { onEatOut(meal) },
-                    onDelete = onDelete,
-                    onEdit = onEdit,
-                    previous = state.previousByMeal[meal].orEmpty(),
-                    onCopyPrevious = { onCopyPrevious(meal) },
-                    onSaveTemplate = { onSaveTemplate(meal) },
-                    onUseTemplate = if (hasTemplates) ({ onUseTemplate(meal) }) else null,
-                )
+    androidx.compose.runtime.CompositionLocalProvider(LocalPortionLabels provides state.portionLabels) {
+        LazyColumn(
+            modifier = modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            item { DateHeader(state.date, state.isToday, onPrevious, onNext, onPickDate) }
+            item { SummaryPanel(state) }
+            item { MealStampsRow(state) }
+            MealType.entries.forEach { meal ->
+                item(key = meal.name) {
+                    MealSection(
+                        meal = meal,
+                        entries = state.byMeal[meal].orEmpty(),
+                        onSearchFood = onSearchFood.takeIf { state.isToday },
+                        onQuickAdd = { onQuickAdd(meal) },
+                        onDrink = { onDrink(meal) },
+                        onEatOut = { onEatOut(meal) },
+                        onDelete = onDelete,
+                        onEdit = onEdit,
+                        previous = state.previousByMeal[meal].orEmpty(),
+                        onCopyPrevious = { onCopyPrevious(meal) },
+                        onSaveTemplate = { onSaveTemplate(meal) },
+                        onUseTemplate = if (hasTemplates) ({ onUseTemplate(meal) }) else null,
+                    )
+                }
             }
-        }
-        val week = state.week
-        val target = state.targetKcal
-        if (week != null && target != null) {
-            item { WeeklyPanel(week, target, onLengthChange = onReportLengthChange) }
-            nutrition?.let { n -> item { NutritionPanel(n, week.days.size) } }
-            if (topFoods.isNotEmpty()) item { TopFoodsPanel(topFoods, week.days.size) }
+            val week = state.week
+            val target = state.targetKcal
+            if (week != null && target != null) {
+                item { WeeklyPanel(week, target, onLengthChange = onReportLengthChange) }
+                nutrition?.let { n -> item { NutritionPanel(n, week.days.size) } }
+                if (topFoods.isNotEmpty()) item { TopFoodsPanel(topFoods, week.days.size) }
+            }
         }
     }
 }
@@ -454,8 +456,9 @@ private fun EntryRow(entry: DiaryEntry, onDelete: () -> Unit, onClick: () -> Uni
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            val portion = LocalPortionLabels.current[entry.id]
             val detail = listOfNotNull(
-                entry.grams?.let { "${it.roundToInt()} g" },
+                portion ?: entry.grams?.let { "${it.roundToInt()} g" },
                 entry.proteinG?.let { "蛋白質 ${"%.1f".format(it)} g" },
             ).joinToString(" · ")
             if (detail.isNotEmpty()) {
@@ -510,3 +513,6 @@ private fun PickDateDialog(initial: LocalDate, onDismiss: () -> Unit, onPick: (L
         DatePicker(state = state)
     }
 }
+
+/** 紀錄 id → 份量說明（例如「1 碗（200 g）」）。 */
+internal val LocalPortionLabels = androidx.compose.runtime.staticCompositionLocalOf<Map<Long, String>> { emptyMap() }
