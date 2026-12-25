@@ -716,8 +716,8 @@ enum class FriendInteraction(val label: String, val message: String) {
         /** 推薦食物的名稱最多 30 字，不帶熱量。 */
         fun cleanFoodName(raw: String): String = raw.replace(Regex("\\s+"), " ").trim().take(30)
 
-        /** 食藥署資料庫的食物大家都有，可以直接收藏；自訂食物（U 開頭）只在對方手機上。 */
-        fun canFavorite(foodId: String?): Boolean = !foodId.isNullOrBlank() && !foodId.startsWith("U")
+        /** 食藥署資料庫的食物大家都有，可以直接收藏；自訂食物（U 開頭）和掃條碼存的食物（B 開頭）只在自己手機上。 */
+        fun canFavorite(foodId: String?): Boolean = !foodId.isNullOrBlank() && !foodId.startsWith("U") && !foodId.startsWith("B")
 
         /** 依好友今天的狀態，建議可以送什麼（還沒記錄才戳、有連續才擊掌）。 */
         /** 收到這幾種互動時，通知按鈕直接回送同一種（不是「回謝」），以及按鈕文字。 */
