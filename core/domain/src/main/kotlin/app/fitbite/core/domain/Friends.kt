@@ -316,6 +316,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 2/27 國際北極熊日：天氣還冷，提醒對方穿暖照顧自己。 */
     POLAR_BEAR_DAY("國際北極熊日", "國際北極熊日，天氣冷也要穿暖、好好照顧自己 🐻‍❄️"),
+
+    /** 3/27 世界戲劇日：當自己生活的主角。 */
+    THEATRE_DAY("世界戲劇日", "世界戲劇日，今天也當自己生活的主角，好好過一天 🎭"),
     /** 4/22 世界地球日：一起做一件對地球好的小事。 */
     EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
@@ -774,6 +777,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             PENGUIN_DAY -> "一起搖搖擺擺 🐧"
             DOG_DAY -> "一起開心搖尾巴 🐶"
             POLAR_BEAR_DAY -> "你也要穿暖暖 🐻‍❄️"
+            THEATRE_DAY -> "一起當自己的主角 🎭"
             HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
@@ -903,6 +907,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             PENGUIN_DAY -> "🐧"
             DOG_DAY -> "🐶"
             POLAR_BEAR_DAY -> "🐻‍❄️"
+            THEATRE_DAY -> "🎭"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -964,6 +969,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 PENGUIN_DAY -> "世界企鵝日"
                 DOG_DAY -> "國際狗狗日"
                 POLAR_BEAR_DAY -> "國際北極熊日"
+                THEATRE_DAY -> "世界戲劇日"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -1026,6 +1032,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 PENGUIN_DAY -> "今天收到 $count 份企鵝日祝福 🐧"
                 DOG_DAY -> "今天收到 $count 份狗狗日祝福 🐶"
                 POLAR_BEAR_DAY -> "今天收到 $count 份北極熊日祝福 🐻‍❄️"
+                THEATRE_DAY -> "今天收到 $count 份戲劇日祝福 🎭"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -1134,6 +1141,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 4 && d.dayOfMonth == 25 -> PENGUIN_DAY
                 d.monthValue == 8 && d.dayOfMonth == 26 -> DOG_DAY
                 d.monthValue == 2 && d.dayOfMonth == 27 -> POLAR_BEAR_DAY
+                d.monthValue == 3 && d.dayOfMonth == 27 -> THEATRE_DAY
                 else -> null
             }
         }
