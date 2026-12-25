@@ -634,6 +634,14 @@ object Achievements {
             listOf(stats.learnNewReceived, stats.readPagesReceived, stats.hobbiesReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "morning_boost_trio", "元氣早晨", "提醒過好友帶水壺、分享過期待的事，也祝過好友順利",
+            listOf(stats.waterBottlesSent, stats.lookForwardsSent, stats.goodLucksSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "morning_boost_recv_trio", "被叫醒的好心情", "收過好友的帶水壺提醒、期待的事和祝你順利",
+            listOf(stats.waterBottlesReceived, stats.lookForwardsReceived, stats.goodLucksReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
