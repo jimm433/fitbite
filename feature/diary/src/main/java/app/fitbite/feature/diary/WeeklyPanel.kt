@@ -152,3 +152,58 @@ internal fun TopFoodsPanel(items: List<app.fitbite.core.domain.TopFoods.Item>, d
         }
     }
 }
+
+/** 報表期間的營養素平均（跟目標比）與三餐熱量分布；提醒只往「吃夠」的方向。 */
+@Composable
+internal fun NutritionPanel(summary: app.fitbite.core.domain.NutritionReport.Summary, days: Int) {
+    val fill = app.fitbite.core.designsystem.theme.LocalBrandPalette.current.heroRing
+    val track = MaterialTheme.colorScheme.surfaceContainerHigh
+    Panel {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SectionLabel("近 $days 天營養素（有記錄的 ${summary.loggedDays} 天平均）")
+            summary.macros.forEach { m ->
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(m.label, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            "${m.averageG} / ${m.targetG} g",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Canvas(modifier = Modifier.fillMaxWidth().height(8.dp)) {
+                        val r = CornerRadius(size.height / 2)
+                        drawRoundRect(color = track, size = size, cornerRadius = r)
+                        val w = size.width * (m.percent.coerceIn(0, 100) / 100f)
+                        if (w > 0f) drawRoundRect(color = fill, size = Size(w, size.height), cornerRadius = r)
+                    }
+                }
+            }
+            SectionLabel("三餐熱量分布")
+            Row(modifier = Modifier.fillMaxWidth()) {
+                summary.meals.forEach { s ->
+                    Column(modifier = Modifier.weight(1f), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                        Text("${s.percent}%", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            s.meal.labelZh,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            "約 ${s.averageKcal} 大卡",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            summary.tips.forEach { tip ->
+                Text(
+                    text = "💡 $tip",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}

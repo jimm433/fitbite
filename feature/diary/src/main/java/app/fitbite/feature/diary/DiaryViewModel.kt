@@ -12,6 +12,7 @@ import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.data.TemplateRepository
 import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.domain.NutritionCalculator
+import app.fitbite.core.domain.NutritionReport
 import app.fitbite.core.domain.TopFoods
 import app.fitbite.core.domain.WeeklyReport
 import app.fitbite.core.model.DiaryEntry
@@ -112,6 +113,17 @@ class DiaryViewModel(
             TopFoods.of(diary.all(), end - (len - 1), end)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** 報表期間的營養素平均與三餐分布。 */
+    val nutrition: StateFlow<NutritionReport.Summary?> = combine(date, reportLength, diary.changes, profile.profile) { d, len, _, settings ->
+        Triple(d, len, settings)
+    }
+        .mapLatest { (d, len, settings) ->
+            val goal = settings?.let { NutritionCalculator.dailyTarget(it.toUserProfile(Year.now().value)) } ?: return@mapLatest null
+            val end = d.toEpochDay()
+            NutritionReport.of(diary.all(), end - (len - 1), end, goal)
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun setReportLength(days: Int) {
         reportLength.value = days
