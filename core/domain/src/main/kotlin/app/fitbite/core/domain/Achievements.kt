@@ -514,6 +514,14 @@ object Achievements {
             listOf(stats.praisesReceived, stats.clapsReceived, stats.hugsReceived, stats.goodLucksReceived).count { it > 0 }, 4,
         ),
         Badge(
+            "quiet_time_trio", "安靜時光", "揪過好友讀幾頁書、寫一句日記和放下手機",
+            listOf(stats.readPagesSent, stats.journalsSent, stats.phoneDownsSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "quiet_time_recv_trio", "被陪著慢下來", "收過好友揪你讀書、寫日記和放下手機",
+            listOf(stats.readPagesReceived, stats.journalsReceived, stats.phoneDownsReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
