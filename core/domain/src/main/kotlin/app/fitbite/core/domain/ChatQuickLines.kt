@@ -128,6 +128,7 @@ object ChatQuickLines {
             if (hour in FriendInteraction.WEEKEND_PLAN_HOURS && java.time.LocalDate.ofEpochDay(today).dayOfWeek == java.time.DayOfWeek.FRIDAY) add("快週末了！有什麼計畫嗎？🗓️")
             if (hour in FriendInteraction.SHOW_REC_HOURS && FriendInteraction.isWeekend(today)) add("最近有在追什麼劇嗎？推薦一下 🎬")
             if (hour in FriendInteraction.LEARN_NEW_HOURS && !FriendInteraction.isWeekend(today)) add("今天有學到什麼新東西嗎？💡")
+            if (hour in FriendInteraction.LOOK_FORWARD_HOURS && !FriendInteraction.isWeekend(today)) add("早安！今天有什麼期待的事嗎？🌈")
             if (hour in FriendInteraction.BRUNCH_HOURS && FriendInteraction.isWeekend(today)) add("週末早上好，早午餐吃什麼？🥞")
             if (hour in FriendInteraction.EVENING_WALK_HOURS && !FriendInteraction.isWeekend(today)) add("吃飽了嗎？一起出去散散步吧 🌙")
             if (hour in FriendInteraction.VEGGIE_HOURS && FriendInteraction.isWeekend(today)) add("晚餐一起多吃一份青菜吧 🥦")
