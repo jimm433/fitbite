@@ -646,6 +646,14 @@ object Achievements {
             listOf(stats.waterBottlesReceived, stats.lookForwardsReceived, stats.goodLucksReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "memory_keeper_trio", "留下回憶", "跟好友分享過照片、風景，也約過寫一句日記",
+            listOf(stats.photosSent, stats.sceneriesSent, stats.journalsSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "memory_keeper_recv_trio", "一起收藏的日常", "收過好友的照片邀約、風景分享和寫日記邀約",
+            listOf(stats.photosReceived, stats.sceneriesReceived, stats.journalsReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
