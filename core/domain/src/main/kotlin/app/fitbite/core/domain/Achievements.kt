@@ -838,6 +838,14 @@ object Achievements {
             listOf(stats.breakfastTalksReceived, stats.brunchesReceived, stats.lookForwardsReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "gentle_senses_trio", "用心感受生活", "跟好友聊過喜歡的香味、揪過開窗透透氣，也揪過幫植物澆水",
+            listOf(stats.scentTalksSent, stats.freshAirsSent, stats.plantCaresSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "gentle_senses_recv_trio", "收到滿滿生活感", "收過好友的香味話題、透透氣邀約和澆水提醒",
+            listOf(stats.scentTalksReceived, stats.freshAirsReceived, stats.plantCaresReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
