@@ -271,6 +271,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 5/20 世界蜜蜂日：謝謝勤勞的小蜜蜂，一起吃點蔬果。 */
     BEE_DAY("世界蜜蜂日", "世界蜜蜂日，今天一起多吃一份蔬果，謝謝小蜜蜂 🐝"),
+
+    /** 4/29 國際舞蹈日：放首歌一起動一動。 */
+    DANCE_DAY("國際舞蹈日", "國際舞蹈日，放首喜歡的歌一起跳一下吧 💃"),
     /** 4/22 世界地球日：一起做一件對地球好的小事。 */
     EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
@@ -642,6 +645,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             HUG_DAY -> "也給你一個擁抱 🫂"
             BAG_FREE_DAY -> "我也帶好環保袋了 🛍️"
             BEE_DAY -> "我也吃了一份蔬果 🐝"
+            DANCE_DAY -> "我也跟著音樂動起來了 💃"
             HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
@@ -744,6 +748,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             HUG_DAY -> "🫂"
             BAG_FREE_DAY -> "🛍️"
             BEE_DAY -> "🐝"
+            DANCE_DAY -> "💃"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -790,6 +795,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 HUG_DAY -> "國際擁抱日"
                 BAG_FREE_DAY -> "國際無塑袋日"
                 BEE_DAY -> "世界蜜蜂日"
+                DANCE_DAY -> "國際舞蹈日"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -837,6 +843,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 HUG_DAY -> "今天收到 $count 個擁抱 🫂"
                 BAG_FREE_DAY -> "今天收到 $count 份環保提醒 🛍️"
                 BEE_DAY -> "今天收到 $count 份蜜蜂日祝福 🐝"
+                DANCE_DAY -> "今天收到 $count 份跳舞邀請 💃"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -930,6 +937,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 1 && d.dayOfMonth == 21 -> HUG_DAY
                 d.monthValue == 7 && d.dayOfMonth == 3 -> BAG_FREE_DAY
                 d.monthValue == 5 && d.dayOfMonth == 20 -> BEE_DAY
+                d.monthValue == 4 && d.dayOfMonth == 29 -> DANCE_DAY
                 else -> null
             }
         }
