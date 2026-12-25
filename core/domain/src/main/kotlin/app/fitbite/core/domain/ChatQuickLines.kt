@@ -216,6 +216,7 @@ object ChatQuickLines {
             FriendInteraction.STARGAZE in got -> "抬頭看了一下，今晚的天空好美 🌙"
             FriendInteraction.FUNNY in got -> "笑出來了，謝謝你的好笑小事 😄"
             FriendInteraction.RECIPE in got -> "收到食譜了，改天來試試看 🍳"
+            FriendInteraction.THINKING_OF_YOU in got -> "被想到好開心，我也想到你 💭"
             FriendInteraction.WARM_UP in got -> "謝謝提醒，我有穿暖，你也是喔 🧣"
             FriendInteraction.COOL_DOWN in got -> "謝謝提醒，我有喝水，你也別中暑喔 🧊"
             FriendInteraction.GOOD_THING in got -> "今天的小確幸，就是收到你的訊息 🌟"
