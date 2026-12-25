@@ -802,6 +802,14 @@ object Achievements {
             listOf(stats.smallWinsReceived, stats.goodThingsReceived, stats.praisesReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "cute_talk_trio", "萌萌話題王", "跟好友聊過喜歡的動物、分享過療癒小物，也聊過小時候",
+            listOf(stats.animalTalksSent, stats.comfortItemsSent, stats.childhoodsSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "cute_talk_recv_trio", "被萌萌包圍", "收過好友的動物話題、療癒小物和小時候的故事",
+            listOf(stats.animalTalksReceived, stats.comfortItemsReceived, stats.childhoodsReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
