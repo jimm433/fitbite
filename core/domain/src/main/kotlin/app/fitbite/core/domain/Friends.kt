@@ -187,96 +187,8 @@ enum class FriendInteraction(val label: String, val message: String) {
     MID_AUTUMN("中秋快樂", "中秋節快樂，今晚一起看看月亮吧 🌕"),
     /** 4/4 兒童節：今天也當個快樂的小孩。 */
     CHILDREN_DAY("兒童節快樂", "兒童節快樂，今天也當個開心的小孩 🎈"),
-    /** 3/22 世界水資源日：一起多喝一杯水。 */
-    WATER_DAY("世界水日快樂", "今天是世界水資源日，一起多喝一杯水吧 💧"),
-    /** 4/7 世界衛生日：今天一起好好照顧自己。 */
-    HEALTH_DAY("世界衛生日", "今天是世界衛生日，一起好好照顧自己 💚"),
     /** 9/28 教師節：謝謝好友常常教自己新東西。 */
     TEACHERS_DAY("教師節快樂", "教師節快樂，謝謝你常常教我好方法 📚"),
-
-    /** 7/30 國際友誼日：謝謝好友一直在。 */
-    FRIENDSHIP_DAY("友誼日快樂", "友誼日快樂，謝謝你一直陪我好好吃飯 🤝"),
-
-    /** 10/16 世界糧食日：一起珍惜每一餐。 */
-    FOOD_DAY("世界糧食日", "世界糧食日，一起珍惜每一餐、好好吃飯 🌾"),
-
-    /** 9/29 世界心臟日：一起照顧心臟、輕鬆動一動。 */
-    HEART_DAY("世界心臟日", "世界心臟日，一起照顧好心臟，今天輕鬆走走吧 ❤️"),
-
-    /** 11/13 世界善待日：對朋友、也對自己溫柔一點。 */
-    KINDNESS_DAY("世界善待日", "世界善待日，今天也要對自己溫柔一點喔 🌼"),
-
-    /** 3/20 國際幸福日：分享一件讓自己開心的小事。 */
-    HAPPINESS_DAY("國際幸福日", "國際幸福日，今天也找一件讓自己開心的小事吧 😊"),
-
-    /** 10 月第一個週五 世界微笑日：送好友一個微笑。 */
-    SMILE_DAY("世界微笑日", "世界微笑日，送你一個大大的微笑 🙂"),
-
-    /** 6/21 國際瑜伽日：一起伸展、深呼吸。 */
-    YOGA_DAY("國際瑜伽日", "國際瑜伽日，今天一起伸展一下、深呼吸吧 🧘‍♀️"),
-
-    /** 10 月第二個週四 世界視覺日：提醒好友照顧眼睛。 */
-    SIGHT_DAY("世界視覺日", "世界視覺日，今天記得讓眼睛多休息、看看遠方 👓"),
-
-    /** 3 月春分前的週五 世界睡眠日：揪好友今晚早點睡。 */
-    SLEEP_DAY("世界睡眠日", "世界睡眠日，今晚一起早點睡、好好休息吧 💤"),
-
-    /** 5 月第一個週日 世界大笑日：分享一件讓你笑出來的事。 */
-    LAUGHTER_DAY("世界大笑日", "世界大笑日，今天一起大笑一下吧 😆"),
-
-    /** 6/3 世界自行車日：揪好友騎騎車、動一動。 */
-    BIKE_DAY("世界自行車日", "世界自行車日，有空一起去騎騎車吧 🚲"),
-
-    /** 6/5 世界環境日：一起帶環保杯、少一點浪費。 */
-    ENVIRONMENT_DAY("世界環境日", "世界環境日，今天一起帶環保杯、少用一次性餐具吧 🌱"),
-
-    /** 6/8 世界海洋日：一起少用一根吸管。 */
-    OCEAN_DAY("世界海洋日", "世界海洋日，今天喝飲料一起不用吸管吧 🌊"),
-
-    /** 4/23 世界閱讀日：睡前放下手機，一起看幾頁書。 */
-    BOOK_DAY("世界閱讀日", "世界閱讀日，今晚放下手機一起看幾頁書吧 📖"),
-
-    /** 11/14 世界糖尿病日：今天一起把一杯含糖飲料換成白開水。 */
-    DIABETES_DAY("世界糖尿病日", "世界糖尿病日，今天一起喝杯白開水代替含糖飲料吧 💙"),
-
-    /** 10/10 世界心理健康日：問候彼此最近好不好。 */
-    MENTAL_HEALTH_DAY("世界心理健康日", "世界心理健康日，最近還好嗎？累了就休息一下，我在這裡 🫶"),
-
-    /** 11/21 世界問候日：跟好友打聲招呼。 */
-    HELLO_DAY("世界問候日", "世界問候日，跟你說聲哈囉，今天也辛苦了 👋"),
-
-    /** 9/21 世界感恩日：謝謝好友一直陪著。 */
-    GRATITUDE_DAY("世界感恩日", "世界感恩日，謝謝你一直陪著我 🙏"),
-
-    /** 10/4 世界動物日：幫彼此的夥伴問聲好。 */
-    ANIMAL_DAY("世界動物日", "世界動物日，幫我跟你的夥伴問聲好 🐾"),
-
-    /** 5/15 國際家庭日：祝好友和家人都好。 */
-    FAMILY_DAY("國際家庭日", "國際家庭日，祝你和家人都平安健康 🏡"),
-
-    /** 12/5 國際志工日：謝謝彼此平常的小小幫忙。 */
-    VOLUNTEER_DAY("國際志工日", "國際志工日，謝謝你平常總是幫大家 🤲"),
-
-    /** 5/21 國際茶日：一起泡杯無糖茶、慢慢喝。 */
-    TEA_DAY("國際茶日", "國際茶日，一起泡杯無糖好茶慢慢喝 🍵"),
-
-    /** 11/1 世界蔬食日：今天一起多吃一份蔬菜。 */
-    VEG_DAY("世界蔬食日", "世界蔬食日，今天一起多吃一份蔬菜吧 🥦"),
-
-    /** 1/21 國際擁抱日：送好友一個大大的擁抱。 */
-    HUG_DAY("國際擁抱日", "國際擁抱日，送你一個大大的擁抱 🫂"),
-
-    /** 7/3 國際無塑袋日：一起帶環保袋出門。 */
-    BAG_FREE_DAY("國際無塑袋日", "國際無塑袋日，今天一起帶環保袋出門吧 🛍️"),
-
-    /** 5/20 世界蜜蜂日：謝謝勤勞的小蜜蜂，一起吃點蔬果。 */
-    BEE_DAY("世界蜜蜂日", "世界蜜蜂日，今天一起多吃一份蔬果，謝謝小蜜蜂 🐝"),
-
-    /** 4/29 國際舞蹈日：放首歌一起動一動。 */
-    DANCE_DAY("國際舞蹈日", "國際舞蹈日，放首喜歡的歌一起跳一下吧 💃"),
-
-    /** 6/18 國際野餐日：帶點簡單的食物，到戶外坐坐。 */
-    PICNIC_DAY("國際野餐日", "國際野餐日，找塊草地一起坐坐、吃點東西吧 🧺"),
 
     /** 8/8 父親節：一起跟照顧我們的家人說聲謝謝。 */
     FATHERS_DAY("父親節", "父親節，今天一起跟照顧我們的家人說聲謝謝吧 👔"),
@@ -284,97 +196,9 @@ enum class FriendInteraction(val label: String, val message: String) {
     /** 5 月第二個週日 母親節：一起跟照顧我們的家人說聲謝謝。 */
     MOTHERS_DAY("母親節", "母親節，今天一起跟照顧我們的家人說聲謝謝吧 💐"),
 
-    /** 8/19 世界攝影日：拍一張今天的小風景。 */
-    PHOTO_DAY("世界攝影日", "世界攝影日，一起拍一張今天看到的小風景吧 📷"),
-
-    /** 7/17 世界表情符號日：用一個表情說說今天的心情。 */
-    EMOJI_DAY("世界表情符號日", "世界表情符號日，用一個表情跟我說說今天的心情吧 😀"),
-
-    /** 3/3 世界野生動植物日：一起出門走走，看看身邊的花草和小動物。 */
-    WILDLIFE_DAY("世界野生動植物日", "世界野生動植物日，今天出門看看路邊的花草和小動物吧 🦒"),
-
-    /** 7/28 世界自然保育日：找一棵樹、一片草地，一起親近大自然。 */
-    NATURE_DAY("世界自然保育日", "世界自然保育日，今天找個綠綠的地方走走吧 🌳"),
-
-    /** 3/8 國際婦女節：謝謝身邊每一位努力生活的人。 */
-    WOMENS_DAY("婦女節快樂", "婦女節快樂，謝謝身邊每一位努力生活的人 🌷"),
-
-    /** 6/1 世界牛奶日：一起喝杯牛奶或豆漿，補充一點蛋白質和鈣。 */
-    MILK_DAY("世界牛奶日", "世界牛奶日，今天一起喝杯牛奶或豆漿吧 🥛"),
-
-    /** 8/12 國際青年日：一起保持年輕的心，做一件有活力的小事。 */
-    YOUTH_DAY("國際青年日", "國際青年日，一起保持年輕的心，今天做件有活力的小事吧 ✨"),
-
-    /** 12/11 國際山岳日：約好友找個步道或小山走走。 */
-    MOUNTAIN_DAY("國際山岳日", "國際山岳日，找個步道或小山一起走走吧 ⛰️"),
-
-    /** 4/25 世界企鵝日：像企鵝一樣搖搖擺擺、開心過一天。 */
-    PENGUIN_DAY("世界企鵝日", "世界企鵝日，今天也像企鵝一樣搖搖擺擺、開心過一天 🐧"),
-
-    /** 8/26 國際狗狗日：像狗狗一樣開開心心過一天。 */
-    DOG_DAY("國際狗狗日", "國際狗狗日，今天也像狗狗一樣開心搖尾巴吧 🐶"),
-
-    /** 2/27 國際北極熊日：天氣還冷，提醒對方穿暖照顧自己。 */
-    POLAR_BEAR_DAY("國際北極熊日", "國際北極熊日，天氣冷也要穿暖、好好照顧自己 🐻‍❄️"),
-
-    /** 3/27 世界戲劇日：當自己生活的主角。 */
-    THEATRE_DAY("世界戲劇日", "世界戲劇日，今天也當自己生活的主角，好好過一天 🎭"),
-
-    /** 4/12 國際太空日：抬頭看看天空，想像宇宙有多大。 */
-    SPACE_DAY("國際太空日", "國際太空日，今晚抬頭看看天空，想像一下宇宙有多大 🚀"),
-
-    /** 5/23 世界海龜日：像海龜一樣慢慢來，也想想乾淨的海洋。 */
-    TURTLE_DAY("世界海龜日", "世界海龜日，今天就像海龜一樣慢慢來，不用急 🐢"),
-
-    /** 4/30 國際爵士樂日：放一首喜歡的音樂，讓心情輕鬆一點。 */
-    JAZZ_DAY("國際爵士樂日", "國際爵士樂日，放一首輕鬆的音樂，讓今天慢慢放鬆 🎷"),
-
-    /** 10/29 國際貓咪日：像貓咪一樣找個舒服的地方，好好休息一下。 */
-    CAT_DAY("國際貓咪日", "國際貓咪日，今天也像貓咪一樣，找個舒服的地方好好休息 🐱"),
-
-    /** 3/23 世界氣象日：看看今天的天氣，出門記得照顧好自己。 */
-    WEATHER_DAY("世界氣象日", "世界氣象日，看看今天的天氣，記得照顧好自己 🌦️"),
-
-    /** 10/20 國際樹懶日：放慢腳步也很好 */
-    SLOTH_DAY("國際樹懶日", "國際樹懶日，今天一起慢慢來、好好休息 🦥"),
-
-    /** 9/8 國際識字日：用文字傳遞心意 */
-    LITERACY_DAY("國際識字日", "國際識字日，寫一句話送給你 ✏️"),
-
-    /** 7/20 國際象棋日：一起動動腦 */
-    CHESS_DAY("國際象棋日", "國際象棋日，改天一起下盤棋、動動腦吧 ♟️"),
-
-    /** 11/10 世界科學日：一起保持好奇心 */
-    SCIENCE_DAY("世界科學日", "世界科學日，一起保持好奇心、發現生活小驚喜 🔬"),
-
-    /** 4/15 世界藝術日：一起欣賞美好 */
-    ART_DAY("世界藝術日", "世界藝術日，一起欣賞一件美美的作品吧 🖼️"),
-
     /** 3/12 植樹節：一起種下綠意 */
     TREE_DAY("植樹節", "植樹節快樂，一起為生活種下一點綠意吧 🌲"),
 
-    /** 3/14 國際數學日：3/14 國際數學日：一起動動腦 */
-    MATH_DAY("國際數學日", "國際數學日快樂，一起動動腦、玩點小數字遊戲吧 🔢"),
-
-    /** 9/5 國際慈善日：9/5 國際慈善日：一起分享善意 */
-    CHARITY_DAY("國際慈善日", "國際慈善日快樂，一起把小小的善意分享出去吧 🕊️"),
-
-    /** 11/16 國際包容日：11/16 國際包容日：互相接納 */
-    TOLERANCE_DAY("國際包容日", "國際包容日快樂，謝謝你一直接納不完美的我 🧡"),
-
-    /** 8/10 世界獅子日：8/10 世界獅子日：一起勇敢一點 */
-    LION_DAY("世界獅子日", "世界獅子日快樂，今天也一起勇敢一點點吧 🦁"),
-
-    /** 9/24 世界大猩猩日：9/24 世界大猩猩日：溫柔又強壯 */
-    GORILLA_DAY("世界大猩猩日", "世界大猩猩日快樂，今天也一起當個溫柔又強壯的人吧 🦍"),
-
-    /** 11/3 世界水母日：11/3 世界水母日：一起放鬆漂一下 */
-    JELLYFISH_DAY("世界水母日", "世界水母日快樂，今天也一起放鬆、慢慢漂吧 🪼"),
-
-    /** 8/4 國際貓頭鷹日：像貓頭鷹一樣好好照顧自己的作息。 */
-    OWL_DAY("國際貓頭鷹日", "今天國際貓頭鷹日，早點休息、好好睡一覺 🦉"),
-    /** 4/22 世界地球日：一起做一件對地球好的小事。 */
-    EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
     WINTER_SOLSTICE("冬至快樂", "冬至快樂，記得吃碗熱熱的湯圓 🥣"),
     /** 12/26–12/30 年末才出現：謝謝好友這一年的陪伴。 */
@@ -898,67 +722,10 @@ enum class FriendInteraction(val label: String, val message: String) {
         /** 依好友今天的狀態，建議可以送什麼（還沒記錄才戳、有連續才擊掌）。 */
         /** 收到這幾種互動時，通知按鈕直接回送同一種（不是「回謝」），以及按鈕文字。 */
         fun mirrorLabel(type: FriendInteraction): String? = when (type) {
-            XMAS, NEW_YEAR, LUNAR_NEW_YEAR, LANTERN, DRAGON_BOAT, MID_AUTUMN, WINTER_SOLSTICE, CHILDREN_DAY, EARTH_DAY, WATER_DAY, TEACHERS_DAY, FRIENDSHIP_DAY -> "也祝你${type.label}"
-            FOOD_DAY -> "一起珍惜每一餐 🌾"
-            HEART_DAY -> "你也要好好照顧心臟 ❤️"
-            KINDNESS_DAY -> "你也對自己溫柔一點 🌼"
-            HAPPINESS_DAY -> "祝你今天也幸福 😊"
-            SMILE_DAY -> "也回你一個微笑 🙂"
-            YOGA_DAY -> "一起伸展、深呼吸 🧘‍♀️"
-            SIGHT_DAY -> "你也要好好照顧眼睛 👓"
-            SLEEP_DAY -> "好，今晚一起早點睡 💤"
-            LAUGHTER_DAY -> "哈哈，你也要笑一個 😆"
-            BIKE_DAY -> "好呀，一起去騎車 🚲"
-            ENVIRONMENT_DAY -> "好，今天一起帶環保杯 🌱"
-            OCEAN_DAY -> "好，今天一起不用吸管 🌊"
-            BOOK_DAY -> "好，今晚一起看幾頁書 📖"
-            DIABETES_DAY -> "好，今天一起多喝白開水 💙"
-            MENTAL_HEALTH_DAY -> "我也在這裡，一起好好照顧自己 🫶"
-            HELLO_DAY -> "哈囉哈囉，你也辛苦了 👋"
-            GRATITUDE_DAY -> "我也謝謝你 🙏"
-            ANIMAL_DAY -> "我的夥伴也跟你問好 🐾"
-            FAMILY_DAY -> "也祝你家人都好 🏡"
-            VOLUNTEER_DAY -> "你也是，謝謝你的幫忙 🤲"
-            TEA_DAY -> "我也泡一杯了 🍵"
-            VEG_DAY -> "好，我也多吃一份菜 🥦"
-            HUG_DAY -> "也給你一個擁抱 🫂"
-            BAG_FREE_DAY -> "我也帶好環保袋了 🛍️"
-            BEE_DAY -> "我也吃了一份蔬果 🐝"
-            DANCE_DAY -> "我也跟著音樂動起來了 💃"
-            PICNIC_DAY -> "我也想去野餐了 🧺"
+            XMAS, NEW_YEAR, LUNAR_NEW_YEAR, LANTERN, DRAGON_BOAT, MID_AUTUMN, WINTER_SOLSTICE, CHILDREN_DAY, TEACHERS_DAY -> "也祝你${type.label}"
             FATHERS_DAY -> "我也跟家人說謝謝了 👔"
             MOTHERS_DAY -> "我也跟家人說謝謝了 💐"
-            PHOTO_DAY -> "我也拍了一張小風景 📷"
-            EMOJI_DAY -> "我今天的心情是 😀"
-            WILDLIFE_DAY -> "我也去看看身邊的花草 🦒"
-            NATURE_DAY -> "我也去綠地走走 🌳"
-            WOMENS_DAY -> "也祝你今天開心 🌷"
-            MILK_DAY -> "我也喝一杯 🥛"
-            YOUTH_DAY -> "一起保持活力 ✨"
-            MOUNTAIN_DAY -> "改天一起去走走 ⛰️"
-            PENGUIN_DAY -> "一起搖搖擺擺 🐧"
-            DOG_DAY -> "一起開心搖尾巴 🐶"
-            POLAR_BEAR_DAY -> "你也要穿暖暖 🐻‍❄️"
-            THEATRE_DAY -> "一起當自己的主角 🎭"
-            SPACE_DAY -> "一起看看天空 🚀"
-            TURTLE_DAY -> "一起慢慢來 🐢"
-            JAZZ_DAY -> "一起聽首音樂 🎷"
-            CAT_DAY -> "一起當隻放鬆的貓 🐱"
-            WEATHER_DAY -> "一起看看天氣 🌦️"
-            SLOTH_DAY -> "一起慢慢來 🦥"
-            LITERACY_DAY -> "也寫一句給你 ✏️"
-            CHESS_DAY -> "來下一盤 ♟️"
-            SCIENCE_DAY -> "一起保持好奇 🔬"
-            ART_DAY -> "一起欣賞美 🖼️"
             TREE_DAY -> "一起種點綠意 🌲"
-            MATH_DAY -> "一起動動腦 🔢"
-            CHARITY_DAY -> "一起分享善意 🕊️"
-            TOLERANCE_DAY -> "互相接納 🧡"
-            LION_DAY -> "一起勇敢一點 🦁"
-            GORILLA_DAY -> "一起溫柔又強壯 🦍"
-            JELLYFISH_DAY -> "一起慢慢漂 🪼"
-            OWL_DAY -> "今晚一起早點睡 🦉"
-            HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
             HIGH_FIVE -> "擊掌回去 ✋"
@@ -1060,70 +827,10 @@ enum class FriendInteraction(val label: String, val message: String) {
             MID_AUTUMN -> "🌕"
             WINTER_SOLSTICE -> "🥣"
             CHILDREN_DAY -> "🎈"
-            EARTH_DAY -> "🌍"
-            WATER_DAY -> "💧"
-            HEALTH_DAY -> "💚"
             TEACHERS_DAY -> "📚"
-            FRIENDSHIP_DAY -> "🤝"
-            FOOD_DAY -> "🌾"
-            HEART_DAY -> "❤️"
-            KINDNESS_DAY -> "🌼"
-            HAPPINESS_DAY -> "😊"
-            SMILE_DAY -> "🙂"
-            YOGA_DAY -> "🧘‍♀️"
-            SIGHT_DAY -> "👓"
-            SLEEP_DAY -> "💤"
-            LAUGHTER_DAY -> "😆"
-            BIKE_DAY -> "🚲"
-            ENVIRONMENT_DAY -> "🌱"
-            OCEAN_DAY -> "🌊"
-            BOOK_DAY -> "📖"
-            DIABETES_DAY -> "💙"
-            MENTAL_HEALTH_DAY -> "🫶"
-            HELLO_DAY -> "👋"
-            GRATITUDE_DAY -> "🙏"
-            ANIMAL_DAY -> "🐾"
-            FAMILY_DAY -> "🏡"
-            VOLUNTEER_DAY -> "🤲"
-            TEA_DAY -> "🍵"
-            VEG_DAY -> "🥦"
-            HUG_DAY -> "🫂"
-            BAG_FREE_DAY -> "🛍️"
-            BEE_DAY -> "🐝"
-            DANCE_DAY -> "💃"
-            PICNIC_DAY -> "🧺"
             FATHERS_DAY -> "👔"
             MOTHERS_DAY -> "💐"
-            PHOTO_DAY -> "📷"
-            EMOJI_DAY -> "😀"
-            WILDLIFE_DAY -> "🦒"
-            NATURE_DAY -> "🌳"
-            WOMENS_DAY -> "🌷"
-            MILK_DAY -> "🥛"
-            YOUTH_DAY -> "✨"
-            MOUNTAIN_DAY -> "⛰️"
-            PENGUIN_DAY -> "🐧"
-            DOG_DAY -> "🐶"
-            POLAR_BEAR_DAY -> "🐻‍❄️"
-            THEATRE_DAY -> "🎭"
-            SPACE_DAY -> "🚀"
-            TURTLE_DAY -> "🐢"
-            JAZZ_DAY -> "🎷"
-            CAT_DAY -> "🐱"
-            WEATHER_DAY -> "🌦️"
-            SLOTH_DAY -> "🦥"
-            LITERACY_DAY -> "✏️"
-            CHESS_DAY -> "♟️"
-            SCIENCE_DAY -> "🔬"
-            ART_DAY -> "🖼️"
             TREE_DAY -> "🌲"
-            MATH_DAY -> "🔢"
-            CHARITY_DAY -> "🕊️"
-            TOLERANCE_DAY -> "🧡"
-            LION_DAY -> "🦁"
-            GORILLA_DAY -> "🦍"
-            JELLYFISH_DAY -> "🪼"
-            OWL_DAY -> "🦉"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -1140,70 +847,10 @@ enum class FriendInteraction(val label: String, val message: String) {
                 MID_AUTUMN -> "中秋節"
                 WINTER_SOLSTICE -> "冬至"
                 CHILDREN_DAY -> "兒童節"
-                EARTH_DAY -> "世界地球日"
-                WATER_DAY -> "世界水資源日"
-                HEALTH_DAY -> "世界衛生日"
                 TEACHERS_DAY -> "教師節"
-                FRIENDSHIP_DAY -> "友誼日"
-                FOOD_DAY -> "世界糧食日"
-                HEART_DAY -> "世界心臟日"
-                KINDNESS_DAY -> "世界善待日"
-                HAPPINESS_DAY -> "國際幸福日"
-                SMILE_DAY -> "世界微笑日"
-                YOGA_DAY -> "國際瑜伽日"
-                SIGHT_DAY -> "世界視覺日"
-                SLEEP_DAY -> "世界睡眠日"
-                LAUGHTER_DAY -> "世界大笑日"
-                BIKE_DAY -> "世界自行車日"
-                ENVIRONMENT_DAY -> "世界環境日"
-                OCEAN_DAY -> "世界海洋日"
-                BOOK_DAY -> "世界閱讀日"
-                DIABETES_DAY -> "世界糖尿病日"
-                MENTAL_HEALTH_DAY -> "世界心理健康日"
-                HELLO_DAY -> "世界問候日"
-                GRATITUDE_DAY -> "世界感恩日"
-                ANIMAL_DAY -> "世界動物日"
-                FAMILY_DAY -> "國際家庭日"
-                VOLUNTEER_DAY -> "國際志工日"
-                TEA_DAY -> "國際茶日"
-                VEG_DAY -> "世界蔬食日"
-                HUG_DAY -> "國際擁抱日"
-                BAG_FREE_DAY -> "國際無塑袋日"
-                BEE_DAY -> "世界蜜蜂日"
-                DANCE_DAY -> "國際舞蹈日"
-                PICNIC_DAY -> "國際野餐日"
                 FATHERS_DAY -> "父親節"
                 MOTHERS_DAY -> "母親節"
-                PHOTO_DAY -> "世界攝影日"
-                EMOJI_DAY -> "世界表情符號日"
-                WILDLIFE_DAY -> "世界野生動植物日"
-                NATURE_DAY -> "世界自然保育日"
-                WOMENS_DAY -> "婦女節"
-                MILK_DAY -> "世界牛奶日"
-                YOUTH_DAY -> "國際青年日"
-                MOUNTAIN_DAY -> "國際山岳日"
-                PENGUIN_DAY -> "世界企鵝日"
-                DOG_DAY -> "國際狗狗日"
-                POLAR_BEAR_DAY -> "國際北極熊日"
-                THEATRE_DAY -> "世界戲劇日"
-                SPACE_DAY -> "國際太空日"
-                TURTLE_DAY -> "世界海龜日"
-                JAZZ_DAY -> "國際爵士樂日"
-                CAT_DAY -> "國際貓咪日"
-                WEATHER_DAY -> "世界氣象日"
-                SLOTH_DAY -> "國際樹懶日"
-                LITERACY_DAY -> "國際識字日"
-                CHESS_DAY -> "國際象棋日"
-                SCIENCE_DAY -> "世界科學日"
-                ART_DAY -> "世界藝術日"
                 TREE_DAY -> "植樹節"
-                MATH_DAY -> "國際數學日"
-                CHARITY_DAY -> "國際慈善日"
-                TOLERANCE_DAY -> "國際包容日"
-                LION_DAY -> "世界獅子日"
-                GORILLA_DAY -> "世界大猩猩日"
-                JELLYFISH_DAY -> "世界水母日"
-                OWL_DAY -> "國際貓頭鷹日"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -1221,70 +868,10 @@ enum class FriendInteraction(val label: String, val message: String) {
                 MID_AUTUMN -> "今天收到 $count 份中秋祝福 🌕"
                 WINTER_SOLSTICE -> "今天收到 $count 份冬至祝福 🥣"
                 CHILDREN_DAY -> "今天收到 $count 份兒童節祝福 🎈"
-                EARTH_DAY -> "今天收到 $count 份地球日祝福 🌍"
-                WATER_DAY -> "今天收到 $count 份世界水日祝福 💧"
-                HEALTH_DAY -> "今天收到 $count 份世界衛生日的關心 💚"
                 TEACHERS_DAY -> "今天收到 $count 份教師節祝福 📚"
-                FRIENDSHIP_DAY -> "今天收到 $count 份友誼日祝福 🤝"
-                FOOD_DAY -> "今天收到 $count 份糧食日祝福 🌾"
-                HEART_DAY -> "今天收到 $count 份心臟日關心 ❤️"
-                KINDNESS_DAY -> "今天收到 $count 份溫柔的祝福 🌼"
-                HAPPINESS_DAY -> "今天收到 $count 份幸福祝福 😊"
-                SMILE_DAY -> "今天收到 $count 個微笑 🙂"
-                YOGA_DAY -> "今天收到 $count 份瑜伽日祝福 🧘‍♀️"
-                SIGHT_DAY -> "今天收到 $count 份護眼提醒 👓"
-                SLEEP_DAY -> "今天收到 $count 份好眠祝福 💤"
-                LAUGHTER_DAY -> "今天收到 $count 份笑聲 😆"
-                BIKE_DAY -> "今天收到 $count 個騎車邀約 🚲"
-                ENVIRONMENT_DAY -> "今天收到 $count 份環境日祝福 🌱"
-                OCEAN_DAY -> "今天收到 $count 份海洋日祝福 🌊"
-                BOOK_DAY -> "今天收到 $count 份閱讀日祝福 📖"
-                DIABETES_DAY -> "今天收到 $count 份健康提醒 💙"
-                MENTAL_HEALTH_DAY -> "今天收到 $count 份關心 🫶"
-                HELLO_DAY -> "今天收到 $count 聲哈囉 👋"
-                GRATITUDE_DAY -> "今天收到 $count 份感謝 🙏"
-                ANIMAL_DAY -> "今天夥伴收到 $count 聲問好 🐾"
-                FAMILY_DAY -> "今天收到 $count 份給家人的祝福 🏡"
-                VOLUNTEER_DAY -> "今天收到 $count 聲謝謝 🤲"
-                TEA_DAY -> "今天收到 $count 杯好茶 🍵"
-                VEG_DAY -> "今天收到 $count 份蔬菜祝福 🥦"
-                HUG_DAY -> "今天收到 $count 個擁抱 🫂"
-                BAG_FREE_DAY -> "今天收到 $count 份環保提醒 🛍️"
-                BEE_DAY -> "今天收到 $count 份蜜蜂日祝福 🐝"
-                DANCE_DAY -> "今天收到 $count 份跳舞邀請 💃"
-                PICNIC_DAY -> "今天收到 $count 份野餐邀請 🧺"
                 FATHERS_DAY -> "今天收到 $count 份父親節祝福 👔"
                 MOTHERS_DAY -> "今天收到 $count 份母親節祝福 💐"
-                PHOTO_DAY -> "今天收到 $count 份攝影日祝福 📷"
-                EMOJI_DAY -> "今天收到 $count 個表情祝福 😀"
-                WILDLIFE_DAY -> "今天收到 $count 份野生動植物日祝福 🦒"
-                NATURE_DAY -> "今天收到 $count 份自然保育日祝福 🌳"
-                WOMENS_DAY -> "今天收到 $count 份婦女節祝福 🌷"
-                MILK_DAY -> "今天收到 $count 份牛奶日祝福 🥛"
-                YOUTH_DAY -> "今天收到 $count 份青年日祝福 ✨"
-                MOUNTAIN_DAY -> "今天收到 $count 份山岳日祝福 ⛰️"
-                PENGUIN_DAY -> "今天收到 $count 份企鵝日祝福 🐧"
-                DOG_DAY -> "今天收到 $count 份狗狗日祝福 🐶"
-                POLAR_BEAR_DAY -> "今天收到 $count 份北極熊日祝福 🐻‍❄️"
-                THEATRE_DAY -> "今天收到 $count 份戲劇日祝福 🎭"
-                SPACE_DAY -> "今天收到 $count 份太空日祝福 🚀"
-                TURTLE_DAY -> "今天收到 $count 份海龜日祝福 🐢"
-                JAZZ_DAY -> "今天收到 $count 份爵士樂日祝福 🎷"
-                CAT_DAY -> "今天收到 $count 份貓咪日祝福 🐱"
-                WEATHER_DAY -> "今天收到 $count 份氣象日祝福 🌦️"
-                SLOTH_DAY -> "收到慢慢來的祝福"
-                LITERACY_DAY -> "收到一句手寫心意"
-                CHESS_DAY -> "收到下棋邀約"
-                SCIENCE_DAY -> "收到好奇心祝福"
-                ART_DAY -> "收到藝術日祝福"
                 TREE_DAY -> "收到植樹節祝福"
-                MATH_DAY -> "收到國際數學日祝福"
-                CHARITY_DAY -> "收到國際慈善日祝福"
-                TOLERANCE_DAY -> "收到國際包容日祝福"
-                LION_DAY -> "收到世界獅子日祝福"
-                GORILLA_DAY -> "收到世界大猩猩日祝福"
-                JELLYFISH_DAY -> "收到世界水母日祝福"
-                OWL_DAY -> "收到國際貓頭鷹日的問候"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -1348,70 +935,10 @@ enum class FriendInteraction(val label: String, val message: String) {
                 today in MID_AUTUMN_DAYS -> MID_AUTUMN
                 today in WINTER_SOLSTICE_DAYS -> WINTER_SOLSTICE
                 d.monthValue == 4 && d.dayOfMonth == 4 -> CHILDREN_DAY
-                d.monthValue == 4 && d.dayOfMonth == 22 -> EARTH_DAY
-                d.monthValue == 3 && d.dayOfMonth == 22 -> WATER_DAY
-                d.monthValue == 4 && d.dayOfMonth == 7 -> HEALTH_DAY
                 d.monthValue == 9 && d.dayOfMonth == 28 -> TEACHERS_DAY
-                d.monthValue == 7 && d.dayOfMonth == 30 -> FRIENDSHIP_DAY
-                d.monthValue == 10 && d.dayOfMonth == 16 -> FOOD_DAY
-                d.monthValue == 9 && d.dayOfMonth == 29 -> HEART_DAY
-                d.monthValue == 11 && d.dayOfMonth == 13 -> KINDNESS_DAY
-                d.monthValue == 3 && d.dayOfMonth == 20 -> HAPPINESS_DAY
-                d.monthValue == 10 && d.dayOfMonth <= 7 && d.dayOfWeek == java.time.DayOfWeek.FRIDAY -> SMILE_DAY
-                d.monthValue == 6 && d.dayOfMonth == 21 -> YOGA_DAY
-                d.monthValue == 10 && d.dayOfMonth in 8..14 && d.dayOfWeek == java.time.DayOfWeek.THURSDAY -> SIGHT_DAY
-                d.monthValue == 3 && d.dayOfMonth in 13..19 && d.dayOfWeek == java.time.DayOfWeek.FRIDAY -> SLEEP_DAY
-                d.monthValue == 5 && d.dayOfMonth <= 7 && d.dayOfWeek == java.time.DayOfWeek.SUNDAY -> LAUGHTER_DAY
-                d.monthValue == 6 && d.dayOfMonth == 3 -> BIKE_DAY
-                d.monthValue == 6 && d.dayOfMonth == 5 -> ENVIRONMENT_DAY
-                d.monthValue == 6 && d.dayOfMonth == 8 -> OCEAN_DAY
-                d.monthValue == 4 && d.dayOfMonth == 23 -> BOOK_DAY
-                d.monthValue == 11 && d.dayOfMonth == 14 -> DIABETES_DAY
-                d.monthValue == 10 && d.dayOfMonth == 10 -> MENTAL_HEALTH_DAY
-                d.monthValue == 11 && d.dayOfMonth == 21 -> HELLO_DAY
-                d.monthValue == 9 && d.dayOfMonth == 21 -> GRATITUDE_DAY
-                d.monthValue == 10 && d.dayOfMonth == 4 -> ANIMAL_DAY
-                d.monthValue == 5 && d.dayOfMonth == 15 -> FAMILY_DAY
-                d.monthValue == 12 && d.dayOfMonth == 5 -> VOLUNTEER_DAY
-                d.monthValue == 5 && d.dayOfMonth == 21 -> TEA_DAY
-                d.monthValue == 11 && d.dayOfMonth == 1 -> VEG_DAY
-                d.monthValue == 1 && d.dayOfMonth == 21 -> HUG_DAY
-                d.monthValue == 7 && d.dayOfMonth == 3 -> BAG_FREE_DAY
-                d.monthValue == 5 && d.dayOfMonth == 20 -> BEE_DAY
-                d.monthValue == 4 && d.dayOfMonth == 29 -> DANCE_DAY
-                d.monthValue == 6 && d.dayOfMonth == 18 -> PICNIC_DAY
                 d.monthValue == 8 && d.dayOfMonth == 8 -> FATHERS_DAY
                 d.monthValue == 5 && d.dayOfMonth in 8..14 && d.dayOfWeek == java.time.DayOfWeek.SUNDAY -> MOTHERS_DAY
-                d.monthValue == 8 && d.dayOfMonth == 19 -> PHOTO_DAY
-                d.monthValue == 7 && d.dayOfMonth == 17 -> EMOJI_DAY
-                d.monthValue == 3 && d.dayOfMonth == 3 -> WILDLIFE_DAY
-                d.monthValue == 7 && d.dayOfMonth == 28 -> NATURE_DAY
-                d.monthValue == 3 && d.dayOfMonth == 8 -> WOMENS_DAY
-                d.monthValue == 6 && d.dayOfMonth == 1 -> MILK_DAY
-                d.monthValue == 8 && d.dayOfMonth == 12 -> YOUTH_DAY
-                d.monthValue == 12 && d.dayOfMonth == 11 -> MOUNTAIN_DAY
-                d.monthValue == 4 && d.dayOfMonth == 25 -> PENGUIN_DAY
-                d.monthValue == 8 && d.dayOfMonth == 26 -> DOG_DAY
-                d.monthValue == 2 && d.dayOfMonth == 27 -> POLAR_BEAR_DAY
-                d.monthValue == 3 && d.dayOfMonth == 27 -> THEATRE_DAY
-                d.monthValue == 4 && d.dayOfMonth == 12 -> SPACE_DAY
-                d.monthValue == 5 && d.dayOfMonth == 23 -> TURTLE_DAY
-                d.monthValue == 4 && d.dayOfMonth == 30 -> JAZZ_DAY
-                d.monthValue == 10 && d.dayOfMonth == 29 -> CAT_DAY
-                d.monthValue == 3 && d.dayOfMonth == 23 -> WEATHER_DAY
-                d.monthValue == 10 && d.dayOfMonth == 20 -> SLOTH_DAY
-                d.monthValue == 9 && d.dayOfMonth == 8 -> LITERACY_DAY
-                d.monthValue == 7 && d.dayOfMonth == 20 -> CHESS_DAY
-                d.monthValue == 11 && d.dayOfMonth == 10 -> SCIENCE_DAY
-                d.monthValue == 4 && d.dayOfMonth == 15 -> ART_DAY
                 d.monthValue == 3 && d.dayOfMonth == 12 -> TREE_DAY
-                d.monthValue == 3 && d.dayOfMonth == 14 -> MATH_DAY
-                d.monthValue == 9 && d.dayOfMonth == 5 -> CHARITY_DAY
-                d.monthValue == 11 && d.dayOfMonth == 16 -> TOLERANCE_DAY
-                d.monthValue == 8 && d.dayOfMonth == 10 -> LION_DAY
-                d.monthValue == 9 && d.dayOfMonth == 24 -> GORILLA_DAY
-                d.monthValue == 11 && d.dayOfMonth == 3 -> JELLYFISH_DAY
-                d.monthValue == 8 && d.dayOfMonth == 4 -> OWL_DAY
                 else -> null
             }
         }
