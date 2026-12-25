@@ -279,7 +279,7 @@ object ChatQuickLines {
     private val HOLIDAY_WISHES = setOf(
         FriendInteraction.XMAS, FriendInteraction.NEW_YEAR, FriendInteraction.LUNAR_NEW_YEAR,
         FriendInteraction.LANTERN, FriendInteraction.DRAGON_BOAT, FriendInteraction.MID_AUTUMN,
-        FriendInteraction.WINTER_SOLSTICE, FriendInteraction.CHILDREN_DAY, FriendInteraction.EARTH_DAY, FriendInteraction.WATER_DAY, FriendInteraction.HEALTH_DAY, FriendInteraction.TEACHERS_DAY, FriendInteraction.FRIENDSHIP_DAY, FriendInteraction.FOOD_DAY, FriendInteraction.HEART_DAY, FriendInteraction.KINDNESS_DAY, FriendInteraction.HAPPINESS_DAY, FriendInteraction.SMILE_DAY, FriendInteraction.YOGA_DAY, FriendInteraction.SIGHT_DAY, FriendInteraction.SLEEP_DAY, FriendInteraction.LAUGHTER_DAY, FriendInteraction.BIKE_DAY, FriendInteraction.ENVIRONMENT_DAY, FriendInteraction.OCEAN_DAY, FriendInteraction.BOOK_DAY, FriendInteraction.DIABETES_DAY, FriendInteraction.MENTAL_HEALTH_DAY, FriendInteraction.HELLO_DAY, FriendInteraction.GRATITUDE_DAY, FriendInteraction.ANIMAL_DAY, FriendInteraction.FAMILY_DAY, FriendInteraction.VOLUNTEER_DAY, FriendInteraction.TEA_DAY, FriendInteraction.VEG_DAY, FriendInteraction.HUG_DAY, FriendInteraction.BAG_FREE_DAY, FriendInteraction.BEE_DAY, FriendInteraction.DANCE_DAY, FriendInteraction.PICNIC_DAY, FriendInteraction.FATHERS_DAY,
+        FriendInteraction.WINTER_SOLSTICE, FriendInteraction.CHILDREN_DAY, FriendInteraction.EARTH_DAY, FriendInteraction.WATER_DAY, FriendInteraction.HEALTH_DAY, FriendInteraction.TEACHERS_DAY, FriendInteraction.FRIENDSHIP_DAY, FriendInteraction.FOOD_DAY, FriendInteraction.HEART_DAY, FriendInteraction.KINDNESS_DAY, FriendInteraction.HAPPINESS_DAY, FriendInteraction.SMILE_DAY, FriendInteraction.YOGA_DAY, FriendInteraction.SIGHT_DAY, FriendInteraction.SLEEP_DAY, FriendInteraction.LAUGHTER_DAY, FriendInteraction.BIKE_DAY, FriendInteraction.ENVIRONMENT_DAY, FriendInteraction.OCEAN_DAY, FriendInteraction.BOOK_DAY, FriendInteraction.DIABETES_DAY, FriendInteraction.MENTAL_HEALTH_DAY, FriendInteraction.HELLO_DAY, FriendInteraction.GRATITUDE_DAY, FriendInteraction.ANIMAL_DAY, FriendInteraction.FAMILY_DAY, FriendInteraction.VOLUNTEER_DAY, FriendInteraction.TEA_DAY, FriendInteraction.VEG_DAY, FriendInteraction.HUG_DAY, FriendInteraction.BAG_FREE_DAY, FriendInteraction.BEE_DAY, FriendInteraction.DANCE_DAY, FriendInteraction.PICNIC_DAY, FriendInteraction.FATHERS_DAY, FriendInteraction.MOTHERS_DAY,
     )
 
     fun monthLine(today: Long): String? {
@@ -329,6 +329,7 @@ object ChatQuickLines {
             FriendInteraction.holidayOn(today) == FriendInteraction.DANCE_DAY -> "今天國際舞蹈日，最近有聽到想跳舞的歌嗎？💃"
             FriendInteraction.holidayOn(today) == FriendInteraction.PICNIC_DAY -> "今天國際野餐日，想去哪裡坐坐？🧺"
             FriendInteraction.holidayOn(today) == FriendInteraction.FATHERS_DAY -> "今天父親節，有跟家人聊聊天嗎？👔"
+            FriendInteraction.holidayOn(today) == FriendInteraction.MOTHERS_DAY -> "今天母親節，有跟家人聊聊天嗎？💐"
             FriendInteraction.holidayOn(today) == FriendInteraction.HEALTH_DAY -> "今天是世界衛生日，記得好好吃飯、早點休息 💚"
             date.dayOfMonth != 1 -> null
             date.monthValue == 1 -> "新年快樂！今年也一起慢慢來 🎊"
