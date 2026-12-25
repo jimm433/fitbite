@@ -730,6 +730,14 @@ object Achievements {
             listOf(stats.kindActsReceived, stats.smilesReceived, stats.thinkingOfYouReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "words_trio", "文字的溫度", "跟好友分享過喜歡的話、揪過讀幾頁書，也揪過寫一句日記",
+            listOf(stats.quotesSharedSent, stats.readPagesSent, stats.journalsSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "words_recv_trio", "被文字溫暖", "收過好友喜歡的話、讀書邀約和日記邀約",
+            listOf(stats.quotesSharedReceived, stats.readPagesReceived, stats.journalsReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
