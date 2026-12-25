@@ -682,6 +682,14 @@ object Achievements {
             listOf(stats.dreamsReceived, stats.lookForwardsReceived, stats.learnNewReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "thankful_night_trio", "心懷感謝的夜晚", "跟好友交換過感謝的事、邀過分享好事，也揪過寫一句日記",
+            listOf(stats.gratefulsSent, stats.goodThingsSent, stats.journalsSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "thankful_night_recv_trio", "被溫暖的夜晚", "收過好友的感謝、好事分享和日記邀約",
+            listOf(stats.gratefulsReceived, stats.goodThingsReceived, stats.journalsReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
