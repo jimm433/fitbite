@@ -331,6 +331,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 10/29 國際貓咪日：像貓咪一樣找個舒服的地方，好好休息一下。 */
     CAT_DAY("國際貓咪日", "國際貓咪日，今天也像貓咪一樣，找個舒服的地方好好休息 🐱"),
+
+    /** 3/23 世界氣象日：看看今天的天氣，出門記得照顧好自己。 */
+    WEATHER_DAY("世界氣象日", "世界氣象日，看看今天的天氣，記得照顧好自己 🌦️"),
     /** 4/22 世界地球日：一起做一件對地球好的小事。 */
     EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
@@ -830,6 +833,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             TURTLE_DAY -> "一起慢慢來 🐢"
             JAZZ_DAY -> "一起聽首音樂 🎷"
             CAT_DAY -> "一起當隻放鬆的貓 🐱"
+            WEATHER_DAY -> "一起看看天氣 🌦️"
             HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
@@ -970,6 +974,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             TURTLE_DAY -> "🐢"
             JAZZ_DAY -> "🎷"
             CAT_DAY -> "🐱"
+            WEATHER_DAY -> "🌦️"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -1036,6 +1041,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 TURTLE_DAY -> "世界海龜日"
                 JAZZ_DAY -> "國際爵士樂日"
                 CAT_DAY -> "國際貓咪日"
+                WEATHER_DAY -> "世界氣象日"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -1103,6 +1109,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 TURTLE_DAY -> "今天收到 $count 份海龜日祝福 🐢"
                 JAZZ_DAY -> "今天收到 $count 份爵士樂日祝福 🎷"
                 CAT_DAY -> "今天收到 $count 份貓咪日祝福 🐱"
+                WEATHER_DAY -> "今天收到 $count 份氣象日祝福 🌦️"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -1216,6 +1223,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 5 && d.dayOfMonth == 23 -> TURTLE_DAY
                 d.monthValue == 4 && d.dayOfMonth == 30 -> JAZZ_DAY
                 d.monthValue == 10 && d.dayOfMonth == 29 -> CAT_DAY
+                d.monthValue == 3 && d.dayOfMonth == 23 -> WEATHER_DAY
                 else -> null
             }
         }
