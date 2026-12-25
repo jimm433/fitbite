@@ -670,6 +670,14 @@ object Achievements {
             listOf(stats.puzzlesReceived, stats.funniesReceived, stats.learnNewReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "dream_trio", "一起追夢", "跟好友聊過小夢想、分享過期待的事，也約過學點新東西",
+            listOf(stats.dreamsSent, stats.lookForwardsSent, stats.learnNewSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "dream_recv_trio", "被支持的夢想", "收過好友的小夢想、期待的事和學習邀約",
+            listOf(stats.dreamsReceived, stats.lookForwardsReceived, stats.learnNewReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
