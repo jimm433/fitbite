@@ -706,6 +706,14 @@ object Achievements {
             listOf(stats.placesReceived, stats.sceneriesReceived, stats.picnicsReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "cozy_afternoon_trio", "療癒午後", "跟好友分享過療癒小物、揪過喝杯茶，也誇過對方",
+            listOf(stats.comfortItemsSent, stats.teaBreaksSent, stats.praisesSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "cozy_afternoon_recv_trio", "被療癒的午後", "收過好友的療癒小物、喝茶邀約和誇誇",
+            listOf(stats.comfortItemsReceived, stats.teaBreaksReceived, stats.praisesReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
