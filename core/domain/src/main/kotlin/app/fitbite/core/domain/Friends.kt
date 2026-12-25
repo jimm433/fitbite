@@ -349,6 +349,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 4/15 世界藝術日：一起欣賞美好 */
     ART_DAY("世界藝術日", "世界藝術日，一起欣賞一件美美的作品吧 🖼️"),
+
+    /** 3/12 植樹節：一起種下綠意 */
+    TREE_DAY("植樹節", "植樹節快樂，一起為生活種下一點綠意吧 🌲"),
     /** 4/22 世界地球日：一起做一件對地球好的小事。 */
     EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
@@ -890,6 +893,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             CHESS_DAY -> "來下一盤 ♟️"
             SCIENCE_DAY -> "一起保持好奇 🔬"
             ART_DAY -> "一起欣賞美 🖼️"
+            TREE_DAY -> "一起種點綠意 🌲"
             HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
@@ -1042,6 +1046,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             CHESS_DAY -> "♟️"
             SCIENCE_DAY -> "🔬"
             ART_DAY -> "🖼️"
+            TREE_DAY -> "🌲"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -1114,6 +1119,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 CHESS_DAY -> "國際象棋日"
                 SCIENCE_DAY -> "世界科學日"
                 ART_DAY -> "世界藝術日"
+                TREE_DAY -> "植樹節"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -1187,6 +1193,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 CHESS_DAY -> "收到下棋邀約"
                 SCIENCE_DAY -> "收到好奇心祝福"
                 ART_DAY -> "收到藝術日祝福"
+                TREE_DAY -> "收到植樹節祝福"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -1306,6 +1313,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 7 && d.dayOfMonth == 20 -> CHESS_DAY
                 d.monthValue == 11 && d.dayOfMonth == 10 -> SCIENCE_DAY
                 d.monthValue == 4 && d.dayOfMonth == 15 -> ART_DAY
+                d.monthValue == 3 && d.dayOfMonth == 12 -> TREE_DAY
                 else -> null
             }
         }
