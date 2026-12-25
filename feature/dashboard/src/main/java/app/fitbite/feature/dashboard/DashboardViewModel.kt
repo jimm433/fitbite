@@ -1,5 +1,7 @@
 package app.fitbite.feature.dashboard
 
+import app.fitbite.core.data.PetBondStore
+import app.fitbite.core.model.MealType
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -58,6 +60,11 @@ data class DashboardUiState(
     val yesterdayLine: String? = null,
     /** 喝水連續達標天數。 */
     val waterStreak: Int = 0,
+    /** 今天記過的餐別（照顧夥伴的「飽飽」用）。 */
+    val mealsLogged: Set<MealType> = emptySet(),
+    /** 摸摸夥伴的累積天數與今天摸過沒。 */
+    val petDays: Int = 0,
+    val pettedToday: Boolean = false,
 )
 
 /**
@@ -70,6 +77,7 @@ class DashboardViewModel(
     diary: DiaryRepository,
     foods: FoodRepository,
     private val water: WaterRepository,
+    private val petBond: PetBondStore,
 ) : ViewModel() {
 
     private val candidates = flow { emit(runCatching { foods.getByIds(NextMeal.candidateIds) }.getOrDefault(emptyList())) }
@@ -88,6 +96,16 @@ class DashboardViewModel(
         .distinctUntilChanged()
         .flatMapLatest { day -> diary.entriesFor(day) }
         .map { DiaryMath.totals(it) }
+
+    private val todayMeals = clock
+        .map { it.first }
+        .distinctUntilChanged()
+        .flatMapLatest { day -> diary.entriesFor(day) }
+        .map { entries -> entries.map { it.mealType }.toSet() }
+
+    private val bond = combine(clock.map { it.first }.distinctUntilChanged(), petBond.state) { day, s ->
+        s.days to (s.lastDay == day)
+    }
 
     private val streak = clock
         .map { it.first }
@@ -158,10 +176,17 @@ class DashboardViewModel(
     }.combine(todayWater) { state, ml -> state.copy(waterMl = ml) }
         .combine(yesterday) { state, line -> state.copy(yesterdayLine = line) }
         .combine(waterStreak) { state, days -> state.copy(waterStreak = days) }
+        .combine(todayMeals) { state, meals -> state.copy(mealsLogged = meals) }
+        .combine(bond) { state, (days, petted) -> state.copy(petDays = days, pettedToday = petted) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun addWater(deltaMl: Int) {
         viewModelScope.launch { water.add(LocalDate.now().toEpochDay(), deltaMl) }
+    }
+
+    /** 摸摸夥伴：一天算一次親密度。 */
+    fun petMascot() {
+        petBond.pet(LocalDate.now().toEpochDay())
     }
 
     fun chooseMascot(mascot: Mascot) {
@@ -182,6 +207,7 @@ class DashboardViewModel(
                     DiaryRepository.getInstance(app),
                     FoodRepository.getInstance(app),
                     WaterRepository.getInstance(app),
+                    PetBondStore.getInstance(app),
                 )
             }
         }

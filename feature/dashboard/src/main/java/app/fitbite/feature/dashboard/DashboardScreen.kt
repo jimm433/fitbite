@@ -50,6 +50,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import app.fitbite.core.domain.PetGrowth
+import app.fitbite.core.domain.PetCare
+import app.fitbite.core.designsystem.component.PillButton
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.getValue
@@ -98,6 +103,7 @@ fun DashboardRoute(
             onChooseMascot = viewModel::chooseMascot,
             onAddWater = viewModel::addWater,
             onMascotVisibleChange = viewModel::setMascotVisible,
+            onPet = viewModel::petMascot,
             modifier = modifier,
             topSlot = topSlot,
         )
@@ -114,6 +120,7 @@ fun DashboardScreen(
     onChooseMascot: (Mascot) -> Unit = {},
     onMascotVisibleChange: (Boolean) -> Unit = {},
     topSlot: @Composable () -> Unit = {},
+    onPet: () -> Unit = {},
 ) {
     val macro = LocalMacroColors.current
     val today = remember {
@@ -139,6 +146,16 @@ fun DashboardScreen(
                 growth = state.growth,
                 onChooseMascot = onChooseMascot,
                 onHide = { onMascotVisibleChange(false) },
+                needs = PetCare.needs(
+                    mealsLogged = state.mealsLogged,
+                    waterMl = state.waterMl,
+                    waterGoalMl = state.waterGoalMl,
+                    steps = (healthState as? HealthState.Connected)?.today?.steps,
+                ),
+                hour = state.hour,
+                bond = PetCare.bond(state.petDays),
+                pettedToday = state.pettedToday,
+                onPet = onPet,
             )
         }
 
@@ -210,9 +227,15 @@ private fun MascotCard(
     growth: PetGrowth.Level,
     onChooseMascot: (Mascot) -> Unit,
     onHide: () -> Unit,
+    needs: List<PetCare.Need> = emptyList(),
+    hour: Int = 12,
+    bond: PetCare.Bond = PetCare.bond(0),
+    pettedToday: Boolean = false,
+    onPet: () -> Unit = {},
 ) {
     // 點角色可以看其他動作；換角色或時段改變時回到預設動作。
     var tappedAction by remember(mascot, mood.action) { mutableStateOf<MascotAction?>(null) }
+    var petLine by remember { mutableStateOf<String?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
     val action = tappedAction ?: mood.action
@@ -228,6 +251,7 @@ private fun MascotCard(
                         .clip(MaterialTheme.shapes.medium)
                         .clickable(onClickLabel = "換個動作") {
                             haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                            petLine = null
                             val all = MascotAction.entries
                             tappedAction = all[(all.indexOf(action) + 1) % all.size]
                         },
@@ -251,7 +275,12 @@ private fun MascotCard(
                     }
                     GrowthLine(growth)
                     Text(
-                        text = if (tappedAction == null) mood.message else "${mascot.nameZh}正在${action.labelZh}。",
+                        text = when {
+                            petLine != null -> petLine!!
+                            tappedAction != null -> "${mascot.nameZh}正在${action.labelZh}。"
+                            mood.action == MascotAction.SLEEP || needs.isEmpty() -> mood.message
+                            else -> PetCare.line(mascot.nameZh, needs, hour)
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
@@ -269,6 +298,35 @@ private fun MascotCard(
                             .padding(vertical = 6.dp),
                     )
                 }
+            }
+            if (needs.isNotEmpty()) {
+                PetNeedsRow(needs, modifier = Modifier.padding(top = 14.dp))
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "親密度：${bond.stage}",
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    Text(
+                        text = bond.toNext?.let { "摸摸 ${bond.days} 天，再 $it 天升一階" } ?: "摸摸 ${bond.days} 天，已經是最親的了",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                PillButton(
+                    text = if (pettedToday) "再摸一下 🤚" else "摸摸${mascot.nameZh} 🤚",
+                    filled = !pettedToday,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        tappedAction = MascotAction.CHEER
+                        petLine = PetCare.petLine(java.time.LocalDate.now().toEpochDay())
+                        onPet()
+                    },
+                )
             }
             AnimatedVisibility(visible = picking) {
                 Column(modifier = Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -507,5 +565,33 @@ private fun DashboardPreview() {
                 consumedFatG = 24,
             ),
         )
+    }
+}
+
+/** 夥伴今天的三個小需求：飽飽、水水、動動（有連健康資料才有）。 */
+@Composable
+private fun PetNeedsRow(needs: List<PetCare.Need>, modifier: Modifier = Modifier) {
+    val fill = app.fitbite.core.designsystem.theme.LocalBrandPalette.current.heroRing
+    val track = MaterialTheme.colorScheme.surfaceContainerHigh
+    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        needs.forEach { need ->
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "${need.emoji} ${need.label}${if (need.done) " ✓" else ""}",
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Canvas(modifier = Modifier.fillMaxWidth().height(6.dp)) {
+                    val r = CornerRadius(size.height / 2)
+                    drawRoundRect(color = track, size = size, cornerRadius = r)
+                    val w = size.width * need.fraction.coerceIn(0f, 1f)
+                    if (w > 0f) drawRoundRect(color = fill, size = Size(w, size.height), cornerRadius = r)
+                }
+                Text(
+                    text = need.detail,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
