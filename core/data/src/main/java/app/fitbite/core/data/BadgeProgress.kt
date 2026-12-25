@@ -161,6 +161,8 @@ object BadgeProgress {
             smilesReceived = SocialStats.receivedOfType(context, "SEND_SMILE"),
             puzzlesSent = SocialStats.sentOfType(context, "PUZZLE"),
             puzzlesReceived = SocialStats.receivedOfType(context, "PUZZLE"),
+            placesSent = SocialStats.sentOfType(context, "DREAM_PLACE"),
+            placesReceived = SocialStats.receivedOfType(context, "DREAM_PLACE"),
             gratefulsSent = SocialStats.sentOfType(context, "GRATEFUL"),
             gratefulsReceived = SocialStats.receivedOfType(context, "GRATEFUL"),
             dreamsSent = SocialStats.sentOfType(context, "DREAM"),
