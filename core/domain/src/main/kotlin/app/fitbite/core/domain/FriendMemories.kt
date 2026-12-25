@@ -298,6 +298,11 @@ object FriendMemories {
         types.count { it == FriendInteraction.PUZZLE }.takeIf { it >= 2 }
             ?.let { "📨 對方最近出謎題給你 $it 次 🧩" }
 
+    /** 這位好友最近跟你交換感謝的事幾次；2 次以上才顯示，以 📨 開頭不分享。 */
+    fun gratefulsReceived(types: List<FriendInteraction>): String? =
+        types.count { it == FriendInteraction.GRATEFUL }.takeIf { it >= 2 }
+            ?.let { "📨 對方最近跟你交換感謝的事 $it 次 🌻" }
+
     /** 這位好友最近跟你聊小夢想幾次；2 次以上才顯示，以 📨 開頭不分享。 */
     fun dreamsReceived(types: List<FriendInteraction>): String? =
         types.count { it == FriendInteraction.DREAM }.takeIf { it >= 2 }
