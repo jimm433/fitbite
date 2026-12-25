@@ -28,6 +28,7 @@ android {
 
 dependencies {
     implementation(project(":core:designsystem"))
+    implementation(project(":core:data"))
     api(libs.androidx.health.connect)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material.icons.core)

@@ -1,5 +1,7 @@
 package app.fitbite.feature.health
 
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.collectAsState
 import app.fitbite.core.designsystem.component.cardShadow
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -53,6 +55,10 @@ private const val HEALTH_CONNECT_PACKAGE = "com.google.android.apps.healthdata"
 fun HealthSyncRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val repository = remember { HealthRepository(context.applicationContext) }
+    val weights = remember { app.fitbite.core.data.WeightRepository.getInstance(context.applicationContext) }
+    val profile = remember { app.fitbite.core.data.ProfileRepository.getInstance(context.applicationContext) }
+    val history by remember { weights.history(java.time.LocalDate.now().toEpochDay() - 120) }
+        .collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf<HealthState?>(null) }
     val reload: () -> Unit = { scope.launch { state = runCatching { repository.load() }.getOrNull() } }
@@ -110,12 +116,40 @@ fun HealthSyncRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
                                 StatTile("👟 今天步數", "%,d".format(s.today.steps), Modifier.weight(1f))
                                 StatTile("🔥 活動消耗", "${s.today.activeKcal} 大卡", Modifier.weight(1f))
                             }
-                            s.today.latestWeightKg?.let {
+                            s.today.latestWeightKg?.let { kg ->
+                                val day = s.today.latestWeightDay
+                                val dayLabel = day?.let {
+                                    java.time.LocalDate.ofEpochDay(it).let { d -> "（${d.monthValue}/${d.dayOfMonth}）" }
+                                } ?: ""
                                 Text(
-                                    text = "最近體重 %.1f kg".format(it),
+                                    text = "最近體重 %.1f kg%s".format(kg, dayLabel),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                                if (day != null) {
+                                    val saved = history.any { it.epochDay == day && kotlin.math.abs(it.kg - kg) < 0.05 }
+                                    if (saved) {
+                                        Text(
+                                            text = "✓ 已在 FitBite 的體重紀錄裡",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    } else {
+                                        PillButton(
+                                            text = "記進 FitBite 體重紀錄",
+                                            onClick = {
+                                                scope.launch {
+                                                    val rounded = kotlin.math.round(kg * 10) / 10
+                                                    weights.record(day, rounded)
+                                                    // 是最新的一筆才同步個人資料，每日目標跟著重算。
+                                                    if (history.none { it.epochDay > day }) {
+                                                        profile.profile.first()?.let { p -> profile.save(p.copy(weightKg = rounded)) }
+                                                    }
+                                                }
+                                            },
+                                        )
+                                    }
+                                }
                             }
                             if (s.today.steps == 0L && s.today.activeKcal == 0) {
                                 Text(

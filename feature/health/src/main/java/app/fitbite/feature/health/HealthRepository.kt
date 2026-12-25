@@ -20,6 +20,8 @@ data class HealthToday(
     val steps: Long,
     val activeKcal: Int,
     val latestWeightKg: Double?,
+    /** 最近一筆體重是哪一天量的（epochDay）。 */
+    val latestWeightDay: Long? = null,
 )
 
 sealed interface HealthState {
@@ -57,20 +59,23 @@ class HealthRepository(private val context: Context) {
                 timeRangeFilter = TimeRangeFilter.between(start, now),
             ),
         )
-        val weight = client.readRecords(
+        val weightRecord = client.readRecords(
             ReadRecordsRequest(
                 recordType = WeightRecord::class,
                 timeRangeFilter = TimeRangeFilter.between(now.minus(90, ChronoUnit.DAYS), now),
                 ascendingOrder = false,
                 pageSize = 1,
             ),
-        ).records.firstOrNull()?.weight?.inKilograms
+        ).records.firstOrNull()
+        val weight = weightRecord?.weight?.inKilograms
+        val weightDay = weightRecord?.time?.atZone(zone)?.toLocalDate()?.toEpochDay()
 
         return HealthState.Connected(
             HealthToday(
                 steps = totals[StepsRecord.COUNT_TOTAL] ?: 0L,
                 activeKcal = totals[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories?.toInt() ?: 0,
                 latestWeightKg = weight,
+                latestWeightDay = weightDay,
             ),
         )
     }
