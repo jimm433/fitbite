@@ -610,6 +610,14 @@ object Achievements {
             listOf(stats.weekendPlansReceived, stats.brunchesReceived, stats.recipesReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "cozy_night_trio", "放鬆夜晚", "跟好友推薦過好劇、分享過歌，也揪過看星星",
+            listOf(stats.showRecsSent, stats.songsSent, stats.stargazesSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "cozy_night_recv_trio", "被陪伴的夜晚", "收過好友的好劇推薦、分享的歌和看星星邀約",
+            listOf(stats.showRecsReceived, stats.songsReceived, stats.stargazesReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
