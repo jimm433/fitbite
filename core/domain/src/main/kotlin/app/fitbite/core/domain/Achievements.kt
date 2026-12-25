@@ -586,6 +586,14 @@ object Achievements {
             listOf(stats.sceneriesReceived, stats.picnicsReceived, stats.sunshinesReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "daily_greeting_trio", "日常小問候", "送過好友微笑、說過想到你了，也祝過好友順利",
+            listOf(stats.smilesSent, stats.thinkingOfYouSent, stats.goodLucksSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "daily_greeting_recv_trio", "每天被問候", "收過好友的微笑、想到你了和祝你順利",
+            listOf(stats.smilesReceived, stats.thinkingOfYouReceived, stats.goodLucksReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
