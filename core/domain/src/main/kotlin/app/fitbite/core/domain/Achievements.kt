@@ -622,6 +622,14 @@ object Achievements {
             listOf(stats.showRecsReceived, stats.songsReceived, stats.stargazesReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "growth_trio", "一起成長", "約過好友學點新東西、讀幾頁書，也揪過做喜歡的事",
+            listOf(stats.learnNewSent, stats.readPagesSent, stats.hobbiesSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "growth_recv_trio", "被鼓勵成長", "收過好友的學習邀約、讀書邀約和做喜歡的事邀約",
+            listOf(stats.learnNewReceived, stats.readPagesReceived, stats.hobbiesReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
