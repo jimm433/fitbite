@@ -718,6 +718,14 @@ object Achievements {
             listOf(stats.comfortItemsReceived, stats.teaBreaksReceived, stats.praisesReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "kindness_trio", "溫柔的力量", "約過好友做小善事、送過微笑，也跟對方說過想到你了",
+            listOf(stats.kindActsSent, stats.smilesSent, stats.thinkingOfYouSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "kindness_recv_trio", "被溫柔對待", "收過好友的小善事邀約、微笑和想念",
+            listOf(stats.kindActsReceived, stats.smilesReceived, stats.thinkingOfYouReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
