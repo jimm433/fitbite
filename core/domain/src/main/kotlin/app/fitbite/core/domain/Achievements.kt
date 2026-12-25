@@ -488,6 +488,14 @@ object Achievements {
             listOf(stats.hobbiesReceived, stats.restDaysReceived, stats.songsReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "weekend_life_four", "週末生活家", "週末揪過好友整理一下、幫植物澆水、做喜歡的事，也一起下廚",
+            listOf(stats.tidyUpsSent, stats.plantCaresSent, stats.hobbiesSent, stats.cooksSent).count { it > 0 }, 4,
+        ),
+        Badge(
+            "weekend_life_recv_four", "週末被揪著過生活", "週末收過好友揪你整理、澆水、做喜歡的事和下廚",
+            listOf(stats.tidyUpsReceived, stats.plantCaresReceived, stats.hobbiesReceived, stats.cooksReceived).count { it > 0 }, 4,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
