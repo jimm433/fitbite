@@ -862,6 +862,14 @@ object Achievements {
             listOf(stats.colorTalksReceived, stats.sceneriesReceived, stats.sunsetsReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "sky_watch_trio", "抬頭看天空", "跟好友聊過喜歡的天氣、聊過季節，也揪過曬太陽",
+            listOf(stats.weatherTalksSent, stats.seasonsSent, stats.sunshinesSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "sky_watch_recv_trio", "收到滿滿好天氣", "收過好友的天氣話題、季節話題和曬太陽邀約",
+            listOf(stats.weatherTalksReceived, stats.seasonsReceived, stats.sunshinesReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
