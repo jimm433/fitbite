@@ -538,6 +538,14 @@ object Achievements {
             listOf(stats.sunsetsReceived, stats.songsReceived, stats.stargazesReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "happy_share_trio", "歡樂分享團", "跟好友分享過好笑的事、好事，也誇過好友",
+            listOf(stats.funniesSent, stats.goodThingsSent, stats.praisesSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "happy_share_recv_trio", "被好心情包圍", "收過好友分享的好笑的事、好事和誇誇",
+            listOf(stats.funniesReceived, stats.goodThingsReceived, stats.praisesReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
