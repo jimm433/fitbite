@@ -355,6 +355,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 3/14 國際數學日：3/14 國際數學日：一起動動腦 */
     MATH_DAY("國際數學日", "國際數學日快樂，一起動動腦、玩點小數字遊戲吧 🔢"),
+
+    /** 9/5 國際慈善日：9/5 國際慈善日：一起分享善意 */
+    CHARITY_DAY("國際慈善日", "國際慈善日快樂，一起把小小的善意分享出去吧 🕊️"),
     /** 4/22 世界地球日：一起做一件對地球好的小事。 */
     EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
@@ -904,6 +907,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             ART_DAY -> "一起欣賞美 🖼️"
             TREE_DAY -> "一起種點綠意 🌲"
             MATH_DAY -> "一起動動腦 🔢"
+            CHARITY_DAY -> "一起分享善意 🕊️"
             HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
@@ -1059,6 +1063,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             ART_DAY -> "🖼️"
             TREE_DAY -> "🌲"
             MATH_DAY -> "🔢"
+            CHARITY_DAY -> "🕊️"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -1133,6 +1138,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 ART_DAY -> "世界藝術日"
                 TREE_DAY -> "植樹節"
                 MATH_DAY -> "國際數學日"
+                CHARITY_DAY -> "國際慈善日"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -1208,6 +1214,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 ART_DAY -> "收到藝術日祝福"
                 TREE_DAY -> "收到植樹節祝福"
                 MATH_DAY -> "收到國際數學日祝福"
+                CHARITY_DAY -> "收到國際慈善日祝福"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -1329,6 +1336,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 4 && d.dayOfMonth == 15 -> ART_DAY
                 d.monthValue == 3 && d.dayOfMonth == 12 -> TREE_DAY
                 d.monthValue == 3 && d.dayOfMonth == 14 -> MATH_DAY
+                d.monthValue == 9 && d.dayOfMonth == 5 -> CHARITY_DAY
                 else -> null
             }
         }
