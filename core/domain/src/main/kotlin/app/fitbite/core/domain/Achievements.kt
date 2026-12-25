@@ -766,6 +766,14 @@ object Achievements {
             listOf(stats.childhoodsReceived, stats.puzzlesReceived, stats.funniesReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "wisdom_trio", "生活智慧王", "跟好友交換過生活小撇步、揪過學點新東西，也揪過整理一下",
+            listOf(stats.lifeTipsSent, stats.learnNewSent, stats.tidyUpsSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "wisdom_recv_trio", "收到滿滿生活智慧", "收過好友的小撇步、學新東西和整理邀約",
+            listOf(stats.lifeTipsReceived, stats.learnNewReceived, stats.tidyUpsReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
