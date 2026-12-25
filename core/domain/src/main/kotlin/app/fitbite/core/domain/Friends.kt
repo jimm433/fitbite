@@ -304,6 +304,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 8/12 國際青年日：一起保持年輕的心，做一件有活力的小事。 */
     YOUTH_DAY("國際青年日", "國際青年日，一起保持年輕的心，今天做件有活力的小事吧 ✨"),
+
+    /** 12/11 國際山岳日：約好友找個步道或小山走走。 */
+    MOUNTAIN_DAY("國際山岳日", "國際山岳日，找個步道或小山一起走走吧 ⛰️"),
     /** 4/22 世界地球日：一起做一件對地球好的小事。 */
     EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
@@ -734,6 +737,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             WOMENS_DAY -> "也祝你今天開心 🌷"
             MILK_DAY -> "我也喝一杯 🥛"
             YOUTH_DAY -> "一起保持活力 ✨"
+            MOUNTAIN_DAY -> "改天一起去走走 ⛰️"
             HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
@@ -855,6 +859,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             WOMENS_DAY -> "🌷"
             MILK_DAY -> "🥛"
             YOUTH_DAY -> "✨"
+            MOUNTAIN_DAY -> "⛰️"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -912,6 +917,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 WOMENS_DAY -> "婦女節"
                 MILK_DAY -> "世界牛奶日"
                 YOUTH_DAY -> "國際青年日"
+                MOUNTAIN_DAY -> "國際山岳日"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -970,6 +976,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 WOMENS_DAY -> "今天收到 $count 份婦女節祝福 🌷"
                 MILK_DAY -> "今天收到 $count 份牛奶日祝福 🥛"
                 YOUTH_DAY -> "今天收到 $count 份青年日祝福 ✨"
+                MOUNTAIN_DAY -> "今天收到 $count 份山岳日祝福 ⛰️"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -1074,6 +1081,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 3 && d.dayOfMonth == 8 -> WOMENS_DAY
                 d.monthValue == 6 && d.dayOfMonth == 1 -> MILK_DAY
                 d.monthValue == 8 && d.dayOfMonth == 12 -> YOUTH_DAY
+                d.monthValue == 12 && d.dayOfMonth == 11 -> MOUNTAIN_DAY
                 else -> null
             }
         }
