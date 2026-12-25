@@ -526,6 +526,14 @@ object Achievements {
             listOf(stats.readPagesReceived, stats.journalsReceived, stats.phoneDownsReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "night_time_trio", "夜晚好時光", "揪過好友看夕陽、聽首歌和看看星星",
+            listOf(stats.sunsetsSent, stats.songsSent, stats.stargazesSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "night_time_recv_trio", "晚上被陪伴", "收過好友揪你看夕陽、聽首歌和看看星星",
+            listOf(stats.sunsetsReceived, stats.songsReceived, stats.stargazesReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
