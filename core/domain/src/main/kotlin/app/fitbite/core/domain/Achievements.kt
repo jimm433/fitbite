@@ -826,6 +826,14 @@ object Achievements {
             listOf(stats.discoveriesReceived, stats.learnNewReceived, stats.puzzlesReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "slow_morning_trio", "悠閒週末早晨", "跟好友聊過喜歡的早餐、揪過早午餐，也分享過期待的事",
+            listOf(stats.breakfastTalksSent, stats.brunchesSent, stats.lookForwardsSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "slow_morning_recv_trio", "被早晨的陽光包圍", "收過好友的早餐話題、早午餐邀約和期待的事",
+            listOf(stats.breakfastTalksReceived, stats.brunchesReceived, stats.lookForwardsReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
