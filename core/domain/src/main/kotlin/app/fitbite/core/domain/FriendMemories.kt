@@ -293,6 +293,11 @@ object FriendMemories {
         types.count { it == FriendInteraction.SEND_SMILE }.takeIf { it >= 2 }
             ?.let { "📨 對方最近送你微笑 $it 次 🙂" }
 
+    /** 這位好友最近約你分享照片幾次；2 次以上才顯示，以 📨 開頭不分享。 */
+    fun photosReceived(types: List<FriendInteraction>): String? =
+        types.count { it == FriendInteraction.SHARE_PHOTO }.takeIf { it >= 2 }
+            ?.let { "📨 對方最近約你分享照片 $it 次 📸" }
+
     /** 這位好友最近跟你分享期待的事幾次；2 次以上才顯示，以 📨 開頭不分享。 */
     fun lookForwardsReceived(types: List<FriendInteraction>): String? =
         types.count { it == FriendInteraction.LOOK_FORWARD }.takeIf { it >= 2 }
