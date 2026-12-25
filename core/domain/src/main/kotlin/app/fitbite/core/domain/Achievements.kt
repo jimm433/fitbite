@@ -814,6 +814,14 @@ object Achievements {
             listOf(stats.animalTalksReceived, stats.comfortItemsReceived, stats.childhoodsReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "curious_mind_trio", "好奇心滿點", "跟好友分享過小發現、一起學過新東西，也出過謎題",
+            listOf(stats.discoveriesSent, stats.learnNewSent, stats.puzzlesSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "curious_mind_recv_trio", "被好奇心點亮", "收過好友的小發現、學新東西邀約和謎題",
+            listOf(stats.discoveriesReceived, stats.learnNewReceived, stats.puzzlesReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
