@@ -658,6 +658,14 @@ object Achievements {
             listOf(stats.photosReceived, stats.sceneriesReceived, stats.journalsReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "brain_fun_trio", "開心動動腦", "出過謎題給好友、分享過好笑的事，也約過學點新東西",
+            listOf(stats.puzzlesSent, stats.funniesSent, stats.learnNewSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "brain_fun_recv_trio", "被逗得好開心", "收過好友的謎題、好笑的事和學習邀約",
+            listOf(stats.puzzlesReceived, stats.funniesReceived, stats.learnNewReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
