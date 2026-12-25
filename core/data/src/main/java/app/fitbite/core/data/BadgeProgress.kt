@@ -149,6 +149,8 @@ object BadgeProgress {
             praisesReceived = SocialStats.receivedOfType(context, "PRAISE"),
             readPagesSent = SocialStats.sentOfType(context, "READ_PAGES"),
             readPagesReceived = SocialStats.receivedOfType(context, "READ_PAGES"),
+            stargazesSent = SocialStats.sentOfType(context, "STARGAZE"),
+            stargazesReceived = SocialStats.receivedOfType(context, "STARGAZE"),
             goodLucksReceived = SocialStats.receivedOfType(context, "GOOD_LUCK"),
             goodThingsReceived = SocialStats.receivedOfType(context, "GOOD_THING"),
             habitInvitesSent = app.fitbite.core.domain.WeeklyRecap.HABIT_TYPES.sumOf { SocialStats.sentOfType(context, it.name) },
