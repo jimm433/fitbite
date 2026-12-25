@@ -370,7 +370,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         post(applicationContext, SLEEP_NOTIFICATION_ID, title, text, action, buddies.singleOrNull()?.uid)
     }
 
-    /** 聖誕／新年／春節／元宵／端午／中秋／冬至／世界水日／兒童節／世界衛生日／地球日／友誼日／教師節／世界心臟日／世界糧食日／世界善待日／國際幸福日／世界微笑日／國際瑜伽日／世界視覺日／世界睡眠日／世界大笑日／世界自行車日／世界環境日／世界海洋日／世界閱讀日／世界糖尿病日／世界心理健康日／世界問候日／世界感恩日／世界動物日／國際家庭日／國際志工日／國際茶日／世界蔬食日／國際擁抱日／國際無塑袋日／世界蜜蜂日／國際舞蹈日／國際野餐日／父親節早上 9 點起提醒一次，可以一鍵祝所有好友。 */
+    /** 聖誕／新年／春節／元宵／端午／中秋／冬至／世界水日／兒童節／世界衛生日／地球日／友誼日／教師節／世界心臟日／世界糧食日／世界善待日／國際幸福日／世界微笑日／國際瑜伽日／世界視覺日／世界睡眠日／世界大笑日／世界自行車日／世界環境日／世界海洋日／世界閱讀日／世界糖尿病日／世界心理健康日／世界問候日／世界感恩日／世界動物日／國際家庭日／國際志工日／國際茶日／世界蔬食日／國際擁抱日／國際無塑袋日／世界蜜蜂日／國際舞蹈日／國際野餐日／父親節／母親節早上 9 點起提醒一次，可以一鍵祝所有好友。 */
     private fun notifyHoliday(friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
         val type = FriendInteraction.holidayOn(today) ?: return
         if (friends.isEmpty() || java.time.LocalTime.now().hour !in 9..21) return
