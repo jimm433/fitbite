@@ -443,6 +443,18 @@ private fun NextMealContent(plan: NextMeal.Plan?) {
                 )
             }
         }
+        if (plan.eatOut.isNotEmpty()) {
+            Text(text = "外食的話可以點：", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+            plan.eatOut.forEach { e ->
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(text = e.food.nameZh, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text(
+                        text = "1 ${e.unit} · ${e.kcal} 大卡 · 蛋白質 ${e.proteinG} g",
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+            }
+        }
     }
 }
 
