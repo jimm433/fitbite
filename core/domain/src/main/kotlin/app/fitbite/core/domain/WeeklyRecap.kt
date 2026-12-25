@@ -129,6 +129,7 @@ object WeeklyRecap {
         discoveries: Int = 0,
         breakfastTalks: Int = 0,
         scentTalks: Int = 0,
+        colorTalks: Int = 0,
     ): String {
         val first = when {
             loggedDays >= 7 -> "這週 7 天全都有記錄，太穩了！"
@@ -206,6 +207,7 @@ object WeeklyRecap {
         if (discoveries > 0) parts += "跟好友分享小發現 $discoveries 次 🔍"
         if (breakfastTalks > 0) parts += "跟好友聊喜歡的早餐 $breakfastTalks 次 🥐"
         if (scentTalks > 0) parts += "跟好友聊喜歡的香味 $scentTalks 次 🌸"
+        if (colorTalks > 0) parts += "跟好友聊喜歡的顏色 $colorTalks 次 🖍️"
         if (habitTogetherDays > 0) parts += "有 $habitTogetherDays 天跟好友互相揪了同一種好習慣，好有默契 ✨"
         if (friendsCared >= 2) parts += "一共關心了 $friendsCared 位好友 🤝"
         if (groupAllDays > 0) parts += "好友分組全員到齊 $groupAllDays 天 🎉"
