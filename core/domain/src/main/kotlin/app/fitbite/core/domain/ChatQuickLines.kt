@@ -230,6 +230,7 @@ object ChatQuickLines {
             FriendInteraction.THINKING_OF_YOU in got -> "被想到好開心，我也想到你 💭"
             FriendInteraction.SEND_SMILE in got -> "收到微笑了，也回你一個 🙂"
             FriendInteraction.PUZZLE in got -> "收到謎題了，我想想 🧩"
+            FriendInteraction.DREAM_PLACE in got -> "收到了，希望你很快就能去 🗺️"
             FriendInteraction.GRATEFUL in got -> "收到了，謝謝你跟我分享 🌻"
             FriendInteraction.DREAM in got -> "收到了，你的小夢想一定可以實現 🌠"
             FriendInteraction.SHARE_PHOTO in got -> "收到照片了，謝謝分享 📸"

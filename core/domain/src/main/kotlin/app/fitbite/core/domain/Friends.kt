@@ -444,6 +444,9 @@ enum class FriendInteraction(val label: String, val message: String) {
     /** 週末下午 1 點到 3 點：出個小謎題跟對方動動腦。 */
     PUZZLE("猜個謎題", "週末午後動動腦，我出個小謎題給你猜猜看 🧩"),
 
+    /** 週末下午 3 點到 5 點：聊聊下次想去走走的地方。 */
+    DREAM_PLACE("聊想去的地方", "週末午後，聊聊下次想去走走的地方吧 🗺️"),
+
     /** 平日晚上 9 點到 11 點：睡前跟對方交換一件今天值得感謝的小事。 */
     GRATEFUL("說一件感謝的事", "今天辛苦了，睡前想想一件值得感謝的小事吧 🌻"),
 
@@ -672,6 +675,9 @@ enum class FriendInteraction(val label: String, val message: String) {
         /** 「猜個謎題」出現的時段（週末下午）。 */
         val PUZZLE_HOURS = 13..14
 
+        /** 「聊想去的地方」出現的時段（週末下午）。 */
+        val DREAM_PLACE_HOURS = 15..16
+
         /** 「說一件感謝的事」出現的時段（平日晚上）。 */
         val GRATEFUL_HOURS = 21..22
 
@@ -860,6 +866,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             THINKING_OF_YOU -> "我也想到你 💭"
             SEND_SMILE -> "也回你一個微笑 🙂"
             PUZZLE -> "我來猜猜看 🧩"
+            DREAM_PLACE -> "我也想去一個地方 🗺️"
             GRATEFUL -> "我也說一件 🌻"
             DREAM -> "我也說一個 🌠"
             SHARE_PHOTO -> "我也分享一張 📸"
@@ -1270,6 +1277,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             if (hour in THINKING_OF_YOU_HOURS && !isWeekend(today)) add(THINKING_OF_YOU)
             if (hour in SEND_SMILE_HOURS && !isWeekend(today)) add(SEND_SMILE)
             if (hour in PUZZLE_HOURS && isWeekend(today)) add(PUZZLE)
+            if (hour in DREAM_PLACE_HOURS && isWeekend(today)) add(DREAM_PLACE)
             if (hour in GRATEFUL_HOURS && !isWeekend(today)) add(GRATEFUL)
             if (hour in DREAM_HOURS && isWeekend(today)) add(DREAM)
             if (hour in SHARE_PHOTO_HOURS && !isWeekend(today)) add(SHARE_PHOTO)
