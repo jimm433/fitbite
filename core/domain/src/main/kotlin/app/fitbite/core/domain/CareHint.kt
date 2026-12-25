@@ -150,6 +150,8 @@ object CareHint {
 
     fun thinkingOfYouLine(n: Int): String? = if (n > 0) "💭 今天有 $n 位好友說想到你了" else null
 
+    fun sceneryLine(n: Int): String? = if (n > 0) "🏞️ 今天有 $n 位好友跟你分享風景" else null
+
     fun brunchLine(n: Int): String? = if (n > 0) "🥞 今天有 $n 位好友揪你吃早午餐" else null
 
     fun eveningWalkLine(n: Int): String? = if (n > 0) "🌙 今天有 $n 位好友揪你飯後散步" else null

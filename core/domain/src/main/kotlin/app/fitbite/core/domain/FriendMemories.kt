@@ -288,6 +288,11 @@ object FriendMemories {
         types.count { it == FriendInteraction.THINKING_OF_YOU }.takeIf { it >= 2 }
             ?.let { "📨 對方最近說想到你 $it 次 💭" }
 
+    /** 這位好友最近跟你分享風景幾次；2 次以上才顯示，以 📨 開頭不分享。 */
+    fun sceneriesReceived(types: List<FriendInteraction>): String? =
+        types.count { it == FriendInteraction.SCENERY }.takeIf { it >= 2 }
+            ?.let { "📨 對方最近跟你分享風景 $it 次 🏞️" }
+
     /** 這位好友最近最常送你的互動（回謝不算）；同一種 3 次以上才顯示，以 📨 開頭不分享。 */
     fun topReceived(types: List<FriendInteraction>): String? =
         types.filter { it != FriendInteraction.THANKS }

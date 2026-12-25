@@ -162,6 +162,8 @@ object Achievements {
         val recipesReceived: Int = 0,
         val thinkingOfYouSent: Int = 0,
         val thinkingOfYouReceived: Int = 0,
+        val sceneriesSent: Int = 0,
+        val sceneriesReceived: Int = 0,
         /** 送過幾種不同的互動（回謝不算）。 */
         val interactionKindsSent: Int = 0,
         /** 收過幾種不同的互動（回謝不算）。 */
@@ -353,6 +355,8 @@ object Achievements {
         Badge("recipe_recv_5", "收到好料理", "好友跟你分享食譜 5 次", stats.recipesReceived, 5),
         Badge("thinking_of_you_5", "常常想著你", "跟好友說「想到你了」5 次", stats.thinkingOfYouSent, 5),
         Badge("thinking_of_you_recv_5", "被好友惦記著", "好友跟你說「想到你了」5 次", stats.thinkingOfYouReceived, 5),
+        Badge("scenery_5", "風景分享家", "週末跟好友分享風景 5 次", stats.sceneriesSent, 5),
+        Badge("scenery_recv_5", "收到滿滿風景", "好友跟你分享風景 5 次", stats.sceneriesReceived, 5),
         Badge(
             "kitchen_trio", "廚房三重奏", "揪過好友備餐、下廚，也揪過試新菜色",
             listOf(stats.mealPrepsSent, stats.cooksSent, stats.tryNewSent).count { it > 0 }, 3,
