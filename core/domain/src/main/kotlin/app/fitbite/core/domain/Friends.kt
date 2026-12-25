@@ -364,6 +364,9 @@ enum class FriendInteraction(val label: String, val message: String) {
 
     /** 8/10 世界獅子日：8/10 世界獅子日：一起勇敢一點 */
     LION_DAY("世界獅子日", "世界獅子日快樂，今天也一起勇敢一點點吧 🦁"),
+
+    /** 9/24 世界大猩猩日：9/24 世界大猩猩日：溫柔又強壯 */
+    GORILLA_DAY("世界大猩猩日", "世界大猩猩日快樂，今天也一起當個溫柔又強壯的人吧 🦍"),
     /** 4/22 世界地球日：一起做一件對地球好的小事。 */
     EARTH_DAY("地球日快樂", "地球日快樂，今天一起少用一個塑膠袋 🌍"),
     /** 冬至當天：一起吃碗湯圓。 */
@@ -934,6 +937,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             CHARITY_DAY -> "一起分享善意 🕊️"
             TOLERANCE_DAY -> "互相接納 🧡"
             LION_DAY -> "一起勇敢一點 🦁"
+            GORILLA_DAY -> "一起溫柔又強壯 🦍"
             HEALTH_DAY -> "你也要好好照顧自己 💚"
             GOODNIGHT -> "也說晚安 🌙"
             GOOD_MORNING -> "也說早安 ☀️"
@@ -1095,6 +1099,7 @@ enum class FriendInteraction(val label: String, val message: String) {
             CHARITY_DAY -> "🕊️"
             TOLERANCE_DAY -> "🧡"
             LION_DAY -> "🦁"
+            GORILLA_DAY -> "🦍"
             YEAR_THANKS -> "🙏"
             else -> null
         }
@@ -1172,6 +1177,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 CHARITY_DAY -> "國際慈善日"
                 TOLERANCE_DAY -> "國際包容日"
                 LION_DAY -> "世界獅子日"
+                GORILLA_DAY -> "世界大猩猩日"
                 else -> return null
             }
             return "${holidayEmoji(today + 1) ?: "🎉"} 明天就是$name，記得祝福好友"
@@ -1250,6 +1256,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 CHARITY_DAY -> "收到國際慈善日祝福"
                 TOLERANCE_DAY -> "收到國際包容日祝福"
                 LION_DAY -> "收到世界獅子日祝福"
+                GORILLA_DAY -> "收到世界大猩猩日祝福"
                 YEAR_THANKS -> "今天收到 $count 份年末感謝 🙏"
                 else -> null
             }
@@ -1374,6 +1381,7 @@ enum class FriendInteraction(val label: String, val message: String) {
                 d.monthValue == 9 && d.dayOfMonth == 5 -> CHARITY_DAY
                 d.monthValue == 11 && d.dayOfMonth == 16 -> TOLERANCE_DAY
                 d.monthValue == 8 && d.dayOfMonth == 10 -> LION_DAY
+                d.monthValue == 9 && d.dayOfMonth == 24 -> GORILLA_DAY
                 else -> null
             }
         }
