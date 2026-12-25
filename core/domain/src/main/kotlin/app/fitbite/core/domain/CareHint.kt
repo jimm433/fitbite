@@ -154,6 +154,8 @@ object CareHint {
 
     fun puzzleLine(n: Int): String? = if (n > 0) "🧩 今天有 $n 位好友出謎題給你" else null
 
+    fun comfortItemLine(n: Int): String? = if (n > 0) "🧸 今天有 $n 位好友跟你分享療癒小物" else null
+
     fun placeLine(n: Int): String? = if (n > 0) "🗺️ 今天有 $n 位好友跟你聊想去的地方" else null
 
     fun gratefulLine(n: Int): String? = if (n > 0) "🌻 今天有 $n 位好友跟你交換感謝的事" else null
