@@ -92,6 +92,8 @@ object WeeklyRecap {
         sunsets: Int = 0,
         /** 這週揪好友寫日記幾次。 */
         journals: Int = 0,
+        /** 這週揪好友開窗透透氣幾次。 */
+        freshAirs: Int = 0,
     ): String {
         val first = when {
             loggedDays >= 7 -> "這週 7 天全都有記錄，太穩了！"
@@ -136,6 +138,7 @@ object WeeklyRecap {
         if (lunchNaps > 0) parts += "揪好友午休 $lunchNaps 次 😴"
         if (sunsets > 0) parts += "和好友一起看夕陽 $sunsets 次 🌇"
         if (journals > 0) parts += "揪好友寫一句日記 $journals 次 ✍️"
+        if (freshAirs > 0) parts += "揪好友開窗透透氣 $freshAirs 次 🪟"
         if (habitTogetherDays > 0) parts += "有 $habitTogetherDays 天跟好友互相揪了同一種好習慣，好有默契 ✨"
         if (friendsCared >= 2) parts += "一共關心了 $friendsCared 位好友 🤝"
         if (groupAllDays > 0) parts += "好友分組全員到齊 $groupAllDays 天 🎉"
