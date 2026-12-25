@@ -152,6 +152,8 @@ object Achievements {
         val plantCaresReceived: Int = 0,
         val praisesSent: Int = 0,
         val praisesReceived: Int = 0,
+        val readPagesSent: Int = 0,
+        val readPagesReceived: Int = 0,
         /** 送過幾種不同的互動（回謝不算）。 */
         val interactionKindsSent: Int = 0,
         /** 收過幾種不同的互動（回謝不算）。 */
@@ -333,6 +335,8 @@ object Achievements {
         Badge("plant_care_recv_5", "被提醒照顧植物", "好友揪你幫植物澆水 5 次", stats.plantCaresReceived, 5),
         Badge("praise_5", "讚美小天使", "平日下午誇誇好友 5 次", stats.praisesSent, 5),
         Badge("praise_recv_5", "被誇到心花開", "好友誇誇你 5 次", stats.praisesReceived, 5),
+        Badge("read_pages_5", "書香夥伴", "週末揪好友讀幾頁書 5 次", stats.readPagesSent, 5),
+        Badge("read_pages_recv_5", "被揪著讀書", "好友揪你讀幾頁書 5 次", stats.readPagesReceived, 5),
         Badge(
             "kitchen_trio", "廚房三重奏", "揪過好友備餐、下廚，也揪過試新菜色",
             listOf(stats.mealPrepsSent, stats.cooksSent, stats.tryNewSent).count { it > 0 }, 3,
