@@ -222,6 +222,7 @@ object ChatQuickLines {
             FriendInteraction.RECIPE in got -> "收到食譜了，改天來試試看 🍳"
             FriendInteraction.THINKING_OF_YOU in got -> "被想到好開心，我也想到你 💭"
             FriendInteraction.SEND_SMILE in got -> "收到微笑了，也回你一個 🙂"
+            FriendInteraction.SHOW_REC in got -> "收到推薦了，有空來看看 🎬"
             FriendInteraction.WEEKEND_PLAN in got -> "週末計畫聽起來不錯，玩得開心 🗓️"
             FriendInteraction.SCENERY in got -> "風景好美，謝謝你分享 🏞️"
             FriendInteraction.WARM_UP in got -> "謝謝提醒，我有穿暖，你也是喔 🧣"
