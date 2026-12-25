@@ -598,6 +598,14 @@ object Achievements {
             listOf(stats.smilesReceived, stats.thinkingOfYouReceived, stats.goodLucksReceived).count { it > 0 }, 3,
         ),
         Badge(
+            "weekend_fun_trio", "週末玩樂團", "跟好友聊過週末計畫、揪過早午餐，也分享過食譜",
+            listOf(stats.weekendPlansSent, stats.brunchesSent, stats.recipesSent).count { it > 0 }, 3,
+        ),
+        Badge(
+            "weekend_fun_recv_trio", "週末被約滿", "收過好友的週末計畫、早午餐邀約和食譜",
+            listOf(stats.weekendPlansReceived, stats.brunchesReceived, stats.recipesReceived).count { it > 0 }, 3,
+        ),
+        Badge(
             "hydration_trio", "補水三寶", "提醒過好友喝水、帶水壺，也揪過好友喝杯茶",
             listOf(stats.waterRemindersSent, stats.waterBottlesSent, stats.teaBreaksSent).count { it > 0 }, 3,
         ),
