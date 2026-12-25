@@ -220,6 +220,7 @@ object FriendFeed {
         FriendInteraction.RECIPE -> "跟你分享一道簡單料理 🍳 回一聲吧"
         FriendInteraction.THINKING_OF_YOU -> "剛剛想到你了 💭 回一聲吧"
         FriendInteraction.SEND_SMILE -> "送你一個微笑 🙂 回一聲吧"
+        FriendInteraction.PUZZLE -> "出個小謎題給你 🧩 回一聲吧"
         FriendInteraction.SHARE_PHOTO -> "想看你今天拍的照片 📸 回一聲吧"
         FriendInteraction.LOOK_FORWARD -> "跟你分享今天期待的事 🌈 回一聲吧"
         FriendInteraction.LEARN_NEW -> "邀你一起學點新東西 💡 回一聲吧"
