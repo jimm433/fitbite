@@ -10,6 +10,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DrinkCalculatorTest {
+    @Test fun macrosAddUpToTheSameKcal() {
+        DrinkCalculator.Base.entries.forEach { base ->
+            val toppings = setOf(DrinkCalculator.Topping.PEARL, DrinkCalculator.Topping.CREAM_CAP)
+            val args = { m: DrinkCalculator.Size -> DrinkCalculator.macros(base, DrinkCalculator.Sugar.HALF, DrinkCalculator.Ice.LESS, m, toppings) }
+            DrinkCalculator.Size.entries.forEach { size ->
+                val m = args(size)
+                val kcal = DrinkCalculator.kcal(base, DrinkCalculator.Sugar.HALF, DrinkCalculator.Ice.LESS, size, toppings)
+                assertEquals(kcal.toDouble(), m.proteinG * 4 + m.carbG * 4 + m.fatG * 9, 0.6)
+            }
+        }
+        val plain = DrinkCalculator.macros(DrinkCalculator.Base.TEA, DrinkCalculator.Sugar.FULL, DrinkCalculator.Ice.NORMAL, DrinkCalculator.Size.LARGE, emptySet())
+        assertEquals(48.0, plain.carbG, 0.01)
+    }
+
     @Test
     fun unsweetenedTeaIsZero() {
         assertEquals(0, DrinkCalculator.kcal(Base.TEA, Sugar.NONE, Ice.NORMAL, Size.LARGE, emptySet()))

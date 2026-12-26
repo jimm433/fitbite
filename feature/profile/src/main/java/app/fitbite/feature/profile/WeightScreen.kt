@@ -1,5 +1,16 @@
 package app.fitbite.feature.profile
 
+import kotlinx.coroutines.launch
+import app.fitbite.core.domain.WeightCheck
+import app.fitbite.core.designsystem.component.PillButton
+import app.fitbite.core.designsystem.component.PickDateDialog
+import app.fitbite.core.designsystem.component.NoticeHost
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.foundation.layout.imePadding
 import app.fitbite.core.designsystem.component.ThinBar
 import app.fitbite.core.designsystem.component.BackHeader
 import app.fitbite.core.model.DayClock
@@ -64,141 +75,142 @@ fun WeightRoute(
     viewModel: WeightViewModel = viewModel(factory = WeightViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var input by rememberSaveable { mutableStateOf("") }
-    val kg = input.toDoubleOrNull()?.takeIf { it in 25.0..300.0 }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    var showAll by rememberSaveable { mutableStateOf(false) }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = 32.dp),
-    ) {
-        BackHeader("體重紀錄", onBack)
+    Box(modifier = modifier.fillMaxSize().imePadding()) {
         Column(
-            modifier = Modifier.padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 32.dp),
         ) {
-            val height = state.heightCm
-
-            val heroShape = MaterialTheme.shapes.extraLarge
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .cardShadow(heroShape)
-                    .heroBackground(heroShape),
+            BackHeader("體重紀錄", onBack)
+            Column(
+                modifier = Modifier.padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
-                OnHero {
-                    Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Column {
-                                SectionLabel("目前")
-                                Text(
-                                    text = state.latest?.let { "%.1f kg".format(it.kg) } ?: "—",
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    color = LocalBrandPalette.current.primary,
-                                )
-                            }
-                            state.change30?.let { d ->
-                                Column(horizontalAlignment = Alignment.End) {
-                                    SectionLabel("30 天變化")
+                val height = state.heightCm
+
+                val heroShape = MaterialTheme.shapes.extraLarge
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .cardShadow(heroShape)
+                        .heroBackground(heroShape),
+                ) {
+                    OnHero {
+                        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Column {
+                                    SectionLabel("目前")
                                     Text(
-                                        text = (if (d > 0) "+" else if (d < 0) "−" else "") + "%.1f kg".format(abs(d)),
+                                        text = state.latest?.let { "%.1f kg".format(it.kg) } ?: "—",
                                         style = MaterialTheme.typography.headlineMedium,
+                                        color = LocalBrandPalette.current.primary,
                                     )
                                 }
+                                state.change30?.let { d ->
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        SectionLabel("30 天變化")
+                                        Text(
+                                            text = (if (d > 0) "+" else if (d < 0) "−" else "") + "%.1f kg".format(abs(d)),
+                                            style = MaterialTheme.typography.headlineMedium,
+                                        )
+                                    }
+                                }
                             }
-                        }
-                        if (state.history.size >= 2) WeightChart(state.history)
-                        val latestKg = state.latest?.kg
-                        if (height != null && latestKg != null && height > 0) {
-                            val bmi = Bmi.value(latestKg, height)
-                            val range = Bmi.healthyRange(height)
-                            Text(
-                                text = "BMI %.1f · %s\n你身高的健康體重範圍約 %.0f～%.0f kg".format(
-                                    bmi,
-                                    Bmi.category(bmi).label,
-                                    range.start,
-                                    range.endInclusive,
-                                ),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        state.tooFast?.let { pace ->
-                            Text(
-                                text = "最近每週大約少了 %.1f kg（體重的 %.1f%%），比建議的每週 0.5～1%% 快。".format(
-                                    pace.kgPerWeek,
-                                    pace.percentPerWeek,
-                                ) + "減太快容易流失肌肉、也比較容易復胖，可以吃多一點、慢慢來。",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            if (state.history.size >= 2) WeightChart(state.history)
+                            val latestKg = state.latest?.kg
+                            if (height != null && latestKg != null && height > 0) {
+                                val bmi = Bmi.value(latestKg, height)
+                                val range = Bmi.healthyRange(height)
+                                Text(
+                                    text = "BMI %.1f · %s\n你身高的健康體重範圍約 %.0f～%.0f kg".format(
+                                        bmi,
+                                        Bmi.category(bmi).label,
+                                        range.start,
+                                        range.endInclusive,
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            state.tooFast?.let { pace ->
+                                Text(
+                                    text = "最近每週大約少了 %.1f kg（體重的 %.1f%%），比建議的每週 0.5～1%% 快。".format(
+                                        pace.kgPerWeek,
+                                        pace.percentPerWeek,
+                                    ) + "減太快容易流失肌肉、也比較容易復胖，可以吃多一點、慢慢來。",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }
-            }
 
-            if (!state.goalRestricted && height != null && height > 0) {
-                GoalPanel(
-                    goal = state.goal,
-                    heightCm = height,
-                    currentKg = state.latest?.kg,
-                    dailyGoalType = state.goalType,
-                    onDailyGoalType = viewModel::setDailyGoalType,
-                    onSet = viewModel::setGoal,
-                    onClear = viewModel::clearGoal,
-                )
-            }
+                RecordPanel(state.history, onRecord = viewModel::record)
 
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                NumberInputBox(
-                    label = "今天的體重",
-                    value = input,
-                    onValueChange = { input = it },
-                    unit = "kg",
-                    placeholder = state.latest?.let { "%.1f".format(it.kg) } ?: "60",
-                    isError = input.length >= 2 && kg == null,
-                )
-                PrimaryButton(
-                    text = "記錄",
-                    enabled = kg != null,
-                    onClick = {
-                        kg?.let { viewModel.recordToday(it) }
-                        input = ""
-                    },
-                )
-                Text(
-                    text = "記錄後會同步更新個人資料，每日熱量目標也會跟著重新計算。體重每天自然會上下 1～2 kg，看趨勢就好。",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+                if (!state.goalRestricted && height != null && height > 0) {
+                    GoalPanel(
+                        goal = state.goal,
+                        heightCm = height,
+                        currentKg = state.latest?.kg,
+                        dailyGoalType = state.goalType,
+                        onDailyGoalType = viewModel::setDailyGoalType,
+                        onSet = viewModel::setGoal,
+                        onClear = viewModel::clearGoal,
+                    )
+                }
 
-            BodyMetricsPanel()
+                BodyMetricsPanel()
 
-            if (state.history.isNotEmpty()) {
-                SectionLabel("體重歷史")
-                Panel {
-                    Column {
-                        state.history.asReversed().forEachIndexed { i, w ->
-                            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = LocalDate.ofEpochDay(w.epochDay)
-                                        .format(DateTimeFormatter.ofPattern("M 月 d 日 EEEE", Locale.TRADITIONAL_CHINESE)),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Text(text = "%.1f kg".format(w.kg), style = MaterialTheme.typography.titleMedium)
-                                IconButton(onClick = { viewModel.delete(w) }) {
-                                    Icon(
-                                        Icons.Filled.Close,
-                                        contentDescription = "刪除這筆",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                if (state.history.isNotEmpty()) {
+                    SectionLabel("體重歷史")
+                    Panel {
+                        Column {
+                            val newest = state.history.asReversed()
+                            val shown = if (showAll) newest else newest.take(HISTORY_SHOWN)
+                            shown.forEachIndexed { i, w ->
+                                if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = LocalDate.ofEpochDay(w.epochDay)
+                                            .format(DateTimeFormatter.ofPattern("M 月 d 日 EEEE", Locale.TRADITIONAL_CHINESE)),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        modifier = Modifier.weight(1f),
                                     )
+                                    Text(text = "%.1f kg".format(w.kg), style = MaterialTheme.typography.titleMedium)
+                                    IconButton(
+                                        onClick = {
+                                            viewModel.delete(w)
+                                            scope.launch {
+                                                snackbar.currentSnackbarData?.dismiss()
+                                                val result = snackbar.showSnackbar(
+                                                    "已刪除 %.1f kg".format(w.kg),
+                                                    actionLabel = "復原",
+                                                    duration = SnackbarDuration.Short,
+                                                )
+                                                if (result == SnackbarResult.ActionPerformed) viewModel.record(w.epochDay, w.kg)
+                                            }
+                                        },
+                                    ) {
+                                        Icon(
+                                            Icons.Filled.Close,
+                                            contentDescription = "刪除這筆",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                            if (newest.size > HISTORY_SHOWN) {
+                                TextButton(onClick = { showAll = !showAll }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                                    Text(if (showAll) "收起" else "看全部 ${newest.size} 筆")
                                 }
                             }
                         }
@@ -206,6 +218,68 @@ fun WeightRoute(
                 }
             }
         }
+        NoticeHost(snackbar)
+    }
+}
+
+/** 平常只列最近幾筆，天天量的人才不會要滑很久。 */
+private const val HISTORY_SHOWN = 7
+
+/** 記體重：預設今天，忘了記也能補前幾天的。 */
+@Composable
+private fun RecordPanel(history: List<WeighIn>, onRecord: (Long, Double) -> Unit) {
+    var input by rememberSaveable { mutableStateOf("") }
+    // null 就是今天，過了換日時間也不會記到昨天。
+    var pickedDay by rememberSaveable { mutableStateOf<Long?>(null) }
+    var picking by remember { mutableStateOf(false) }
+    val today = DayClock.today()
+    val date = pickedDay?.let(LocalDate::ofEpochDay) ?: today
+    val kg = input.toDoubleOrNull()?.takeIf { it in 25.0..300.0 }
+    if (picking) {
+        PickDateDialog(initial = date, confirm = "選好了", onDismiss = { picking = false }, onPick = {
+            pickedDay = it.toEpochDay().takeIf { d -> d != today.toEpochDay() }
+            picking = false
+        })
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val label = when (date) {
+                today -> "今天"
+                today.minusDays(1) -> "昨天"
+                else -> "${date.monthValue} 月 ${date.dayOfMonth} 日"
+            }
+            Text("記體重", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            PillButton("$label ▾", { picking = true })
+        }
+        NumberInputBox(
+            label = "體重",
+            value = input,
+            onValueChange = { input = it },
+            unit = "kg",
+            placeholder = history.lastOrNull()?.let { "%.1f".format(it.kg) } ?: "60",
+            isError = input.length >= 2 && kg == null,
+        )
+        kg?.let { WeightCheck.jump(history.map { w -> w.epochDay to w.kg }, date.toEpochDay(), it) }?.let { diff ->
+            Text(
+                text = "比最近一次%s %.1f kg，看一下有沒有打錯。".format(if (diff > 0) "多" else "少", abs(diff)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        PrimaryButton(
+            text = "記錄",
+            enabled = kg != null,
+            onClick = {
+                kg?.let { onRecord(date.toEpochDay(), it) }
+                input = ""
+                pickedDay = null
+            },
+        )
+        Text(
+            text = "每日熱量目標會跟著最新的體重重新計算。體重每天自然會上下 1～2 kg，看趨勢就好。",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

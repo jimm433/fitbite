@@ -76,8 +76,8 @@ fun QuickWays(
         Way.DRINK -> DrinkSheet(
             initialMeal = meal,
             onDismiss = close,
-            onAdd = { name, kcal, mealType ->
-                viewModel.quickAdd(name, kcal, mealType, day = day) { added("已記錄 $name", it) }
+            onAdd = { name, kcal, mealType, macros ->
+                viewModel.quickAdd(name, kcal, mealType, macros, day = day) { added("已記錄 $name", it) }
                 close()
             },
         )

@@ -274,6 +274,7 @@ fun SearchScreen(
                     options = FoodFilter.entries.map { it to it.labelZh },
                     selected = filters,
                     onToggle = onToggleFilter,
+                    maxColumns = 5,
                     modifier = Modifier.padding(bottom = 4.dp),
                 )
             } else if (history.isNotEmpty()) {

@@ -13,14 +13,21 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
+import app.fitbite.core.data.PlanEntry
 import app.fitbite.core.designsystem.component.ProvideWindowShape
 import app.fitbite.core.designsystem.theme.FitBiteTheme
+import app.fitbite.core.domain.NextMeal
+import app.fitbite.core.domain.WeekPlanner
 import app.fitbite.core.model.DayClock
 import app.fitbite.core.model.DiaryEntry
 import app.fitbite.core.model.Food
 import app.fitbite.core.model.FoodSource
 import app.fitbite.core.model.MealType
+import app.fitbite.core.model.NutritionTarget
+import app.fitbite.feature.dashboard.DashboardScreen
+import app.fitbite.feature.dashboard.DashboardUiState
 import app.fitbite.feature.diary.EditEntrySheet
 import app.fitbite.feature.diary.QuickAddSheet
 import app.fitbite.feature.diary.QuickWays
@@ -77,6 +84,37 @@ class SheetScreensTest {
     @Test
     fun eatOut() = sheet("sheet-eatout", "加入點心", tap = "外食快選") { Ways() }
 
+    @Test
+    fun nextMeal() = sheet("next-meal", "收起", tap = "更多選擇") { Next(planned = null) }
+
+    @Test
+    @Config(qualifiers = "zh-rTW-w320dp-h700dp-xhdpi")
+    fun nextMealLarge() = sheet("next-meal-large", "收起", tap = "更多選擇", dark = true, fontScale = 1.5f) { Next(planned = null) }
+
+    @Test
+    fun nextMealPlanned() = sheet("next-meal-planned", "看七日計畫") {
+        Next(PlanEntry(1, WeekPlanner.Slot(0, MealType.DINNER, "番茄豆腐燉雞", null, null, 480, 35.0, 40.0, 18.0, true), done = false))
+    }
+
+    @Composable
+    private fun Next(planned: PlanEntry?) {
+        fun item(name: String, g: Double, unit: String) = NextMeal.EatOut(rice.copy(id = name, nameZh = name, servingG = g), 420, 24, unit)
+        DashboardScreen(
+            DashboardUiState(
+                target = NutritionTarget(1_850, 98, 210, 58), consumedKcal = 1_600, consumedProteinG = 58, consumedCarbG = 132, consumedFatG = 34,
+                mascotVisible = false, planned = planned,
+                nextMeal = NextMeal.Plan(
+                    350, 40,
+                    suggestions = listOf(NextMeal.Suggestion(rice.copy(id = "I0402402"), 150, 160, 34), NextMeal.Suggestion(rice.copy(id = "D15002"), 250, 95, 2)),
+                    light = false,
+                    eatOut = listOf(item("雞肉飯", 300.0, "碗"), item("鍋燒意麵", 500.0, "碗")),
+                    storeCombos = listOf(NextMeal.StoreCombo(listOf(item("御飯糰（鮪魚）", 110.0, "個"), item("無糖豆漿", 400.0, "瓶")))),
+                    meal = MealType.DINNER, gentle = true,
+                ),
+            ),
+        )
+    }
+
     @Composable
     private fun Ways() = QuickWays(MealType.SNACK, DayClock.today(), onMessage = { _, _ -> })
 
@@ -96,8 +134,12 @@ class SheetScreensTest {
                 }
             }
         }
-        if (tap != null) rule.onNodeWithText(tap).performClick()
+        if (tap != null) rule.onNodeWithText(tap).run {
+            runCatching { performScrollTo() }
+            performClick()
+        }
         rule.waitForIdle()
+        if (name.startsWith("next-meal")) rule.onNodeWithText(button).performScrollTo()
         rule.onNodeWithText(button).assertIsDisplayed()
         captureScreenRoboImage("${System.getProperty("screens.dir") ?: "build/screens"}/$name.png")
     }

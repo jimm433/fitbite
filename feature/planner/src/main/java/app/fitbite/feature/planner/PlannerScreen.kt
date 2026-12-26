@@ -28,7 +28,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -112,8 +114,17 @@ fun PlannerRoute(
                     today = viewModel.today,
                     onGenerate = viewModel::generate,
                     onEat = { entry ->
-                        viewModel.eat(entry)
-                        scope.launch { snackbar.showSnackbar("已把 ${entry.slot.name} 記進${entry.slot.meal.labelZh}") }
+                        viewModel.eat(entry) { undo ->
+                            scope.launch {
+                                snackbar.currentSnackbarData?.dismiss()
+                                val result = snackbar.showSnackbar(
+                                    "已把 ${entry.slot.name} 記進${entry.slot.meal.labelZh}",
+                                    actionLabel = "復原",
+                                    duration = SnackbarDuration.Short,
+                                )
+                                if (result == SnackbarResult.ActionPerformed) undo()
+                            }
+                        }
                     },
                     onPick = { picked = it },
                     onShop = {

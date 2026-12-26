@@ -143,7 +143,7 @@ class DiaryViewModel(
             entries = entries,
             totals = DiaryMath.totals(entries),
             targetKcal = targetKcal,
-            week = targetKcal?.let { WeeklyReport.summarize(kcalByDay, end, it, len) },
+            week = targetKcal?.let { WeeklyReport.summarize(kcalByDay, end, it, len, DayClock.today().toEpochDay()) },
             previousDay = previous,
             servingFoods = servingFoods(entries),
         )
@@ -164,7 +164,7 @@ class DiaryViewModel(
         .mapLatest { (d, len, settings) ->
             val goal = settings?.let { NutritionCalculator.dailyTarget(it.toUserProfile(Year.now().value)) } ?: return@mapLatest null
             val end = d.toEpochDay()
-            NutritionReport.of(diary.all(), end - (len - 1), end, goal)
+            NutritionReport.of(diary.all(), end - (len - 1), end, goal, DayClock.today().toEpochDay())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

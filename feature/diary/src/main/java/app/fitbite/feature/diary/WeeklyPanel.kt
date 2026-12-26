@@ -49,7 +49,9 @@ internal fun WeeklyPanel(week: WeeklyReport.Summary, targetKcal: Int, onLengthCh
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
-                    SectionLabel("平均")
+                    // 今天還沒吃完，不算進平均；說清楚才不會覺得數字怪。
+                    val today = app.fitbite.core.model.DayClock.today().toEpochDay()
+                    SectionLabel(if (week.loggedDays > 1 && week.days.any { it.epochDay == today && it.logged }) "平均（不含今天）" else "平均")
                     Text(
                         text = week.averageKcal?.let { "$it 大卡" } ?: "還沒有紀錄",
                         style = MaterialTheme.typography.titleLarge,

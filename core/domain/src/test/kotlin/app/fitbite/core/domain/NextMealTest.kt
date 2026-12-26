@@ -2,6 +2,7 @@ package app.fitbite.core.domain
 
 import app.fitbite.core.model.Food
 import app.fitbite.core.model.FoodSource
+import app.fitbite.core.model.MealType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,11 +19,39 @@ class NextMealTest {
     private val banana = food("香蕉", "水果類", 85.0, 1.5)
     private val rice = food("糙米飯", "穀物類", 180.0, 3.7)
 
-    @Test fun mealsLeftByHour() {
-        assertEquals(3, NextMeal.mealsLeft(8))
-        assertEquals(2, NextMeal.mealsLeft(12))
-        assertEquals(1, NextMeal.mealsLeft(18))
-        assertEquals(0, NextMeal.mealsLeft(21))
+    @Test fun mealsAheadByHour() {
+        assertEquals(listOf(MealType.BREAKFAST, MealType.LUNCH, MealType.DINNER), NextMeal.mealsAhead(8))
+        assertEquals(listOf(MealType.LUNCH, MealType.DINNER), NextMeal.mealsAhead(12))
+        assertEquals(listOf(MealType.DINNER), NextMeal.mealsAhead(18))
+        assertEquals(listOf(MealType.DINNER), NextMeal.mealsAhead(21))
+        assertTrue(NextMeal.mealsAhead(22).isEmpty())
+    }
+
+    @Test fun loggedMealsAreNotAhead() {
+        assertEquals(listOf(MealType.LUNCH, MealType.DINNER), NextMeal.mealsAhead(8, setOf(MealType.BREAKFAST)))
+        assertEquals(listOf(MealType.DINNER), NextMeal.mealsAhead(12, setOf(MealType.LUNCH)))
+        assertTrue(NextMeal.mealsAhead(18, setOf(MealType.DINNER)).isEmpty())
+        assertEquals(listOf(MealType.DINNER), NextMeal.mealsAhead(18, setOf(MealType.SNACK)))
+    }
+
+    @Test fun afterLunchTheRestIsForDinner() {
+        val plan = NextMeal.plan(listOf(chicken), 650, 30, hour = 13, logged = setOf(MealType.BREAKFAST, MealType.LUNCH))
+        assertEquals(MealType.DINNER, plan.meal)
+        assertEquals(650, plan.mealBudgetKcal)
+    }
+
+    /** 已經吃超過也還是推薦一頓像樣的晚餐，不叫人餓肚子。 */
+    @Test fun overBudgetStillGetsAMeal() {
+        val plan = NextMeal.plan(listOf(chicken), -200, 0, hour = 18)
+        assertEquals(350, plan.mealBudgetKcal)
+        assertTrue(plan.gentle)
+        assertEquals(false, plan.light)
+    }
+
+    @Test fun dinnerDoneOnlySuggestsSnacks() {
+        val plan = NextMeal.plan(listOf(banana), 900, 0, hour = 19, logged = setOf(MealType.DINNER))
+        assertTrue(plan.light)
+        assertEquals(null, plan.meal)
     }
 
     @Test fun proteinGapPrefersProteinDense() {

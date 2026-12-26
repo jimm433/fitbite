@@ -1,5 +1,6 @@
 package app.fitbite.feature.onboarding
 
+import app.fitbite.core.model.DayClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -100,8 +101,10 @@ class OnboardingViewModel(
         val settings = _uiState.value.toSettings() ?: return
         viewModelScope.launch {
             repository.save(settings)
-            // 填寫或修改體重時順便記一筆，體重紀錄才有起點。
-            weights.record(java.time.LocalDate.now().toEpochDay(), settings.weightKg)
+            // 填寫或修改體重時順便記一筆，體重紀錄才有起點；只改別的欄位時不記，免得把舊體重當成今天量的。
+            if (_uiState.value.saved?.weightKg != settings.weightKg) {
+                weights.record(DayClock.today().toEpochDay(), settings.weightKg)
+            }
             diet.save(_uiState.value.diet)
             onSaved()
         }

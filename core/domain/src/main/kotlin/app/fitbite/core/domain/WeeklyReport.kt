@@ -31,17 +31,23 @@ object WeeklyReport {
     const val LOW = 0.85
     const val HIGH = 1.05
 
-    fun summarize(kcalByDay: Map<Long, Double>, endDay: Long, targetKcal: Int, length: Int = 7): Summary {
+    /** 算平均用的日子：今天還沒吃完，算進去會把平均拉低；但只有今天有紀錄時還是用今天。 */
+    fun finishedDays(logged: Collection<Long>, today: Long): Set<Long> =
+        logged.filter { it != today }.toSet().ifEmpty { logged.toSet() }
+
+    /** [today] 是真正的今天；看過去的日子時和 [endDay] 不同。 */
+    fun summarize(kcalByDay: Map<Long, Double>, endDay: Long, targetKcal: Int, length: Int = 7, today: Long = endDay): Summary {
         val days = (endDay - (length - 1)..endDay).map { d ->
             val kcal = kcalByDay[d]
             Day(epochDay = d, kcal = kcal?.roundToInt() ?: 0, logged = kcal != null)
         }
         val logged = days.filter { it.logged }
         // 今天還在進行中，不算入「太少」。
-        val judged = logged.filter { it.epochDay != endDay }
+        val judged = logged.filter { it.epochDay != today }
+        val finished = finishedDays(logged.map { it.epochDay }, today)
         return Summary(
             days = days,
-            averageKcal = if (logged.isEmpty()) null else logged.map { it.kcal }.average().roundToInt(),
+            averageKcal = if (logged.isEmpty()) null else logged.filter { it.epochDay in finished }.map { it.kcal }.average().roundToInt(),
             daysInRange = logged.count { it.kcal >= targetKcal * LOW && it.kcal <= targetKcal * HIGH },
             daysTooLow = judged.count { it.kcal < targetKcal * LOW },
             loggedDays = logged.size,

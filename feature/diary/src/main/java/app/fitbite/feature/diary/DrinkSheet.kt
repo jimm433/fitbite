@@ -15,6 +15,7 @@ import app.fitbite.core.designsystem.component.FormSheet
 import app.fitbite.core.designsystem.component.PrimaryButton
 import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.designsystem.component.SegmentedSelector
+import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.domain.DrinkCalculator
 import app.fitbite.core.domain.DrinkCalculator.Base
 import app.fitbite.core.domain.DrinkCalculator.Ice
@@ -28,7 +29,7 @@ import app.fitbite.core.model.MealType
 internal fun DrinkSheet(
     initialMeal: MealType,
     onDismiss: () -> Unit,
-    onAdd: (name: String, kcal: Double, meal: MealType) -> Unit,
+    onAdd: (name: String, kcal: Double, meal: MealType, macros: DiaryMath.Macros) -> Unit,
 ) {
     var base by rememberSaveable { mutableStateOf(Base.MILK_TEA) }
     var size by rememberSaveable { mutableStateOf(Size.LARGE) }
@@ -48,7 +49,7 @@ internal fun DrinkSheet(
             }
             PrimaryButton(
                 text = "加入${meal.labelZh}",
-                onClick = { onAdd(name, kcal.toDouble(), meal) },
+                onClick = { onAdd(name, kcal.toDouble(), meal, DrinkCalculator.macros(base, sugar, ice, size, toppings)) },
             )
         },
     ) {

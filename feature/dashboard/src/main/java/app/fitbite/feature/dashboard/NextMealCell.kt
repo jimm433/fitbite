@@ -3,6 +3,7 @@ package app.fitbite.feature.dashboard
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,24 +19,47 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import app.fitbite.core.data.PlanEntry
+import app.fitbite.core.designsystem.component.AddButton
 import app.fitbite.core.designsystem.component.BentoCell
-import app.fitbite.core.designsystem.component.PillButton
 import app.fitbite.core.domain.NextMeal
 
-/** 推薦的第一個選擇：先看外食，再看食材，最後是便利商店。 */
-private fun NextMeal.Plan.topPick(): Pair<String, String>? =
-    eatOut.firstOrNull()?.let { it.food.nameZh to "1 ${it.unit}約 ${it.kcal} 大卡" }
-        ?: suggestions.firstOrNull()?.let { it.label to "${it.grams} g 約 ${it.kcal} 大卡" }
-        ?: storeCombos.firstOrNull()?.let { it.label to "約 ${it.kcal} 大卡" }
+/** 一個推薦：名稱、份量說明，和按「＋」時要記下的東西。 */
+private data class Choice(val name: String, val detail: String, val picks: List<MealPick>)
 
-/** 下一餐建議：平常只給一個選擇，想多看再展開。 */
+private fun NextMeal.EatOut.choice() =
+    Choice(food.nameZh, "1 $unit · $kcal 大卡 · 蛋白質 $proteinG g", listOf(pick()))
+
+private fun NextMeal.EatOut.pick() = MealPick(food, food.servingG ?: 100.0)
+
+private fun NextMeal.Suggestion.choice() =
+    Choice(label, "$grams g · $kcal 大卡 · 蛋白質 $proteinG g", listOf(MealPick(food, grams.toDouble())))
+
+private fun NextMeal.StoreCombo.choice() =
+    Choice(label, "$kcal 大卡 · 蛋白質 $proteinG g", items.map { it.pick() })
+
+/** 下一餐建議：平常只給一個選擇，想多看再展開；每一個都能按「＋」直接記下來。 */
 @Composable
-internal fun NextMealCell(plan: NextMeal.Plan?, dietSummary: String, onShuffle: () -> Unit, onOpenPlanner: () -> Unit, color: Color) {
+internal fun NextMealCell(
+    plan: NextMeal.Plan?,
+    planned: PlanEntry?,
+    dietSummary: String,
+    onShuffle: () -> Unit,
+    onOpenPlanner: () -> Unit,
+    onLog: (List<MealPick>, String) -> Unit,
+    onEatPlanned: (PlanEntry) -> Unit,
+    color: Color,
+) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    val pick = plan?.topPick()
+    val eatOut = plan?.eatOut.orEmpty().map { it.choice() }
+    val simple = plan?.suggestions.orEmpty().map { it.choice() }
+    val store = plan?.storeCombos.orEmpty().map { it.choice() }
+    // 先看外食，再看食材，最後是便利商店。
+    val top = eatOut.firstOrNull() ?: simple.firstOrNull() ?: store.firstOrNull()
+    val mealName = plan?.meal?.labelZh
     BentoCell(modifier = Modifier.fillMaxWidth(), color = color) {
         Column(modifier = Modifier.padding(start = 18.dp, end = 10.dp, top = 12.dp, bottom = 2.dp)) {
-            if (plan == null || pick == null) {
+            if (plan == null || (top == null && planned == null)) {
                 Text(
                     text = if (dietSummary.isEmpty()) "記錄幾餐之後，這裡會依剩餘熱量推薦吃什麼。" else "符合偏好的選擇不多，可以按「＋」找找看。",
                     style = MaterialTheme.typography.bodyMedium,
@@ -43,70 +67,76 @@ internal fun NextMealCell(plan: NextMeal.Plan?, dietSummary: String, onShuffle: 
                 TextButton(onClick = onOpenPlanner) { Text("排一週的三餐") }
                 return@Column
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(if (plan.light) "想吃點東西的話" else "下一餐可以吃", style = MaterialTheme.typography.bodyMedium)
-                    Text(pick.first, style = MaterialTheme.typography.titleLarge)
-                    Text(pick.second, style = MaterialTheme.typography.bodyMedium)
-                }
-                PillButton("換一批", onShuffle, modifier = Modifier.padding(end = 8.dp))
+            when {
+                planned != null -> TopPick(
+                    title = "計畫好的${planned.slot.meal.labelZh}",
+                    choice = Choice(planned.slot.name, "約 ${planned.slot.kcal} 大卡", emptyList()),
+                    onAdd = { onEatPlanned(planned) },
+                )
+                top != null -> TopPick(
+                    title = if (mealName == null) "想吃點東西的話" else "${mealName}可以吃",
+                    choice = top,
+                    onAdd = { onLog(top.picks, top.name) },
+                )
+            }
+            if (plan.gentle) {
+                Text(
+                    text = "今天已經吃得差不多了，這餐清淡一點就好，不用跳過。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 6.dp, end = 8.dp),
+                )
             }
             AnimatedVisibility(visible = expanded) {
-                Column(
-                    modifier = Modifier.padding(top = 12.dp, end = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    if (dietSummary.isNotEmpty()) {
-                        Text(text = "已依你的偏好挑選：$dietSummary", style = MaterialTheme.typography.labelMedium)
-                    }
+                Column(modifier = Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = buildString {
-                            append("這餐大約 ${plan.mealBudgetKcal} 大卡")
+                            append("${mealName ?: "現在"}大約 ${plan.mealBudgetKcal} 大卡")
                             if (plan.proteinGapG > 10 && !plan.light) append("，蛋白質今天還差 ${plan.proteinGapG} g")
-                            append("。可以從這些開始：")
+                            append("。")
+                            if (dietSummary.isNotEmpty()) append("已依你的偏好挑選：$dietSummary。")
                         },
                         style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(end = 8.dp),
                     )
-                    plan.suggestions.forEach { s ->
-                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = s.label,
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Text(
-                                text = "${s.grams} g · ${s.kcal} 大卡 · 蛋白質 ${s.proteinG} g",
-                                style = MaterialTheme.typography.labelMedium,
-                            )
-                        }
-                    }
-                    if (plan.eatOut.isNotEmpty()) {
-                        Text(text = "外食的話可以點：", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
-                        plan.eatOut.forEach { e ->
-                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text(text = e.food.nameZh, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                                Text(
-                                    text = "1 ${e.unit} · ${e.kcal} 大卡 · 蛋白質 ${e.proteinG} g",
-                                    style = MaterialTheme.typography.labelMedium,
-                                )
-                            }
-                        }
-                    }
-                    if (plan.storeCombos.isNotEmpty()) {
-                        Text(text = "只有便利商店的話：", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
-                        plan.storeCombos.forEach { c ->
-                            Column {
-                                Text(text = c.label, style = MaterialTheme.typography.bodyLarge)
-                                Text(text = "${c.kcal} 大卡 · 蛋白質 ${c.proteinG} g", style = MaterialTheme.typography.labelMedium)
-                            }
-                        }
-                    }
+                    // 已經放在最上面的就不再列一次。
+                    val shown = if (planned == null) top else null
+                    Choices("外食可以點", eatOut - setOfNotNull(shown), onLog)
+                    Choices("自己準備", simple - setOfNotNull(shown), onLog)
+                    Choices("便利商店", store - setOfNotNull(shown), onLog)
                 }
             }
-            Row {
-                TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "收起" else "看更多選擇") }
-                TextButton(onClick = onOpenPlanner) { Text("排一週的三餐") }
+            FlowRow {
+                if (planned == null || expanded) TextButton(onClick = onShuffle) { Text("換一批") }
+                TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "收起" else "更多選擇") }
+                TextButton(onClick = onOpenPlanner) { Text(if (planned == null) "排一週的三餐" else "看七日計畫") }
             }
+        }
+    }
+}
+
+@Composable
+private fun TopPick(title: String, choice: Choice, onAdd: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium)
+            Text(choice.name, style = MaterialTheme.typography.titleLarge)
+            Text(choice.detail, style = MaterialTheme.typography.bodyMedium)
+        }
+        AddButton("吃了 ${choice.name}，記下來", onAdd, filled = false)
+    }
+}
+
+@Composable
+private fun Choices(title: String, choices: List<Choice>, onLog: (List<MealPick>, String) -> Unit) {
+    if (choices.isEmpty()) return
+    Text(title, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+    choices.forEach { c ->
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(c.name, style = MaterialTheme.typography.bodyLarge)
+                Text(c.detail, style = MaterialTheme.typography.labelMedium)
+            }
+            AddButton("吃了 ${c.name}，記下來", { onLog(c.picks, c.name) }, filled = false)
         }
     }
 }

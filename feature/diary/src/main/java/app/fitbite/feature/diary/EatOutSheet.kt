@@ -89,16 +89,16 @@ internal fun EatOutSheet(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    OutlinedButton(
-                        onClick = { counts = counts + (key to (n - 1).coerceAtLeast(0)) },
-                        enabled = n > 0,
-                    ) { Text("−") }
-                    Text(
-                        "$n",
-                        style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.widthIn(min = 36.dp),
-                    )
+                    // 沒選的只留「＋」，選了哪些一眼就看得出來。
+                    if (n > 0) {
+                        OutlinedButton(onClick = { counts = counts + (key to n - 1) }) { Text("−") }
+                        Text(
+                            "$n",
+                            style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.widthIn(min = 36.dp),
+                        )
+                    }
                     OutlinedButton(onClick = { counts = counts + (key to (n + 1).coerceAtMost(20)) }) { Text("+") }
                 }
             }

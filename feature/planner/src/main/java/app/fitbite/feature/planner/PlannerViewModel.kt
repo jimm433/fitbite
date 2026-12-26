@@ -20,7 +20,6 @@ import app.fitbite.core.domain.Recipe
 import app.fitbite.core.domain.Recipes
 import app.fitbite.core.domain.ShoppingList
 import app.fitbite.core.domain.WeekPlanner
-import app.fitbite.core.model.DiaryEntry
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -77,26 +76,12 @@ class PlannerViewModel(
         viewModelScope.launch { planner.removePlan(entry.id) }
     }
 
-    /** 照計畫吃了：記進當天的飲食紀錄。 */
-    fun eat(entry: PlanEntry) {
+    /** 照計畫吃了：記進當天的飲食紀錄；[then] 拿到的動作可以復原。 */
+    fun eat(entry: PlanEntry, then: (undo: () -> Unit) -> Unit) {
         if (entry.done) return
         viewModelScope.launch {
-            val s = entry.slot
-            planner.setDone(entry.id, true)
-            diary.add(
-                DiaryEntry(
-                    epochDay = s.epochDay,
-                    mealType = s.meal,
-                    foodId = s.foodId,
-                    name = s.name,
-                    grams = s.grams,
-                    kcal = s.kcal.toDouble(),
-                    proteinG = s.proteinG,
-                    carbG = s.carbG,
-                    fatG = s.fatG,
-                    createdAtMillis = System.currentTimeMillis(),
-                ),
-            )
+            val id = planner.eat(entry, diary, foods)
+            then { viewModelScope.launch { planner.uneat(entry, diary, id) } }
         }
     }
 

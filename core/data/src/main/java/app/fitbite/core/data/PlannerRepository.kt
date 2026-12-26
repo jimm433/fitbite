@@ -5,6 +5,8 @@ import android.content.Context
 import android.database.Cursor
 import app.fitbite.core.domain.ShoppingList
 import app.fitbite.core.domain.WeekPlanner
+import app.fitbite.core.domain.DiaryMath
+import app.fitbite.core.model.DiaryEntry
 import app.fitbite.core.model.MealType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -71,6 +73,37 @@ class PlannerRepository private constructor(private val helper: DiaryDatabaseHel
 
     suspend fun setDone(id: Long, done: Boolean) = write { db ->
         db.update("plan_item", ContentValues().apply { put("done", if (done) 1 else 0) }, "id = ?", arrayOf(id.toString()))
+    }
+
+    /** 照計畫吃了：記進飲食紀錄並打勾，回傳紀錄 id。資料庫裡的食物連糖、鈉、纖維一起記。 */
+    suspend fun eat(entry: PlanEntry, diary: DiaryRepository, foods: FoodRepository): Long {
+        val s = entry.slot
+        val now = System.currentTimeMillis()
+        val food = s.foodId?.let { foods.getByIds(listOf(it)).firstOrNull() }
+        val grams = s.grams
+        val id = diary.add(
+            if (food != null && grams != null) DiaryMath.entryFor(food, grams, s.meal, s.epochDay, now)
+            else DiaryEntry(
+                epochDay = s.epochDay,
+                mealType = s.meal,
+                foodId = s.foodId,
+                name = s.name,
+                grams = grams,
+                kcal = s.kcal.toDouble(),
+                proteinG = s.proteinG,
+                carbG = s.carbG,
+                fatG = s.fatG,
+                createdAtMillis = now,
+            ),
+        )
+        setDone(entry.id, true)
+        return id
+    }
+
+    /** 復原 [eat]。 */
+    suspend fun uneat(entry: PlanEntry, diary: DiaryRepository, diaryId: Long) {
+        diary.delete(diaryId)
+        setDone(entry.id, false)
     }
 
     suspend fun removePlan(id: Long) = write { it.delete("plan_item", "id = ?", arrayOf(id.toString())) }
