@@ -2,13 +2,27 @@ package app.fitbite.core.designsystem.theme
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
-/** 介面風格。預設是黑白黃的便當盒。 */
+/** 使用者可以選的主題。功能和收納都一樣，只有配色和首頁版面不同。 */
 enum class BrandStyle(val label: String) {
-    BENTO("黑白黃"),
-    WARM("奶油暖調"),
-    FOREST("森林質感"),
-    FRESH("清新果凍"),
+    BENTO("黑白黃便當"),
+    LUNCHBOX("彩色便當"),
+    PLAIN("留白"),
+    ONSEN("卡卡湯屋"),
+}
+
+/** 首頁的版面。 */
+enum class HomeLayout {
+    /** 深色外框裡一格一件事。 */
+    BENTO,
+
+    /** 白底大字，用細線分開。 */
+    PLAIN,
+
+    /** 夥伴泡在溫泉裡的風景，下面接清單。 */
+    ONSEN,
 }
 
 /**
@@ -41,8 +55,17 @@ data class BrandPalette(
     val error: Color,
     /** 便當盒外框與卡片描邊。 */
     val rim: Color = primary,
-    /** 卡片用描邊而不是陰影。 */
-    val outlined: Boolean = false,
+    /** 卡片描邊的粗細；0 是不描邊。 */
+    val cardBorder: Dp = 0.dp,
+    val layout: HomeLayout = HomeLayout.BENTO,
+    /** 圖示後面的小方塊。 */
+    val badge: Color = primaryContainer,
+    val onBadge: Color = onPrimaryContainer,
+    /** 便當盒裡的喝水與走路格、三餐格。 */
+    val sideCell: Color = container,
+    val onSideCell: Color = ink,
+    val mealsCell: Color = surface,
+    val onMealsCell: Color = ink,
 )
 
 internal object Palettes {
@@ -68,7 +91,7 @@ internal object Palettes {
         heroRingTrack = Color(0x2617181A),
         error = Color(0xFFC62828),
         rim = Color(0xFF17181A),
-        outlined = true,
+        cardBorder = 2.dp,
     )
     val BentoDark = BrandPalette(
         background = Color(0xFF0F1011),
@@ -92,150 +115,176 @@ internal object Palettes {
         heroRingTrack = Color(0x33FFFFFF),
         error = Color(0xFFFFB4AB),
         rim = Color(0xFF3A3C42),
-        outlined = true,
+        cardBorder = 2.dp,
     )
-    val WarmLight = BrandPalette(
-        background = Color(0xFFFBF6EE),
+    val PlainLight = BrandPalette(
+        background = Color(0xFFFFFFFF),
         surface = Color(0xFFFFFFFF),
-        container = Color(0xFFF7EDE4),
-        containerHigh = Color(0xFFF0E4D8),
-        outline = Color(0xFFE9DDD0),
-        ink = Color(0xFF2B2622),
-        inkSoft = Color(0xFF7A6F66),
-        primary = Color(0xFFC8603F),
+        container = Color(0xFFF1F2F3),
+        containerHigh = Color(0xFFE4E6E8),
+        outline = Color(0xFFE4E6E8),
+        ink = Color(0xFF17181A),
+        inkSoft = Color(0xFF64676D),
+        primary = Color(0xFF17181A),
         onPrimary = Color(0xFFFFFFFF),
-        primaryContainer = Color(0xFFFCE6DC),
-        onPrimaryContainer = Color(0xFF6E2C17),
-        success = Color(0xFF5E8F6C),
-        successContainer = Color(0xFFE3F0E6),
-        highlight = Color(0xFFF2CC8F),
-        heroStart = Color(0xFFFFE6D5),
-        heroEnd = Color(0xFFFBF6EE),
-        onHero = Color(0xFF2B2622),
-        heroRing = Color(0xFFE07A5F),
-        heroRingTrack = Color(0xFFF3E4D6),
-        error = Color(0xFFB3261E),
+        primaryContainer = Color(0xFFFFD83D),
+        onPrimaryContainer = Color(0xFF17181A),
+        success = Color(0xFF17181A),
+        successContainer = Color(0xFFFFF3BF),
+        highlight = Color(0xFFFFD83D),
+        heroStart = Color(0xFFF1F2F3),
+        heroEnd = Color(0xFFF1F2F3),
+        onHero = Color(0xFF17181A),
+        heroRing = Color(0xFF17181A),
+        heroRingTrack = Color(0x2617181A),
+        error = Color(0xFFC62828),
+        rim = Color(0xFFE4E6E8),
+        cardBorder = 1.dp,
+        layout = HomeLayout.PLAIN,
+        badge = Color(0xFFF1F2F3),
+        onBadge = Color(0xFF17181A),
     )
-    val WarmDark = BrandPalette(
-        background = Color(0xFF1A1614),
-        surface = Color(0xFF241F1C),
-        container = Color(0xFF2E2825),
-        containerHigh = Color(0xFF39322E),
-        outline = Color(0xFF4A413B),
-        ink = Color(0xFFF6EEE6),
-        inkSoft = Color(0xFFBDB1A7),
-        primary = Color(0xFFF29A7F),
-        onPrimary = Color(0xFF3A170B),
-        primaryContainer = Color(0xFF4A2A1F),
-        onPrimaryContainer = Color(0xFFFFDCCF),
-        success = Color(0xFF9CC9A8),
-        successContainer = Color(0xFF243328),
-        highlight = Color(0xFFE5C083),
-        heroStart = Color(0xFF3A2A22),
-        heroEnd = Color(0xFF1A1614),
-        onHero = Color(0xFFF6EEE6),
-        heroRing = Color(0xFFF29A7F),
-        heroRingTrack = Color(0xFF4A3A31),
-        error = Color(0xFFF2B8B5),
+    val PlainDark = BrandPalette(
+        background = Color(0xFF0F1011),
+        surface = Color(0xFF0F1011),
+        container = Color(0xFF2A2C30),
+        containerHigh = Color(0xFF3A3C42),
+        outline = Color(0xFF34363B),
+        ink = Color(0xFFF5F5F6),
+        inkSoft = Color(0xFFAEB1B8),
+        primary = Color(0xFFFFD83D),
+        onPrimary = Color(0xFF17181A),
+        primaryContainer = Color(0xFF453C12),
+        onPrimaryContainer = Color(0xFFFFE98A),
+        success = Color(0xFFFFD83D),
+        successContainer = Color(0xFF3A3413),
+        highlight = Color(0xFFFFD83D),
+        heroStart = Color(0xFF1C1D20),
+        heroEnd = Color(0xFF1C1D20),
+        onHero = Color(0xFFF5F5F6),
+        heroRing = Color(0xFFFFD83D),
+        heroRingTrack = Color(0x33FFFFFF),
+        error = Color(0xFFFFB4AB),
+        rim = Color(0xFF34363B),
+        cardBorder = 1.dp,
+        layout = HomeLayout.PLAIN,
+        badge = Color(0xFF2A2C30),
+        onBadge = Color(0xFFF5F5F6),
     )
-    val ForestLight = BrandPalette(
-        background = Color(0xFFF4F1EA),
+    val OnsenLight = BrandPalette(
+        background = Color(0xFFF1F8F6),
         surface = Color(0xFFFFFFFF),
-        container = Color(0xFFE9EEE8),
-        containerHigh = Color(0xFFDFE6DF),
-        outline = Color(0xFFDAE0D9),
-        ink = Color(0xFF1C2B25),
-        inkSoft = Color(0xFF5F6D66),
-        primary = Color(0xFF204E40),
+        container = Color(0xFFE4F1EE),
+        containerHigh = Color(0xFFD3E6E3),
+        outline = Color(0xFFDCECEA),
+        ink = Color(0xFF17393B),
+        inkSoft = Color(0xFF4C6E71),
+        primary = Color(0xFFC94F30),
         onPrimary = Color(0xFFFFFFFF),
-        primaryContainer = Color(0xFFDDEAE2),
-        onPrimaryContainer = Color(0xFF123228),
-        success = Color(0xFF3F7A5E),
-        successContainer = Color(0xFFDDEFE4),
-        highlight = Color(0xFFC9A46A),
-        heroStart = Color(0xFF204E40),
-        heroEnd = Color(0xFF2D6654),
-        onHero = Color(0xFFF4F1EA),
-        heroRing = Color(0xFFD7B57A),
-        heroRingTrack = Color(0x33FFFFFF),
+        primaryContainer = Color(0xFFDFF1EE),
+        onPrimaryContainer = Color(0xFF17595C),
+        success = Color(0xFF1F7A7B),
+        successContainer = Color(0xFFFFF0D9),
+        highlight = Color(0xFF2F9C9D),
+        heroStart = Color(0xFFBFE4F0),
+        heroEnd = Color(0xFFDDF2EA),
+        onHero = Color(0xFF17393B),
+        heroRing = Color(0xFF1F7A7B),
+        heroRingTrack = Color(0x80FFFFFF),
         error = Color(0xFFB3261E),
+        rim = Color(0xFF2F9C9D),
+        cardBorder = 0.dp,
+        layout = HomeLayout.ONSEN,
     )
-    val ForestDark = BrandPalette(
-        background = Color(0xFF0F1714),
-        surface = Color(0xFF16211C),
-        container = Color(0xFF1E2B25),
-        containerHigh = Color(0xFF27362F),
-        outline = Color(0xFF34443C),
-        ink = Color(0xFFEEF1EA),
-        inkSoft = Color(0xFFA6B3AC),
-        primary = Color(0xFF8CC7AC),
-        onPrimary = Color(0xFF0D2A1F),
-        primaryContainer = Color(0xFF1F3D31),
-        onPrimaryContainer = Color(0xFFCFEBDD),
-        success = Color(0xFF8CC7AC),
-        successContainer = Color(0xFF1F3D31),
-        highlight = Color(0xFFD7B57A),
-        heroStart = Color(0xFF173B30),
-        heroEnd = Color(0xFF204E40),
-        onHero = Color(0xFFEEF1EA),
-        heroRing = Color(0xFFD7B57A),
+    val OnsenDark = BrandPalette(
+        background = Color(0xFF0D1F21),
+        surface = Color(0xFF163033),
+        container = Color(0xFF1E3E41),
+        containerHigh = Color(0xFF2B5053),
+        outline = Color(0xFF264649),
+        ink = Color(0xFFE6F4F2),
+        inkSoft = Color(0xFF9FC0BE),
+        primary = Color(0xFFFF9A7D),
+        onPrimary = Color(0xFF3A1409),
+        primaryContainer = Color(0xFF1F4A4C),
+        onPrimaryContainer = Color(0xFFBFE8E3),
+        success = Color(0xFF7FD3CF),
+        successContainer = Color(0xFF3A3222),
+        highlight = Color(0xFF5CC4C2),
+        heroStart = Color(0xFF18363F),
+        heroEnd = Color(0xFF1C443F),
+        onHero = Color(0xFFE6F4F2),
+        heroRing = Color(0xFF7FD3CF),
         heroRingTrack = Color(0x33FFFFFF),
-        error = Color(0xFFF2B8B5),
+        error = Color(0xFFFFB4AB),
+        rim = Color(0xFF5CC4C2),
+        cardBorder = 0.dp,
+        layout = HomeLayout.ONSEN,
     )
-    val FreshLight = BrandPalette(
-        background = Color(0xFFF5F7FB),
+    val LunchboxLight = BrandPalette(
+        background = Color(0xFFE6EBE3),
         surface = Color(0xFFFFFFFF),
-        container = Color(0xFFEDF1F8),
-        containerHigh = Color(0xFFE3E9F3),
-        outline = Color(0xFFDDE3EE),
-        ink = Color(0xFF1E2333),
-        inkSoft = Color(0xFF656C80),
-        primary = Color(0xFF3F74DB),
+        container = Color(0xFFEEF2EC),
+        containerHigh = Color(0xFFDFE5DC),
+        outline = Color(0xFFDFE5DC),
+        ink = Color(0xFF1D2F27),
+        inkSoft = Color(0xFF55655C),
+        primary = Color(0xFF1F4A38),
         onPrimary = Color(0xFFFFFFFF),
-        primaryContainer = Color(0xFFE3EDFF),
-        onPrimaryContainer = Color(0xFF16326B),
-        success = Color(0xFF3E9A6B),
-        successContainer = Color(0xFFDFF5E9),
-        highlight = Color(0xFF7ED6A7),
-        heroStart = Color(0xFFDDEBFF),
-        heroEnd = Color(0xFFE3F8EE),
-        onHero = Color(0xFF1E2333),
-        heroRing = Color(0xFF5B8DEF),
-        heroRingTrack = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFFFCF4A),
+        onPrimaryContainer = Color(0xFF1D2F27),
+        success = Color(0xFF1F4A38),
+        successContainer = Color(0xFFFFE9B0),
+        highlight = Color(0xFFFFCF4A),
+        heroStart = Color(0xFFFFCF4A),
+        heroEnd = Color(0xFFFFCF4A),
+        onHero = Color(0xFF1D2F27),
+        heroRing = Color(0xFF1F4A38),
+        heroRingTrack = Color(0x331D2F27),
         error = Color(0xFFB3261E),
+        rim = Color(0xFF1F4A38),
+        cardBorder = 0.dp,
+        sideCell = Color(0xFFA9DEF0),
+        onSideCell = Color(0xFF17323D),
+        mealsCell = Color(0xFFFFB79A),
+        onMealsCell = Color(0xFF43200F),
     )
-    val FreshDark = BrandPalette(
-        background = Color(0xFF10131B),
-        surface = Color(0xFF171B25),
-        container = Color(0xFF1F2430),
-        containerHigh = Color(0xFF282E3C),
-        outline = Color(0xFF353C4C),
-        ink = Color(0xFFEEF1F8),
-        inkSoft = Color(0xFFA5ACBE),
-        primary = Color(0xFF9DBBFF),
-        onPrimary = Color(0xFF0F2556),
-        primaryContainer = Color(0xFF233559),
-        onPrimaryContainer = Color(0xFFD9E5FF),
-        success = Color(0xFF8ED9B1),
-        successContainer = Color(0xFF1E3A2C),
-        highlight = Color(0xFF8ED9B1),
-        heroStart = Color(0xFF1E2B45),
-        heroEnd = Color(0xFF1B3330),
-        onHero = Color(0xFFEEF1F8),
-        heroRing = Color(0xFF9DBBFF),
+    val LunchboxDark = BrandPalette(
+        background = Color(0xFF111814),
+        surface = Color(0xFF1D2722),
+        container = Color(0xFF28332D),
+        containerHigh = Color(0xFF38463E),
+        outline = Color(0xFF303D36),
+        ink = Color(0xFFEEF5F0),
+        inkSoft = Color(0xFFAAB9B0),
+        primary = Color(0xFFFFCF4A),
+        onPrimary = Color(0xFF1D2F27),
+        primaryContainer = Color(0xFF4A3D12),
+        onPrimaryContainer = Color(0xFFFFE7A3),
+        success = Color(0xFFFFCF4A),
+        successContainer = Color(0xFF4A3D12),
+        highlight = Color(0xFFFFCF4A),
+        heroStart = Color(0xFF4A3D12),
+        heroEnd = Color(0xFF4A3D12),
+        onHero = Color(0xFFFFF2CC),
+        heroRing = Color(0xFFFFCF4A),
         heroRingTrack = Color(0x33FFFFFF),
-        error = Color(0xFFF2B8B5),
+        error = Color(0xFFFFB4AB),
+        rim = Color(0xFF3B5548),
+        cardBorder = 0.dp,
+        sideCell = Color(0xFF1F4452),
+        onSideCell = Color(0xFFD3F0FA),
+        mealsCell = Color(0xFF5A3324),
+        onMealsCell = Color(0xFFFFE0D2),
     )
 
     fun of(style: BrandStyle, dark: Boolean): BrandPalette = when (style) {
         BrandStyle.BENTO -> if (dark) BentoDark else BentoLight
-        BrandStyle.WARM -> if (dark) WarmDark else WarmLight
-        BrandStyle.FOREST -> if (dark) ForestDark else ForestLight
-        BrandStyle.FRESH -> if (dark) FreshDark else FreshLight
+        BrandStyle.LUNCHBOX -> if (dark) LunchboxDark else LunchboxLight
+        BrandStyle.PLAIN -> if (dark) PlainDark else PlainLight
+        BrandStyle.ONSEN -> if (dark) OnsenDark else OnsenLight
     }
 }
 
-// 營養素
-internal val Slate = Color(0xFF6F8396) // 蛋白質
-internal val Clay = Color(0xFFB5836B) // 碳水
-internal val Sand = Color(0xFFC9B37E) // 脂肪
+/** 這個主題的用色，給主題選單畫預覽。 */
+fun BrandStyle.palette(dark: Boolean): BrandPalette = Palettes.of(this, dark)

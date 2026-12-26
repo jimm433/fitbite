@@ -53,6 +53,8 @@ import app.fitbite.core.designsystem.component.GroupCard
 import app.fitbite.core.designsystem.component.PillButton
 import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.designsystem.component.SegmentedSelector
+import app.fitbite.core.designsystem.theme.HomeLayout
+import app.fitbite.core.designsystem.theme.LocalBrandPalette
 import app.fitbite.core.domain.MascotMood
 import app.fitbite.core.domain.PetCare
 import app.fitbite.core.domain.PetGrowth
@@ -226,7 +228,8 @@ fun PetScreen(
             Text("在首頁顯示${mascot.nameZh}", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             Switch(checked = state.mascotVisible, onCheckedChange = onVisibleChange)
         }
-        if (state.mascotVisible) {
+        // 只有便當盒主題的首頁有寵物機。
+        if (state.mascotVisible && LocalBrandPalette.current.layout == HomeLayout.BENTO) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionLabel("首頁寵物機裡的樣子")
                 SegmentedSelector(
@@ -267,7 +270,7 @@ private fun GrowthLine(growth: PetGrowth.Level) {
 /** 夥伴今天的三個小需求：飽飽、水水、動動（有連健康資料才有）。 */
 @Composable
 private fun PetNeedsRow(needs: List<PetCare.Need>, modifier: Modifier = Modifier) {
-    val fill = app.fitbite.core.designsystem.theme.LocalBrandPalette.current.heroRing
+    val fill = LocalBrandPalette.current.heroRing
     val track = MaterialTheme.colorScheme.surfaceContainerHigh
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         needs.forEach { need ->

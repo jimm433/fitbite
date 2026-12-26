@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.fitbite.core.designsystem.component.BentoCell
 import app.fitbite.core.designsystem.component.PillButton
@@ -29,10 +30,10 @@ private fun NextMeal.Plan.topPick(): Pair<String, String>? =
 
 /** 下一餐建議：平常只給一個選擇，想多看再展開。 */
 @Composable
-internal fun NextMealCell(plan: NextMeal.Plan?, dietSummary: String, onShuffle: () -> Unit, onOpenPlanner: () -> Unit) {
+internal fun NextMealCell(plan: NextMeal.Plan?, dietSummary: String, onShuffle: () -> Unit, onOpenPlanner: () -> Unit, color: Color) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val pick = plan?.topPick()
-    BentoCell(modifier = Modifier.fillMaxWidth()) {
+    BentoCell(modifier = Modifier.fillMaxWidth(), color = color) {
         Column(modifier = Modifier.padding(start = 18.dp, end = 10.dp, top = 12.dp, bottom = 2.dp)) {
             if (plan == null || pick == null) {
                 Text(

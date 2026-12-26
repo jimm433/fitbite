@@ -15,6 +15,13 @@ val NotoSansTc = FontFamily(
     Font(R.font.noto_sans_tc_semibold, FontWeight.SemiBold),
 )
 
+/** 圓體粉圓，只有一種粗細；三種字重都指到同一個檔，避免系統自己加粗。 */
+val Huninn = FontFamily(
+    Font(R.font.huninn_regular, FontWeight.Normal),
+    Font(R.font.huninn_regular, FontWeight.Medium),
+    Font(R.font.huninn_regular, FontWeight.SemiBold),
+)
+
 private fun style(weight: FontWeight, size: Int, line: Int, spacing: Double = 0.0) = TextStyle(
     fontFamily = NotoSansTc,
     fontWeight = weight,
@@ -40,3 +47,24 @@ internal val FitBiteTypography = Typography(
     labelMedium = style(FontWeight.Medium, 13, 18, 0.3),
     labelSmall = style(FontWeight.Medium, 11, 16, 0.4),
 )
+
+/** 換一套字型，字級不變。 */
+internal fun Typography.withFamily(family: FontFamily): Typography = copy(
+    displayLarge = displayLarge.copy(fontFamily = family),
+    displayMedium = displayMedium.copy(fontFamily = family),
+    displaySmall = displaySmall.copy(fontFamily = family),
+    headlineLarge = headlineLarge.copy(fontFamily = family),
+    headlineMedium = headlineMedium.copy(fontFamily = family),
+    headlineSmall = headlineSmall.copy(fontFamily = family),
+    titleLarge = titleLarge.copy(fontFamily = family),
+    titleMedium = titleMedium.copy(fontFamily = family),
+    titleSmall = titleSmall.copy(fontFamily = family),
+    bodyLarge = bodyLarge.copy(fontFamily = family),
+    bodyMedium = bodyMedium.copy(fontFamily = family),
+    bodySmall = bodySmall.copy(fontFamily = family),
+    labelLarge = labelLarge.copy(fontFamily = family),
+    labelMedium = labelMedium.copy(fontFamily = family),
+    labelSmall = labelSmall.copy(fontFamily = family),
+)
+
+internal val RoundedTypography = FitBiteTypography.withFamily(Huninn)

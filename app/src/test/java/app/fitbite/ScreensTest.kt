@@ -9,6 +9,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.fitbite.core.data.MascotPreference
+import app.fitbite.core.designsystem.theme.BrandStyle
 import app.fitbite.core.designsystem.theme.FitBiteTheme
 import app.fitbite.core.domain.FriendStatus
 import app.fitbite.core.domain.MascotMood
@@ -69,6 +70,25 @@ class ScreensTest {
 
     @Test
     fun todayPlush() = shoot("today-plush") { DashboardScreen(dashboard, healthState = health, pixelPet = false) }
+
+    @Test
+    fun todayThemes() = BrandStyle.entries.drop(1).forEach { style ->
+        val name = style.name.lowercase()
+        shoot("today-$name", style = style) { TodayWithBar() }
+        shoot("today-$name-dark", dark = true, style = style) { TodayWithBar() }
+        shoot("me-$name", style = style) { Profile(ProfileSection.HUB) }
+        shoot("diary-$name", style = style) { DiaryScreen(diary, onPrevious = {}, onNext = {}, onAddFood = {}, onDelete = {}) }
+    }
+
+    @Composable
+    private fun TodayWithBar() {
+        Scaffold(bottomBar = { FitBiteBar("today", friendsBadge = null, onSelect = {}, onRecord = {}) }) { padding ->
+            DashboardScreen(dashboard, Modifier.padding(padding), healthState = health, pixelPet = false)
+        }
+    }
+
+    @Test
+    fun meSettings() = shoot("me-settings") { Profile(ProfileSection.SETTINGS) }
 
     @Test
     fun todayDark() = shoot("today-dark", dark = true) { DashboardScreen(dashboard, healthState = health) }
@@ -156,10 +176,10 @@ class ScreensTest {
         onMascotVisibleChange = {},
     )
 
-    private fun shoot(name: String, dark: Boolean = false, content: @Composable () -> Unit) {
+    private fun shoot(name: String, dark: Boolean = false, style: BrandStyle = BrandStyle.BENTO, content: @Composable () -> Unit) {
         val dir = System.getProperty("screens.dir") ?: "build/screens"
         captureRoboImage("$dir/$name.png") {
-            FitBiteTheme(darkTheme = dark) {
+            FitBiteTheme(darkTheme = dark, style = style) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content)
             }
         }
