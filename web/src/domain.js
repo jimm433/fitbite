@@ -289,6 +289,18 @@ export function nextMeal({ foods, remaining, proteinGap, hour, logged, diet, rec
 
 // ---- 寵物 ----
 export const MASCOTS = { KAKA: '卡卡', CAT: '咪咪', SHIBA: '小柴', PENGUIN: '企企', BUNNY: '兔兔', BEAR: '熊熊', FOX: '狐狐', PANDA: '圓圓' }
+/** 裝扮：[名稱, 解鎖等級]。等級只看有記錄的天數。和 Android 版的 Outfit.kt 一致。 */
+export const HATS = { NONE: ['不戴', 1], FLOWER: ['小花', 1], STRAW: ['草帽', 2], BEANIE: ['毛帽', 3], CHEF: ['廚師帽', 4], PARTY: ['派對帽', 5], BERET: ['貝雷帽', 6], GRADUATION: ['學士帽', 7], HALO: ['光環', 8] }
+/** 領巾多了 [色相, 飽和度, 和原本綠領巾相比的明暗]。 */
+export const SCARVES = { GREEN: ['原本的綠', 1, 72, 0.28, 1], CORAL: ['珊瑚紅', 1, 8, 0.56, 1.3], BLUE: ['天空藍', 2, 210, 0.46, 1.22], YELLOW: ['檸檬黃', 3, 43, 0.62, 1.55], PURPLE: ['葡萄紫', 4, 268, 0.36, 1.18], PINK: ['櫻花粉', 5, 345, 0.34, 1.5] }
+export const PROPS = { NONE: ['不放', 1], BALL: ['海灘球', 2], PLANT: ['小盆栽', 3], BALLOON: ['氣球', 4], BASKET: ['野餐籃', 6] }
+/** 讀存起來的裝扮；沒有或不認得的就當沒穿。 */
+export const outfitOf = (pet) => ({
+  hat: HATS[pet.outfit?.hat] ? pet.outfit.hat : 'NONE',
+  scarf: SCARVES[pet.outfit?.scarf] ? pet.outfit.scarf : 'GREEN',
+  prop: PROPS[pet.outfit?.prop] ? pet.outfit.prop : 'NONE',
+})
+export const MOVES = { WAVE: '揮手', MEAL: '吃飯', WATER: '喝水', WALK: '散步', SLEEP: '睡覺', CHEER: '歡呼', FRUIT: '抱蘋果', REWARD: '戴皇冠' }
 const LEVELS = [0, 3, 7, 14, 30, 60, 100, 180, 270, 365]
 /** 只看有記錄的天數，不看吃多吃少。 */
 export function petLevel(loggedDays) {
@@ -299,6 +311,13 @@ const BONDS = [[0, '剛認識'], [3, '熟起來了'], [10, '好朋友'], [30, '�
 export function petBond(days) {
   const i = BONDS.findLastIndex(([d]) => days >= d)
   return { stage: BONDS[i][1], hearts: i, toNext: BONDS[i + 1] ? BONDS[i + 1][0] - days : null }
+}
+/** 早上的一句昨天回顧：只說記了幾餐、喝水有沒有達標，不提熱量。 */
+export function yesterdayLine(meals, waterDone, hour) {
+  if (hour < 5 || hour > 10) return null
+  const n = MAIN_MEALS.filter((m) => meals.includes(m)).length
+  const parts = [n === 3 ? '昨天三餐都有記錄' : n > 0 && `昨天記錄了 ${n} 餐`, waterDone && '喝水也達標了'].filter(Boolean)
+  return parts.length ? `${parts.join('，')}，今天也一起加油！` : '昨天休息了一天，今天從早餐開始就好'
 }
 export function petMood(hour, kcal, target) {
   const ratio = target > 0 ? kcal / target : 0
@@ -312,6 +331,17 @@ export function petMood(hour, kcal, target) {
   if (hour >= 14 && hour <= 16) return ['WATER', '下午了，起來喝杯水吧。']
   return ['FRUIT', '嘴饞的話，來點水果是不錯的選擇。']
 }
+/** 夥伴頁上的話：睡覺或什麼都不缺時說心情，不然說缺什麼。 */
+export function petMessage(name, [mood, moodLine], hour, mainMeals, waterMl, waterGoalMl) {
+  const hungry = mainMeals < 3
+  const thirsty = waterMl < waterGoalMl
+  if (mood === 'SLEEP') return moodLine
+  if (!hungry && !thirsty) return '今天被照顧得好好的，謝謝你'
+  if (hungry && thirsty && hour < 10) return '早安！今天也一起好好吃飯、多喝水喔'
+  return hungry ? `${name}肚子有點空空的，記得好好吃飯、把這餐記下來` : `${name}有點口渴，一起去喝杯水吧`
+}
+const PET_LINES = ['嘿嘿，好舒服～', '謝謝你今天也來看我！', '最喜歡你了', '今天也一起慢慢來就好', '被摸摸好開心！']
+export const strokeLine = (day) => PET_LINES[day % PET_LINES.length]
 /** 電子寵物機螢幕上的短句。 */
 export function petLine(sleeping, mainMeals, waterMl, waterGoalMl) {
   if (sleeping) return '睡著了'

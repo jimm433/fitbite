@@ -1,10 +1,11 @@
 import { useRef, useState } from 'preact/hooks'
-import { ACTIVITY, DIETS, GOALS, MASCOTS, dailyTarget, dayToDate, effectiveGoal, epochDay, isRestricted, losingTooFast, parseDislikes, petBond, petLevel, petMood, totals, waterGoal } from './domain.js'
+import { ACTIVITY, dailyTarget, dayToDate, DIETS, effectiveGoal, epochDay, GOALS, HATS, isRestricted, losingTooFast, MAIN_MEALS, MASCOTS, MOVES, outfitOf, parseDislikes, petBond, petLevel, petMessage, petMood, PROPS, SCARVES, streak, strokeLine, totals, waterGoal } from './domain.js'
 import { FOOD_TAGS } from './fooddata.js'
 import { InstallSteps, isInstalled } from './install.jsx'
-import { Mascot, MascotHead } from './mascot.jsx'
+import { hatUrl, Mascot, MascotHead, propUrl } from './mascot.jsx'
 import { eraseAll, exportBackup, flag, get, parseBackup, restoreBackup, set, useStore } from './store.js'
-import { Bar, close, Field, fmt, Grid, Icon, notice, number, open, Page, Row, Segments, Toggle } from './ui.jsx'
+import { Bar, close, Field, fmt, Grid, Icon, notice, number, open, Page, Row, Segments, Sheet, STYLES, THEMES, Toggle, useTheme } from './ui.jsx'
+import { petOnce } from './today.jsx'
 
 export function Me() {
   useStore()
@@ -14,14 +15,14 @@ export function Me() {
     <main class="tab">
       <header class="tab-head"><h1>我的</h1></header>
       <div class="bento">
-        <button class="cell pet-row" onClick={() => open('pet')}><MascotHead mascot={mascot} size={72} /><span><b>{MASCOTS[mascot]}</b><small>照顧、換夥伴</small></span><Icon icon="caret_right" size={18} /></button>
+        <button class="cell pet-row" onClick={() => open('pet')}><MascotHead mascot={mascot} size={72} /><span><b>{MASCOTS[mascot]}</b><small>照顧、裝扮、換夥伴</small></span><Icon icon="caret_right" size={18} /></button>
         <div class="cell three"><span><small>體重</small><b>{p.weightKg} kg</b></span><span><small>每日目標</small><b>{fmt(dailyTarget(p).kcal)} 大卡</b></span><span><small>方向</small><b>{GOALS[effectiveGoal(p)]}</b></span></div>
         <div class="cell list">
           <Row icon="scales" title="體重" text="記體重、看變化" onClick={() => open('weight')} />
           <Row icon="target" title="身體資料與目標" text="活動量、目標、每日熱量" onClick={() => open('goal')} />
           <Row icon="orange" title="飲食偏好" text="吃素、過敏、不喜歡的" onClick={() => open('diet')} />
           <Row icon="tag" title="我新增的食物" text="修改或刪除" onClick={() => open('myfoods')} />
-          <Row icon="gear_six" title="設定" text="外觀、備份、加到主畫面" onClick={() => open('settings')} />
+          <Row icon="gear_six" title="設定" text="主題、備份、加到主畫面" onClick={() => open('settings')} />
         </div>
       </div>
     </main>
@@ -154,31 +155,110 @@ export function WeightPage() {
   )
 }
 
+const myLevel = () => petLevel(new Set(get('diary').map((e) => e.day)).size)
+const changePet = (x) => set('pet', (p) => ({ ...p, ...x }))
+
 export function PetPage() {
   useStore()
+  const { layout } = useTheme()
+  const [tapped, setTapped] = useState(null)
+  const [said, setSaid] = useState(null)
   const pet = get('pet')
+  const name = MASCOTS[pet.mascot]
   const day = epochDay()
+  const hour = new Date().getHours()
+  const profile = get('profile')
   const diary = get('diary')
-  const level = petLevel(new Set(diary.map((e) => e.day)).size)
+  const today = diary.filter((e) => e.day === day)
+  const level = myLevel()
   const bond = petBond(pet.days.length)
-  const [action, line] = petMood(new Date().getHours(), totals(diary.filter((e) => e.day === day)).kcal, dailyTarget(get('profile')).kcal)
-  const change = (x) => set('pet', (p) => ({ ...p, ...x }))
+  const mood = petMood(hour, totals(today).kcal, dailyTarget(profile).kcal)
+  const main = MAIN_MEALS.filter((m) => today.some((e) => e.meal === m)).length
+  const water = get('water')[day] ?? 0
+  const goal = waterGoal(profile.weightKg)
+  const days = streak(new Set(diary.map((e) => e.day)), day)
+  const action = tapped ?? mood[0]
+  const moves = Object.keys(MOVES)
   return (
-    <Page title={MASCOTS[pet.mascot]}>
-      <div class="card hero-card center"><Mascot mascot={pet.mascot} action={action} pixel={pet.pixel} size={192} /><p>{line}</p></div>
-      <div class="card"><b>Lv.{level.level}</b><Bar value={level.fraction} /><small class="soft-text">{level.toNext ? `再記錄 ${level.toNext} 天升級，只看有沒有記，不看吃多少` : '已經滿級了'}</small></div>
-      <div class="card"><b>{bond.stage}</b><small class="soft-text">摸過 {pet.days.length} 天{bond.toNext ? `，再 ${bond.toNext} 天會更熟` : ''}</small></div>
-      <h3>樣子</h3><Segments label="樣子" options={[[true, '像素'], [false, '毛絨']]} value={pet.pixel} onChange={(pixel) => change({ pixel })} />
+    <Page title={name}>
+      <div class="pet-stage">
+        <button aria-label="換個動作" onClick={() => { setSaid(null); setTapped(moves[(moves.indexOf(action) + 1) % moves.length]) }}><Mascot mascot={pet.mascot} action={action} outfit={outfitOf(pet)} size={220} /></button>
+        <p aria-live="polite">{said ?? (tapped ? `${name}正在${MOVES[action]}。` : petMessage(name, mood, hour, main, water, goal))}</p>
+        <div class="row2"><button class="btn" onClick={() => { petOnce(day); setTapped('CHEER'); setSaid(strokeLine(day)) }}>{pet.days.includes(day) ? '再摸一下' : `摸摸${name}`}</button><button class="btn soft" onClick={() => open('wardrobe')}>裝扮</button></div>
+      </div>
+      <div class="card">
+        <div class="needs">{[['bowl_food_fill', '飽飽', main / 3, `三餐記了 ${main} 餐`], ['drop_fill', '水水', water / goal, `喝了 ${water} / ${goal} ml`]].map(([icon, label, value, text]) => <span key={label}><b><Icon icon={icon} size={18} />{label}</b><Bar value={value} /><small>{text}</small></span>)}</div>
+        <span><b>Lv.{level.level}</b><Bar value={level.fraction} /><small>{level.toNext ? `再記 ${level.toNext} 天升級` : '最高等級'}</small></span>
+        <span><b>親密度：{bond.stage}</b><br /><small>摸摸 {pet.days.length} 天{bond.toNext ? `，再 ${bond.toNext} 天升一階` : '，已經是最親的了'}</small></span>
+        {days > 0 && <b>連續記錄 {days} 天</b>}
+      </div>
       <h3>換夥伴</h3>
-      <div class="pets" role="group" aria-label="換夥伴">{Object.entries(MASCOTS).map(([k, name]) => <button key={k} aria-pressed={pet.mascot === k} onClick={() => change({ mascot: k })}><MascotHead mascot={k} size={64} />{name}</button>)}</div>
+      <div class="pets" role="group" aria-label="換夥伴">{Object.entries(MASCOTS).map(([k, label]) => <button key={k} aria-pressed={pet.mascot === k} onClick={() => { setTapped(null); setSaid(null); changePet({ mascot: k }) }}><MascotHead mascot={k} size={64} />{label}</button>)}</div>
+      <Toggle title={`在首頁顯示${name}`} checked={!pet.hidden} onChange={(on) => changePet({ hidden: !on })} />
+      {!pet.hidden && layout === 'BENTO' && <><h3>首頁寵物機裡的樣子</h3><Segments label="首頁寵物機裡的樣子" options={[[true, '像素'], [false, '毛絨']]} value={pet.pixel} onChange={(pixel) => changePet({ pixel })} /></>}
     </Page>
+  )
+}
+
+/** 三角領巾，顏色和夥伴戴起來的一樣。 */
+function Bandana({ scarf }) {
+  const [, , hue, saturation, brightness] = SCARVES[scarf]
+  const shade = (value) => { const v = Math.min(1, value * brightness); const l = v * (1 - saturation / 2); return `hsl(${hue} ${l && l < 1 ? ((v - l) / Math.min(l, 1 - l)) * 100 : 0}% ${l * 100}%)` }
+  return (
+    <svg viewBox="0 0 100 100" width="52" height="52" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M80 30 94 16M80 30 94 46" stroke={shade(0.56)} stroke-width="13" />
+      <path d="M10 30Q42 44 76 30L44 82Z" fill={shade(0.64)} stroke={shade(0.64)} stroke-width="10" />
+      <circle cx="80" cy="30" r="8.5" fill={shade(0.6)} />
+    </svg>
+  )
+}
+const Nothing = () => <svg viewBox="0 0 28 28" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" opacity=".5" aria-hidden="true"><circle cx="14" cy="14" r="12" /><path d="M6.7 21.3 21.3 6.7" /></svg>
+const RACKS = { hat: ['帽子', HATS, hatUrl], scarf: ['領巾', SCARVES], prop: ['道具', PROPS, propUrl] }
+
+/** 衣櫃：帽子、領巾顏色與道具，點了立刻換上。 */
+export function WardrobeSheet() {
+  useStore()
+  const { layout } = useTheme()
+  const [rack, setRack] = useState('hat')
+  const pet = get('pet')
+  const outfit = outfitOf(pet)
+  const { level } = myLevel()
+  const [, items, url] = RACKS[rack]
+  return (
+    <Sheet title={`${MASCOTS[pet.mascot]}的衣櫃`}>
+      <div class="dress-stage"><Mascot mascot={pet.mascot} outfit={outfit} size={180} />{pet.pixel && !pet.hidden && layout === 'BENTO' && <Mascot mascot={pet.mascot} outfit={outfit} pixel size={116} />}</div>
+      <Segments label="種類" options={Object.entries(RACKS).map(([k, [label]]) => [k, label])} value={rack} onChange={setRack} />
+      <div class="tiles" role="group" aria-label={RACKS[rack][0]}>{Object.entries(items).map(([k, [label, needs]]) => (
+        <button key={k} aria-pressed={outfit[rack] === k} disabled={level < needs} aria-label={level < needs ? `${label}，等級 ${needs} 解鎖` : label} onClick={() => changePet({ outfit: { ...outfit, [rack]: k } })}>
+          <i>{rack === 'scarf' ? <Bandana scarf={k} /> : k === 'NONE' ? <Nothing /> : <img src={url(k)} alt="" />}</i>{level < needs ? `等級 ${needs}` : label}
+        </button>
+      ))}</div>
+      <p class="soft-text small">現在是等級 {level}。有記錄的日子越多，等級越高，跟吃多吃少沒有關係。</p>
+    </Sheet>
+  )
+}
+
+/** 用幾個色塊畫出那個主題的首頁。座標和 Android 版的 ThemePicker.kt 一樣。 */
+function MiniHome({ p }) {
+  const W = 100
+  const H = W / 0.62
+  const block = (fill, x, y, w, h, r = 0.06) => <rect fill={fill} x={x * W} y={y * H} width={w * W} height={h * H} rx={r * W} />
+  const lines = (from) => [0, 1, 2].map((i) => { const y = from + i * 0.12; return <>{block(p.badge, 0.12, y, 0.13, 0.08, 0.04)}{block(p.containerHigh, 0.31, y + 0.02, 0.4, 0.035)}{block(p.primary, 0.79, y + 0.01, 0.1, 0.06, 0.05)}</> })
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+      {block(p.background, 0, 0, 1, 1, 0)}
+      {p.layout === 'BENTO' && <>{block(p.rim, 0.09, 0.1, 0.82, 0.8, 0.12)}{block(p.surface, 0.13, 0.13, 0.74, 0.2, 0.08)}{block(p.ink, 0.19, 0.17, 0.28, 0.07, 0.02)}{block(p.highlight, 0.19, 0.27, 0.5, 0.025)}{block(p.highlight, 0.13, 0.355, 0.44, 0.25, 0.08)}{block('#dfe8cf', 0.18, 0.385, 0.34, 0.14, 0.04)}{block(p.sideCell, 0.61, 0.355, 0.26, 0.25, 0.08)}{block(p.mealsCell, 0.13, 0.63, 0.74, 0.11, 0.08)}{block(p.surface, 0.13, 0.765, 0.74, 0.11, 0.08)}</>}
+      {p.layout === 'PLAIN' && <>{block(p.ink, 0.12, 0.16, 0.42, 0.12, 0.03)}<circle fill="#c98350" r="13" cx="75" cy={0.22 * H} />{block(p.containerHigh, 0.12, 0.35, 0.76, 0.035)}{block(p.highlight, 0.12, 0.35, 0.45, 0.035)}{lines(0.48)}</>}
+      {p.layout === 'ONSEN' && <>{block(p.heroStart, 0, 0, 1, 0.42, 0)}<circle fill="#c98350" r="17" cx="72" cy={0.3 * H} />{block(p.highlight, 0, 0.33, 1, 0.1, 0)}{block(p.onHero, 0.12, 0.12, 0.34, 0.1, 0.03)}{lines(0.52)}</>}
+    </svg>
   )
 }
 
 export function SettingsPage() {
   useStore()
   const file = useRef()
-  const settings = get('settings')
+  const { style, theme, dark } = useTheme()
+  const change = (x) => set('settings', (s) => ({ ...s, ...x }))
   const backup = async () => {
     const name = `FitBite備份-${new Date().toLocaleDateString('sv')}.json`
     const f = new File([exportBackup()], name, { type: 'application/json' })
@@ -200,7 +280,9 @@ export function SettingsPage() {
   }
   return (
     <Page title="設定">
-      <h3>外觀</h3><Segments label="外觀" options={[['auto', '跟著手機'], ['light', '淺色'], ['dark', '深色']]} value={settings.theme} onChange={(theme) => set('settings', (s) => ({ ...s, theme }))} />
+      <h3>主題</h3>
+      <div class="themes" role="group" aria-label="主題">{STYLES.map(([k, label]) => <button key={k} aria-pressed={style === k} onClick={() => change({ style: k })}><MiniHome p={THEMES[k][dark ? 'dark' : 'light']} />{label}</button>)}</div>
+      <Segments label="深淺色" options={[['auto', '跟著手機'], ['light', '淺色'], ['dark', '深色']]} value={theme} onChange={(t) => change({ theme: t })} />
       <div class="card list">
         <Row icon="folder_simple" title="備份" text="把紀錄存成檔案，換手機時用" onClick={backup} />
         <Row icon="arrows_down_up" title="還原備份" text="從備份檔讀回來" onClick={() => file.current.click()} />

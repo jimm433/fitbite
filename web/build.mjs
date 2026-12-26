@@ -54,6 +54,48 @@ async function icons() {
   return out
 }
 
+const COLORS = 'core/designsystem/src/main/java/app/fitbite/core/designsystem/theme/Color.kt'
+/** 四個主題的用色，直接讀 Android 版的 Color.kt，兩邊才會一樣。 */
+async function themes() {
+  const text = await read(COLORS)
+  const out = {}
+  for (const [, name, mode, body] of text.matchAll(/val (\w+?)(Light|Dark) = BrandPalette\(([\s\S]*?)\n    \)/g)) {
+    const p = Object.fromEntries([...body.matchAll(/(\w+) = Color\(0x(\w\w)(\w{6})\)/g)].map(([, k, a, rgb]) => [k, `#${rgb}${a === 'FF' ? '' : a}`.toLowerCase()]))
+    p.border = `${body.match(/cardBorder = (\d+)\.dp/)[1]}px`
+    p.layout = body.match(/HomeLayout\.(\w+)/)?.[1] ?? 'BENTO'
+    // 沒寫的用 BrandPalette 的預設值。
+    const defaults = { badge: 'primaryContainer', onBadge: 'onPrimaryContainer', sideCell: 'container', onSideCell: 'ink', mealsCell: 'surface', onMealsCell: 'ink' }
+    for (const [k, from] of Object.entries(defaults)) p[k] ??= p[from]
+    out[name.toUpperCase()] = { ...out[name.toUpperCase()], [mode.toLowerCase()]: p }
+  }
+  if (Object.values(out).filter((t) => t.light && t.dark).length !== 4) throw new Error('Color.kt 的主題讀不出來')
+  return out
+}
+const VARS = {
+  bg: 'background', surface: 'surface', container: 'container', high: 'containerHigh', line: 'outline', ink: 'ink', soft: 'inkSoft',
+  primary: 'primary', 'on-primary': 'onPrimary', chip: 'primaryContainer', 'on-chip': 'onPrimaryContainer', yellow: 'highlight',
+  'hero-start': 'heroStart', hero: 'heroEnd', 'on-hero': 'onHero', bar: 'heroRing', error: 'error', rim: 'rim', border: 'border',
+  badge: 'badge', 'on-badge': 'onBadge', side: 'sideCell', 'on-side': 'onSideCell', meals: 'mealsCell', 'on-meals': 'onMealsCell',
+}
+function themeCss(all) {
+  const block = (p, scheme) => `${Object.entries(VARS).map(([v, k]) => `--${v}:${p[k]}`).join(';')};color-scheme:${scheme}`
+  return Object.entries(all).map(([name, { light, dark }]) => {
+    const root = name === 'BENTO' ? ':root' : `:root[data-style=${name}]`
+    return `${root}{${block(light, 'light')}}@media(prefers-color-scheme:dark){${root}:not([data-theme=light]){${block(dark, 'dark')}}}${root}[data-theme=dark]{${block(dark, 'dark')}}`
+  }).join('\n')
+}
+
+/** 每個畫格的帽子位置 [x, y, 帽口半徑, 角度, 是否朝側面]，取自 Android 版的 HatAnchors.kt。 */
+async function hatAnchors() {
+  const text = await read('core/mascot/src/main/kotlin/app/fitbite/core/mascot/HatAnchors.kt')
+  const out = {}
+  for (const [, pet, pose, x, y, r, angle, side] of text.matchAll(/daily_([a-z]+)_(\w+) to HatAnchor\((-?\d+), (-?\d+), (\d+), (-?\d+), (true|false)\)/g)) {
+    (out[pet] ??= {})[pose] = [+x, +y, +r, +angle, side === 'true' ? 1 : 0]
+  }
+  if (Object.keys(out).length !== 8) throw new Error('HatAnchors.kt 讀不出來')
+  return out
+}
+
 const hash = (data) => createHash('sha256').update(data).digest('hex').slice(0, 10)
 
 await rm(OUT, { recursive: true, force: true })
@@ -67,6 +109,8 @@ await cp(new URL(TWEENS, ROOT), new URL('mascot/', OUT), { recursive: true })
 for (const file of await readdir(new URL(POSES, ROOT))) {
   const m = file.match(/^daily_([a-z]+)_(.+\.webp)$/)
   if (m) await cp(new URL(POSES + file, ROOT), new URL(`mascot/${m[1]}/${m[2]}`, OUT))
+  const outfit = file.match(/^outfit_(.+\.webp)$/)
+  if (outfit) await cp(new URL(POSES + file, ROOT), new URL(`mascot/outfit/${outfit[1]}`, OUT))
 }
 const pairSets = await Promise.all((await readdir(new URL(TWEENS, ROOT))).map(async (d) => {
   const files = new Set(await readdir(new URL(`${TWEENS}${d}/`, ROOT)))
@@ -79,7 +123,16 @@ const foodJson = await foods()
 const foodFile = `foods-${hash(foodJson)}.json`
 await writeFile(new URL(foodFile, OUT), foodJson)
 
+const palettes = await themes()
+const themePlugin = {
+  name: 'themes',
+  setup(b) {
+    b.onResolve({ filter: /^themes\.css$/ }, () => ({ path: 'themes.css', namespace: 'themes' }))
+    b.onLoad({ filter: /.*/, namespace: 'themes' }, () => ({ contents: themeCss(palettes), loader: 'css' }))
+  },
+}
 const result = await build({
+  plugins: [themePlugin],
   entryPoints: { app: 'src/app.jsx', style: 'src/style.css' },
   absWorkingDir: new URL('.', import.meta.url).pathname,
   outdir: 'dist', bundle: true, format: 'esm', splitting: true, minify: true, metafile: true,
@@ -87,7 +140,7 @@ const result = await build({
   jsx: 'automatic', jsxImportSource: 'preact', legalComments: 'none',
   define: {
     __EMULATOR__: String(EMULATOR), __TWEEN_PAIRS__: JSON.stringify(pairs), __FOOD_FILE__: JSON.stringify(foodFile),
-    __ICONS__: JSON.stringify(await icons()),
+    __ICONS__: JSON.stringify(await icons()), __THEMES__: JSON.stringify(palettes), __HAT_ANCHORS__: JSON.stringify(await hatAnchors()),
   },
 })
 const outputs = Object.keys(result.metafile.outputs).map((f) => f.replace(/^dist\//, ''))

@@ -1,19 +1,19 @@
 import { render } from 'preact'
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks'
 import { defaultMeal, epochDay } from './domain.js'
 import { Diary } from './diary.jsx'
 import { AccountPage, ChallengeSheet, ChatPage, cloudReady, FriendPage, Friends, InboxPage, loadCloud, RecommendSheet, SnackSheet, unreadCount } from './friends.jsx'
 import { InstallPage } from './install.jsx'
-import { DietPage, GoalPage, Me, Onboarding, PetPage, SettingsPage, WeightPage } from './me.jsx'
+import { DietPage, GoalPage, Me, Onboarding, PetPage, SettingsPage, WardrobeSheet, WeightPage } from './me.jsx'
 import { EntrySheet, FoodSheet, MyFoodsPage, PortionSheet, QuickSheet, RecordPage } from './record.jsx'
 import { takeSignInResult } from './signin.js'
 import { flag, get, subscribe, useStore } from './store.js'
 import { Today } from './today.jsx'
-import { ConfirmSheet, goTab, Icon, notice, NoticeHost, open, useNav } from './ui.jsx'
+import { ConfirmSheet, goTab, Icon, notice, NoticeHost, open, THEMES, useNav, useTheme } from './ui.jsx'
 
 const VIEWS = {
   record: RecordPage, portion: PortionSheet, quick: QuickSheet, food: FoodSheet, entry: EntrySheet, myfoods: MyFoodsPage,
-  goal: GoalPage, diet: DietPage, weight: WeightPage, pet: PetPage, settings: SettingsPage, install: InstallPage,
+  goal: GoalPage, diet: DietPage, weight: WeightPage, pet: PetPage, wardrobe: WardrobeSheet, settings: SettingsPage, install: InstallPage,
   friend: FriendPage, chat: ChatPage, snack: SnackSheet, recommend: RecommendSheet, challenge: ChallengeSheet, account: AccountPage, inbox: InboxPage,
   confirm: ConfirmSheet,
 }
@@ -50,8 +50,14 @@ function App() {
   const { tab, stack } = useNav()
   const now = useNow()
   const unread = useUnread()
-  const { theme } = get('settings')
-  useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
+  const { style, theme, dark, layout } = useTheme()
+  const sky = tab === 'today' && !stack.length && layout === 'ONSEN' && get('profile')
+  useLayoutEffect(() => {
+    Object.assign(document.documentElement.dataset, { style, theme })
+    // 瀏覽器上緣的顏色跟著畫面；湯屋的首頁是天空。
+    const color = sky ? (dark ? '#14303d' : '#8fd0e6') : THEMES[style][dark ? 'dark' : 'light'].background
+    document.querySelectorAll('meta[name=theme-color]').forEach((m) => { m.content = color })
+  }, [style, theme, dark, sky])
   useEffect(() => { document.body.classList.toggle('locked', stack.length > 0) }, [stack.length])
   if (!get('profile')) return <><Onboarding /><NoticeHost /></>
   const Tab = { today: Today, diary: Diary, friends: Friends, me: Me }[tab]

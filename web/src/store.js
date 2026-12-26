@@ -9,8 +9,8 @@ const DEFAULTS = {
   water: {},
   weights: {},
   foods: [],
-  pet: { mascot: 'KAKA', pixel: true, days: [] },
-  settings: { theme: 'auto', installSeen: false },
+  pet: { mascot: 'KAKA', pixel: true, days: [], outfit: null, hidden: false },
+  settings: { theme: 'auto', style: 'BENTO', installSeen: false },
 }
 export const BACKUP_KEYS = Object.keys(DEFAULTS)
 

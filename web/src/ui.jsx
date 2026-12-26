@@ -1,8 +1,23 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
+import { get } from './store.js'
 
 const ICONS = __ICONS__
 export const Icon = ({ icon, size = 22 }) =>
   <svg viewBox="0 0 256 256" width={size} height={size} fill="currentColor" aria-hidden="true"><path d={ICONS[icon]} /></svg>
+
+// ---- 主題：四種，用色在建置時讀 Android 版的 Color.kt ----
+export const THEMES = __THEMES__
+export const STYLES = [['BENTO', '黑白黃便當'], ['LUNCHBOX', '彩色便當'], ['PLAIN', '留白'], ['ONSEN', '卡卡湯屋']]
+const night = matchMedia('(prefers-color-scheme: dark)')
+/** 現在的主題：style、深淺色與首頁版面。 */
+export function useTheme() {
+  const { theme, style: saved } = get('settings')
+  const [system, setSystem] = useState(night.matches)
+  useEffect(() => { const f = () => setSystem(night.matches); night.addEventListener('change', f); return () => night.removeEventListener('change', f) }, [])
+  const style = THEMES[saved] ? saved : 'BENTO'
+  const dark = theme === 'dark' || (theme === 'auto' && system)
+  return { style, theme, dark, layout: THEMES[style].light.layout }
+}
 
 export const fmt = (n) => Math.round(n).toLocaleString('en-US')
 

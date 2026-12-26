@@ -1,7 +1,7 @@
 name: Web
 
 # 網頁版（給 iPhone 用）：PR 上建置與測試，合併到 main 後發佈到 GitHub Pages。
-# 食物資料、寵物圖與圖示取自 Android 專案，那些檔案有變動時也要重新發佈。
+# 食物資料、寵物圖、圖示與主題用色取自 Android 專案，那些檔案有變動時也要重新發佈。
 on:
   push:
     branches: [main]
@@ -12,6 +12,8 @@ on:
       - core/mascot/src/main/assets/**
       - core/mascot/src/main/res/**
       - core/designsystem/src/main/res/drawable/**
+      - core/designsystem/src/main/java/app/fitbite/core/designsystem/theme/Color.kt
+      - core/mascot/src/main/kotlin/app/fitbite/core/mascot/HatAnchors.kt
   pull_request:
     paths: *paths
   workflow_dispatch:
