@@ -91,6 +91,7 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.core)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    testImplementation(project(":core:mascot"))
     testImplementation(libs.junit)
     testImplementation(libs.androidx.glance.appwidget)
     testImplementation(libs.robolectric)
