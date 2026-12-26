@@ -15,7 +15,4 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: SCREENS_DIR=$PWD/shots ./gradlew :app:testDebugUnitTest --tests '*ScreensTest*'
       - run: |
-          for f in today today-plush pet; do
-            [ -f shots/$f.png ] && convert shots/$f.png -resize 50% -quality 80 $f.jpg 2>/dev/null || python3 -c "print('noconvert $f')"
-            [ -f $f.jpg ] && echo "BEGIN $f" && base64 -w 0 $f.jpg && echo && echo "END $f"
-          done; ls shots
+          for f in today today-plush pet; do echo "BEGIN $f"; base64 -w 20000 shots/$f.png; echo "END $f"; done
