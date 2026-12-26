@@ -90,7 +90,11 @@ internal fun rememberHealthState(): HealthState? {
     var state by remember { mutableStateOf<HealthState?>(null) }
     val scope = rememberCoroutineScope()
     LifecycleResumeEffect(Unit) {
-        scope.launch { state = runCatching { health.load() }.getOrNull() }
+        scope.launch {
+            val next = health.load()
+            // 偶爾讀失敗時留著剛剛的數字，不要整格變空白。
+            if (next != HealthState.Failed || state !is HealthState.Connected) state = next
+        }
         onPauseOrDispose { }
     }
     return state
@@ -495,9 +499,10 @@ private fun StepsCell(health: HealthState?, onOpen: () -> Unit, modifier: Modifi
             when (health) {
                 is HealthState.Connected -> {
                     Text("%,d".format(health.today.steps), style = MaterialTheme.typography.headlineSmall)
-                    Text("步，${health.today.activeKcal} 大卡", style = MaterialTheme.typography.bodySmall, color = soft)
+                    Text(if (health.today.activeKcal > 0) "步，${health.today.activeKcal} 大卡" else "步", style = MaterialTheme.typography.bodySmall, color = soft)
                 }
                 null -> Unit
+                HealthState.Failed -> Text("暫時讀不到", style = MaterialTheme.typography.titleMedium)
                 else -> Text("連接步數", style = MaterialTheme.typography.titleMedium)
             }
         }
