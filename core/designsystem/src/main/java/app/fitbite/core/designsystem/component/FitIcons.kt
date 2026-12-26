@@ -1,0 +1,66 @@
+package app.fitbite.core.designsystem.component
+
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import app.fitbite.core.designsystem.R
+import app.fitbite.core.model.MealType
+
+/** 全 App 共用的一套線條圖示（Phosphor Icons，MIT 授權）。畫面上的圖示一律從這裡拿，不用 emoji 代替。 */
+object FitIcons {
+    val House = R.drawable.ic_house
+    val Notebook = R.drawable.ic_notebook
+    val Plus = R.drawable.ic_plus
+    val Users = R.drawable.ic_users
+    val User = R.drawable.ic_user
+    val EggCrack = R.drawable.ic_egg_crack
+    val BowlFood = R.drawable.ic_bowl_food
+    val BowlSteam = R.drawable.ic_bowl_steam
+    val Cookie = R.drawable.ic_cookie
+    val Moon = R.drawable.ic_moon
+    val Drop = R.drawable.ic_drop
+    val Hamburger = R.drawable.ic_hamburger
+    val PintGlass = R.drawable.ic_pint_glass
+    val Calculator = R.drawable.ic_calculator
+    val Stack = R.drawable.ic_stack
+    val Barcode = R.drawable.ic_barcode
+    val MagnifyingGlass = R.drawable.ic_magnifying_glass
+    val Scales = R.drawable.ic_scales
+    val CalendarDots = R.drawable.ic_calendar_dots
+    val Orange = R.drawable.ic_orange
+    val Bell = R.drawable.ic_bell
+    val GearSix = R.drawable.ic_gear_six
+    val Medal = R.drawable.ic_medal
+    val CaretRight = R.drawable.ic_caret_right
+    val CaretDown = R.drawable.ic_caret_down
+    val ArrowLeft = R.drawable.ic_arrow_left
+    val Target = R.drawable.ic_target
+    val Camera = R.drawable.ic_camera
+    val Heartbeat = R.drawable.ic_heartbeat
+    val PawPrint = R.drawable.ic_paw_print
+    val SneakerMove = R.drawable.ic_sneaker_move
+    val PencilSimple = R.drawable.ic_pencil_simple
+    val ChartBar = R.drawable.ic_chart_bar
+    val HouseFill = R.drawable.ic_house_fill
+    val NotebookFill = R.drawable.ic_notebook_fill
+    val UsersFill = R.drawable.ic_users_fill
+    val UserFill = R.drawable.ic_user_fill
+    val DropFill = R.drawable.ic_drop_fill
+
+    fun of(meal: MealType): Int = when (meal) {
+        MealType.BREAKFAST -> EggCrack
+        MealType.LUNCH -> BowlFood
+        MealType.DINNER -> BowlSteam
+        MealType.SNACK -> Cookie
+        MealType.LATE_NIGHT -> Moon
+    }
+}
+
+/** 畫一個 [FitIcons] 圖示；純裝飾時 [description] 留 null。 */
+@Composable
+fun FitIcon(icon: Int, modifier: Modifier = Modifier, description: String? = null, tint: Color = LocalContentColor.current) {
+    Icon(painterResource(icon), contentDescription = description, modifier = modifier, tint = tint)
+}

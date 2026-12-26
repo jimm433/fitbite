@@ -29,6 +29,7 @@ import app.fitbite.core.domain.Streak
 import app.fitbite.core.domain.Spending
 import app.fitbite.core.domain.TargetAdjust
 import app.fitbite.core.data.BudgetStore
+import app.fitbite.core.model.DiaryEntry
 import app.fitbite.core.model.DietPrefs
 import app.fitbite.core.model.Food
 import app.fitbite.core.model.Mascot
@@ -77,12 +78,15 @@ data class DashboardUiState(
     val yesterdayLine: String? = null,
     /** 喝水連續達標天數。 */
     val waterStreak: Int = 0,
-    /** 今天記過的餐別（照顧夥伴的「飽飽」用）。 */
-    val mealsLogged: Set<MealType> = emptySet(),
+    /** 今天每一餐記了什麼。 */
+    val entriesByMeal: Map<MealType, List<DiaryEntry>> = emptyMap(),
     /** 摸摸夥伴的累積天數與今天摸過沒。 */
     val petDays: Int = 0,
     val pettedToday: Boolean = false,
-)
+) {
+    /** 今天記過的餐別（照顧夥伴的「飽飽」用）。 */
+    val mealsLogged: Set<MealType> get() = entriesByMeal.keys
+}
 
 /**
  * 首頁儀表板。目標來自個人資料，攝取量來自今天的飲食紀錄。
@@ -159,7 +163,7 @@ class DashboardViewModel(
         .map { it.first }
         .distinctUntilChanged()
         .flatMapLatest { day -> diary.entriesFor(day) }
-        .map { entries -> entries.map { it.mealType }.toSet() }
+        .map { entries -> entries.groupBy { it.mealType } }
 
     private val bond = combine(clock.map { it.first }.distinctUntilChanged(), petBond.state) { day, s ->
         s.days to (s.lastDay == day)
@@ -262,7 +266,7 @@ class DashboardViewModel(
     }.combine(todayWater) { state, ml -> state.copy(waterMl = ml) }
         .combine(yesterday) { state, line -> state.copy(yesterdayLine = line) }
         .combine(waterStreak) { state, days -> state.copy(waterStreak = days) }
-        .combine(todayMeals) { state, meals -> state.copy(mealsLogged = meals) }
+        .combine(todayMeals) { state, meals -> state.copy(entriesByMeal = meals) }
         .combine(bond) { state, (days, petted) -> state.copy(petDays = days, pettedToday = petted) }
         .combine(healthAdvice) { state, (adjust, low) -> state.copy(adjust = adjust, lowIntakeKcal = low) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

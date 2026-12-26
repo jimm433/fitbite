@@ -90,9 +90,9 @@ class DiaryViewModel(
         viewModelScope.launch { templateRepository.delete(template.id) }
     }
 
-    /** 把常用組合加到目前這天的某一餐。 */
-    fun useTemplate(template: MealTemplate, meal: MealType) {
-        val day = (uiState.value?.date ?: DayClock.today()).toEpochDay()
+    /** 把常用組合加到 [date] 的某一餐。 */
+    fun useTemplate(template: MealTemplate, meal: MealType, date: LocalDate) {
+        val day = date.toEpochDay()
         viewModelScope.launch {
             val now = System.currentTimeMillis()
             template.items.forEachIndexed { i, e ->
@@ -217,14 +217,14 @@ class DiaryViewModel(
         }
     }
 
-    fun quickAdd(name: String, kcal: Double, mealType: MealType, macros: DiaryMath.Macros? = null, price: Int? = null) {
+    fun quickAdd(name: String, kcal: Double, mealType: MealType, macros: DiaryMath.Macros? = null, price: Int? = null, day: LocalDate = date.value) {
         viewModelScope.launch {
             diary.add(
                 DiaryMath.quickEntry(
                     name = name,
                     kcal = kcal,
                     mealType = mealType,
-                    epochDay = date.value.toEpochDay(),
+                    epochDay = day.toEpochDay(),
                     nowMillis = System.currentTimeMillis(),
                     macros = macros,
                     price = price,

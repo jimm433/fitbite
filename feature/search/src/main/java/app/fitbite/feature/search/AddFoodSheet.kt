@@ -45,6 +45,7 @@ import kotlin.math.roundToInt
 fun AddFoodSheet(
     food: Food,
     initialGrams: Double = 100.0,
+    initialMeal: MealType = DiaryMath.defaultMealType(DayClock.routineHour()),
     onDismiss: () -> Unit,
     onAdd: (grams: Double, mealType: MealType, price: Int?) -> Unit,
     isFavorite: Boolean = false,
@@ -53,7 +54,7 @@ fun AddFoodSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var gramsText by rememberSaveable(food.id) { mutableStateOf(initialGrams.cleanGrams()) }
-    var meal by rememberSaveable(food.id) { mutableStateOf(DiaryMath.defaultMealType(DayClock.routineHour())) }
+    var meal by rememberSaveable(food.id) { mutableStateOf(initialMeal) }
     var priceText by rememberSaveable(food.id) { mutableStateOf("") }
     val grams = gramsText.toDoubleOrNull()?.takeIf { it > 0 && it <= 3000 }
     val factor = (grams ?: 0.0) / 100.0

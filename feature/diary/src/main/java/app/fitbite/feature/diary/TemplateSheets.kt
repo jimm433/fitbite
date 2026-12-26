@@ -46,7 +46,7 @@ internal fun SaveTemplateDialog(meal: MealType, onDismiss: () -> Unit, onSave: (
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "之後在任何一餐按「加入常用組合」就能一次記錄這些食物。",
+                    "之後按「＋」再選「常用組合」，就能一次記錄這些食物。",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

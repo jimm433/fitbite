@@ -1,24 +1,29 @@
 package app.fitbite.feature.friends
 
 import app.fitbite.core.model.DayClock
+import app.fitbite.core.designsystem.component.FitIcon
+import app.fitbite.core.designsystem.component.FitIcons
 import app.fitbite.core.designsystem.component.cardShadow
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.fitbite.core.data.DiaryRepository
@@ -66,13 +71,25 @@ fun DailyQuestsCard(modifier: Modifier = Modifier) {
     LaunchedEffect(allDone, friendsDone, today) {
         if (allDone && friendsDone > 0) SocialStats.recordQuestsTogether(context, today)
     }
+    // 平常只佔一行，點開才看每一項。
+    var expanded by rememberSaveable { mutableStateOf(false) }
     Surface(
+        onClick = { expanded = !expanded },
         modifier = modifier.cardShadow().fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(DailyQuests.headline(quests), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(DailyQuests.headline(quests), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                FitIcon(
+                    FitIcons.CaretDown,
+                    modifier = Modifier.size(18.dp).rotate(if (expanded) 180f else 0f),
+                    description = if (expanded) "收起" else "展開",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (!expanded) return@Column
             DailyQuests.friendsDoneLine(friendsDone)?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
