@@ -90,7 +90,7 @@ internal object Palettes {
         heroRing = Color(0xFF17181A),
         heroRingTrack = Color(0x2617181A),
         error = Color(0xFFC62828),
-        rim = Color(0xFF17181A),
+        rim = Color(0xFFD6D9DD),
         cardBorder = 2.dp,
     )
     val BentoDark = BrandPalette(
