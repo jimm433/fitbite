@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.fitbite.core.data.BudgetStore
 import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.MealTemplate
 import app.fitbite.core.data.ProfileRepository
@@ -19,6 +20,7 @@ import app.fitbite.core.domain.HabitReport
 import app.fitbite.core.domain.Hydration
 import app.fitbite.core.domain.NutritionCalculator
 import app.fitbite.core.domain.NutritionReport
+import app.fitbite.core.domain.Spending
 import app.fitbite.core.domain.TopFoods
 import app.fitbite.core.domain.WeeklyReport
 import app.fitbite.core.model.DiaryEntry
@@ -70,6 +72,7 @@ class DiaryViewModel(
     private val foods: FoodRepository,
     water: WaterRepository,
     health: HealthRepository,
+    private val budget: BudgetStore,
 ) : ViewModel() {
 
     val templates: StateFlow<List<MealTemplate>> = templateRepository.templates
@@ -158,6 +161,17 @@ class DiaryViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    val dailyBudget: StateFlow<Int?> = budget.daily
+
+    fun setDailyBudget(amount: Int?) = budget.setDaily(amount)
+
+    /** 報表期間的飲食花費。 */
+    val spending: StateFlow<Spending.Summary?> = combine(date, reportLength, diary.changes, budget.daily) { d, len, _, b ->
+        Triple(d.toEpochDay(), len, b)
+    }
+        .mapLatest { (end, len, b) -> Spending.of(diary.all(), end - (len - 1), end, b) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     private suspend fun servingFoods(entries: List<DiaryEntry>): Map<String, Food> {
         val ids = entries.mapNotNull { it.foodId }.distinct()
         if (ids.isEmpty()) return emptyMap()
@@ -233,6 +247,7 @@ class DiaryViewModel(
                     FoodRepository.getInstance(app),
                     WaterRepository.getInstance(app),
                     HealthRepository(app),
+                    BudgetStore.getInstance(app),
                 )
             }
         }

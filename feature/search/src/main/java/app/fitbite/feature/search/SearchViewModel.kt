@@ -136,7 +136,7 @@ class SearchViewModel(
     }
 
     /** 把食物以指定克數與餐別記到今天。 */
-    fun addToDiary(food: Food, grams: Double, mealType: MealType) {
+    fun addToDiary(food: Food, grams: Double, mealType: MealType, price: Int? = null) {
         viewModelScope.launch {
             diary.add(
                 DiaryMath.entryFor(
@@ -145,7 +145,7 @@ class SearchViewModel(
                     mealType = mealType,
                     epochDay = LocalDate.now().toEpochDay(),
                     nowMillis = System.currentTimeMillis(),
-                ),
+                ).copy(price = price),
             )
         }
     }

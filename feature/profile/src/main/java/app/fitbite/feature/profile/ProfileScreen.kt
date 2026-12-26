@@ -80,6 +80,7 @@ fun ProfileRoute(
     onOpenBadges: () -> Unit = {},
     onOpenDiet: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
+    onOpenPlanner: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory),
 ) {
@@ -117,6 +118,7 @@ fun ProfileRoute(
             onOpenBadges = onOpenBadges,
             onOpenDiet = onOpenDiet,
             onOpenNotifications = onOpenNotifications,
+            onOpenPlanner = onOpenPlanner,
             widgetPrivacy = widgetPrivacy,
             onWidgetPrivacyChange = { on -> scope.launch { appearance.setWidgetPrivacy(on) } },
             dietSummary = dietSummary,
@@ -172,6 +174,7 @@ fun ProfileScreen(
     onOpenDiet: () -> Unit = {},
     dietSummary: String = "",
     onOpenNotifications: () -> Unit = {},
+    onOpenPlanner: () -> Unit = {},
     widgetPrivacy: Boolean = false,
     onWidgetPrivacyChange: (Boolean) -> Unit = {},
     themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -303,6 +306,8 @@ fun ProfileScreen(
                 NavRow(title = "活動量", value = activityLabel(s.activityLevel), onClick = onEditBody)
                 Divider()
                 NavRow(title = "目標", value = goalLabel(s.goalType, s.weightGoalRestricted), onClick = onEditBody)
+                Divider()
+                NavRow(title = "七日計畫", value = "排三餐、採購清單、冰箱", onClick = onOpenPlanner)
                 Divider()
                 NavRow(
                     title = "飲食偏好",

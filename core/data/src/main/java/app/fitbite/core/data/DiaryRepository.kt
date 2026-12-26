@@ -49,7 +49,7 @@ interface DiaryRepository {
 }
 
 internal class DiaryDatabaseHelper private constructor(context: Context) :
-    SQLiteOpenHelper(context, "diary.db", null, 7) {
+    SQLiteOpenHelper(context, "diary.db", null, 8) {
 
     companion object {
         @Volatile
@@ -89,6 +89,7 @@ internal class DiaryDatabaseHelper private constructor(context: Context) :
         createFavoriteTable(db)
         createTemplateTables(db)
         createBodyMetricTable(db)
+        PlannerRepository.TABLES.forEach { db.execSQL(it) }
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -109,6 +110,7 @@ internal class DiaryDatabaseHelper private constructor(context: Context) :
             }
         }
         if (oldVersion < 7) createBodyMetricTable(db)
+        if (oldVersion < 8) PlannerRepository.TABLES.forEach { db.execSQL(it) }
     }
 
     private fun createBodyMetricTable(db: SQLiteDatabase) {

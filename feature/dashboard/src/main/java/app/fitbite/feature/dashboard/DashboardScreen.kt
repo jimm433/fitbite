@@ -81,6 +81,7 @@ fun DashboardRoute(
     modifier: Modifier = Modifier,
     /** 標題下方的額外內容（例如好友來訪）。 */
     topSlot: @Composable () -> Unit = {},
+    onOpenPlanner: () -> Unit = {},
     viewModel: DashboardViewModel = viewModel(factory = DashboardViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -105,6 +106,7 @@ fun DashboardRoute(
             onAddWater = viewModel::addWater,
             onMascotVisibleChange = viewModel::setMascotVisible,
             onPet = viewModel::petMascot,
+            onOpenPlanner = onOpenPlanner,
             onShuffleMeal = viewModel::shuffleNextMeal,
             onAnswerAdjust = viewModel::answerAdjust,
             onDismissLowIntake = viewModel::dismissLowIntake,
@@ -126,6 +128,7 @@ fun DashboardScreen(
     topSlot: @Composable () -> Unit = {},
     onPet: () -> Unit = {},
     onShuffleMeal: () -> Unit = {},
+    onOpenPlanner: () -> Unit = {},
     onAnswerAdjust: (TargetAdjust.Proposal, Boolean) -> Unit = { _, _ -> },
     onDismissLowIntake: () -> Unit = {},
 ) {
@@ -192,7 +195,7 @@ fun DashboardScreen(
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            NextMealContent(state.nextMeal, state.dietSummary, onShuffleMeal)
+            NextMealContent(state.nextMeal, state.dietSummary, onShuffleMeal, onOpenPlanner)
         }
 
         if (!state.mascotVisible) {
@@ -461,7 +464,7 @@ private fun AdjustCard(proposal: TargetAdjust.Proposal, currentKcal: Int, onAnsw
 }
 
 @Composable
-private fun NextMealContent(plan: NextMeal.Plan?, dietSummary: String, onShuffle: () -> Unit) {
+private fun NextMealContent(plan: NextMeal.Plan?, dietSummary: String, onShuffle: () -> Unit, onOpenPlanner: () -> Unit) {
     Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -520,6 +523,7 @@ private fun NextMealContent(plan: NextMeal.Plan?, dietSummary: String, onShuffle
                 }
             }
         }
+        TextButton(onClick = onOpenPlanner) { Text("排一週的三餐 ›") }
     }
 }
 

@@ -47,9 +47,10 @@ fun EditEntrySheet(
         mutableStateOf(((if (byGrams) entry.grams else entry.kcal) ?: 0.0).roundToInt().toString())
     }
     var meal by rememberSaveable(entry.id) { mutableStateOf(entry.mealType) }
+    var priceText by rememberSaveable(entry.id) { mutableStateOf(entry.price?.toString().orEmpty()) }
     val value = amount.toDoubleOrNull()?.takeIf { it > 0 && it <= 5000 }
     val preview = value?.let {
-        DiaryMath.rescale(entry, if (byGrams) it else null, if (byGrams) null else it, meal)
+        DiaryMath.rescale(entry, if (byGrams) it else null, if (byGrams) null else it, meal).copy(price = priceText.toPrice())
     }
 
     ModalBottomSheet(
@@ -108,6 +109,14 @@ fun EditEntrySheet(
                     onSelect = { meal = it },
                 )
             }
+            NumberInputBox(
+                label = "花費（可不填）",
+                value = priceText,
+                onValueChange = { priceText = it },
+                unit = "元",
+                placeholder = "80",
+                isError = priceText.isNotEmpty() && priceText.toDoubleOrNull() == null,
+            )
             preview?.let {
                 Text(
                     text = "這份 ${it.kcal.roundToInt()} 大卡",
