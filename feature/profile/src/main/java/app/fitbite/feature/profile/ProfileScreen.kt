@@ -42,7 +42,6 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.RadioButton
 import app.fitbite.core.data.AppearanceRepository
 import app.fitbite.core.data.DietRepository
 import app.fitbite.core.data.ThemeMode
@@ -215,47 +214,6 @@ fun ProfileScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var editingMeal by remember { mutableStateOf<MealType?>(null) }
-    var choosingTheme by remember { mutableStateOf(false) }
-    if (choosingTheme) {
-        AlertDialog(
-            onDismissRequest = { choosingTheme = false },
-            title = { Text("外觀") },
-            text = {
-                Column {
-                    SectionLabel("風格")
-                    BrandStyle.entries.forEach { style ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onBrandStyleChange(style) }
-                                .padding(vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = style == brandStyle, onClick = null)
-                            Text(style.label, modifier = Modifier.padding(start = 12.dp))
-                        }
-                    }
-                    SectionLabel("深淺色", modifier = Modifier.padding(top = 8.dp))
-                    ThemeMode.entries.forEach { mode ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    onThemeModeChange(mode)
-                                    choosingTheme = false
-                                }
-                                .padding(vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = mode == themeMode, onClick = null)
-                            Text(mode.label, modifier = Modifier.padding(start = 12.dp))
-                        }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { choosingTheme = false }) { Text("關閉") } },
-        )
-    }
     editingMeal?.let { meal ->
         ReminderTimeDialog(
             meal = meal,
@@ -355,7 +313,9 @@ fun ProfileScreen(
                     }
                 }
                 ProfileSection.SETTINGS -> {
-                    SectionLabel("外觀與隱私")
+                    SectionLabel("主題")
+                    ThemePicker(brandStyle, onBrandStyleChange, themeMode, onThemeModeChange)
+                    SectionLabel("首頁與隱私")
                     Panel {
                         Column {
                             AppLockRow()
@@ -373,8 +333,6 @@ fun ProfileScreen(
                                 checked = state.mascot.visible,
                                 onCheckedChange = onMascotVisibleChange,
                             )
-                            Divider()
-                            NavRow(title = "外觀", value = "${brandStyle.label} · ${themeMode.label}", onClick = { choosingTheme = true })
                         }
                     }
                     SectionLabel("資料")
@@ -416,7 +374,7 @@ fun ProfileScreen(
                             Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(text = "資料都存在這支手機，記得偶爾備份", style = MaterialTheme.typography.bodyLarge)
                                 Text(
-                                    text = "食物營養資料來自衛福部食藥署「食品營養成分資料庫」（政府資料開放授權條款第 1 版）。字型為 Noto Sans TC（SIL OFL），圖示為 Phosphor Icons（MIT）。",
+                                    text = "食物營養資料來自衛福部食藥署「食品營養成分資料庫」（政府資料開放授權條款第 1 版）。字型為 Noto Sans TC 與粉圓（SIL OFL），圖示為 Phosphor Icons（MIT）。",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -468,7 +426,7 @@ private fun Hub(
                 LinkRow(FitIcons.Orange, "飲食偏好", dietSummary.ifEmpty { "過敏原、自訂食物" }) { onOpenSection(ProfileSection.FOOD) }
                 LinkRow(FitIcons.Medal, "成就徽章", "累積了哪些好習慣", onOpenBadges)
                 LinkRow(FitIcons.Bell, "提醒", "三餐、喝水、回顧、作息") { onOpenSection(ProfileSection.REMINDERS) }
-                LinkRow(FitIcons.GearSix, "設定", "外觀、隱私、備份、更新") { onOpenSection(ProfileSection.SETTINGS) }
+                LinkRow(FitIcons.GearSix, "設定", "主題、隱私、備份、更新") { onOpenSection(ProfileSection.SETTINGS) }
             }
         }
     }

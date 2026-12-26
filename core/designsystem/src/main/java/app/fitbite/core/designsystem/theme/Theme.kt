@@ -9,7 +9,6 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -63,16 +62,6 @@ private val FitBiteShapes = Shapes(
     extraLarge = RoundedCornerShape(34.dp),
 )
 
-/** 三大營養素的固定色，深淺色模式共用。 */
-@Immutable
-data class MacroColors(
-    val protein: Color = Slate,
-    val carb: Color = Clay,
-    val fat: Color = Sand,
-)
-
-val LocalMacroColors = staticCompositionLocalOf { MacroColors() }
-
 /**
  * FitBite 主題。不使用 Material You 動態取色，並內建 Noto Sans TC，
  * 不受手機系統字型（例如 Samsung 字型樣式）影響，維持一致的品牌質感。
@@ -87,7 +76,7 @@ fun FitBiteTheme(
     CompositionLocalProvider(LocalBrandPalette provides palette) {
         MaterialTheme(
             colorScheme = schemeOf(palette, darkTheme),
-            typography = FitBiteTypography,
+            typography = if (style == BrandStyle.ONSEN) RoundedTypography else FitBiteTypography,
             shapes = FitBiteShapes,
             content = content,
         )

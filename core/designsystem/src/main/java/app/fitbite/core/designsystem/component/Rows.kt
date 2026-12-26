@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.fitbite.core.designsystem.theme.LocalBrandPalette
 
 /** 分組清單的外框：同一類的列放在同一塊，不要一列一張卡。 */
 @Composable
@@ -45,10 +46,10 @@ fun IconBadge(icon: Int, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .size(44.dp)
-            .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.small),
+            .background(LocalBrandPalette.current.badge, MaterialTheme.shapes.small),
         contentAlignment = Alignment.Center,
     ) {
-        FitIcon(icon, modifier = Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+        FitIcon(icon, modifier = Modifier.size(24.dp), tint = LocalBrandPalette.current.onBadge)
     }
 }
 

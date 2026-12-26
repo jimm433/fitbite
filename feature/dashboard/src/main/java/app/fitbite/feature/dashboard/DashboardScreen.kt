@@ -54,6 +54,7 @@ import app.fitbite.core.designsystem.component.BentoGap
 import app.fitbite.core.designsystem.component.FitIcon
 import app.fitbite.core.designsystem.component.FitIcons
 import app.fitbite.core.designsystem.theme.FitBiteTheme
+import app.fitbite.core.designsystem.theme.HomeLayout
 import app.fitbite.core.designsystem.theme.LocalBrandPalette
 import app.fitbite.core.domain.Hydration
 import app.fitbite.core.domain.MealStamps
@@ -127,7 +128,7 @@ fun DashboardRoute(
 }
 
 /**
- * 首頁是一個便當盒，一格只講一件事：還能吃多少、夥伴與喝水走路、三餐、下一餐。
+ * 首頁只回答：還能吃多少、夥伴好不好、三餐和喝水記了沒、下一餐吃什麼。版面跟著主題換，內容都一樣。
  * 提醒一次最多一則；報表在日記頁。
  */
 @Composable
@@ -150,16 +151,9 @@ fun DashboardScreen(
     newsSlot: @Composable () -> Unit = {},
     bottomSlot: @Composable () -> Unit = {},
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
-            .padding(top = 12.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Header(state.yesterdayLine)
-
+    val layout = LocalBrandPalette.current.layout
+    val margin = Modifier.padding(horizontal = if (layout == HomeLayout.BENTO) 16.dp else 20.dp)
+    val notice: @Composable () -> Unit = {
         val low = state.lowIntakeKcal
         val adjust = state.adjust
         when {
@@ -167,52 +161,103 @@ fun DashboardScreen(
             adjust != null -> AdjustCard(adjust, state.target.kcal, onAnswerAdjust)
             else -> newsSlot()
         }
+    }
+    val list: @Composable () -> Unit = { TodayList(state, healthState, onOpenDiary, onAddMeal, onAddWater, onOpenHealth) }
+    val nextMeal: @Composable (Color) -> Unit = { NextMealCell(state.nextMeal, state.dietSummary, onShuffleMeal, onOpenPlanner, it) }
 
-        BentoBox {
-            CaloriesCell(state)
-            val water: @Composable (Modifier) -> Unit = { WaterCell(state.waterMl, state.waterGoalMl, state.waterStreak, onAddWater, it) }
-            val steps: @Composable (Modifier) -> Unit = { StepsCell(healthState, onOpenHealth, it) }
-            Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(BentoGap),
-            ) {
-                if (state.mascotVisible) {
-                    PetDevice(
-                        state = state,
-                        needs = petNeeds(state, healthState),
-                        onOpen = onOpenPet,
-                        onFeed = onRecord,
-                        onDrink = { onAddWater(Hydration.CUP_ML) },
-                        onPet = onPet,
-                        pixelated = pixelPet,
-                        modifier = Modifier.weight(1.72f).fillMaxHeight(),
-                    )
-                    Column(modifier = Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(BentoGap)) {
-                        water(Modifier.fillMaxWidth())
-                        steps(Modifier.fillMaxWidth().weight(1f))
-                    }
-                } else {
-                    water(Modifier.weight(1f).fillMaxHeight())
-                    steps(Modifier.weight(1f).fillMaxHeight())
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .then(if (layout == HomeLayout.ONSEN) Modifier.skyBehindStatusBar() else Modifier)
+            .verticalScroll(rememberScrollState())
+            .padding(top = if (layout == HomeLayout.ONSEN) 0.dp else 12.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        when (layout) {
+            HomeLayout.BENTO -> Column(margin, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Header(state.yesterdayLine)
+                notice()
+                BentoBox {
+                    CaloriesCell(state)
+                    PetRow(state, healthState, pixelPet, onOpenPet, onRecord, onAddWater, onPet, onOpenHealth)
+                    MealsCell(state, onOpenDiary, onAddMeal)
+                    nextMeal(MaterialTheme.colorScheme.surface)
                 }
             }
-            MealsCell(state, onOpenDiary, onAddMeal)
-            NextMealCell(state.nextMeal, state.dietSummary, onShuffleMeal, onOpenPlanner)
+
+            HomeLayout.PLAIN -> Column(margin, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                PlainHero(state, onOpenPet)
+                notice()
+                list()
+                nextMeal(MaterialTheme.colorScheme.surfaceContainer)
+            }
+
+            HomeLayout.ONSEN -> {
+                OnsenScene(state, onOpenPet)
+                Column(margin, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    MacroRow(state)
+                    notice()
+                    list()
+                    nextMeal(MaterialTheme.colorScheme.tertiaryContainer)
+                }
+            }
         }
-        bottomSlot()
+        Column(margin) { bottomSlot() }
+    }
+}
+
+/** 便當盒的第二排：寵物機在左，喝水和走路在右；隱藏夥伴時只剩右邊兩格。 */
+@Composable
+private fun PetRow(
+    state: DashboardUiState,
+    healthState: HealthState?,
+    pixelPet: Boolean,
+    onOpenPet: () -> Unit,
+    onRecord: () -> Unit,
+    onAddWater: (Int) -> Unit,
+    onPet: () -> Unit,
+    onOpenHealth: () -> Unit,
+) {
+    val water: @Composable (Modifier) -> Unit = { WaterCell(state.waterMl, state.waterGoalMl, state.waterStreak, onAddWater, it) }
+    val steps: @Composable (Modifier) -> Unit = { StepsCell(healthState, onOpenHealth, it) }
+    Row(
+        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(BentoGap),
+    ) {
+        if (state.mascotVisible) {
+            PetDevice(
+                state = state,
+                needs = petNeeds(state, healthState),
+                onOpen = onOpenPet,
+                onFeed = onRecord,
+                onDrink = { onAddWater(Hydration.CUP_ML) },
+                onPet = onPet,
+                pixelated = pixelPet,
+                modifier = Modifier.weight(1.72f).fillMaxHeight(),
+            )
+            Column(modifier = Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(BentoGap)) {
+                water(Modifier.fillMaxWidth())
+                steps(Modifier.fillMaxWidth().weight(1f))
+            }
+        } else {
+            water(Modifier.weight(1f).fillMaxHeight())
+            steps(Modifier.weight(1f).fillMaxHeight())
+        }
     }
 }
 
 @Composable
+internal fun todayLabel(): String = remember {
+    DayClock.today().format(DateTimeFormatter.ofPattern("M 月 d 日 EEEE", Locale.TRADITIONAL_CHINESE))
+}
+
+@Composable
 private fun Header(yesterdayLine: String?) {
-    val today = remember {
-        DayClock.today().format(DateTimeFormatter.ofPattern("M 月 d 日 EEEE", Locale.TRADITIONAL_CHINESE))
-    }
     Column(modifier = Modifier.padding(horizontal = 6.dp)) {
         Row(modifier = Modifier.fillMaxWidth()) {
             Text("今天", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.alignByBaseline().weight(1f))
             Text(
-                today,
+                todayLabel(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.alignByBaseline(),
@@ -268,7 +313,7 @@ private fun CaloriesCell(state: DashboardUiState) {
 }
 
 @Composable
-private fun MacroStat(label: String, grams: Int, target: Int, modifier: Modifier = Modifier) {
+internal fun MacroStat(label: String, grams: Int, target: Int, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         Meter(fractionOf(grams, target), MaterialTheme.colorScheme.onSurface, 5.dp)
@@ -282,10 +327,10 @@ private fun MacroStat(label: String, grams: Int, target: Int, modifier: Modifier
     }
 }
 
-private fun fractionOf(value: Int, target: Int): Float = if (target <= 0) 0f else (value.toFloat() / target).coerceIn(0f, 1f)
+internal fun fractionOf(value: Int, target: Int): Float = if (target <= 0) 0f else (value.toFloat() / target).coerceIn(0f, 1f)
 
 @Composable
-private fun Meter(fraction: Float, color: Color, height: Dp, modifier: Modifier = Modifier) {
+internal fun Meter(fraction: Float, color: Color, height: Dp, modifier: Modifier = Modifier) {
     val track = MaterialTheme.colorScheme.surfaceContainerHigh
     val shown by animateFloatAsState(fraction, tween(600), label = "meter")
     Canvas(modifier.fillMaxWidth().height(height)) {
@@ -297,17 +342,18 @@ private fun Meter(fraction: Float, color: Color, height: Dp, modifier: Modifier 
 
 @Composable
 private fun WaterCell(ml: Int, goalMl: Int, streak: Int, onAdd: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    BentoCell(modifier = modifier, color = colors.surfaceContainer) {
+    val brand = LocalBrandPalette.current
+    val soft = brand.onSideCell.copy(alpha = 0.72f)
+    BentoCell(modifier = modifier, color = brand.sideCell, contentColor = brand.onSideCell) {
         Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Text(
                 if (streak >= 2) "喝水連 $streak 天" else "喝水",
                 style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
+                color = soft,
                 maxLines = 1,
             )
             Text("%,d".format(ml), style = MaterialTheme.typography.headlineSmall)
-            Text("/ %,d ml".format(goalMl), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Text("/ %,d ml".format(goalMl), style = MaterialTheme.typography.bodySmall, color = soft)
             Cups(ml, goalMl)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 CupButton("−", "少一杯水", enabled = ml > 0) { onAdd(-Hydration.CUP_ML) }
@@ -329,7 +375,7 @@ private fun Cups(ml: Int, goalMl: Int) {
                     .weight(1f)
                     .height(12.dp)
                     .background(
-                        if (i < filled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant,
+                        LocalBrandPalette.current.onSideCell.copy(alpha = if (i < filled) 1f else 0.15f),
                         RoundedCornerShape(2.dp),
                     ),
             )
@@ -348,20 +394,21 @@ private fun CupButton(symbol: String, description: String, enabled: Boolean = tr
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Text(symbol, style = MaterialTheme.typography.titleMedium, modifier = Modifier.alpha(if (enabled) 1f else 0.35f))
+        Text(symbol, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.alpha(if (enabled) 1f else 0.35f))
     }
 }
 
 @Composable
 private fun StepsCell(health: HealthState?, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    BentoCell(modifier = modifier, color = colors.surfaceContainer, onClick = onOpen) {
+    val brand = LocalBrandPalette.current
+    val soft = brand.onSideCell.copy(alpha = 0.72f)
+    BentoCell(modifier = modifier, color = brand.sideCell, contentColor = brand.onSideCell, onClick = onOpen) {
         Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-            Text("走路", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            Text("走路", style = MaterialTheme.typography.bodyMedium, color = soft)
             when (health) {
                 is HealthState.Connected -> {
                     Text("%,d".format(health.today.steps), style = MaterialTheme.typography.headlineSmall)
-                    Text("步，${health.today.activeKcal} 大卡", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    Text("步，${health.today.activeKcal} 大卡", style = MaterialTheme.typography.bodySmall, color = soft)
                 }
                 null -> Unit
                 else -> Text("連接步數", style = MaterialTheme.typography.titleMedium)
@@ -374,7 +421,8 @@ private fun StepsCell(health: HealthState?, onOpen: () -> Unit, modifier: Modifi
 @Composable
 private fun MealsCell(state: DashboardUiState, onOpenDiary: () -> Unit, onAddMeal: (MealType) -> Unit) {
     val meals = MealType.entries.filter { it in MealStamps.MAIN || it in state.mealsLogged }
-    BentoCell(modifier = Modifier.fillMaxWidth()) {
+    val brand = LocalBrandPalette.current
+    BentoCell(modifier = Modifier.fillMaxWidth(), color = brand.mealsCell, contentColor = brand.onMealsCell) {
         Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
             meals.forEach { meal ->
                 val entries = state.entriesByMeal[meal].orEmpty()
@@ -392,7 +440,7 @@ private fun MealsCell(state: DashboardUiState, onOpenDiary: () -> Unit, onAddMea
                     Text(
                         meal.labelZh,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = brand.onMealsCell.copy(alpha = 0.75f),
                     )
                     Box(modifier = Modifier.height(30.dp), contentAlignment = Alignment.Center) {
                         if (entries.isEmpty()) {
