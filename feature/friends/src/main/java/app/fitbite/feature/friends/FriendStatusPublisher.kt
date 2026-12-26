@@ -73,6 +73,8 @@ object FriendStatusPublisher {
                         }
                     }
                     try {
+                        // 舊版暫停時沒清掉的欄位，在這裡補清。
+                        if (paused) repo.hideLeftovers()
                         repo.publish(status)
                         repo.syncChallengeProgress(days, waterDone, threeMeals, breakfast)
                     } catch (_: Exception) {

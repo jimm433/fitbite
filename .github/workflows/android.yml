@@ -5,6 +5,9 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -25,7 +28,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Build, unit test and lint
-        run: ./gradlew assembleDebug test lintDebug --stacktrace
+        run: ./gradlew assembleDebug assembleRelease test lintDebug --stacktrace
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4

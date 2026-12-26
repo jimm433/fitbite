@@ -122,6 +122,8 @@ class FriendsRepository private constructor(private val context: Context) {
     private val auth: FirebaseAuth? get() = if (available) FirebaseAuth.getInstance() else null
     private val db: FirebaseFirestore? get() = if (available) FirebaseFirestore.getInstance() else null
     private val sentLog = context.getSharedPreferences("friends_sent", Context.MODE_PRIVATE)
+    /** 暫停分享期間，生日先收在手機裡（uid → 月-日），恢復分享時再放回去。 */
+    private val hiddenBirthday = context.getSharedPreferences("hidden_birthday", Context.MODE_PRIVATE)
 
     /** 登入狀態。 */
     val user: Flow<FirebaseUser?> = auth?.let { a ->
@@ -162,6 +164,7 @@ class FriendsRepository private constructor(private val context: Context) {
         me.collection("inbox").get().await().documents.forEach { it.reference.delete().await() }
         me.get().await().getString("friendCode")?.let { store.collection("friendCodes").document(it).delete().await() }
         me.delete().await()
+        hiddenBirthday.edit().remove(u.uid).apply()
         // 登入太久時 Firebase 不讓刪帳號本身；上面的資料已經刪完，登出就好。
         runCatching { u.delete().await() }
         auth?.signOut()
@@ -207,7 +210,7 @@ class FriendsRepository private constructor(private val context: Context) {
                 snap?.getLong("mealsDay"),
                 snap?.getString("answer"),
                 snap?.getLong("answerDay"),
-                snap?.getString("birthday"),
+                snap?.getString("birthday") ?: hiddenBirthday.getString(u.uid, null),
                 snap?.getLong("waterDoneDay"),
                 snap?.getString("weekGoal"),
                 snap?.getLong("weekGoalDay"),
@@ -275,8 +278,14 @@ class FriendsRepository private constructor(private val context: Context) {
     /** 設定生日（只存月-日）；傳 null 清除。 */
     suspend fun setBirthday(md: MonthDay?) {
         val u = auth?.currentUser ?: return
-        val value: Any = md?.let(Birthday::key) ?: FieldValue.delete()
-        db!!.collection("users").document(u.uid).set(mapOf("birthday" to value), SetOptions.merge()).await()
+        val ref = db!!.collection("users").document(u.uid)
+        val key = md?.let(Birthday::key)
+        val paused = ref.get().await().getBoolean("paused") == true
+        // 暫停分享中只改手機裡的，恢復分享時才讓好友看到。
+        hiddenBirthday.edit().apply { if (paused && key != null) putString(u.uid, key) else remove(u.uid) }.apply()
+        // 暫停時雲端也要寫一次（清掉），畫面才會跟著更新。
+        val value: Any = key?.takeIf { !paused } ?: FieldValue.delete()
+        ref.set(mapOf("birthday" to value, "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge()).await()
     }
 
     /** 回答今日一問；傳空字串取消。 */
@@ -295,6 +304,10 @@ class FriendsRepository private constructor(private val context: Context) {
     /** 暫停分享：清掉好友看得到的進度，只留名稱與夥伴。 */
     suspend fun setPaused(paused: Boolean) {
         val u = auth?.currentUser ?: return
+        val ref = db!!.collection("users").document(u.uid)
+        if (paused) {
+            ref.get().await().getString("birthday")?.let { hiddenBirthday.edit().putString(u.uid, it).commit() }
+        }
         val update: Map<String, Any?> = if (paused) {
             mapOf(
                 "paused" to true,
@@ -311,11 +324,31 @@ class FriendsRepository private constructor(private val context: Context) {
                 "weekGoal" to FieldValue.delete(),
                 "weekGoalDay" to FieldValue.delete(),
                 "questsDay" to FieldValue.delete(),
+                "badge" to FieldValue.delete(),
+                "badgeDay" to FieldValue.delete(),
+                "birthday" to FieldValue.delete(),
             )
         } else {
-            mapOf("paused" to false)
+            buildMap {
+                put("paused", false)
+                hiddenBirthday.getString(u.uid, null)?.let { put("birthday", it) }
+            }
         }
-        db!!.collection("users").document(u.uid).set(update, SetOptions.merge()).await()
+        ref.set(update, SetOptions.merge()).await()
+        if (!paused) hiddenBirthday.edit().remove(u.uid).apply()
+    }
+
+    /** 暫停分享中，雲端若還留著生日或徽章就收起來；不會改動暫停狀態本身。 */
+    suspend fun hideLeftovers() {
+        val u = auth?.currentUser ?: return
+        val ref = db!!.collection("users").document(u.uid)
+        val snap = ref.get().await()
+        if (snap.getBoolean("paused") != true) return
+        val birthday = snap.getString("birthday")
+        if (birthday == null && !snap.contains("badge")) return
+        birthday?.let { hiddenBirthday.edit().putString(u.uid, it).commit() }
+        val clear = listOf("birthday", "badge", "badgeDay").associateWith { FieldValue.delete() }
+        ref.set(clear, SetOptions.merge()).await()
     }
 
     /** 用代碼送出好友邀請，回傳對方名稱。 */
