@@ -173,8 +173,10 @@ fun WeightRoute(
                 )
             }
 
+            BodyMetricsPanel()
+
             if (state.history.isNotEmpty()) {
-                SectionLabel("歷史")
+                SectionLabel("體重歷史")
                 Panel {
                     Column {
                         state.history.asReversed().forEachIndexed { i, w ->
@@ -299,7 +301,7 @@ private fun GoalPanel(
 }
 
 @Composable
-private fun WeightChart(history: List<WeighIn>) {
+internal fun WeightChart(history: List<WeighIn>, label: String = "體重", unit: String = "公斤") {
     val line = LocalBrandPalette.current.heroRing
     val dotFill = LocalBrandPalette.current.surface
     val first = history.first().epochDay
@@ -310,7 +312,7 @@ private fun WeightChart(history: List<WeighIn>) {
         modifier = Modifier
             .fillMaxWidth()
             .height(120.dp)
-            .semantics { contentDescription = "體重趨勢，從 %.1f 到 %.1f 公斤".format(history.first().kg, history.last().kg) },
+            .semantics { contentDescription = "${label}趨勢，從 %.1f 到 %.1f %s".format(history.first().kg, history.last().kg, unit) },
     ) {
         fun point(w: WeighIn) = Offset(
             x = size.width * (w.epochDay - first) / span,

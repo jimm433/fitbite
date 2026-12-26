@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import app.fitbite.core.domain.MascotMood
 import app.fitbite.core.domain.NextMeal
+import app.fitbite.core.domain.TargetAdjust
 import app.fitbite.core.domain.Hydration
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -99,12 +100,14 @@ fun DashboardRoute(
         DashboardScreen(
             state = it,
             healthState = healthState,
-            onConnectHealth = { permissionLauncher.launch(health.permissions) },
+            onConnectHealth = { permissionLauncher.launch(health.allPermissions) },
             onChooseMascot = viewModel::chooseMascot,
             onAddWater = viewModel::addWater,
             onMascotVisibleChange = viewModel::setMascotVisible,
             onPet = viewModel::petMascot,
             onShuffleMeal = viewModel::shuffleNextMeal,
+            onAnswerAdjust = viewModel::answerAdjust,
+            onDismissLowIntake = viewModel::dismissLowIntake,
             modifier = modifier,
             topSlot = topSlot,
         )
@@ -123,6 +126,8 @@ fun DashboardScreen(
     topSlot: @Composable () -> Unit = {},
     onPet: () -> Unit = {},
     onShuffleMeal: () -> Unit = {},
+    onAnswerAdjust: (TargetAdjust.Proposal, Boolean) -> Unit = { _, _ -> },
+    onDismissLowIntake: () -> Unit = {},
 ) {
     val macro = LocalMacroColors.current
     val today = remember {
@@ -137,6 +142,9 @@ fun DashboardScreen(
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         HeroCard(today = today, consumed = state.consumedKcal, target = state.target.kcal, recap = state.yesterdayLine)
+
+        state.lowIntakeKcal?.let { LowIntakeCard(it, onDismissLowIntake) }
+        state.adjust?.let { AdjustCard(it, state.target.kcal, onAnswerAdjust) }
 
         topSlot()
 
@@ -416,6 +424,42 @@ private fun WaterPanel(ml: Int, goalMl: Int, onAdd: (Int) -> Unit, streak: Int =
     }
 }
 
+/** 連續幾天吃太少的溫和提醒，不責備、不談體重。 */
+@Composable
+private fun LowIntakeCard(averageKcal: Int, onDismiss: () -> Unit) {
+    Panel {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("最近吃得有點少，還好嗎？", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "這 3 天平均約 $averageKcal 大卡，比身體每天需要的少。今天多加一份主食或豆魚蛋肉吧。" +
+                    "如果是沒胃口或身體不舒服，建議找醫師或營養師聊聊。",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text("知道了") }
+        }
+    }
+}
+
+/** 每週目標調整建議，同意才會改。 */
+@Composable
+private fun AdjustCard(proposal: TargetAdjust.Proposal, currentKcal: Int, onAnswer: (TargetAdjust.Proposal, Boolean) -> Unit) {
+    Panel {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("要調整每日目標嗎？", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "${proposal.reason}。建議從 $currentKcal 改成 ${proposal.newKcal} 大卡，下週再看看。",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(modifier = Modifier.align(Alignment.End)) {
+                TextButton(onClick = { onAnswer(proposal, false) }) { Text("先不用") }
+                TextButton(onClick = { onAnswer(proposal, true) }) { Text("調整") }
+            }
+        }
+    }
+}
+
 @Composable
 private fun NextMealContent(plan: NextMeal.Plan?, dietSummary: String, onShuffle: () -> Unit) {
     Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -489,6 +533,12 @@ private fun ActivityPanel(today: HealthToday) {
                 Metric(value = "${today.activeKcal}", label = "活動消耗 大卡")
                 today.latestWeightKg?.let { Metric(value = "%.1f".format(it), label = "最近體重 kg") }
             }
+            val more = listOfNotNull(
+                today.sleepMinutes?.let { "睡 ${it / 60} 小時 ${it % 60} 分" },
+                today.exerciseMinutes?.let { "運動 $it 分鐘" },
+                today.distanceKm?.let { "走了 %.1f 公里".format(it) },
+            )
+            if (more.isNotEmpty()) Text(text = more.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
             Text(
                 text = "活動消耗只供參考，不會加進每日熱量目標。",
                 style = MaterialTheme.typography.labelMedium,
@@ -516,7 +566,7 @@ private fun ConnectHealthPanel(onConnect: () -> Unit) {
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(text = "連接 Health Connect", style = MaterialTheme.typography.titleMedium)
             Text(
-                text = "顯示 Samsung Health 記錄的步數、活動消耗和體重。只讀取、不上傳。",
+                text = "顯示 Samsung Health 記錄的步數、睡眠、運動和體重。資料不會上傳。",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

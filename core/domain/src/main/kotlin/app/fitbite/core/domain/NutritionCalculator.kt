@@ -56,15 +56,14 @@ object NutritionCalculator {
     /** 每日熱量目標，已套用安全下限與減重速度上限。 */
     fun dailyKcalTarget(profile: UserProfile): Int {
         val tdee = tdee(profile)
-        val target = when (profile.goalType) {
-            GoalType.LOSE -> {
-                val maxWeeklyLossKg = profile.weightKg * 0.01
-                val maxDailyDeficit = maxWeeklyLossKg * KCAL_PER_KG_FAT / 7.0
-                tdee - min(DEFAULT_DAILY_DEFICIT, maxDailyDeficit)
-            }
+        val maxDailyDeficit = profile.weightKg * 0.01 * KCAL_PER_KG_FAT / 7.0
+        val planned = when (profile.goalType) {
+            GoalType.LOSE -> tdee - min(DEFAULT_DAILY_DEFICIT, maxDailyDeficit)
             GoalType.MAINTAIN -> tdee
             GoalType.GAIN -> tdee + DAILY_SURPLUS
         }
+        // 微調後仍不能超過減重速度上限。
+        val target = max(planned + profile.kcalOffset, tdee - maxDailyDeficit)
         return max(target.roundToInt(), minimumKcal(profile.sex))
     }
 

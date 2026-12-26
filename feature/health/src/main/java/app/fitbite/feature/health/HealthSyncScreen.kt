@@ -45,6 +45,7 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.fitbite.core.designsystem.component.PrimaryButton
 import app.fitbite.core.designsystem.component.SectionLabel
+import app.fitbite.core.designsystem.component.ToggleRow
 import kotlinx.coroutines.launch
 
 private const val SAMSUNG_HEALTH_PACKAGE = "com.sec.android.app.shealth"
@@ -60,9 +61,14 @@ fun HealthSyncRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val history by remember { weights.history(java.time.LocalDate.now().toEpochDay() - 120) }
         .collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
+    val settings = remember { HealthSettings.getInstance(context) }
+    val sync by settings.state.collectAsState()
     var state by remember { mutableStateOf<HealthState?>(null) }
     val reload: () -> Unit = { scope.launch { state = runCatching { repository.load() }.getOrNull() } }
     val permissionLauncher = rememberLauncherForActivityResult(repository.permissionContract()) { reload() }
+    val writeLauncher = rememberLauncherForActivityResult(repository.permissionContract()) { granted ->
+        settings.setWriteOn(granted.containsAll(HealthWriter.permissions))
+    }
     LifecycleResumeEffect(Unit) {
         reload()
         onPauseOrDispose { }
@@ -107,7 +113,7 @@ fun HealthSyncRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
                             Text("還沒授權 FitBite 讀取", style = MaterialTheme.typography.titleMedium)
                             PrimaryButton(
                                 text = "授權讀取",
-                                onClick = { permissionLauncher.launch(repository.permissions) },
+                                onClick = { permissionLauncher.launch(repository.allPermissions) },
                             )
                         }
                         is HealthState.Connected -> {
@@ -115,6 +121,32 @@ fun HealthSyncRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 StatTile("👟 今天步數", "%,d".format(s.today.steps), Modifier.weight(1f))
                                 StatTile("🔥 活動消耗", "${s.today.activeKcal} 大卡", Modifier.weight(1f))
+                            }
+                            val more = listOfNotNull(
+                                s.today.sleepMinutes?.let { "😴 昨晚睡眠" to "${it / 60} 小時 ${it % 60} 分" },
+                                s.today.exerciseMinutes?.let { "🏃 今天運動" to "$it 分鐘" },
+                                s.today.distanceKm?.let { "📍 今天距離" to "%.1f 公里".format(it) },
+                                s.today.averageBpm?.let { "❤️ 平均心率" to "$it 下／分" },
+                                s.today.bodyFatPercent?.let { "🧍 最近體脂" to "%.1f%%".format(it) },
+                            )
+                            more.chunked(2).forEach { pair ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    pair.forEach { (label, value) -> StatTile(label, value, Modifier.weight(1f)) }
+                                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                                }
+                            }
+                            if (s.today.canGrantMore) {
+                                PillButton(
+                                    text = "也顯示睡眠、運動、體脂",
+                                    onClick = { permissionLauncher.launch(repository.allPermissions) },
+                                )
+                            }
+                            sync.lastReadMillis?.let {
+                                Text(
+                                    text = "上次讀取：${it.asTime()}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                             s.today.latestWeightKg?.let { kg ->
                                 val day = s.today.latestWeightDay
@@ -162,6 +194,26 @@ fun HealthSyncRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 }
             }
 
+            if (state is HealthState.Connected) {
+                Panel {
+                    Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+                        ToggleRow(
+                            title = "寫回 Health Connect",
+                            description = "把你記的飲食和喝水同步過去，讓 Samsung Health 也看得到",
+                            checked = sync.writeOn,
+                            onCheckedChange = { on -> if (on) writeLauncher.launch(HealthWriter.permissions) else settings.setWriteOn(false) },
+                        )
+                        if (sync.writeOn) {
+                            Text(
+                                text = sync.lastWriteMillis?.let { "上次寫入：${it.asTime()}" } ?: "幾秒後就會開始寫入",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+
             SectionLabel("讓 Samsung Health 的資料進來")
             Panel {
                 Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -169,7 +221,7 @@ fun HealthSyncRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         number = 1,
                         title = "在 Samsung Health 開啟同步",
                         body = "打開 Samsung Health → 右上角選單 → 設定 → Health Connect，" +
-                            "允許 Samsung Health 寫入「步數」「活動消耗熱量」「體重」。",
+                            "允許 Samsung Health 寫入「步數」「活動消耗熱量」「體重」「睡眠」「運動」「體脂」。",
                     )
                     Step(
                         number = 2,
@@ -189,7 +241,7 @@ fun HealthSyncRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }
 
             Text(
-                text = "FitBite 只讀取今天的步數、活動消耗和最近一次體重，不寫入、不上傳。" +
+                text = "健康資料只在這支手機上使用，不上傳。寫回功能預設關閉，只會更新或刪除 FitBite 自己寫的紀錄。" +
                     "活動消耗只供參考，不會加進每日熱量目標。",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -197,6 +249,10 @@ fun HealthSyncRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
     }
 }
+
+private fun Long.asTime(): String =
+    java.time.Instant.ofEpochMilli(this).atZone(java.time.ZoneId.systemDefault())
+        .format(java.time.format.DateTimeFormatter.ofPattern("M/d HH:mm"))
 
 @Composable
 private fun Step(number: Int, title: String, body: String) {

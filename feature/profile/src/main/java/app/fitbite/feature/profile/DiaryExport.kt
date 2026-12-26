@@ -3,6 +3,7 @@ package app.fitbite.feature.profile
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import app.fitbite.core.data.BodyMetricRepository
 import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.WeightRepository
 import app.fitbite.core.model.DiaryEntry
@@ -18,6 +19,7 @@ internal object DiaryExport {
     suspend fun shareIntent(context: Context): Intent = withContext(Dispatchers.IO) {
         val entries = DiaryRepository.getInstance(context).all()
         val weights = WeightRepository.getInstance(context).history(0).first()
+        val metrics = BodyMetricRepository.getInstance(context).history(0).first()
         val dir = File(context.cacheDir, "exports").apply { mkdirs() }
         val file = File(dir, "fitbite-${LocalDate.now()}.csv")
         file.bufferedWriter(Charsets.UTF_8).use { w ->
@@ -26,6 +28,9 @@ internal object DiaryExport {
             entries.forEach { w.write(row(it)) }
             // 體重列：名稱欄放「體重」，克數欄留空，數值放在名稱後的備註。
             weights.forEach { w.write("體重,${LocalDate.ofEpochDay(it.epochDay)},,\"${it.kg} kg\",,,,,,,,,\n") }
+            metrics.forEach {
+                w.write("${it.metric.labelZh},${LocalDate.ofEpochDay(it.epochDay)},,\"${it.value} ${it.metric.unit}\",,,,,,,,,\n")
+            }
         }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.export", file)
         val send = Intent(Intent.ACTION_SEND).apply {

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import app.fitbite.core.designsystem.component.ChipGroup
 import app.fitbite.core.designsystem.component.PillButton
 import app.fitbite.core.domain.Portion
 import app.fitbite.core.domain.BarcodeFood
@@ -12,6 +13,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import app.fitbite.core.domain.DietCheck
+import app.fitbite.core.domain.FoodFilter
 import app.fitbite.core.domain.MealRoulette
 import app.fitbite.core.designsystem.component.heroBackground
 import app.fitbite.core.designsystem.theme.LocalBrandPalette
@@ -21,6 +23,8 @@ import app.fitbite.core.model.MascotAction
 import app.fitbite.core.designsystem.component.cardShadow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
@@ -74,6 +78,9 @@ fun SearchRoute(
     val results by viewModel.results.collectAsStateWithLifecycle()
     val recent by viewModel.recent.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    val filters by viewModel.filters.collectAsStateWithLifecycle()
+    val history by viewModel.history.collectAsStateWithLifecycle()
+    val isSimilar by viewModel.isSimilar.collectAsStateWithLifecycle()
     val diet by viewModel.diet.collectAsStateWithLifecycle()
     var selected by remember { mutableStateOf<RecentFood?>(null) }
     var creating by remember { mutableStateOf(false) }
@@ -105,7 +112,10 @@ fun SearchRoute(
             query = query,
             results = results,
             onQueryChange = viewModel::onQueryChange,
-            onFoodClick = { selected = RecentFood(it, Portion.defaultGrams(it)) },
+            onFoodClick = {
+                viewModel.onResultPicked()
+                selected = RecentFood(it, Portion.defaultGrams(it))
+            },
             recent = recent,
             favorites = favorites,
             onRecentClick = { selected = it },
@@ -113,6 +123,11 @@ fun SearchRoute(
             onScan = { if (!scanning) scanner.launch(barcodeScanOptions()) },
             scanning = scanning,
             diet = diet,
+            filters = filters,
+            onToggleFilter = viewModel::toggleFilter,
+            history = history,
+            onClearHistory = viewModel::clearHistory,
+            isSimilar = isSimilar,
         )
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
     }
@@ -164,6 +179,12 @@ fun SearchScreen(
     onScan: () -> Unit = {},
     scanning: Boolean = false,
     diet: DietPrefs = DietPrefs(),
+    filters: Set<FoodFilter> = emptySet(),
+    onToggleFilter: (FoodFilter) -> Unit = {},
+    history: List<String> = emptyList(),
+    onClearHistory: () -> Unit = {},
+    /** 結果是打錯字猜的。 */
+    isSimilar: Boolean = false,
 ) {
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = 24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -175,6 +196,16 @@ fun SearchScreen(
             onQueryChange = onQueryChange,
             modifier = Modifier.padding(top = 16.dp, bottom = 12.dp),
         )
+        if (query.isNotBlank()) {
+            ChipGroup(
+                options = FoodFilter.entries.map { it to it.labelZh },
+                selected = filters,
+                onToggle = onToggleFilter,
+                modifier = Modifier.padding(bottom = 4.dp),
+            )
+        } else if (history.isNotEmpty()) {
+            SearchHistoryRow(history, onPick = onQueryChange, onClear = onClearHistory)
+        }
         when {
             query.isBlank() && (recent.isNotEmpty() || favorites.isNotEmpty()) -> LazyColumn(
                 contentPadding = PaddingValues(bottom = 24.dp),
@@ -229,12 +260,13 @@ fun SearchScreen(
             results.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 MascotHint(
                     action = MascotAction.WAVE,
-                    title = "找不到「$query」",
-                    body = "試試更短的關鍵字，例如「雞肉」；包裝食品可以掃條碼，或自己新增一個。",
+                    title = if (filters.isEmpty()) "找不到「$query」" else "篩選後沒有「$query」",
+                    body = if (filters.isNotEmpty()) "把上面的篩選關掉再試試。" else "試試更短的關鍵字，例如「雞肉」；包裝食品可以掃條碼，或自己新增一個。",
                 )
                 PillButton(text = "新增自訂食物「$query」", onClick = onCreateCustom, filled = true)
             }
             else -> LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+                if (isSimilar) item { ListLabel("沒有「$query」，你是不是要找：") }
                 items(results, key = { it.id }) { food ->
                     FoodRow(food, onClick = { onFoodClick(food) }, warning = DietCheck.warning(food, diet))
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -246,6 +278,20 @@ fun SearchScreen(
                 }
             }
         }
+    }
+}
+
+/** 最近搜尋過的關鍵字，可以左右滑。 */
+@Composable
+private fun SearchHistoryRow(history: List<String>, onPick: (String) -> Unit, onClear: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
+        Row(
+            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            history.forEach { PillButton(text = it, onClick = { onPick(it) }) }
+        }
+        TextButton(onClick = onClear) { Text("清除") }
     }
 }
 
