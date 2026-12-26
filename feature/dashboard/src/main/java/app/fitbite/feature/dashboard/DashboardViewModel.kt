@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.fitbite.core.data.DiaryRepository
+import app.fitbite.core.data.DietRepository
 import app.fitbite.core.data.FoodRepository
 import app.fitbite.core.domain.NextMeal
 import app.fitbite.core.data.MascotRepository
@@ -22,6 +23,8 @@ import app.fitbite.core.domain.MascotMood
 import app.fitbite.core.domain.NutritionCalculator
 import app.fitbite.core.domain.PetGrowth
 import app.fitbite.core.domain.Streak
+import app.fitbite.core.model.DietPrefs
+import app.fitbite.core.model.Food
 import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.NutritionTarget
 import kotlinx.coroutines.delay
@@ -33,7 +36,9 @@ import java.time.LocalDateTime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -54,6 +59,8 @@ data class DashboardUiState(
     val growth: PetGrowth.Level = PetGrowth.of(0),
     val hour: Int = 12,
     val nextMeal: NextMeal.Plan? = null,
+    /** 推薦時避開的飲食偏好摘要，沒設定時是空字串。 */
+    val dietSummary: String = "",
     val waterMl: Int = 0,
     val waterGoalMl: Int = 2000,
     /** 早上首頁顯示的昨天回顧一句話。 */
@@ -78,11 +85,23 @@ class DashboardViewModel(
     foods: FoodRepository,
     private val water: WaterRepository,
     private val petBond: PetBondStore,
+    dietRepository: DietRepository,
 ) : ViewModel() {
 
     private val candidates = flow { emit(runCatching { foods.getByIds(NextMeal.candidateIds) }.getOrDefault(emptyList())) }
 
     private val commons = flow { emit(runCatching { foods.commonFoods() }.getOrDefault(emptyList())) }
+
+    /** 使用者按「換一批」的次數。 */
+    private val shuffle = MutableStateFlow(0)
+
+    private data class MealInputs(
+        val candidates: List<Food>,
+        val commons: List<Food>,
+        val diet: DietPrefs,
+        val recentIds: Set<String>,
+        val rotation: NextMeal.Rotation,
+    )
 
     /** 每分鐘檢查一次日期與小時，讓跨日與角色動作自動更新。 */
     private val clock = flow {
@@ -92,6 +111,20 @@ class DashboardViewModel(
             delay(60_000)
         }
     }.distinctUntilChanged()
+
+    /** 今天和前 3 天吃過的食物，推薦時盡量不重複。 */
+    private val recentIds = combine(clock.map { it.first }.distinctUntilChanged(), diary.changes) { day, _ -> day }
+        .mapLatest { day ->
+            (day - 3..day).flatMap { d -> diary.entriesFor(d).first().mapNotNull { it.foodId } }.toSet()
+        }
+
+    private val mealInputs = combine(
+        candidates,
+        commons,
+        dietRepository.prefs,
+        recentIds,
+        combine(clock.map { it.first }.distinctUntilChanged(), shuffle) { day, n -> NextMeal.Rotation(day, n) },
+    ) { a, b, diet, recent, rotation -> MealInputs(a, b, diet, recent, rotation) }
 
     private val todayTotals = clock
         .map { it.first }
@@ -166,14 +199,18 @@ class DashboardViewModel(
             hour = hour,
             waterGoalMl = Hydration.goalMl(settings.weightKg),
         )
-    }.combine(combine(candidates, commons) { a, b -> a to b }) { state, (foods, eatOut) ->
+    }.combine(mealInputs) { state, input ->
         state.copy(
+            dietSummary = input.diet.summary,
             nextMeal = NextMeal.plan(
-                candidates = foods,
+                candidates = input.candidates,
                 remainingKcal = state.target.kcal - state.consumedKcal,
                 proteinGapG = state.target.proteinG - state.consumedProteinG,
                 hour = state.hour,
-                commons = eatOut,
+                commons = input.commons,
+                prefs = input.diet,
+                recentIds = input.recentIds,
+                rotation = input.rotation,
             ),
         )
     }.combine(todayWater) { state, ml -> state.copy(waterMl = ml) }
@@ -182,6 +219,10 @@ class DashboardViewModel(
         .combine(todayMeals) { state, meals -> state.copy(mealsLogged = meals) }
         .combine(bond) { state, (days, petted) -> state.copy(petDays = days, pettedToday = petted) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun shuffleNextMeal() {
+        shuffle.update { it + 1 }
+    }
 
     fun addWater(deltaMl: Int) {
         viewModelScope.launch { water.add(LocalDate.now().toEpochDay(), deltaMl) }
@@ -211,6 +252,7 @@ class DashboardViewModel(
                     FoodRepository.getInstance(app),
                     WaterRepository.getInstance(app),
                     PetBondStore.getInstance(app),
+                    DietRepository.getInstance(app),
                 )
             }
         }

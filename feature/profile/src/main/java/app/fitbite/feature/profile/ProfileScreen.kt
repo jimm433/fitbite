@@ -49,6 +49,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.RadioButton
 import app.fitbite.core.data.AppearanceRepository
+import app.fitbite.core.data.DietRepository
 import app.fitbite.core.data.ThemeMode
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -62,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.fitbite.core.designsystem.component.SectionLabel
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import app.fitbite.core.mascot.mascotPortrait
 import app.fitbite.core.model.ActivityLevel
@@ -76,6 +78,7 @@ fun ProfileRoute(
     onOpenHealthSync: () -> Unit = {},
     onOpenCustomFoods: () -> Unit = {},
     onOpenBadges: () -> Unit = {},
+    onOpenDiet: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory),
 ) {
@@ -85,6 +88,8 @@ fun ProfileRoute(
     val themeMode by appearance.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
     val styleName by appearance.brandStyle.collectAsStateWithLifecycle(initialValue = null)
     val brandStyle = BrandStyle.entries.firstOrNull { it.name == styleName } ?: BrandStyle.WARM
+    val dietSummary by remember { DietRepository.getInstance(context).prefs.map { it.summary } }
+        .collectAsStateWithLifecycle(initialValue = "")
     val scope = rememberCoroutineScope()
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         viewModel.setRemindersOn(granted)
@@ -108,6 +113,8 @@ fun ProfileRoute(
             onOpenHealthSync = onOpenHealthSync,
             onOpenCustomFoods = onOpenCustomFoods,
             onOpenBadges = onOpenBadges,
+            onOpenDiet = onOpenDiet,
+            dietSummary = dietSummary,
             themeMode = themeMode,
             onThemeModeChange = { mode -> scope.launch { appearance.setThemeMode(mode) } },
             brandStyle = brandStyle,
@@ -157,6 +164,8 @@ fun ProfileScreen(
     onOpenHealthSync: () -> Unit = {},
     onOpenCustomFoods: () -> Unit = {},
     onOpenBadges: () -> Unit = {},
+    onOpenDiet: () -> Unit = {},
+    dietSummary: String = "",
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     onThemeModeChange: (ThemeMode) -> Unit = {},
     brandStyle: BrandStyle = BrandStyle.WARM,
@@ -286,6 +295,12 @@ fun ProfileScreen(
                 NavRow(title = "活動量", value = activityLabel(s.activityLevel), onClick = onEditBody)
                 Divider()
                 NavRow(title = "目標", value = goalLabel(s.goalType, s.weightGoalRestricted), onClick = onEditBody)
+                Divider()
+                NavRow(
+                    title = "飲食偏好",
+                    value = dietSummary.ifEmpty { "過敏原、素食、不喜歡的食物" },
+                    onClick = onOpenDiet,
+                )
                 Divider()
                 NavRow(title = "體重紀錄", value = "記錄體重、看趨勢", onClick = onOpenWeight)
                 Divider()

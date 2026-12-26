@@ -37,6 +37,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.fitbite.core.designsystem.component.ChipGroup
 import app.fitbite.core.designsystem.component.NumberInputBox
 import app.fitbite.core.designsystem.component.PrimaryButton
 import app.fitbite.core.designsystem.component.SectionLabel
@@ -45,6 +46,8 @@ import app.fitbite.core.designsystem.component.SelectableCard
 import app.fitbite.core.designsystem.component.ToggleRow
 import app.fitbite.core.designsystem.theme.FitBiteTheme
 import app.fitbite.core.model.ActivityLevel
+import app.fitbite.core.model.DietType
+import app.fitbite.core.model.FoodTag
 import app.fitbite.core.model.GoalType
 import app.fitbite.core.model.Sex
 
@@ -190,6 +193,29 @@ fun OnboardingScreen(
                     checked = state.weightGoalRestricted,
                     onCheckedChange = { checked -> onChange { it.copy(weightGoalRestricted = checked) } },
                 )
+            }
+
+            // 之後可在「我的 → 飲食偏好」修改，所以只在第一次問。
+            if (!isEditing) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SectionLabel("飲食型態")
+                    SegmentedSelector(
+                        options = DietType.entries.map { it to it.labelZh },
+                        selected = state.diet.type,
+                        onSelect = { v -> onChange { it.copy(diet = it.diet.copy(type = v)) } },
+                    )
+                    SectionLabel("過敏或不吃的（可多選，沒有就跳過）")
+                    ChipGroup(
+                        options = FoodTag.entries.map { it to it.labelZh },
+                        selected = state.diet.avoid,
+                        onToggle = { tag ->
+                            onChange {
+                                val avoid = if (tag in it.diet.avoid) it.diet.avoid - tag else it.diet.avoid + tag
+                                it.copy(diet = it.diet.copy(avoid = avoid))
+                            }
+                        },
+                    )
+                }
             }
 
             Spacer(Modifier.height(8.dp))

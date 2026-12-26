@@ -48,6 +48,7 @@ fun AddFoodSheet(
     onDismiss: () -> Unit,
     onAdd: (grams: Double, mealType: MealType) -> Unit,
     isFavorite: Boolean = false,
+    dietWarning: String? = null,
     onFavoriteChange: ((favorite: Boolean, grams: Double) -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -93,6 +94,13 @@ fun AddFoodSheet(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (dietWarning != null) {
+                    Text(
+                        text = "⚠️ $dietWarning。這是依常見做法和名稱判斷的，請再確認一次。",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 if (food.source == FoodSource.COMMON) {
                     Text(
                         text = "外食的份量和熱量是一般估算，各家店會有差異",

@@ -20,6 +20,8 @@ data class Food(
     val source: FoodSource,
     val servingG: Double? = null,
     val servingUnit: String? = null,
+    /** 已標示的成分（外食資料才有）；沒標示的由名稱推測，見 DietCheck。 */
+    val tags: Set<FoodTag> = emptySet(),
 )
 
 /** TFDA：食藥署資料；COMMON：App 內建的常見外食估算值；USER：使用者自訂。 */
