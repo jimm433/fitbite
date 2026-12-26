@@ -21,34 +21,27 @@ android {
         versionName = "0.1.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
     }
 
-    signingConfigs {
-        // 固定簽章：讓每次發佈的 APK 都能直接覆蓋安裝更新。
-        getByName("debug") {
-            // 發佈用的私人簽章由 Release workflow 從 GitHub Secret 解出來，透過環境變數傳進來，
-            // 永遠不放進 repo。沒有設定時（PR 的 CI、本機）才退回 repo 裡的開發用 debug 金鑰。
-            val privateStore = System.getenv("FITBITE_KEYSTORE_FILE")?.let(::file)?.takeIf { it.isFile }
-            if (privateStore != null) {
-                storeFile = privateStore
-                storePassword = System.getenv("FITBITE_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("FITBITE_KEY_ALIAS") ?: "fitbite"
-                keyPassword = System.getenv("FITBITE_KEY_PASSWORD") ?: System.getenv("FITBITE_KEYSTORE_PASSWORD")
-            } else {
-                storeFile = file("debug.keystore")
-                storePassword = "android"
-                keyAlias = "androiddebugkey"
-                keyPassword = "android"
-            }
+    // 發佈用的私人簽章由 Release workflow 從 GitHub Secret 解出來，透過環境變數傳進來，永遠不放進 repo。
+    // PR 的 CI 沒有簽章，只確認正式版建得起來。
+    val privateStore = System.getenv("FITBITE_KEYSTORE_FILE")?.let(::file)?.takeIf { it.isFile }
+    if (privateStore != null) {
+        signingConfigs.create("private") {
+            storeFile = privateStore
+            storePassword = System.getenv("FITBITE_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("FITBITE_KEY_ALIAS") ?: "fitbite"
+            keyPassword = System.getenv("FITBITE_KEY_PASSWORD") ?: System.getenv("FITBITE_KEYSTORE_PASSWORD")
         }
     }
 
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
-            signingConfig = signingConfigs.getByName("debug")
         }
         release {
-            isMinifyEnabled = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // 套件名稱要和已經裝在手機上的一樣，才能直接覆蓋更新、保留資料；Firebase 登記的也是這個名稱。
+            applicationIdSuffix = ".debug"
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("private")
         }
     }
 
