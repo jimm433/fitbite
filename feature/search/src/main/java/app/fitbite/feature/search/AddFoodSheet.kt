@@ -154,7 +154,7 @@ fun AddFoodSheet(
                 text = when {
                     food.source == FoodSource.TFDA -> "資料來源：衛福部食藥署食品營養成分資料庫"
                     food.source == FoodSource.COMMON -> "資料來源：App 內建的一般估算，各家店會有差異"
-                    food.category == BarcodeFood.CATEGORY -> "資料來源：掃條碼查到的，和包裝不一樣可以修改"
+                    food.category == BarcodeFood.CATEGORY -> "資料來源：掃條碼查到的，請對照包裝"
                     else -> "資料來源：你自己新增的"
                 },
                 style = MaterialTheme.typography.labelMedium,

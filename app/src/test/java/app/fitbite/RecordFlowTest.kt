@@ -5,15 +5,18 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.AnnotatedString
 import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.FoodRepository
 import app.fitbite.core.data.WeighIn
@@ -132,7 +135,8 @@ class RecordFlowTest {
             awaitText("修改")
             rule.onNodeWithText("修改").performClick()
             awaitText("修改自訂食物")
-            rule.onNodeWithText("120").performTextReplacement("150")
+            // 測試環境裡彈出視窗拿不到焦點，直接改輸入框的內容。
+            rule.onNode(hasSetTextAction() and hasText("120")).performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("150")) }
             rule.onNodeWithText("儲存").performClick()
             awaitText("加入早餐")
             rule.onNodeWithText("加入早餐").performClick()
