@@ -25,11 +25,21 @@ private const val PROP_SIZE = 150f
 
 private val cache = LruCache<Pair<Int, Outfit>, Bitmap>(10)
 
+/** 帽子與道具的原圖，補間畫格會連續用到同一張。 */
+private val artCache = LruCache<Int, Bitmap>(4)
+
+private fun art(context: Context, res: Int): Bitmap =
+    artCache.get(res) ?: decode(context, res).also { artCache.put(res, it) }
+
 /** 把一格角色畫上帽子、領巾顏色與道具。會逐像素處理，請在背景執行緒呼叫。 */
 fun dressFrame(context: Context, frameRes: Int, outfit: Outfit): Bitmap {
     val key = frameRes to outfit
     cache.get(key)?.let { return it }
-    val frame = decode(context, frameRes)
+    return dress(context, decode(context, frameRes), hatAnchors[frameRes], outfit).also { cache.put(key, it) }
+}
+
+/** 把已經讀好的一格畫上裝扮；[frame] 會被改到。 */
+internal fun dress(context: Context, frame: Bitmap, anchor: HatAnchor?, outfit: Outfit): Bitmap {
     if (outfit.scarf != Outfit.Scarf.GREEN) recolorScarf(frame, outfit.scarf)
 
     val result = Bitmap.createBitmap(CANVAS, CANVAS, Bitmap.Config.ARGB_8888)
@@ -38,18 +48,16 @@ fun dressFrame(context: Context, frameRes: Int, outfit: Outfit): Bitmap {
     canvas.drawBitmap(frame, null, RectF(LEFT, TOP, LEFT + FRAME, TOP + FRAME), paint)
 
     val hat = hatRes(outfit.hat)
-    val anchor = hatAnchors[frameRes]
     if (hat != null && anchor != null) {
         val scale = anchor.width * 0.66f / HAT_BASE_WIDTH
         val x = LEFT + anchor.x - HAT_SIZE / 2 * scale
         val y = TOP + anchor.y + anchor.width * 0.03f - HAT_BASE_Y * scale
-        canvas.drawBitmap(decode(context, hat), null, RectF(x, y, x + HAT_SIZE * scale, y + HAT_SIZE * scale), paint)
+        canvas.drawBitmap(art(context, hat), null, RectF(x, y, x + HAT_SIZE * scale, y + HAT_SIZE * scale), paint)
     }
     propRes(outfit.prop)?.let {
         val y = CANVAS - 26f - PROP_SIZE * 0.95f
-        canvas.drawBitmap(decode(context, it), null, RectF(0f, y, PROP_SIZE, y + PROP_SIZE), paint)
+        canvas.drawBitmap(art(context, it), null, RectF(0f, y, PROP_SIZE, y + PROP_SIZE), paint)
     }
-    cache.put(key, result)
     return result
 }
 
@@ -71,7 +79,8 @@ private fun recolorScarf(bitmap: Bitmap, scarf: Outfit.Scarf) {
     for (i in pixels.indices) {
         val c = pixels[i]
         val alpha = Color.alpha(c)
-        if (alpha == 0) continue
+        // 領巾是綠的，綠色不是最強（留一點誤差）的像素不用換算，省下大部分時間。
+        if (alpha == 0 || Color.green(c) <= Color.blue(c) || Color.green(c) * 1.05f < Color.red(c)) continue
         Color.colorToHSV(c, hsv)
         if (hsv[0] <= 58f || hsv[0] >= 140f || hsv[1] <= 0.176f) continue
         hsv[0] = scarf.hue

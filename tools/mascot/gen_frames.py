@@ -21,7 +21,7 @@ def main(res_dir: str) -> None:
         'package app.fitbite.core.mascot', '',
         'import app.fitbite.core.model.Mascot', 'import app.fitbite.core.model.MascotAction', '',
         '// 由 tools/mascot/gen_frames.py 依素材包的 animation-list 產生，請勿手動修改。', '',
-        '/** 一格畫面與停留時間。 */', 'data class MascotFrame(val resId: Int, val durationMs: Int)', '',
+        '/** 一格畫面、停留時間與姿勢名稱。 */', 'data class MascotFrame(val resId: Int, val durationMs: Int, val pose: String)', '',
         '/** 取得角色動作的所有畫格。 */',
         'fun mascotFrames(mascot: Mascot, action: MascotAction): List<MascotFrame> = when (mascot) {',
     ]
@@ -30,7 +30,7 @@ def main(res_dir: str) -> None:
         for a in ACTIONS:
             xml = open(os.path.join(res_dir, 'drawable', f'daily_{m}_{a}.xml'), encoding='utf-8').read()
             items = re.findall(r'@drawable/(\w+)" android:duration="(\d+)"', xml)
-            frames = ', '.join(f'MascotFrame(R.drawable.{d}, {t})' for d, t in items)
+            frames = ', '.join(f'MascotFrame(R.drawable.{d}, {t}, "{d.split("_", 2)[2]}")' for d, t in items)
             lines.append(f'        MascotAction.{a.upper()} -> listOf({frames})')
         lines.append('    }')
     lines.append('}')
