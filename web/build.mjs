@@ -108,6 +108,18 @@ async function eatOut() {
   return modes
 }
 
+/** 家常菜食譜，直接讀 Android 版的 Recipes.kt。 */
+async function recipes() {
+  const text = await read('core/domain/src/main/kotlin/app/fitbite/core/domain/Recipes.kt')
+  const list = [...text.matchAll(/Recipe\(\s+"([^"]+)", (true|false), (\d+), (\d+), (\d+), (\d+), (?:setOf\(([A-Z_, ]*)\)|emptySet\(\)),\s+listOf\(([^\n]+)\),\n\s+"([^"]+)",/g)]
+    .map(([, name, breakfast, kcal, protein, fat, carb, tags = '', items, steps]) => ({
+      name, breakfast: breakfast === 'true', kcal: +kcal, protein: +protein, fat: +fat, carb: +carb, steps,
+      tags: tags.split(/, */).filter(Boolean), ingredients: [...items.matchAll(/"([^"]+)" to "([^"]+)"/g)].map(([, n, a]) => [n, a]),
+    }))
+  if (!list.length || list.length !== text.match(/^ {8}Recipe\($/gm).length || list.some((r) => !r.ingredients.length || r.tags.some((t) => !FOOD_TAGS[t]))) throw new Error('Recipes.kt 讀不出來')
+  return list
+}
+
 const hash = (data) => createHash('sha256').update(data).digest('hex').slice(0, 10)
 
 await rm(OUT, { recursive: true, force: true })
@@ -152,7 +164,7 @@ const result = await build({
   jsx: 'automatic', jsxImportSource: 'preact', legalComments: 'none',
   define: {
     __EMULATOR__: String(EMULATOR), __TWEEN_PAIRS__: JSON.stringify(pairs), __FOOD_FILE__: JSON.stringify(foodFile),
-    __ICONS__: JSON.stringify(await icons()), __THEMES__: JSON.stringify(palettes), __EAT_OUT__: JSON.stringify(await eatOut()), __HAT_ANCHORS__: JSON.stringify(await hatAnchors()),
+    __ICONS__: JSON.stringify(await icons()), __THEMES__: JSON.stringify(palettes), __EAT_OUT__: JSON.stringify(await eatOut()), __RECIPES__: JSON.stringify(await recipes()), __HAT_ANCHORS__: JSON.stringify(await hatAnchors()),
   },
 })
 const outputs = Object.keys(result.metafile.outputs).map((f) => f.replace(/^dist\//, ''))

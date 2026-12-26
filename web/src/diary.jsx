@@ -1,9 +1,10 @@
 import { useState } from 'preact/hooks'
-import { dailyTarget, dayToDate, MEALS, newId, totals } from './domain.js'
+import { dailyTarget, dayToDate, MEALS, newId, totals, waterGoal } from './domain.js'
+import { report } from './plan.js'
 import { addEntries, removeEntry } from './record.jsx'
 import { get, useStore } from './store.js'
 import { longDate, mealIcon } from './today.jsx'
-import { fmt, Icon, open, Segments } from './ui.jsx'
+import { Bar, fmt, Icon, open, Segments } from './ui.jsx'
 
 export function Diary({ day: today }) {
   useStore()
@@ -52,30 +53,36 @@ function Day({ today }) {
 
 function Report({ today }) {
   const [span, setSpan] = useState(7)
-  const target = dailyTarget(get('profile'))
-  const byDay = Map.groupBy ? Map.groupBy(get('diary'), (e) => e.day) : get('diary').reduce((m, e) => m.set(e.day, [...(m.get(e.day) ?? []), e]), new Map())
-  // 平均不含還沒吃完的今天。
-  const days = Array.from({ length: span }, (_, i) => today - span + i)
-  const logged = days.filter((d) => byDay.has(d)).map((d) => totals(byDay.get(d)))
-  const avg = (k) => Math.round(logged.reduce((s, t) => s + t[k], 0) / logged.length)
-  const kcal = days.map((d) => (byDay.has(d) ? totals(byDay.get(d)).kcal : 0))
-  const top = Math.max(target.kcal * 1.2, ...kcal)
-  const label = (d) => dayToDate(d).toLocaleDateString('zh-TW', { month: 'numeric', day: 'numeric' })
+  const profile = get('profile')
+  const target = dailyTarget(profile)
+  const r = report(get('diary'), { today, span, target, water: get('water'), waterGoal: waterGoal(profile.weightKg) })
+  const short = (d) => dayToDate(d).toLocaleDateString('zh-TW', { month: 'numeric', day: 'numeric' })
+  const picker = <Segments label="期間" options={[[7, '近 7 天'], [30, '30 天'], [90, '90 天']]} value={span} onChange={setSpan} />
+  if (!r) return <>{picker}<div class="card center"><p class="soft-text">這段時間還沒有紀錄。記錄幾餐之後，這裡會有熱量和營養的趨勢。</p></div></>
+  const top = Math.max(target.kcal * 1.2, ...r.bars.map((b) => b.kcal))
+  const marks = span === 7 ? r.days.map((d) => dayToDate(d.day).toLocaleDateString('zh-TW', { weekday: 'narrow' })) : [0, Math.floor(span / 2), span - 1].map((i) => short(r.days[i].day))
   return (
     <>
-      <Segments label="期間" options={[[7, '7 天'], [30, '30 天']]} value={span} onChange={setSpan} />
-      {logged.length ? <>
-        <div class="card">
-          <small class="soft-text">平均每天（有記錄的 {logged.length} 天，不含今天）</small>
-          <strong class="mid">{fmt(avg('kcal'))} 大卡</strong>
-          <div class="chart" role="img" aria-label={`過去 ${span} 天的熱量，平均 ${fmt(avg('kcal'))} 大卡，目標 ${fmt(target.kcal)} 大卡`}>
-            <i class="goal-line" style={{ bottom: `${(target.kcal / top) * 100}%` }} />
-            {kcal.map((v, i) => <span key={days[i]} style={{ height: `${(v / top) * 100}%` }} />)}
-          </div>
-          <div class="chart-labels"><span>{label(days[0])}</span><span>虛線是目標 {fmt(target.kcal)}</span><span>{label(today - 1)}</span></div>
+      {picker}
+      <div class="card">
+        <div class="report-top"><span><small>{r.withoutToday ? '平均（不含今天）' : '平均'}</small><strong>{fmt(r.average)} 大卡</strong></span><span class="right"><small>在目標範圍內</small><strong>{r.inRange} / {span} 天</strong></span></div>
+        <div class="chart" role="img" aria-label={`近 ${span} 天的熱量，平均 ${fmt(r.average)} 大卡，目標 ${fmt(target.kcal)} 大卡`}>
+          <i class="goal-line" style={{ bottom: `${(target.kcal / top) * 100}%` }} />
+          {r.bars.map((b) => <span key={b.day} class={!b.logged ? 'none' : r.over(b) ? 'over' : undefined} style={{ height: b.logged ? `${Math.max(3, (b.kcal / top) * 100)}%` : '4px' }} />)}
         </div>
-        <div class="card three">{[['protein', '蛋白質'], ['carb', '碳水'], ['fat', '脂肪']].map(([k, name]) => <span key={k}><small>{name}</small><b>{avg(k)} g</b><small>目標 {target[k]} g</small></span>)}</div>
-      </> : <div class="card center"><p class="soft-text">這段時間還沒有紀錄。今天記的，明天就會出現在這裡。</p></div>}
+        <div class={span === 7 ? 'chart-labels week' : 'chart-labels'}>{marks.map((m, i) => <span key={i}>{m}</span>)}</div>
+        <small>虛線是目標 {fmt(target.kcal)} 大卡{span > 31 && '，每根長條是一週的平均'}</small>
+        {r.tooLow > 0 && <p class="soft-text">有 {r.tooLow} 天吃得比目標少很多。吃太少會讓身體更難瘦，記得吃飽喔。</p>}
+      </div>
+      <div class="card">
+        <p class="label">營養素（有記錄的 {r.loggedDays} 天平均）</p>
+        {r.macros.map((m) => <span class="macro-line" key={m.label}><span>{m.label}</span><small>{m.average} / {m.target} g</small><Bar value={m.average / m.target} /></span>)}
+        <p class="label">三餐熱量分布（平均大卡）</p>
+        <div class="shares">{r.meals.map((m) => <span key={m.meal}><b>{m.percent}%</b><small>{MEALS[m.meal]}</small><small>{fmt(m.average)}</small></span>)}</div>
+        {r.tips.map((t) => <p class="soft-text" key={t}>{t}</p>)}
+      </div>
+      {r.water && <div class="card report-top"><span><small>每天喝水（有資料的日子平均）</small><strong>{fmt(r.water.average)} ml</strong></span><span class="right"><small>達標</small><strong>{r.water.goalDays} 天</strong></span></div>}
+      {r.top.length > 0 && <div class="card"><p class="label">最常吃</p>{r.top.map(([name, times], i) => <div class="top-food" key={name}><span>{i + 1}. {name}</span><small>{times} 次</small></div>)}</div>}
     </>
   )
 }

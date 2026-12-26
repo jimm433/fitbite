@@ -20,6 +20,7 @@ export function Me() {
         <div class="cell list">
           <Row icon="scales" title="體重" text="記體重、看變化" onClick={() => open('weight')} />
           <Row icon="target" title="身體資料與目標" text="活動量、目標、每日熱量" onClick={() => open('goal')} />
+          <Row icon="calendar_dots" title="飲食計畫" text="七日計畫、採購、冰箱" onClick={() => open('planner')} />
           <Row icon="orange" title="飲食偏好" text="吃素、過敏、不喜歡的" onClick={() => open('diet')} />
           <Row icon="tag" title="我新增的食物" text="修改或刪除" onClick={() => open('myfoods')} />
           <Row icon="gear_six" title="設定" text="主題、備份、加到主畫面" onClick={() => open('settings')} />
