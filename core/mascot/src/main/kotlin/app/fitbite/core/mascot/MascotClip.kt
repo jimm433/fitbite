@@ -135,7 +135,7 @@ internal class ClipPainter(private val context: Context, private val key: ClipKe
         } else {
             context.assets.open(frame.tweenAsset).use { checkNotNull(BitmapFactory.decodeStream(it, null, options)) }
         }
-        if (!key.outfit.isPlain) bitmap = dress(context, bitmap, anchor(frame), key.outfit)
+        if (!key.outfit.isPlain) bitmap = dress(context, bitmap, anchor(frame), key.outfit, key.action == MascotAction.SLEEP)
         return when {
             key.pixelated -> artist.draw(bitmap)
             key.small && processed -> Bitmap.createScaledBitmap(bitmap, bitmap.width / 2, bitmap.height / 2, true)
@@ -152,5 +152,11 @@ private fun anchor(frame: ClipFrame): HatAnchor? {
     val t = frame.tween / (TWEENS + 1f)
     if (from == null || to == null) return if (t < 0.5f) from else to
     fun mix(a: Int, b: Int) = (a + (b - a) * t).roundToInt()
-    return HatAnchor(mix(from.x, to.x), mix(from.y, to.y), mix(from.width, to.width))
+    return HatAnchor(
+        x = mix(from.x, to.x),
+        y = mix(from.y, to.y),
+        radius = mix(from.radius, to.radius),
+        angle = mix(from.angle, to.angle),
+        side = if (t < 0.5f) from.side else to.side,
+    )
 }

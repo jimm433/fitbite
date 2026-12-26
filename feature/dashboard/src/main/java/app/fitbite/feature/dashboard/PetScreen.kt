@@ -129,7 +129,14 @@ fun PetScreen(
     val bond = PetCare.bond(state.petDays)
 
     if (dressing) {
-        WardrobeSheet(mascot, outfit, state.growth.level, onWear = wardrobe::wear, onDismiss = { dressing = false })
+        WardrobeSheet(
+            mascot = mascot,
+            outfit = outfit,
+            level = state.growth.level,
+            onWear = wardrobe::wear,
+            onDismiss = { dressing = false },
+            pixelPet = pixelPet && LocalBrandPalette.current.layout == HomeLayout.BENTO,
+        )
     }
 
     Column(
