@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import app.fitbite.core.domain.FoodSearchTerms
 import app.fitbite.core.model.Food
 import app.fitbite.core.model.FoodSource
+import app.fitbite.core.model.FoodTag
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -69,7 +70,8 @@ internal class FoodDatabaseHelper(private val context: Context) :
                 sodium_mg REAL,
                 source TEXT NOT NULL,
                 serving_g REAL,
-                serving_unit TEXT
+                serving_unit TEXT,
+                tags TEXT
             )
             """.trimIndent(),
         )
@@ -81,6 +83,7 @@ internal class FoodDatabaseHelper(private val context: Context) :
             db.execSQL("ALTER TABLE food ADD COLUMN serving_g REAL")
             db.execSQL("ALTER TABLE food ADD COLUMN serving_unit TEXT")
         }
+        if (oldVersion < 4) db.execSQL("ALTER TABLE food ADD COLUMN tags TEXT")
         // 只重新匯入內建資料，保留使用者自訂食物（source = USER）。
         db.execSQL("DELETE FROM food WHERE source != '${FoodSource.USER.name}'")
         importAssets(db)
@@ -125,6 +128,7 @@ internal class FoodDatabaseHelper(private val context: Context) :
                         putScaled("fiber_g", row["fiber_g"], per100)
                         putScaled("sodium_mg", row["sodium_mg"], per100)
                         put("source", FoodSource.COMMON.name)
+                        put("tags", row["tags"].orEmpty())
                         put("serving_g", serving)
                         put("serving_unit", row["unit"].orEmpty())
                     }
@@ -188,7 +192,7 @@ internal class FoodDatabaseHelper(private val context: Context) :
     companion object {
         const val ASSET_NAME = "foods_tfda.csv"
         const val COMMON_ASSET = "foods_common.csv"
-        const val DATA_VERSION = 3
+        const val DATA_VERSION = 4
     }
 }
 
@@ -319,6 +323,7 @@ internal class SqliteFoodRepository(private val helper: FoodDatabaseHelper) : Fo
         source = FoodSource.valueOf(getString(getColumnIndexOrThrow("source"))),
         servingG = doubleOrNull("serving_g"),
         servingUnit = getColumnIndex("serving_unit").takeIf { it >= 0 && !isNull(it) }?.let { getString(it) },
+        tags = FoodTag.parse(getColumnIndex("tags").takeIf { it >= 0 && !isNull(it) }?.let { getString(it) }),
     )
 
     private fun Cursor.doubleOrNull(column: String): Double? {

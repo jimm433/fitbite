@@ -11,6 +11,7 @@ import app.fitbite.core.data.BarcodeLookup
 import androidx.activity.compose.rememberLauncherForActivityResult
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
+import app.fitbite.core.domain.DietCheck
 import app.fitbite.core.domain.MealRoulette
 import app.fitbite.core.designsystem.component.heroBackground
 import app.fitbite.core.designsystem.theme.LocalBrandPalette
@@ -59,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.fitbite.core.model.DietPrefs
 import app.fitbite.core.model.Food
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -72,6 +74,7 @@ fun SearchRoute(
     val results by viewModel.results.collectAsStateWithLifecycle()
     val recent by viewModel.recent.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    val diet by viewModel.diet.collectAsStateWithLifecycle()
     var selected by remember { mutableStateOf<RecentFood?>(null) }
     var creating by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
@@ -109,6 +112,7 @@ fun SearchRoute(
             onCreateCustom = { creating = true },
             onScan = { if (!scanning) scanner.launch(barcodeScanOptions()) },
             scanning = scanning,
+            diet = diet,
         )
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
     }
@@ -129,6 +133,7 @@ fun SearchRoute(
         AddFoodSheet(
             food = food,
             initialGrams = pick.lastGrams,
+            dietWarning = DietCheck.warning(food, diet),
             isFavorite = favorites.any { it.food.id == food.id },
             onFavoriteChange = { fav, grams ->
                 viewModel.setFavorite(food, grams, fav)
@@ -158,6 +163,7 @@ fun SearchScreen(
     onCreateCustom: () -> Unit = {},
     onScan: () -> Unit = {},
     scanning: Boolean = false,
+    diet: DietPrefs = DietPrefs(),
 ) {
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = 24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -178,7 +184,7 @@ fun SearchScreen(
                     PillButton(
                         text = "🎲 不知道吃什麼？幫我挑一個",
                         onClick = {
-                            MealRoulette.pick((favorites + recent).distinctBy { it.food.id }, last)?.let {
+                            MealRoulette.pick((favorites + recent).distinctBy { it.food.id }.filter { DietCheck.allowed(it.food, diet) }, last)?.let {
                                 last = it
                                 onRecentClick(it)
                             }
@@ -189,7 +195,7 @@ fun SearchScreen(
                 if (favorites.isNotEmpty()) {
                     item { ListLabel("收藏") }
                     items(favorites, key = { "fav-" + it.food.id }) { r ->
-                        FoodRow(r.food, onClick = { onRecentClick(r) }, lastGrams = r.lastGrams, gramsPrefix = "常用")
+                        FoodRow(r.food, onClick = { onRecentClick(r) }, lastGrams = r.lastGrams, gramsPrefix = "常用", warning = DietCheck.warning(r.food, diet))
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
@@ -202,7 +208,7 @@ fun SearchScreen(
                     )
                 }
                 items(recent, key = { "recent-" + it.food.id }) { r ->
-                    FoodRow(r.food, onClick = { onRecentClick(r) }, lastGrams = r.lastGrams)
+                    FoodRow(r.food, onClick = { onRecentClick(r) }, lastGrams = r.lastGrams, warning = DietCheck.warning(r.food, diet))
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
             }
@@ -230,7 +236,7 @@ fun SearchScreen(
             }
             else -> LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
                 items(results, key = { it.id }) { food ->
-                    FoodRow(food, onClick = { onFoodClick(food) })
+                    FoodRow(food, onClick = { onFoodClick(food) }, warning = DietCheck.warning(food, diet))
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
                 item {
@@ -284,7 +290,13 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier
 }
 
 @Composable
-private fun FoodRow(food: Food, onClick: () -> Unit, lastGrams: Double? = null, gramsPrefix: String = "上次") {
+private fun FoodRow(
+    food: Food,
+    onClick: () -> Unit,
+    lastGrams: Double? = null,
+    gramsPrefix: String = "上次",
+    warning: String? = null,
+) {
     Row(
         modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "加入紀錄", onClick = onClick).padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -311,6 +323,9 @@ private fun FoodRow(food: Food, onClick: () -> Unit, lastGrams: Double? = null, 
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (warning != null) {
+                Text(text = "⚠️ $warning", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
+            }
         }
         Column(horizontalAlignment = Alignment.End) {
             val perServing = Portion.kcalPerServing(food)

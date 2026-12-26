@@ -6,10 +6,12 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.fitbite.core.data.DietRepository
 import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.data.WeightRepository
 import app.fitbite.core.domain.NutritionCalculator
 import app.fitbite.core.model.ActivityLevel
+import app.fitbite.core.model.DietPrefs
 import app.fitbite.core.model.GoalType
 import app.fitbite.core.model.NutritionTarget
 import app.fitbite.core.model.ProfileSettings
@@ -30,6 +32,7 @@ data class OnboardingUiState(
     val activityLevel: ActivityLevel = ActivityLevel.LIGHT,
     val goalType: GoalType = GoalType.LOSE,
     val weightGoalRestricted: Boolean = false,
+    val diet: DietPrefs = DietPrefs(),
 ) {
     private val currentYear: Int get() = Year.now().value
 
@@ -60,6 +63,7 @@ data class OnboardingUiState(
 class OnboardingViewModel(
     private val repository: ProfileRepository,
     private val weights: WeightRepository,
+    private val diet: DietRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(OnboardingUiState())
@@ -68,6 +72,8 @@ class OnboardingViewModel(
     init {
         // 重新設定時帶入既有資料。
         viewModelScope.launch {
+            val savedDiet = diet.prefs.first()
+            _uiState.update { it.copy(diet = savedDiet) }
             repository.profile.first()?.let { saved ->
                 _uiState.value = OnboardingUiState(
                     sex = saved.sex,
@@ -77,6 +83,7 @@ class OnboardingViewModel(
                     activityLevel = saved.activityLevel,
                     goalType = saved.goalType,
                     weightGoalRestricted = saved.weightGoalRestricted,
+                    diet = savedDiet,
                 )
             }
         }
@@ -90,6 +97,7 @@ class OnboardingViewModel(
             repository.save(settings)
             // 填寫或修改體重時順便記一筆，體重紀錄才有起點。
             weights.record(java.time.LocalDate.now().toEpochDay(), settings.weightKg)
+            diet.save(_uiState.value.diet)
             onSaved()
         }
     }
@@ -98,7 +106,7 @@ class OnboardingViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY]!!
-                OnboardingViewModel(ProfileRepository.getInstance(app), WeightRepository.getInstance(app))
+                OnboardingViewModel(ProfileRepository.getInstance(app), WeightRepository.getInstance(app), DietRepository.getInstance(app))
             }
         }
     }

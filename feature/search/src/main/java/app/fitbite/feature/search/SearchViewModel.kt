@@ -8,10 +8,12 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.fitbite.core.data.BarcodeLookup
 import app.fitbite.core.data.DiaryRepository
+import app.fitbite.core.data.DietRepository
 import app.fitbite.core.data.FavoriteRepository
 import app.fitbite.core.data.FoodRepository
 import app.fitbite.core.domain.BarcodeFood
 import app.fitbite.core.domain.DiaryMath
+import app.fitbite.core.model.DietPrefs
 import app.fitbite.core.model.Food
 import app.fitbite.core.model.MealType
 import kotlinx.coroutines.launch
@@ -32,7 +34,12 @@ class SearchViewModel(
     private val repository: FoodRepository,
     private val diary: DiaryRepository,
     private val favoriteRepository: FavoriteRepository,
+    dietRepository: DietRepository,
 ) : ViewModel() {
+
+    /** 過敏原與飲食偏好，搜尋結果有衝突時提醒。 */
+    val diet: StateFlow<DietPrefs> = dietRepository.prefs
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DietPrefs())
 
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
@@ -118,6 +125,7 @@ class SearchViewModel(
                     FoodRepository.getInstance(app),
                     DiaryRepository.getInstance(app),
                     FavoriteRepository.getInstance(app),
+                    DietRepository.getInstance(app),
                 )
             }
         }

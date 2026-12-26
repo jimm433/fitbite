@@ -104,6 +104,7 @@ fun DashboardRoute(
             onAddWater = viewModel::addWater,
             onMascotVisibleChange = viewModel::setMascotVisible,
             onPet = viewModel::petMascot,
+            onShuffleMeal = viewModel::shuffleNextMeal,
             modifier = modifier,
             topSlot = topSlot,
         )
@@ -121,6 +122,7 @@ fun DashboardScreen(
     onMascotVisibleChange: (Boolean) -> Unit = {},
     topSlot: @Composable () -> Unit = {},
     onPet: () -> Unit = {},
+    onShuffleMeal: () -> Unit = {},
 ) {
     val macro = LocalMacroColors.current
     val today = remember {
@@ -182,7 +184,7 @@ fun DashboardScreen(
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            NextMealContent(state.nextMeal)
+            NextMealContent(state.nextMeal, state.dietSummary, onShuffleMeal)
         }
 
         if (!state.mascotVisible) {
@@ -415,11 +417,21 @@ private fun WaterPanel(ml: Int, goalMl: Int, onAdd: (Int) -> Unit, streak: Int =
 }
 
 @Composable
-private fun NextMealContent(plan: NextMeal.Plan?) {
+private fun NextMealContent(plan: NextMeal.Plan?, dietSummary: String, onShuffle: () -> Unit) {
     Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(text = if (plan?.light == true) "想吃點東西的話" else "下一餐建議", style = MaterialTheme.typography.titleMedium)
-        if (plan == null || plan.suggestions.isEmpty()) {
-            Text(text = "記錄幾餐之後，這裡會依剩餘熱量推薦吃什麼。", style = MaterialTheme.typography.bodyMedium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = if (plan?.light == true) "想吃點東西的話" else "下一餐建議",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            if (plan != null) TextButton(onClick = onShuffle) { Text("換一批") }
+        }
+        if (dietSummary.isNotEmpty()) {
+            Text(text = "已依你的偏好挑選：$dietSummary", style = MaterialTheme.typography.labelMedium)
+        }
+        if (plan == null || (plan.suggestions.isEmpty() && plan.eatOut.isEmpty())) {
+            Text(text = if (dietSummary.isEmpty()) "記錄幾餐之後，這裡會依剩餘熱量推薦吃什麼。" else "符合偏好的選擇不多，可以到搜尋頁找找看。", style = MaterialTheme.typography.bodyMedium)
             return@Column
         }
         Text(
@@ -452,6 +464,15 @@ private fun NextMealContent(plan: NextMeal.Plan?) {
                         text = "1 ${e.unit} · ${e.kcal} 大卡 · 蛋白質 ${e.proteinG} g",
                         style = MaterialTheme.typography.labelMedium,
                     )
+                }
+            }
+        }
+        if (plan.storeCombos.isNotEmpty()) {
+            Text(text = "只有便利商店的話：", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+            plan.storeCombos.forEach { c ->
+                Column {
+                    Text(text = c.label, style = MaterialTheme.typography.bodyLarge)
+                    Text(text = "${c.kcal} 大卡 · 蛋白質 ${c.proteinG} g", style = MaterialTheme.typography.labelMedium)
                 }
             }
         }

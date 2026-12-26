@@ -1,9 +1,13 @@
 package app.fitbite.core.designsystem.component
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,6 +54,22 @@ fun EmojiBadge(emoji: String, modifier: Modifier = Modifier, size: Dp = 40.dp) {
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(emoji, fontSize = (size.value * 0.48f).sp)
+        }
+    }
+}
+
+/** 可複選的標籤群，寬度不夠時自動換行。 */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun <T> ChipGroup(
+    options: List<Pair<T, String>>,
+    selected: Set<T>,
+    onToggle: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FlowRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { (value, label) ->
+            FilterChip(selected = value in selected, onClick = { onToggle(value) }, label = { Text(label) })
         }
     }
 }
