@@ -59,12 +59,18 @@ class WeightViewModel(
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WeightUiState(emptyList()))
 
-    /** 記錄今天的體重，並同步更新個人資料（每日目標跟著重算）。 */
-    fun recordToday(kg: Double) {
+    /** 記錄某一天的體重；是最新的一筆時同步更新個人資料，每日目標跟著重算。 */
+    fun record(day: Long, kg: Double) {
         viewModelScope.launch {
-            weights.record(DayClock.today().toEpochDay(), kg)
-            profile.profile.first()?.let { profile.save(it.copy(weightKg = kg)) }
+            weights.record(day, kg)
+            syncProfile()
         }
+    }
+
+    /** 個人資料的體重跟著最新一筆走；補記過去或刪掉打錯的都要重新對一次。 */
+    private suspend fun syncProfile() {
+        val latest = weights.history(0).first().lastOrNull() ?: return
+        profile.profile.first()?.let { if (it.weightKg != latest.kg) profile.save(it.copy(weightKg = latest.kg)) }
     }
 
     /** 設定目標體重；起點用目前最新體重。 */
@@ -87,7 +93,10 @@ class WeightViewModel(
     }
 
     fun delete(entry: WeighIn) {
-        viewModelScope.launch { weights.delete(entry.epochDay) }
+        viewModelScope.launch {
+            weights.delete(entry.epochDay)
+            syncProfile()
+        }
     }
 
     companion object {

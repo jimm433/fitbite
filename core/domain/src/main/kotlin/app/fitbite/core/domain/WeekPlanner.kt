@@ -31,6 +31,13 @@ object WeekPlanner {
         val recipe: Boolean,
     )
 
+    /** 現有計畫是哪一種排法，重新排時先選好同一種。 */
+    fun styleOf(plan: List<Slot>): Style = when {
+        plan.none { it.recipe } -> Style.EAT_OUT
+        plan.all { it.recipe } -> Style.COOK
+        else -> Style.MIXED
+    }
+
     val meals = listOf(MealType.BREAKFAST, MealType.LUNCH, MealType.DINNER)
 
     private fun share(meal: MealType) = when (meal) {

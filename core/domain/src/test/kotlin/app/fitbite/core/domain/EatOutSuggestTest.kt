@@ -21,14 +21,14 @@ class EatOutSuggestTest {
     )
 
     @Test fun lunchWithinBudget() {
-        val r = NextMeal.eatOut(commons, 500, 30, 12, light = false)
+        val r = NextMeal.eatOut(commons, 500, 30, breakfast = false, light = false)
         assertEquals(listOf("雞肉飯", "陽春麵"), r.map { it.food.nameZh })
         assertEquals(420, r[0].kcal)
         assertEquals("碗", r[0].unit)
     }
 
     @Test fun breakfastAndLight() {
-        assertEquals(listOf("蛋餅"), NextMeal.eatOut(commons, 400, 0, 8, light = false).map { it.food.nameZh })
-        assertTrue(NextMeal.eatOut(commons, 500, 30, 12, light = true).isEmpty())
+        assertEquals(listOf("蛋餅"), NextMeal.eatOut(commons, 400, 0, breakfast = true, light = false).map { it.food.nameZh })
+        assertTrue(NextMeal.eatOut(commons, 500, 30, breakfast = false, light = true).isEmpty())
     }
 }

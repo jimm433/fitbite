@@ -28,6 +28,9 @@ object DiaryMath {
         return Micros(sugarG = of { it.sugarG }, fiberG = of { it.fiberG }, sodiumMg = of { it.sodiumMg })
     }
 
+    /** 只輸入熱量、沒取名時的名稱。 */
+    const val UNNAMED = "自訂熱量"
+
     /** 國健署建議：膳食纖維每日 25～35 g、鈉每日不超過 2,400 mg。 */
     const val FIBER_GOAL_G = 25
     const val SODIUM_LIMIT_MG = 2_400
@@ -71,7 +74,7 @@ object DiaryMath {
         epochDay = epochDay,
         mealType = mealType,
         foodId = null,
-        name = name.ifBlank { "自訂熱量" },
+        name = name.ifBlank { UNNAMED },
         grams = null,
         kcal = kcal,
         proteinG = macros?.proteinG,

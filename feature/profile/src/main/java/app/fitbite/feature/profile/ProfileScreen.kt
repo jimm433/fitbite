@@ -278,7 +278,7 @@ fun ProfileScreen(
                             onClick = onOpenDiet,
                         )
                         Divider()
-                        NavRow(title = "自訂食物", value = "查看或刪除自己新增的食物", onClick = onOpenCustomFoods)
+                        NavRow(title = "自訂食物", value = "修改或刪除自己新增的食物", onClick = onOpenCustomFoods)
                     }
                 }
                 ProfileSection.REMINDERS -> Panel {

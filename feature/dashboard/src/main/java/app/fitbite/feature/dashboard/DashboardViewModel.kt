@@ -2,6 +2,8 @@ package app.fitbite.feature.dashboard
 
 import app.fitbite.core.model.DayClock
 import app.fitbite.core.data.PetBondStore
+import app.fitbite.core.data.PlanEntry
+import app.fitbite.core.data.PlannerRepository
 import app.fitbite.core.model.MealType
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -53,6 +55,9 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
 import java.time.Year
 
+/** 要記下的一樣食物和份量。 */
+data class MealPick(val food: Food, val grams: Double)
+
 data class DashboardUiState(
     val target: NutritionTarget,
     val consumedKcal: Int,
@@ -66,6 +71,8 @@ data class DashboardUiState(
     val growth: PetGrowth.Level = PetGrowth.of(0),
     val hour: Int = 12,
     val nextMeal: NextMeal.Plan? = null,
+    /** 七日計畫裡，下一餐已經排好的那道。 */
+    val planned: PlanEntry? = null,
     /** 推薦時避開的飲食偏好摘要，沒設定時是空字串。 */
     val dietSummary: String = "",
     /** 依體重變化建議的目標調整。 */
@@ -95,14 +102,15 @@ data class DashboardUiState(
 class DashboardViewModel(
     private val repository: ProfileRepository,
     private val mascotRepository: MascotRepository,
-    diary: DiaryRepository,
-    foods: FoodRepository,
+    private val diary: DiaryRepository,
+    private val foods: FoodRepository,
     private val water: WaterRepository,
     private val petBond: PetBondStore,
     dietRepository: DietRepository,
     weights: WeightRepository,
     private val advice: AdviceStore,
     budget: BudgetStore,
+    private val planner: PlannerRepository,
 ) : ViewModel() {
 
     private val candidates = flow { emit(runCatching { foods.getByIds(NextMeal.candidateIds) }.getOrDefault(emptyList())) }
@@ -164,6 +172,11 @@ class DashboardViewModel(
         .distinctUntilChanged()
         .flatMapLatest { day -> diary.entriesFor(day) }
         .map { entries -> entries.groupBy { it.mealType } }
+
+    private val todayPlan = clock
+        .map { it.first }
+        .distinctUntilChanged()
+        .flatMapLatest { day -> planner.plan(day, day) }
 
     private val bond = combine(clock.map { it.first }.distinctUntilChanged(), petBond.state) { day, s ->
         s.days to (s.lastDay == day)
@@ -249,19 +262,22 @@ class DashboardViewModel(
             hour = hour,
             waterGoalMl = Hydration.goalMl(settings.weightKg),
         )
-    }.combine(mealInputs) { state, input ->
+    }.combine(combine(mealInputs, todayMeals, todayPlan, ::Triple)) { state, (input, meals, planned) ->
+        val next = NextMeal.plan(
+            candidates = input.candidates,
+            remainingKcal = state.target.kcal - state.consumedKcal,
+            proteinGapG = state.target.proteinG - state.consumedProteinG,
+            hour = state.hour,
+            commons = input.commons,
+            prefs = input.diet,
+            recentIds = input.recentIds,
+            rotation = input.rotation,
+            logged = meals.keys,
+        )
         state.copy(
             dietSummary = input.diet.summary,
-            nextMeal = NextMeal.plan(
-                candidates = input.candidates,
-                remainingKcal = state.target.kcal - state.consumedKcal,
-                proteinGapG = state.target.proteinG - state.consumedProteinG,
-                hour = state.hour,
-                commons = input.commons,
-                prefs = input.diet,
-                recentIds = input.recentIds,
-                rotation = input.rotation,
-            ),
+            nextMeal = next,
+            planned = planned.firstOrNull { it.slot.meal == next.meal && !it.done },
         )
     }.combine(todayWater) { state, ml -> state.copy(waterMl = ml) }
         .combine(yesterday) { state, line -> state.copy(yesterdayLine = line) }
@@ -287,6 +303,24 @@ class DashboardViewModel(
 
     fun shuffleNextMeal() {
         shuffle.update { it + 1 }
+    }
+
+    /** 把推薦的東西記到這一餐；[then] 拿到的動作可以復原。 */
+    fun log(picks: List<MealPick>, meal: MealType, then: (undo: () -> Unit) -> Unit) {
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            val day = DayClock.today().toEpochDay()
+            val ids = picks.mapIndexed { i, p -> diary.add(DiaryMath.entryFor(p.food, p.grams, meal, day, now + i)) }
+            then { viewModelScope.launch { ids.forEach { diary.delete(it) } } }
+        }
+    }
+
+    /** 照七日計畫吃了。 */
+    fun eatPlanned(entry: PlanEntry, then: (undo: () -> Unit) -> Unit) {
+        viewModelScope.launch {
+            val id = planner.eat(entry, diary, foods)
+            then { viewModelScope.launch { planner.uneat(entry, diary, id) } }
+        }
     }
 
     fun addWater(deltaMl: Int) {
@@ -321,6 +355,7 @@ class DashboardViewModel(
                     WeightRepository.getInstance(app),
                     AdviceStore.getInstance(app),
                     BudgetStore.getInstance(app),
+                    PlannerRepository.getInstance(app),
                 )
             }
         }

@@ -2,6 +2,7 @@ package app.fitbite.core.domain
 
 import app.fitbite.core.model.DietPrefs
 import app.fitbite.core.model.Food
+import app.fitbite.core.model.MealType
 import kotlin.math.roundToInt
 
 /**
@@ -40,6 +41,10 @@ object NextMeal {
         val eatOut: List<EatOut> = emptyList(),
         /** 只有便利商店時的搭配。 */
         val storeCombos: List<StoreCombo> = emptyList(),
+        /** 這是哪一餐；正餐都吃過或已經很晚時是 null，只推點心。 */
+        val meal: MealType? = null,
+        /** 今天已經吃得差不多了，但這餐還是該吃，清淡一點就好。 */
+        val gentle: Boolean = false,
     )
 
     data class EatOut(val food: Food, val kcal: Int, val proteinG: Int, val unit: String)
@@ -105,9 +110,9 @@ object NextMeal {
      * 外食推薦：從有一般份量的常見外食裡，挑 1 份熱量落在這餐預算 6～10 成的主餐，
      * 蛋白質不夠時蛋白質多的優先。只剩輕食時不推外食。
      */
-    fun eatOut(commons: List<Food>, budgetKcal: Int, proteinGapG: Int, hour: Int, light: Boolean, limit: Int = 3, rotation: Rotation? = null): List<EatOut> {
+    fun eatOut(commons: List<Food>, budgetKcal: Int, proteinGapG: Int, breakfast: Boolean, light: Boolean, limit: Int = 3, rotation: Rotation? = null): List<EatOut> {
         if (light) return emptyList()
-        val categories = if (hour < 10) BREAKFAST_CATEGORIES else MEAL_CATEGORIES
+        val categories = if (breakfast) BREAKFAST_CATEGORIES else MEAL_CATEGORIES
         return commons
             .filter { it.servingG != null && it.category in categories }
             .map(::eatOutOf)
@@ -121,12 +126,19 @@ object NextMeal {
             .take(limit)
     }
 
-    /** 依時間估計今天還剩幾餐（含正在吃的這餐）。 */
-    fun mealsLeft(hour: Int): Int = when {
-        hour < 10 -> 3
-        hour < 14 -> 2
-        hour < 20 -> 1
-        else -> 0
+    /** 每一餐到幾點以前還算來得及吃；晚餐抓晚一點，加班到八九點也該好好吃一頓。 */
+    private val MEAL_UNTIL = listOf(MealType.BREAKFAST to 10, MealType.LUNCH to 14, MealType.DINNER to 22)
+
+    /** 正餐的份量下限：就算今天已經吃很多，也不建議用幾口打發一餐。 */
+    private const val MIN_MEAL_KCAL = 350
+
+    /**
+     * 今天還沒吃的正餐，最近的在前。看時間，也看 [logged] 記過哪幾餐：
+     * 記過的不再算；記了午餐就表示早餐已經跳過。
+     */
+    fun mealsAhead(hour: Int, logged: Set<MealType> = emptySet()): List<MealType> {
+        val lastLogged = MEAL_UNTIL.indexOfLast { it.first in logged }
+        return MEAL_UNTIL.filterIndexed { i, (_, until) -> i > lastLogged && hour < until }.map { it.first }
     }
 
     /** 避開和飲食偏好衝突的，再盡量避開最近吃過的（全部都吃過時才放寬）。 */
@@ -147,11 +159,13 @@ object NextMeal {
         prefs: DietPrefs = DietPrefs(),
         recentIds: Set<String> = emptySet(),
         rotation: Rotation? = null,
+        logged: Set<MealType> = emptySet(),
     ): Plan {
         val usableCommons = usable(commons, prefs, recentIds)
-        val left = mealsLeft(hour)
-        val light = left == 0 || remainingKcal < 250
-        val budget = if (light) remainingKcal.coerceIn(100, 200) else (remainingKcal / left).coerceIn(250, 700)
+        val ahead = mealsAhead(hour, logged)
+        val light = ahead.isEmpty()
+        val share = if (light) remainingKcal else remainingKcal / ahead.size
+        val budget = if (light) share.coerceIn(100, 200) else share.coerceIn(MIN_MEAL_KCAL, 700)
         // 每一項最多佔這餐 45%，才能搭配主食或蔬菜。
         val perItem = budget * 0.45
         val scored = usable(candidates, prefs, recentIds)
@@ -179,8 +193,10 @@ object NextMeal {
             proteinGapG = proteinGapG.coerceAtLeast(0),
             suggestions = ordered.rotated(rotation, 8) { it.food.id }.distinctBy { it.food.category }.take(3),
             light = light,
-            eatOut = eatOut(usableCommons, budget, proteinGapG, hour, light, rotation = rotation),
+            eatOut = eatOut(usableCommons, budget, proteinGapG, ahead.firstOrNull() == MealType.BREAKFAST, light, rotation = rotation),
             storeCombos = storeCombos(usableCommons, budget, light, rotation),
+            meal = ahead.firstOrNull(),
+            gentle = !light && share < MIN_MEAL_KCAL,
         )
     }
 }
