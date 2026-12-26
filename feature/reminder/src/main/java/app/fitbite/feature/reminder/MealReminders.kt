@@ -14,6 +14,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.MascotRepository
+import app.fitbite.core.data.NotificationRules
 import app.fitbite.core.data.ReminderRepository
 import app.fitbite.core.domain.ReminderSchedule
 import app.fitbite.core.model.MealType
@@ -78,6 +79,7 @@ object MealReminders {
             return
         }
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        if (!NotificationRules.getInstance(context).takeSlot(userChoseTime = true)) return
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "用餐提醒", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = "早餐、午餐、晚餐還沒記錄時提醒你"

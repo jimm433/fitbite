@@ -3,6 +3,7 @@ package app.fitbite.core.data
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -36,6 +37,15 @@ class AppearanceRepository private constructor(private val dataStore: DataStore<
 
     suspend fun setBrandStyle(name: String) {
         dataStore.edit { it[styleKey] = name }
+    }
+
+    private val widgetPrivacyKey = booleanPreferencesKey("widget_privacy")
+
+    /** 桌面小工具不顯示熱量數字，別人看到手機也不會知道。 */
+    val widgetPrivacy: Flow<Boolean> = dataStore.data.map { it[widgetPrivacyKey] ?: false }
+
+    suspend fun setWidgetPrivacy(on: Boolean) {
+        dataStore.edit { it[widgetPrivacyKey] = on }
     }
 
     companion object {

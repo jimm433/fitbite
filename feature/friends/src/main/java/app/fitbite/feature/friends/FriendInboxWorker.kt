@@ -1104,6 +1104,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setContentIntent(content)
                 .setAutoCancel(true)
+                // 安靜時段照樣收得到，只是不出聲、不震動。
+                .setSilent(app.fitbite.core.data.NotificationRules.getInstance(context).isQuietNow())
                 .apply { action?.let { addAction(it) } }
                 .apply { action2?.let { addAction(it) } }
                 .build()

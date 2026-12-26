@@ -54,12 +54,12 @@ class QuickLogWidget : GlanceAppWidget() {
                 Spacer(GlanceModifier.width(6.dp))
                 Column(modifier = GlanceModifier.defaultWeight()) {
                     Text(
-                        text = if (data.remaining >= 0) "還可以吃" else "已超過",
+                        text = data.kcalLabel,
                         style = TextStyle(color = WidgetInkSoft, fontSize = 11.sp),
                         maxLines = 1,
                     )
                     Text(
-                        text = "%,d".format(kotlin.math.abs(data.remaining)),
+                        text = data.kcalNumber,
                         style = TextStyle(color = WidgetInk, fontSize = 20.sp, fontWeight = FontWeight.Medium),
                         maxLines = 1,
                     )

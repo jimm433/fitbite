@@ -3,16 +3,20 @@ package app.fitbite
 import android.app.Application
 import app.fitbite.core.data.BackupManager
 import app.fitbite.core.data.DiaryRepository
+import app.fitbite.core.data.AppearanceRepository
 import app.fitbite.core.data.MascotRepository
+import app.fitbite.core.data.NotificationRules
 import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.data.ReminderRepository
 import app.fitbite.core.data.WaterRepository
+import app.fitbite.core.domain.NotificationPolicy
 import app.fitbite.feature.friends.FriendStatusPublisher
 import app.fitbite.feature.health.HealthWriter
 import app.fitbite.feature.reminder.MealReminders
 import app.fitbite.feature.reminder.WaterReminderWorker
 import app.fitbite.feature.reminder.BadgeUnlockWorker
 import app.fitbite.feature.reminder.WeeklyRecapWorker
+import app.fitbite.feature.reminder.WeightReminderWorker
 import app.fitbite.feature.widget.TodayWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +26,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class FitBiteApplication : Application() {
@@ -40,7 +45,8 @@ class FitBiteApplication : Application() {
                 ProfileRepository.getInstance(this@FitBiteApplication).profile,
                 MascotRepository.getInstance(this@FitBiteApplication).preference,
                 WaterRepository.getInstance(this@FitBiteApplication).changes,
-            ) { _, _, _, _ -> }
+                AppearanceRepository.getInstance(this@FitBiteApplication).widgetPrivacy,
+            ) { _, _, _, _, _ -> }
                 .drop(1)
                 .debounce(500)
                 .collect {
@@ -67,6 +73,16 @@ class FitBiteApplication : Application() {
                 .collect { on ->
                     if (on) WeeklyRecapWorker.schedule(this@FitBiteApplication)
                     else WeeklyRecapWorker.cancel(this@FitBiteApplication)
+                }
+        }
+        // 量體重提醒。
+        scope.launch {
+            NotificationRules.getInstance(this@FitBiteApplication).state
+                .map { it.weight != NotificationPolicy.WeightReminder.OFF }
+                .distinctUntilChanged()
+                .collect { on ->
+                    if (on) WeightReminderWorker.schedule(this@FitBiteApplication)
+                    else WeightReminderWorker.cancel(this@FitBiteApplication)
                 }
         }
         // 新解鎖的成就徽章通知。

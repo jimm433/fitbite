@@ -59,6 +59,8 @@ class TodayWidget : GlanceAppWidget() {
             QuickLogWidget().updateAll(context)
             BuddyWidget().updateAll(context)
             WaterWidget().updateAll(context)
+            MiniWidget().updateAll(context)
+            BoardWidget().updateAll(context)
         }
     }
 }
@@ -73,14 +75,9 @@ private fun Content(data: WidgetData, launch: Intent) {
     val wide = LocalSize.current.width >= 250.dp
     val tall = LocalSize.current.height >= 180.dp
     val frame = data.frame
-    val remaining = data.remaining
-    val progress = if (data.targetKcal <= 0) 0f else (data.consumed.kcal.toFloat() / data.targetKcal).coerceIn(0f, 1f)
-    val label = when {
-        !data.hasProfile -> "先完成設定"
-        remaining >= 0 -> "還可以吃"
-        else -> "已超過"
-    }
-    val number = if (data.hasProfile) "%,d".format(kotlin.math.abs(remaining)) else "—"
+    val progress = data.kcalProgress
+    val label = data.kcalLabel
+    val number = data.kcalNumber
     val mascotDescription = "${data.mascot.nameZh}正在${data.action.labelZh}"
 
     Box(
@@ -110,12 +107,12 @@ private fun Content(data: WidgetData, launch: Intent) {
                         maxLines = 1,
                     )
                     Spacer(GlanceModifier.height(8.dp))
-                    Progress(progress)
+                    if (!data.privacy) Progress(progress)
                     Spacer(GlanceModifier.height(4.dp))
                     Caption(data)
                 }
-                Spacer(GlanceModifier.width(16.dp))
-                Column {
+                if (!data.privacy) Spacer(GlanceModifier.width(16.dp))
+                if (!data.privacy) Column {
                     MacroLine("蛋白質", data.consumed.proteinG, data.targetProtein)
                     Spacer(GlanceModifier.height(6.dp))
                     MacroLine("碳水", data.consumed.carbG, data.targetCarb)
@@ -157,7 +154,7 @@ private fun Content(data: WidgetData, launch: Intent) {
                     maxLines = 1,
                 )
                 Spacer(GlanceModifier.height(8.dp))
-                Progress(progress)
+                if (!data.privacy) Progress(progress)
                 Spacer(GlanceModifier.height(6.dp))
                 Caption(data)
             }
@@ -178,7 +175,7 @@ private fun Progress(progress: Float) {
 @Composable
 private fun Caption(data: WidgetData) {
     Text(
-        text = "${data.consumed.kcal} / ${data.targetKcal} 大卡",
+        text = if (data.privacy) "今天記了 ${data.mealsLogged} 餐" else "${data.consumed.kcal} / ${data.targetKcal} 大卡",
         style = TextStyle(color = WidgetInkSoft, fontSize = 11.sp),
         maxLines = 1,
     )

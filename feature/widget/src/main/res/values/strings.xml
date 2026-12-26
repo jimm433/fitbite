@@ -7,4 +7,8 @@
     <string name="widget_buddy_description">夥伴會依時段和你吃的狀況換動作</string>
     <string name="widget_water_label">喝水</string>
     <string name="widget_water_description">今天喝了多少水，一鍵 +1 杯</string>
+    <string name="widget_mini_label">迷你夥伴</string>
+    <string name="widget_mini_description">一格大小，夥伴和剩餘熱量</string>
+    <string name="widget_board_label">今天總覽</string>
+    <string name="widget_board_description">熱量、營養素、喝水與快速按鈕，一次看完</string>
 </resources>

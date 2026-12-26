@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.ui.graphics.Color
 import androidx.glance.color.ColorProvider
+import app.fitbite.core.data.AppearanceRepository
 import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.WaterRepository
 import app.fitbite.core.domain.Hydration
@@ -52,7 +53,26 @@ internal data class WidgetData(
     val waterGoalMl: Int = Hydration.goalMl(60.0),
     /** 每日小任務（小工具不含好友任務）。 */
     val quests: List<DailyQuests.Quest> = emptyList(),
+    /** 隱私模式：桌面上不顯示熱量與營養素數字。 */
+    val privacy: Boolean = false,
+    val mealsLogged: Int = 0,
 ) {
+    val kcalLabel: String
+        get() = when {
+            !hasProfile -> "先完成設定"
+            privacy -> "今天記了"
+            remaining >= 0 -> "還可以吃"
+            else -> "已超過"
+        }
+    val kcalNumber: String
+        get() = when {
+            !hasProfile -> "—"
+            privacy -> "$mealsLogged 餐"
+            else -> "%,d".format(kotlin.math.abs(remaining))
+        }
+    val kcalProgress: Float
+        get() = if (targetKcal <= 0) 0f else (consumed.kcal.toFloat() / targetKcal).coerceIn(0f, 1f)
+
     /** 動作畫格挑中間那張，姿勢通常最明顯。 */
     val frame: Int get() = mascotFrames(mascot, action).let { it[it.size / 2].resId }
     val remaining: Int get() = targetKcal - consumed.kcal
@@ -84,6 +104,8 @@ internal suspend fun loadWidgetData(context: Context): WidgetData {
         streakDays = streak,
         waterMl = water,
         waterGoalMl = waterGoal,
+        privacy = AppearanceRepository.getInstance(context).widgetPrivacy.first(),
+        mealsLogged = entries.map { it.mealType }.distinct().size,
         quests = DailyQuests.of(
             loggedBreakfast = entries.any { it.mealType == MealType.BREAKFAST },
             loggedMeals = entries.map { it.mealType }.distinct().size,
