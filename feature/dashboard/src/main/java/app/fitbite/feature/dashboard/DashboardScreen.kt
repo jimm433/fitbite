@@ -268,8 +268,8 @@ private fun TodayMeals(state: DashboardUiState, onOpenDiary: () -> Unit, onAddMe
 private fun WaterRow(ml: Int, goalMl: Int, streak: Int, onAdd: (Int) -> Unit) {
     IconRow(
         icon = FitIcons.DropFill,
-        title = "喝水 %,d".format(ml),
-        subtitle = if (streak >= 2) "目標 %,d ml，連續 %d 天達標".format(goalMl, streak) else "目標 %,d ml".format(goalMl),
+        title = "喝水 %,d / %,d".format(ml, goalMl),
+        subtitle = if (streak >= 2) "連續 %d 天達標".format(streak) else "單位 ml",
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { onAdd(-Hydration.CUP_ML) }, enabled = ml > 0) {
