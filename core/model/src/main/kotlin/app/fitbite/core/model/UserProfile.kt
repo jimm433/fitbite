@@ -25,4 +25,5 @@ data class UserProfile(
     val weightKg: Double,
     val activityLevel: ActivityLevel,
     val goalType: GoalType,
+    val kcalOffset: Int = 0,
 )

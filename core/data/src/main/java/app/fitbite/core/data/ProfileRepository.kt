@@ -48,6 +48,7 @@ internal class DataStoreProfileRepository(
         val ACTIVITY = stringPreferencesKey("activity_level")
         val GOAL = stringPreferencesKey("goal_type")
         val RESTRICTED = booleanPreferencesKey("weight_goal_restricted")
+        val KCAL_OFFSET = intPreferencesKey("kcal_offset")
     }
 
     override val profile: Flow<ProfileSettings?> = dataStore.data.map { prefs ->
@@ -61,6 +62,7 @@ internal class DataStoreProfileRepository(
                 ?: ActivityLevel.LIGHT,
             goalType = prefs[Keys.GOAL]?.let { runCatching { GoalType.valueOf(it) }.getOrNull() } ?: GoalType.LOSE,
             weightGoalRestricted = prefs[Keys.RESTRICTED] ?: false,
+            kcalOffset = prefs[Keys.KCAL_OFFSET] ?: 0,
         )
     }
 
@@ -73,6 +75,7 @@ internal class DataStoreProfileRepository(
             prefs[Keys.ACTIVITY] = settings.activityLevel.name
             prefs[Keys.GOAL] = settings.goalType.name
             prefs[Keys.RESTRICTED] = settings.weightGoalRestricted
+            prefs[Keys.KCAL_OFFSET] = settings.kcalOffset
         }
     }
 
