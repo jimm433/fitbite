@@ -350,7 +350,7 @@ private fun MacroLine(label: String, grams: Int) {
     Text(
         text = "$label $grams g",
         style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = app.fitbite.core.designsystem.theme.LocalBrandPalette.current.onHero,
     )
 }
 

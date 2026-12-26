@@ -47,6 +47,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.fitbite.core.data.AppearanceRepository
 import app.fitbite.core.data.OutfitStore
 import app.fitbite.core.designsystem.component.BackHeader
+import app.fitbite.core.designsystem.component.FitIcon
+import app.fitbite.core.designsystem.component.FitIcons
 import app.fitbite.core.designsystem.component.GroupCard
 import app.fitbite.core.designsystem.component.PillButton
 import app.fitbite.core.designsystem.component.SectionLabel
@@ -270,10 +272,15 @@ private fun PetNeedsRow(needs: List<PetCare.Need>, modifier: Modifier = Modifier
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         needs.forEach { need ->
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = "${need.emoji} ${need.label}${if (need.done) " ✓" else ""}",
-                    style = MaterialTheme.typography.labelLarge,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val icon = when (need.key) {
+                        "meal" -> FitIcons.BowlFoodFill
+                        "water" -> FitIcons.DropFill
+                        else -> FitIcons.SneakerMoveFill
+                    }
+                    FitIcon(icon, Modifier.size(18.dp))
+                    Text("${need.label}${if (need.done) " ✓" else ""}", style = MaterialTheme.typography.labelLarge)
+                }
                 Canvas(modifier = Modifier.fillMaxWidth().height(6.dp)) {
                     val r = CornerRadius(size.height / 2)
                     drawRoundRect(color = track, size = size, cornerRadius = r)

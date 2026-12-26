@@ -10,9 +10,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.fitbite.core.data.MascotPreference
 import app.fitbite.core.designsystem.theme.FitBiteTheme
+import app.fitbite.core.domain.FriendStatus
 import app.fitbite.core.domain.MascotMood
 import app.fitbite.core.domain.NextMeal
 import app.fitbite.core.domain.PetCare
+import app.fitbite.core.domain.PetFriend
 import app.fitbite.core.domain.PetGrowth
 import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.model.ActivityLevel
@@ -20,6 +22,7 @@ import app.fitbite.core.model.DayClock
 import app.fitbite.core.model.DiaryEntry
 import app.fitbite.core.model.Food
 import app.fitbite.core.model.GoalType
+import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.MealType
 import app.fitbite.core.model.NutritionTarget
 import app.fitbite.core.model.ProfileSettings
@@ -30,6 +33,9 @@ import app.fitbite.feature.dashboard.PetScreen
 import app.fitbite.feature.diary.DiaryScreen
 import app.fitbite.feature.diary.DiaryUiState
 import app.fitbite.feature.diary.QuickWays
+import app.fitbite.feature.friends.FriendsScreen
+import app.fitbite.feature.friends.FriendsUiState
+import app.fitbite.feature.friends.MyAccount
 import app.fitbite.feature.health.HealthState
 import app.fitbite.feature.health.HealthToday
 import app.fitbite.feature.profile.ProfileScreen
@@ -78,6 +84,40 @@ class ScreensTest {
     fun diaryDay() = shoot("diary") {
         DiaryScreen(diary, onPrevious = {}, onNext = {}, onAddFood = {}, onDelete = {})
     }
+
+    @Test
+    fun diaryDark() = shoot("diary-dark", dark = true) {
+        DiaryScreen(diary, onPrevious = {}, onNext = {}, onAddFood = {}, onDelete = {})
+    }
+
+    @Test
+    fun friends() = shoot("friends") {
+        val day = today.toEpochDay()
+        Friends(
+            FriendsUiState(
+                loading = false,
+                signedIn = true,
+                account = MyAccount("me", "柚子", "ABC123", streak = 12, lastLoggedDay = day),
+                friends = listOf(
+                    FriendStatus("a", "小安", "CAT", 6, 9, day, day, friendSinceDay = day - 20),
+                    FriendStatus("b", "阿哲", "SHIBA", 3, 0, day - 2, null, friendSinceDay = day - 5),
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun friendsEmpty() = shoot("friends-empty") {
+        Friends(FriendsUiState(loading = false, signedIn = true, account = MyAccount("me", "柚子", "ABC123")))
+    }
+
+    @Composable
+    private fun Friends(state: FriendsUiState) = FriendsScreen(
+        state = state, busy = false, sentVersion = 0, sentToday = { _, _ -> false },
+        onAdd = {}, onAccept = {}, onDecline = {}, onCancel = {}, onRemoveFriend = {}, onSend = { _, _ -> },
+        onShareCode = {}, onRename = {}, onSignOut = {}, onDeleteCloud = {}, onInboxSeen = {}, onDeleteInbox = {},
+        pet = PetFriend.of(Mascot.KAKA, 40, 12, false, setOf(MealType.BREAKFAST), 1_250, 1_850, 17),
+    )
 
     @Test
     fun record() = shoot("record") {
