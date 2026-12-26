@@ -1,5 +1,6 @@
 package app.fitbite.feature.search
 
+import app.fitbite.core.model.DayClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -36,7 +37,6 @@ import app.fitbite.core.domain.Portion
 import app.fitbite.core.model.Food
 import app.fitbite.core.model.FoodSource
 import app.fitbite.core.model.MealType
-import java.time.LocalTime
 import kotlin.math.roundToInt
 
 /** 選份量與餐別後加入今天的紀錄。 */
@@ -53,7 +53,7 @@ fun AddFoodSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var gramsText by rememberSaveable(food.id) { mutableStateOf(initialGrams.cleanGrams()) }
-    var meal by rememberSaveable(food.id) { mutableStateOf(DiaryMath.defaultMealType(LocalTime.now().hour)) }
+    var meal by rememberSaveable(food.id) { mutableStateOf(DiaryMath.defaultMealType(DayClock.routineHour())) }
     var priceText by rememberSaveable(food.id) { mutableStateOf("") }
     val grams = gramsText.toDoubleOrNull()?.takeIf { it > 0 && it <= 3000 }
     val factor = (grams ?: 0.0) / 100.0

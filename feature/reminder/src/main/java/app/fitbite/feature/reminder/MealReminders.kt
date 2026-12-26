@@ -1,5 +1,6 @@
 package app.fitbite.feature.reminder
 
+import app.fitbite.core.model.DayClock
 import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationChannel
@@ -66,7 +67,7 @@ object MealReminders {
     internal suspend fun onFire(context: Context, meal: MealType) {
         val enabled = ReminderRepository.getInstance(context).enabled.first()
         if (!enabled) return
-        val today = LocalDate.now().toEpochDay()
+        val today = DayClock.today().toEpochDay()
         val alreadyLogged = DiaryRepository.getInstance(context).entriesFor(today).first().any { it.mealType == meal }
         if (!alreadyLogged) notify(context, meal)
         scheduleNext(context)

@@ -3,6 +3,7 @@ package app.fitbite
 import app.fitbite.core.designsystem.theme.BrandStyle
 import android.content.Intent
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -12,8 +13,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.fitbite.core.data.AppLockStore
 import app.fitbite.core.data.AppearanceRepository
 import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.data.ThemeMode
@@ -21,8 +25,11 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import app.fitbite.core.designsystem.theme.FitBiteTheme
 import app.fitbite.core.model.ProfileSettings
 import app.fitbite.feature.onboarding.OnboardingRoute
+import app.fitbite.lock.AppLock
+import app.fitbite.lock.LockScreen
 import app.fitbite.navigation.FitBiteApp
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /** 與 feature:widget 的 WidgetActions.EXTRA_OPEN_TAB 相同。 */
 private const val EXTRA_OPEN_TAB = "app.fitbite.OPEN_TAB"
@@ -52,6 +59,15 @@ class MainActivity : ComponentActivity() {
             app.fitbite.feature.friends.PendingChat.takeFrom(intent)
         }
         enableEdgeToEdge()
+        val lock = AppLock(this)
+        lifecycle.addObserver(lock)
+        // 開了 App 鎖，最近使用的 App 畫面裡也不顯示內容。
+        lifecycleScope.launch {
+            AppLockStore.getInstance(this@MainActivity).enabled.collect { on ->
+                if (on) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        }
         val launchState = ProfileRepository.getInstance(this).profile.map<ProfileSettings?, LaunchState> {
             if (it == null) LaunchState.NeedsOnboarding else LaunchState.Ready
         }
@@ -74,16 +90,21 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background,
                     contentColor = MaterialTheme.colorScheme.onBackground,
                 ) {
-                    when (state) {
+                    val holder = rememberSaveableStateHolder()
+                    if (lock.locked.value) {
+                        LockScreen(onUnlock = lock::prompt)
+                    } else when (state) {
                         LaunchState.Loading -> Unit
                         LaunchState.NeedsOnboarding -> OnboardingRoute(
                             onFinished = {},
                             modifier = Modifier.statusBarsPadding(),
                         )
-                        LaunchState.Ready -> FitBiteApp(
-                            requestedTab = requestedTab.value,
-                            onTabOpened = { requestedTab.value = null },
-                        )
+                        LaunchState.Ready -> holder.SaveableStateProvider("app") {
+                            FitBiteApp(
+                                requestedTab = requestedTab.value,
+                                onTabOpened = { requestedTab.value = null },
+                            )
+                        }
                     }
                 }
             }

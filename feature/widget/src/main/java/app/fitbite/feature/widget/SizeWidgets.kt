@@ -1,5 +1,6 @@
 package app.fitbite.feature.widget
 
+import app.fitbite.core.model.DayClock
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
@@ -146,7 +147,7 @@ class BoardAddCupAction : androidx.glance.appwidget.action.ActionCallback {
         parameters: androidx.glance.action.ActionParameters,
     ) {
         app.fitbite.core.data.WaterRepository.getInstance(context)
-            .add(java.time.LocalDate.now().toEpochDay(), app.fitbite.core.domain.Hydration.CUP_ML)
+            .add(DayClock.today().toEpochDay(), app.fitbite.core.domain.Hydration.CUP_ML)
         BoardWidget().update(context, glanceId)
     }
 }

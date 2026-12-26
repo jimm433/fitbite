@@ -1,5 +1,6 @@
 package app.fitbite.feature.profile
 
+import app.fitbite.core.model.DayClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -50,7 +51,7 @@ class WeightViewModel(
 ) : ViewModel() {
 
     val uiState: StateFlow<WeightUiState> = combine(
-        weights.history(LocalDate.now().toEpochDay() - 180),
+        weights.history(DayClock.today().toEpochDay() - 180),
         profile.profile,
         goals.goal,
     ) { history, settings, goal ->
@@ -61,7 +62,7 @@ class WeightViewModel(
     /** 記錄今天的體重，並同步更新個人資料（每日目標跟著重算）。 */
     fun recordToday(kg: Double) {
         viewModelScope.launch {
-            weights.record(LocalDate.now().toEpochDay(), kg)
+            weights.record(DayClock.today().toEpochDay(), kg)
             profile.profile.first()?.let { profile.save(it.copy(weightKg = kg)) }
         }
     }

@@ -14,6 +14,7 @@ import app.fitbite.core.model.GoalType
 import app.fitbite.core.model.ProfileSettings
 import app.fitbite.core.model.Sex
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 private val Context.profileDataStore: DataStore<Preferences> by preferencesDataStore(name = "profile")
@@ -31,13 +32,17 @@ interface ProfileRepository {
 
         fun getInstance(context: Context): ProfileRepository =
             instance ?: synchronized(this) {
-                instance ?: DataStoreProfileRepository(context.applicationContext.profileDataStore).also { instance = it }
+                instance ?: DataStoreProfileRepository(
+                    context.applicationContext.profileDataStore,
+                    RoutineStore.getInstance(context),
+                ).also { instance = it }
             }
     }
 }
 
 internal class DataStoreProfileRepository(
     private val dataStore: DataStore<Preferences>,
+    routine: RoutineStore,
 ) : ProfileRepository {
 
     private object Keys {
@@ -51,7 +56,8 @@ internal class DataStoreProfileRepository(
         val KCAL_OFFSET = intPreferencesKey("kcal_offset")
     }
 
-    override val profile: Flow<ProfileSettings?> = dataStore.data.map { prefs ->
+    // 旅行開始或結束時重送一次，讓每日目標跟著重算。
+    override val profile: Flow<ProfileSettings?> = combine(dataStore.data, routine.state) { prefs, _ -> prefs }.map { prefs ->
         val sex = prefs[Keys.SEX]?.let { runCatching { Sex.valueOf(it) }.getOrNull() } ?: return@map null
         ProfileSettings(
             sex = sex,

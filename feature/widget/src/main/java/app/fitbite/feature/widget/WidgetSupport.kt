@@ -1,5 +1,6 @@
 package app.fitbite.feature.widget
 
+import app.fitbite.core.model.DayClock
 import android.content.Context
 import android.content.Intent
 import androidx.compose.ui.graphics.Color
@@ -80,7 +81,7 @@ internal data class WidgetData(
 
 internal suspend fun loadWidgetData(context: Context): WidgetData {
     val now = LocalDateTime.now()
-    val today = now.toLocalDate().toEpochDay()
+    val today = DayClock.dayOf(now).toEpochDay()
     val settings = ProfileRepository.getInstance(context).profile.first()
     val pref = MascotRepository.getInstance(context).preference.first()
     val diary = DiaryRepository.getInstance(context)
@@ -90,7 +91,7 @@ internal suspend fun loadWidgetData(context: Context): WidgetData {
     val target = settings?.let { NutritionCalculator.dailyTarget(it.toUserProfile(Year.now().value)) }
     val water = WaterRepository.getInstance(context).mlFor(today).first()
     val waterGoal = Hydration.goalMl(settings?.weightKg ?: 60.0)
-    val mood = MascotMood.pick(now.hour, totals.kcal, target?.kcal ?: 0)
+    val mood = MascotMood.pick(DayClock.routineHour(now.hour), totals.kcal, target?.kcal ?: 0)
     return WidgetData(
         hasProfile = settings != null,
         consumed = totals,

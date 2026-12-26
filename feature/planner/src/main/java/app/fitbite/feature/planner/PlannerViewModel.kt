@@ -1,5 +1,6 @@
 package app.fitbite.feature.planner
 
+import app.fitbite.core.model.DayClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -37,7 +38,7 @@ class PlannerViewModel(
     private val profile: ProfileRepository,
     private val diary: DiaryRepository,
 ) : ViewModel() {
-    val today: Long = LocalDate.now().toEpochDay()
+    val today: Long = DayClock.today().toEpochDay()
     private val lastDay = today + DAYS - 1
 
     /** 還沒讀到資料前是 null。 */

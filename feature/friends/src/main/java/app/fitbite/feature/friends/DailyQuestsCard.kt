@@ -1,5 +1,6 @@
 package app.fitbite.feature.friends
 
+import app.fitbite.core.model.DayClock
 import app.fitbite.core.designsystem.component.cardShadow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -34,7 +35,7 @@ import java.time.LocalDate
 @Composable
 fun DailyQuestsCard(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val today = LocalDate.now().toEpochDay()
+    val today = DayClock.today().toEpochDay()
     val diary = remember { DiaryRepository.getInstance(context) }
     val water = remember { WaterRepository.getInstance(context) }
     val profile = remember { ProfileRepository.getInstance(context) }

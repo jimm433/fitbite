@@ -1,5 +1,6 @@
 package app.fitbite.feature.reminder
 
+import app.fitbite.core.model.DayClock
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -31,7 +32,7 @@ class WaterReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         val ctx = applicationContext
         if (!ReminderRepository.getInstance(ctx).waterEnabled.first()) return Result.success()
         val now = LocalDateTime.now()
-        val today = now.toLocalDate().toEpochDay()
+        val today = DayClock.dayOf(now).toEpochDay()
         val drank = WaterRepository.getInstance(ctx).mlFor(today).first()
         val goal = Hydration.goalMl(ProfileRepository.getInstance(ctx).profile.first()?.weightKg ?: 60.0)
         if (Hydration.shouldRemind(now.hour * 60 + now.minute, drank, goal)) {

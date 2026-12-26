@@ -1,5 +1,6 @@
 package app.fitbite.feature.friends
 
+import app.fitbite.core.model.DayClock
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -19,7 +20,7 @@ class DrinkReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                WaterRepository.getInstance(app).add(LocalDate.now().toEpochDay(), Hydration.CUP_ML)
+                WaterRepository.getInstance(app).add(DayClock.today().toEpochDay(), Hydration.CUP_ML)
             } catch (_: Exception) {
                 // 記不起來就算了，App 裡還能再記。
             } finally {
