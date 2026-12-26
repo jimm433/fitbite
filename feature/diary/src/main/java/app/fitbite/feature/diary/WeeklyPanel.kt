@@ -1,5 +1,6 @@
 package app.fitbite.feature.diary
 
+import app.fitbite.core.designsystem.component.ThinBar
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -165,8 +166,6 @@ internal fun TopFoodsPanel(items: List<app.fitbite.core.domain.TopFoods.Item>, d
 /** 報表期間的營養素平均（跟目標比）與三餐熱量分布；提醒只往「吃夠」的方向。 */
 @Composable
 internal fun NutritionPanel(summary: app.fitbite.core.domain.NutritionReport.Summary, days: Int) {
-    val fill = app.fitbite.core.designsystem.theme.LocalBrandPalette.current.heroRing
-    val track = MaterialTheme.colorScheme.surfaceContainerHigh
     Panel {
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionLabel("近 $days 天營養素（有記錄的 ${summary.loggedDays} 天平均）")
@@ -180,15 +179,10 @@ internal fun NutritionPanel(summary: app.fitbite.core.domain.NutritionReport.Sum
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Canvas(modifier = Modifier.fillMaxWidth().height(8.dp)) {
-                        val r = CornerRadius(size.height / 2)
-                        drawRoundRect(color = track, size = size, cornerRadius = r)
-                        val w = size.width * (m.percent.coerceIn(0, 100) / 100f)
-                        if (w > 0f) drawRoundRect(color = fill, size = Size(w, size.height), cornerRadius = r)
-                    }
+                    ThinBar(m.percent / 100f)
                 }
             }
-            SectionLabel("三餐熱量分布")
+            SectionLabel("三餐熱量分布（平均大卡）")
             Row(modifier = Modifier.fillMaxWidth()) {
                 summary.meals.forEach { s ->
                     Column(modifier = Modifier.weight(1f), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
@@ -199,7 +193,7 @@ internal fun NutritionPanel(summary: app.fitbite.core.domain.NutritionReport.Sum
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            "約 ${s.averageKcal} 大卡",
+                            "%,d".format(s.averageKcal),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -208,7 +202,7 @@ internal fun NutritionPanel(summary: app.fitbite.core.domain.NutritionReport.Sum
             }
             summary.tips.forEach { tip ->
                 Text(
-                    text = "💡 $tip",
+                    text = tip,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -223,8 +217,8 @@ internal fun HabitsPanel(habits: app.fitbite.core.domain.HabitReport.Summary, da
     Panel {
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionLabel("近 $days 天喝水與步數（有資料的日子平均）")
-            habits.waterAverageMl?.let { HabitLine("💧 每天喝水", "%,d ml".format(it), "達標 ${habits.waterGoalDays} 天") }
-            habits.stepsAverage?.let { HabitLine("👟 每天步數", "%,d 步".format(it), "最多 %,d 步".format(habits.stepsBest ?: it)) }
+            habits.waterAverageMl?.let { HabitLine("每天喝水", "%,d ml".format(it), "達標 ${habits.waterGoalDays} 天") }
+            habits.stepsAverage?.let { HabitLine("每天步數", "%,d 步".format(it), "最多 %,d 步".format(habits.stepsBest ?: it)) }
         }
     }
 }

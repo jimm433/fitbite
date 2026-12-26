@@ -28,6 +28,7 @@ android {
 
 dependencies {
     implementation(project(":core:data"))
+    implementation(project(":core:designsystem"))
     implementation(project(":core:domain"))
     implementation(project(":core:mascot"))
     implementation(libs.androidx.glance.appwidget)

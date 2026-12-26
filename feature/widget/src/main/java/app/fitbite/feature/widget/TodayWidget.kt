@@ -44,7 +44,7 @@ class TodayWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val data = loadWidgetData(context)
         val launch = WidgetActions.openIntent(context)
-        provideContent { Content(data, launch) }
+        provideContent { WidgetTheme(context, data) { Content(it, launch) } }
     }
 
     companion object {
@@ -54,6 +54,7 @@ class TodayWidget : GlanceAppWidget() {
 
         /** 資料變動後呼叫，重新繪製所有放在桌面上的今日小工具。 */
         suspend fun refresh(context: Context) {
+            markWidgetsStale()
             TodayWidget().updateAll(context)
             QuickLogWidget().updateAll(context)
             BuddyWidget().updateAll(context)
@@ -165,7 +166,7 @@ private fun Progress(progress: Float) {
     LinearProgressIndicator(
         progress = progress,
         modifier = GlanceModifier.fillMaxWidth().height(6.dp),
-        color = WidgetSage,
+        color = WidgetPrimary,
         backgroundColor = WidgetTrack,
     )
 }

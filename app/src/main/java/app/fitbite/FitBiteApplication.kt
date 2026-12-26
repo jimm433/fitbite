@@ -13,6 +13,7 @@ import app.fitbite.core.data.RoutineStore
 import app.fitbite.core.data.WaterRepository
 import app.fitbite.core.domain.NotificationPolicy
 import app.fitbite.feature.friends.FriendStatusPublisher
+import app.fitbite.feature.friends.FriendsWidget
 import app.fitbite.feature.health.HealthWriter
 import app.fitbite.feature.reminder.MealReminders
 import app.fitbite.feature.reminder.WaterReminderWorker
@@ -42,15 +43,28 @@ class FitBiteApplication : Application() {
         BackupManager.applyPendingRestore(this)
         // 換日時間與旅行期間要在算「今天」之前載入。
         RoutineStore.getInstance(this)
-        // 紀錄、個人資料或夥伴變動時，讓桌面小工具跟著更新。
+        val appearance = AppearanceRepository.getInstance(this)
+        val theme = combine(appearance.brandStyle, appearance.themeMode) { style, mode -> style to mode }.distinctUntilChanged()
+        // 換主題時，好友小工具也換色。
+        scope.launch {
+            theme.drop(1).debounce(500).collect {
+                try {
+                    FriendsWidget.refreshAll(this@FitBiteApplication)
+                } catch (_: Exception) {
+                    // 小工具更新失敗不影響 App。
+                }
+            }
+        }
+        // 紀錄、個人資料、夥伴或主題變動時，讓桌面小工具跟著更新。
         scope.launch {
             combine(
                 DiaryRepository.getInstance(this@FitBiteApplication).changes,
                 ProfileRepository.getInstance(this@FitBiteApplication).profile,
                 MascotRepository.getInstance(this@FitBiteApplication).preference,
                 WaterRepository.getInstance(this@FitBiteApplication).changes,
-                AppearanceRepository.getInstance(this@FitBiteApplication).widgetPrivacy,
+                appearance.widgetPrivacy,
             ) { _, _, _, _, _ -> }
+                .combine(theme) { _, _ -> }
                 .combine(OutfitStore.getInstance(this@FitBiteApplication).outfit) { _, _ -> }
                 .drop(1)
                 .debounce(500)

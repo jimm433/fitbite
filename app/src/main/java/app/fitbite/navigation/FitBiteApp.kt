@@ -1,8 +1,61 @@
 package app.fitbite.navigation
 
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NamedNavArgument
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import app.fitbite.core.designsystem.theme.LocalBrandPalette
+import app.fitbite.core.designsystem.component.rememberBackdrop
+import app.fitbite.core.designsystem.component.frosted
+import app.fitbite.core.designsystem.component.backdropSource
+import app.fitbite.core.designsystem.component.TwoColumnWidth
+import app.fitbite.core.designsystem.component.SingleColumnWidth
+import app.fitbite.core.designsystem.component.ProvideWindowShape
+import app.fitbite.core.designsystem.component.LocalWindowShape
+import app.fitbite.core.designsystem.component.LocalBarInset
+import app.fitbite.core.designsystem.component.centered
+import app.fitbite.core.designsystem.component.Backdrop
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -11,10 +64,6 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -112,158 +161,272 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
     // 子頁全螢幕，避免底部導航擠壓內容。
     val showBar = currentRoute == null || TopLevelDestination.entries.any { it.route == currentRoute }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = {
-            if (showBar) FitBiteBar(currentRoute, rememberFriendsBadge(), onSelect = openTab, onRecord = { openRecord(null, null) })
-        },
-    ) { padding ->
+    ProvideWindowShape {
+        val short = LocalWindowShape.current.short
+        val density = LocalDensity.current
+        val backdrop = rememberBackdrop()
+        var barHeight by remember { mutableStateOf(72.dp) }
+        val systemBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val barBottom = maxOf(systemBottom, 4.dp) + 8.dp
         val back: () -> Unit = { navController.popBackStack() }
-        NavHost(
-            navController = navController,
-            startDestination = TopLevelDestination.TODAY.route,
-            // 消耗 Scaffold 已處理的系統列內距，子頁的 navigationBarsPadding 才不會重複。
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
-        ) {
-            composable(TopLevelDestination.TODAY.route) {
-                DashboardRoute(
-                    onOpenDiary = { openTab(TopLevelDestination.DIARY) },
-                    onAddMeal = { openRecord(it, null) },
-                    onRecord = { openRecord(null, null) },
-                    onOpenPet = { navController.navigate(PET_ROUTE) },
-                    onOpenHealth = { navController.navigate(HEALTH_SYNC_ROUTE) },
-                    onOpenPlanner = { navController.navigate(PLANNER_ROUTE) },
-                    newsSlot = { FriendVisitBanner(onOpen = { openTab(TopLevelDestination.FRIENDS) }) },
-                    bottomSlot = { DailyQuestsCard() },
-                )
-            }
-            composable(TopLevelDestination.DIARY.route) {
-                DiaryRoute(onAddFood = { meal, day -> openRecord(meal, day) })
-            }
-            composable(
-                RECORD_ROUTE,
-                arguments = listOf(
-                    navArgument("meal") { defaultValue = "" },
-                    navArgument("day") {
-                        type = NavType.LongType
-                        defaultValue = -1L
-                    },
-                ),
-            ) { entry ->
-                val meal = MealType.entries.firstOrNull { it.name == entry.arguments?.getString("meal") }
-                val epochDay = entry.arguments?.getLong("day") ?: -1L
-                val day = if (epochDay >= 0) LocalDate.ofEpochDay(epochDay) else DayClock.today()
-                SearchRoute(
-                    onBack = back,
-                    initialMeal = meal,
-                    day = day,
-                    quickWays = { chosen, onMessage -> QuickWays(meal = chosen, day = day, onMessage = onMessage) },
-                )
-            }
-            composable(PET_ROUTE) { PetRoute(onBack = back) }
-            composable(TopLevelDestination.FRIENDS.route) { FriendsRoute() }
-            composable(TopLevelDestination.ME.route) {
-                ProfileRoute(
-                    onOpenSection = { navController.navigate(sectionRoute(it)) },
-                    onOpenPet = { navController.navigate(PET_ROUTE) },
-                    onOpenPlanner = { navController.navigate(PLANNER_ROUTE) },
-                    onOpenBadges = { navController.navigate(BADGES_ROUTE) },
-                )
-            }
-            ProfileSection.entries.filter { it != ProfileSection.HUB }.forEach { section ->
-                composable(sectionRoute(section)) {
-                    ProfileRoute(
-                        section = section,
-                        onBack = back,
-                        onEditBody = { navController.navigate(EDIT_BODY_ROUTE) },
-                        onOpenWeight = { navController.navigate(WEIGHT_ROUTE) },
-                        onOpenPhotos = { navController.navigate(PHOTOS_ROUTE) },
-                        onOpenHealthSync = { navController.navigate(HEALTH_SYNC_ROUTE) },
-                        onOpenDiet = { navController.navigate(DIET_ROUTE) },
-                        onOpenCustomFoods = { navController.navigate(CUSTOM_FOODS_ROUTE) },
-                        onOpenNotifications = { navController.navigate(NOTIFY_ROUTE) },
-                        onOpenRoutine = { navController.navigate(ROUTINE_ROUTE) },
-                    )
+        Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            CompositionLocalProvider(
+                LocalBarInset provides if (short) systemBottom else barBottom + barHeight,
+                LocalSideInset provides if (short) SideBarWidth else 0.dp,
+            ) {
+                NavHost(
+                    navController = navController,
+                    startDestination = TopLevelDestination.TODAY.route,
+                    // 內容延伸到導覽列後面；上面和左右的系統列在這裡處理，下面由每一頁自己留。
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .backdropSource(backdrop)
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+                ) {
+                    tabPage(TopLevelDestination.TODAY.route) {
+                        DashboardRoute(
+                            onOpenDiary = { openTab(TopLevelDestination.DIARY) },
+                            onAddMeal = { openRecord(it, null) },
+                            onRecord = { openRecord(null, null) },
+                            onOpenPet = { navController.navigate(PET_ROUTE) },
+                            onOpenHealth = { navController.navigate(HEALTH_SYNC_ROUTE) },
+                            onOpenPlanner = { navController.navigate(PLANNER_ROUTE) },
+                            newsSlot = { FriendVisitBanner(onOpen = { openTab(TopLevelDestination.FRIENDS) }) },
+                            bottomSlot = { DailyQuestsCard() },
+                        )
+                    }
+                    tabPage(TopLevelDestination.DIARY.route) {
+                        DiaryRoute(onAddFood = { meal, day -> openRecord(meal, day) })
+                    }
+                    subPage(
+                        RECORD_ROUTE,
+                        arguments = listOf(
+                            navArgument("meal") { defaultValue = "" },
+                            navArgument("day") {
+                                type = NavType.LongType
+                                defaultValue = -1L
+                            },
+                        ),
+                    ) { entry ->
+                        val meal = MealType.entries.firstOrNull { it.name == entry.arguments?.getString("meal") }
+                        val epochDay = entry.arguments?.getLong("day") ?: -1L
+                        val day = if (epochDay >= 0) LocalDate.ofEpochDay(epochDay) else DayClock.today()
+                        SearchRoute(
+                            onBack = back,
+                            initialMeal = meal,
+                            day = day,
+                            quickWays = { chosen, onMessage -> QuickWays(meal = chosen, day = day, onMessage = onMessage) },
+                        )
+                    }
+                    subPage(PET_ROUTE) { PetRoute(onBack = back) }
+                    tabPage(TopLevelDestination.FRIENDS.route) { FriendsRoute() }
+                    tabPage(TopLevelDestination.ME.route) {
+                        ProfileRoute(
+                            onOpenSection = { navController.navigate(sectionRoute(it)) },
+                            onOpenPet = { navController.navigate(PET_ROUTE) },
+                            onOpenPlanner = { navController.navigate(PLANNER_ROUTE) },
+                            onOpenBadges = { navController.navigate(BADGES_ROUTE) },
+                        )
+                    }
+                    ProfileSection.entries.filter { it != ProfileSection.HUB }.forEach { section ->
+                        subPage(sectionRoute(section)) {
+                            ProfileRoute(
+                                section = section,
+                                onBack = back,
+                                onEditBody = { navController.navigate(EDIT_BODY_ROUTE) },
+                                onOpenWeight = { navController.navigate(WEIGHT_ROUTE) },
+                                onOpenPhotos = { navController.navigate(PHOTOS_ROUTE) },
+                                onOpenHealthSync = { navController.navigate(HEALTH_SYNC_ROUTE) },
+                                onOpenDiet = { navController.navigate(DIET_ROUTE) },
+                                onOpenCustomFoods = { navController.navigate(CUSTOM_FOODS_ROUTE) },
+                                onOpenNotifications = { navController.navigate(NOTIFY_ROUTE) },
+                                onOpenRoutine = { navController.navigate(ROUTINE_ROUTE) },
+                            )
+                        }
+                    }
+                    subPage(NOTIFY_ROUTE) {
+                        NotificationSettingsRoute(onBack = back)
+                    }
+                    subPage(PHOTOS_ROUTE) {
+                        BodyPhotosRoute(onBack = back)
+                    }
+                    subPage(ROUTINE_ROUTE) {
+                        RoutineRoute(onBack = back)
+                    }
+                    subPage(PLANNER_ROUTE) {
+                        PlannerRoute(onBack = back)
+                    }
+                    subPage(DIET_ROUTE) {
+                        DietRoute(onBack = back)
+                    }
+                    subPage(BADGES_ROUTE, maxWidth = TwoColumnWidth) {
+                        BadgesRoute(onBack = back)
+                    }
+                    subPage(CUSTOM_FOODS_ROUTE) {
+                        CustomFoodsRoute(onBack = back)
+                    }
+                    subPage(HEALTH_SYNC_ROUTE) {
+                        HealthSyncRoute(onBack = back)
+                    }
+                    subPage(WEIGHT_ROUTE) {
+                        WeightRoute(onBack = back)
+                    }
+                    subPage(EDIT_BODY_ROUTE) {
+                        OnboardingRoute(
+                            isEditing = true,
+                            onBack = back,
+                            onFinished = back,
+                        )
+                    }
                 }
             }
-            composable(NOTIFY_ROUTE) {
-                NotificationSettingsRoute(onBack = back)
-            }
-            composable(PHOTOS_ROUTE) {
-                BodyPhotosRoute(onBack = back)
-            }
-            composable(ROUTINE_ROUTE) {
-                RoutineRoute(onBack = back)
-            }
-            composable(PLANNER_ROUTE) {
-                PlannerRoute(onBack = back)
-            }
-            composable(DIET_ROUTE) {
-                DietRoute(onBack = back)
-            }
-            composable(BADGES_ROUTE) {
-                BadgesRoute(onBack = back)
-            }
-            composable(CUSTOM_FOODS_ROUTE) {
-                CustomFoodsRoute(onBack = back)
-            }
-            composable(HEALTH_SYNC_ROUTE) {
-                HealthSyncRoute(onBack = back)
-            }
-            composable(WEIGHT_ROUTE) {
-                WeightRoute(onBack = back)
-            }
-            composable(EDIT_BODY_ROUTE) {
-                OnboardingRoute(
-                    isEditing = true,
-                    onBack = back,
-                    onFinished = back,
+            AnimatedVisibility(
+                visible = showBar,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier.align(if (short) Alignment.CenterStart else Alignment.BottomCenter),
+            ) {
+                FitBiteBar(
+                    currentRoute = currentRoute,
+                    friendsBadge = rememberFriendsBadge(),
+                    onSelect = openTab,
+                    onRecord = { openRecord(null, null) },
+                    backdrop = backdrop,
+                    vertical = short,
+                    modifier = if (short) {
+                        Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 12.dp)
+                    } else {
+                        Modifier
+                            .padding(start = 16.dp, end = 16.dp, bottom = barBottom)
+                            .onSizeChanged { barHeight = with(density) { it.height.toDp() } }
+                    },
                 )
             }
         }
     }
 }
 
-/** 底部列：四個分頁，中間是「記一筆」。 */
+/** 導覽列直立在左邊時佔的寬度；不是直立時是 0。 */
+private val LocalSideInset = compositionLocalOf { 0.dp }
+private val SideBarWidth = 88.dp
+
+/** 有懸浮導覽列的分頁：內容可以捲到導覽列後面，鍵盤打開時改成讓出鍵盤的高度。 */
+private fun NavGraphBuilder.tabPage(route: String, content: @Composable () -> Unit) {
+    composable(route) {
+        val density = LocalDensity.current
+        val ime = WindowInsets.ime
+        val typing by remember(density, ime) { derivedStateOf { ime.getBottom(density) > 0 } }
+        CompositionLocalProvider(LocalBarInset provides if (typing) 0.dp else LocalBarInset.current) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .imePadding()
+                    .consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+                    .padding(start = LocalSideInset.current),
+            ) { content() }
+        }
+    }
+}
+
+/** 子頁：沒有導覽列；畫面很寬時內容置中。 */
+private fun NavGraphBuilder.subPage(
+    route: String,
+    arguments: List<NamedNavArgument> = emptyList(),
+    maxWidth: Dp = SingleColumnWidth,
+    content: @Composable (NavBackStackEntry) -> Unit,
+) {
+    composable(route, arguments) { entry ->
+        CompositionLocalProvider(LocalBarInset provides 0.dp) {
+            Box(
+                Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).centered(maxWidth),
+            ) { content(entry) }
+        }
+    }
+}
+
+/**
+ * 懸浮的導覽列：圓角膠囊、離螢幕邊緣留空隙，後面的內容像隔著毛玻璃透出來。
+ * 四個分頁，中間是「記一筆」。[vertical] 用在手機橫向，直立在左邊，不佔高度。
+ */
 @Composable
 internal fun FitBiteBar(
     currentRoute: String?,
     friendsBadge: String?,
     onSelect: (TopLevelDestination) -> Unit,
     onRecord: () -> Unit,
+    modifier: Modifier = Modifier,
+    backdrop: Backdrop = rememberBackdrop(),
+    vertical: Boolean = false,
 ) {
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
-        TopLevelDestination.entries.forEachIndexed { index, destination ->
-            if (index == 2) {
-                Box(modifier = Modifier.weight(1f).height(80.dp), contentAlignment = Alignment.Center) {
-                    FloatingActionButton(
-                        onClick = onRecord,
-                        shape = CircleShape,
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
-                    ) { FitIcon(FitIcons.Plus, modifier = Modifier.size(26.dp), description = "記一筆") }
-                }
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(36.dp)
+    val glass = modifier
+        .shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.5f), spotColor = Color.Black.copy(alpha = 0.5f))
+        .frosted(backdrop, shape, color = colors.surface.copy(alpha = 0.78f), background = colors.background)
+        .border(1.dp, LocalBrandPalette.current.rim.copy(alpha = 0.7f), shape)
+        // 點到按鈕之間的空隙時，不會誤按到後面的內容。
+        .pointerInput(Unit) { detectTapGestures { } }
+        .padding(6.dp)
+    val record: @Composable () -> Unit = {
+        FloatingActionButton(
+            onClick = onRecord,
+            shape = CircleShape,
+            containerColor = colors.primary,
+            contentColor = colors.onPrimary,
+            elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
+            modifier = Modifier.size(52.dp),
+        ) { FitIcon(FitIcons.Plus, modifier = Modifier.size(24.dp), description = "記一筆") }
+    }
+    val tab: @Composable (TopLevelDestination, Modifier) -> Unit = { destination, m ->
+        BarItem(
+            destination = destination,
+            selected = currentRoute == destination.route,
+            badge = if (destination == TopLevelDestination.FRIENDS) friendsBadge else null,
+            onClick = { onSelect(destination) },
+            modifier = m,
+        )
+    }
+    if (vertical) {
+        Column(
+            modifier = glass.width(64.dp).verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            TopLevelDestination.entries.forEachIndexed { i, destination ->
+                if (i == 2) record()
+                tab(destination, Modifier.fillMaxWidth())
             }
-            val selected = currentRoute == destination.route
-            NavigationBarItem(
-                selected = selected,
-                onClick = { onSelect(destination) },
-                icon = {
-                    val badge = if (destination == TopLevelDestination.FRIENDS) friendsBadge else null
-                    BadgedBox(badge = { if (badge != null) Badge { Text(badge) } }) {
-                        FitIcon(if (selected) destination.selectedIcon else destination.icon)
-                    }
-                },
-                label = { Text(destination.label, style = MaterialTheme.typography.labelMedium) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                    indicatorColor = Color.Transparent,
-                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ),
-            )
         }
+    } else {
+        Row(
+            modifier = glass.widthIn(max = 440.dp).fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TopLevelDestination.entries.forEachIndexed { i, destination ->
+                if (i == 2) Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { record() }
+                tab(destination, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun BarItem(destination: TopLevelDestination, selected: Boolean, badge: String?, onClick: () -> Unit, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val color = if (selected) colors.primary else colors.onSurfaceVariant
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(28.dp))
+            .background(if (selected) colors.onSurface.copy(alpha = 0.08f) else Color.Transparent)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .heightIn(min = 56.dp)
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+    ) {
+        BadgedBox(badge = { if (badge != null) Badge { Text(badge) } }) {
+            FitIcon(if (selected) destination.selectedIcon else destination.icon, tint = color)
+        }
+        Text(destination.label, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1, softWrap = false)
     }
 }

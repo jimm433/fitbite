@@ -1,5 +1,11 @@
 package app.fitbite.feature.profile
 
+import app.fitbite.core.designsystem.component.isLargeText
+import app.fitbite.core.designsystem.component.centered
+import app.fitbite.core.designsystem.component.SingleColumnWidth
+import app.fitbite.core.designsystem.component.TwoColumnWidth
+import app.fitbite.core.designsystem.component.LocalBarInset
+import app.fitbite.core.designsystem.component.LocalWindowShape
 import app.fitbite.core.designsystem.theme.BrandStyle
 import app.fitbite.core.designsystem.component.cardShadow
 import app.fitbite.core.designsystem.component.heroBackground
@@ -106,7 +112,7 @@ fun ProfileRoute(
     val themeMode by appearance.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
     val widgetPrivacy by appearance.widgetPrivacy.collectAsStateWithLifecycle(initialValue = false)
     val styleName by appearance.brandStyle.collectAsStateWithLifecycle(initialValue = null)
-    val brandStyle = BrandStyle.entries.firstOrNull { it.name == styleName } ?: BrandStyle.BENTO
+    val brandStyle = BrandStyle.of(styleName)
     val dietSummary by remember { DietRepository.getInstance(context).prefs.map { it.summary } }
         .collectAsStateWithLifecycle(initialValue = "")
     val scope = rememberCoroutineScope()
@@ -225,7 +231,8 @@ fun ProfileScreen(
             },
         )
     }
-    Column(modifier = modifier.fillMaxSize()) {
+    val wideHub = section == ProfileSection.HUB && LocalWindowShape.current.wide
+    Column(modifier = modifier.centered(if (wideHub) TwoColumnWidth else SingleColumnWidth)) {
         if (section != ProfileSection.HUB) BackHeader(section.title, onBack)
         Column(
             modifier = Modifier
@@ -233,7 +240,7 @@ fun ProfileScreen(
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp)
-                .padding(top = if (section == ProfileSection.HUB) 16.dp else 4.dp, bottom = 24.dp),
+                .padding(top = if (section == ProfileSection.HUB) 16.dp else 4.dp, bottom = 24.dp + LocalBarInset.current),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             when (section) {
@@ -400,8 +407,8 @@ private fun Hub(
     val s = state.settings
     val mascot = state.mascot.mascot
     Text(ProfileSection.HUB.title, style = MaterialTheme.typography.headlineLarge)
-    BentoBox {
-        val brand = LocalBrandPalette.current
+    val brand = LocalBrandPalette.current
+    val pet: @Composable () -> Unit = {
         BentoCell(modifier = Modifier.fillMaxWidth(), color = brand.heroEnd, contentColor = brand.onHero, onClick = onOpenPet) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(16.dp)) {
                 Image(painter = painterResource(mascotPortrait(mascot)), contentDescription = null, modifier = Modifier.size(84.dp))
@@ -412,13 +419,29 @@ private fun Hub(
                 FitIcon(FitIcons.CaretRight, modifier = Modifier.size(18.dp))
             }
         }
+    }
+    val stats: @Composable () -> Unit = {
         BentoCell(modifier = Modifier.fillMaxWidth()) {
-            Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                HubStat("體重", s.weightKg.clean(), "kg", Modifier.weight(1f))
-                HubStat("每日目標", "%,d".format(state.target.kcal), "大卡", Modifier.weight(1.2f))
-                HubStat("方向", goalLabel(s.goalType, s.weightGoalRestricted), "", Modifier.weight(1f))
+            val weight = s.weightKg.clean()
+            val kcal = "%,d".format(state.target.kcal)
+            val goal = goalLabel(s.goalType, s.weightGoalRestricted)
+            if (isLargeText()) {
+                // 字體放大時一行一項，數字和單位才不會被拆開。
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    HubLine("體重", "$weight kg")
+                    HubLine("每日目標", "$kcal 大卡")
+                    HubLine("方向", goal)
+                }
+            } else {
+                Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                    HubStat("體重", weight, "kg", Modifier.weight(1f))
+                    HubStat("每日目標", kcal, "大卡", Modifier.weight(1.2f))
+                    HubStat("方向", goal, "", Modifier.weight(1f))
+                }
             }
         }
+    }
+    val links: @Composable () -> Unit = {
         BentoCell(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(vertical = 8.dp)) {
                 LinkRow(FitIcons.Scales, "身體與目標", "體重、照片、健康同步") { onOpenSection(ProfileSection.BODY) }
@@ -429,6 +452,22 @@ private fun Hub(
                 LinkRow(FitIcons.GearSix, "設定", "主題、隱私、備份、更新") { onOpenSection(ProfileSection.SETTINGS) }
             }
         }
+    }
+    if (LocalWindowShape.current.wide) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(modifier = Modifier.weight(1f)) { BentoBox { pet(); stats() } }
+            Column(modifier = Modifier.weight(1f)) { BentoBox { links() } }
+        }
+    } else {
+        BentoBox { pet(); stats(); links() }
+    }
+}
+
+@Composable
+private fun HubLine(label: String, value: String) {
+    Column {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -482,7 +521,7 @@ internal fun SwitchRow(title: String, description: String, checked: Boolean, onC
             .padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
             Text(text = title, style = MaterialTheme.typography.bodyLarge)
             Text(
                 text = description,

@@ -1,5 +1,6 @@
 package app.fitbite.feature.friends
 
+import app.fitbite.core.designsystem.component.TextBox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row

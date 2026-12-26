@@ -1,9 +1,8 @@
 package app.fitbite.feature.diary
 
+import app.fitbite.core.designsystem.component.ChipGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -38,7 +36,7 @@ import app.fitbite.core.model.MealType
 import kotlin.math.roundToInt
 
 /** 滷味、鹽酥雞、超商、火鍋等外食模式：用份數快速估算一整餐的熱量。 */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun EatOutSheet(
     initialMeal: MealType,
@@ -72,20 +70,12 @@ internal fun EatOutSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(text = "外食估算", style = MaterialTheme.typography.headlineSmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Mode.entries.forEach { m ->
-                    FilterChip(selected = mode == m, onClick = { mode = m }, label = { Text(m.label) })
-                }
-            }
+            SegmentedSelector(Mode.entries.map { it to it.label }, mode, { mode = it })
 
             if (mode == Mode.HOTPOT) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionLabel("湯底")
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SoupBase.entries.forEach { s ->
-                            FilterChip(selected = soup == s, onClick = { soup = s }, label = { Text(s.label) })
-                        }
-                    }
+                    ChipGroup(SoupBase.entries.map { it to it.label }, setOf(soup), { soup = it })
                 }
             }
 

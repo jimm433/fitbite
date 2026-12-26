@@ -4,9 +4,7 @@ import app.fitbite.core.model.DayClock
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import androidx.compose.ui.graphics.Color
 import androidx.glance.ImageProvider
-import androidx.glance.color.ColorProvider
 import app.fitbite.core.data.OutfitStore
 import app.fitbite.core.mascot.dressFrame
 import kotlinx.coroutines.Dispatchers
@@ -64,6 +62,7 @@ internal data class WidgetData(
     val privacy: Boolean = false,
     val mealsLogged: Int = 0,
     val dressed: Bitmap? = null,
+    val colors: WidgetColors,
 ) {
     val kcalLabel: String
         get() = when {
@@ -116,6 +115,7 @@ internal suspend fun loadWidgetData(context: Context): WidgetData {
         waterMl = water,
         waterGoalMl = waterGoal,
         privacy = AppearanceRepository.getInstance(context).widgetPrivacy.first(),
+        colors = WidgetColors.load(context),
         mealsLogged = entries.map { it.mealType }.distinct().size,
         quests = DailyQuests.of(
             loggedBreakfast = entries.any { it.mealType == MealType.BREAKFAST },
@@ -131,11 +131,3 @@ internal suspend fun loadWidgetData(context: Context): WidgetData {
     val dressed = withContext(Dispatchers.Default) { Bitmap.createScaledBitmap(dressFrame(context, data.frame, outfit), 240, 240, true) }
     return data.copy(dressed = dressed)
 }
-
-internal val WidgetBg = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF1C1D20))
-internal val WidgetInk = ColorProvider(day = Color(0xFF17181A), night = Color(0xFFF5F5F6))
-internal val WidgetInkSoft = ColorProvider(day = Color(0xFF64676D), night = Color(0xFFAEB1B8))
-internal val WidgetTrack = ColorProvider(day = Color(0xFFE4E6E8), night = Color(0xFF3A3C42))
-internal val WidgetSage = ColorProvider(day = Color(0xFF17181A), night = Color(0xFFFFD83D))
-internal val WidgetSageContainer = ColorProvider(day = Color(0xFFFFD83D), night = Color(0xFF453C12))
-internal val WidgetOnSage = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF17181A))

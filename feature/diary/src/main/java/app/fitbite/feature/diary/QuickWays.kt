@@ -1,5 +1,6 @@
 package app.fitbite.feature.diary
 
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -122,6 +123,6 @@ private fun RowScope.WayTile(way: Way, onClick: () -> Unit) {
         ) {
             FitIcon(way.icon, modifier = Modifier.size(28.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
         }
-        Text(way.label, style = MaterialTheme.typography.labelMedium)
+        Text(way.label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
     }
 }

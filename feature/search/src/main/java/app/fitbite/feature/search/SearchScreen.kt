@@ -1,5 +1,8 @@
 package app.fitbite.feature.search
 
+import androidx.compose.foundation.verticalScroll
+import app.fitbite.core.designsystem.component.PillGrid
+import app.fitbite.core.designsystem.component.NoticeHost
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
@@ -8,8 +11,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,7 +36,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -155,7 +155,7 @@ fun SearchRoute(
             onClearHistory = viewModel::clearHistory,
             isSimilar = isSimilar,
         )
-        SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
+        NoticeHost(snackbar)
     }
 
     if (creating) {
@@ -191,7 +191,6 @@ fun SearchRoute(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SearchScreen(
     query: String,
@@ -280,19 +279,14 @@ fun SearchScreen(
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
-                query.isBlank() -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                query.isBlank() -> Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     MascotHint(
                         action = MascotAction.MEAL,
                         title = "今天想吃什麼？",
-                        body = "輸入食物名稱就能查熱量，也可以先點下面常吃的。",
+                        body = "輸入食物名稱，或點下面常吃的。",
                     )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        QUICK_PICKS.forEach { PillButton(text = it, onClick = { onQueryChange(it) }) }
-                    }
-                    Hint("外食、便當、早餐店這類常見餐點以一般份量估算（例如 1 碗、1 個）；食材以每 100 公克計，資料來自衛福部食藥署食品營養成分資料庫。包裝食品可以按搜尋框右邊的條碼圖示掃描。")
+                    PillGrid(QUICK_PICKS, onClick = { onQueryChange(QUICK_PICKS[it]) })
+                    Hint("份量是一般估算，資料來自衛福部食藥署。包裝食品可以掃條碼。")
                 }
                 results.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     MascotHint(
@@ -490,7 +484,7 @@ private fun MascotHint(action: MascotAction, title: String, body: String) {
 
 @Composable
 private fun Hint(text: String) {
-    Text(text = text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(text = text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 private fun Double?.fmt(): String = if (this == null) "—" else "${"%.1f".format(this).removeSuffix(".0")} g"

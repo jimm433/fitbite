@@ -11,6 +11,12 @@ enum class BrandStyle(val label: String) {
     LUNCHBOX("彩色便當"),
     PLAIN("留白"),
     ONSEN("卡卡湯屋"),
+    ;
+
+    companion object {
+        /** 從存起來的名稱找主題；沒選過或名稱已經不在就用預設的黑白黃便當。 */
+        fun of(name: String?): BrandStyle = entries.firstOrNull { it.name == name } ?: BENTO
+    }
 }
 
 /** 首頁的版面。 */

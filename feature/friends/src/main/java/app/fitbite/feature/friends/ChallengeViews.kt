@@ -1,5 +1,7 @@
 package app.fitbite.feature.friends
 
+import app.fitbite.core.designsystem.component.ThinBar
+import app.fitbite.core.designsystem.component.TextBox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -119,8 +120,8 @@ internal fun ChallengeCard(
                         modifier = Modifier.width(96.dp),
                         maxLines = 1,
                     )
-                    LinearProgressIndicator(
-                        progress = { done.toFloat() / challenge.days },
+                    ThinBar(
+                        fraction = done.toFloat() / challenge.days.coerceAtLeast(1),
                         modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                     )
                     Text("$done/${challenge.days}", style = MaterialTheme.typography.labelMedium)

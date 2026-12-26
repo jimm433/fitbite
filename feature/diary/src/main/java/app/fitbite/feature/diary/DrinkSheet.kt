@@ -1,16 +1,14 @@
 package app.fitbite.feature.diary
 
+import app.fitbite.core.designsystem.component.ChipGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -34,7 +32,7 @@ import app.fitbite.core.domain.DrinkCalculator.Topping
 import app.fitbite.core.model.MealType
 
 /** 手搖飲計算器：選飲料、杯量、甜度、冰塊與配料，估算熱量後記錄。 */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DrinkSheet(
     initialMeal: MealType,
@@ -69,11 +67,7 @@ internal fun DrinkSheet(
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SectionLabel("飲料")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Base.entries.forEach { b ->
-                        FilterChip(selected = base == b, onClick = { base = b }, label = { Text(b.label) })
-                    }
-                }
+                ChipGroup(Base.entries.map { it to it.label }, setOf(base), { base = it })
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -93,15 +87,11 @@ internal fun DrinkSheet(
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SectionLabel("加料（可複選）")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Topping.entries.forEach { t ->
-                        FilterChip(
-                            selected = t in toppings,
-                            onClick = { toppings = if (t in toppings) toppings - t else toppings + t },
-                            label = { Text("${t.label} +${t.kcal}") },
-                        )
-                    }
-                }
+                ChipGroup(
+                    options = Topping.entries.map { it to "${it.label} +${it.kcal}" },
+                    selected = toppings,
+                    onToggle = { toppings = if (it in toppings) toppings - it else toppings + it },
+                )
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

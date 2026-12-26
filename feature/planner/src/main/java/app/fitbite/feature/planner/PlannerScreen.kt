@@ -1,5 +1,14 @@
 package app.fitbite.feature.planner
 
+import app.fitbite.core.designsystem.component.NoticeHost
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
+import app.fitbite.core.designsystem.component.NumberInputBox
+import app.fitbite.core.designsystem.component.TextBox
+import app.fitbite.core.designsystem.component.FitIcons
+import app.fitbite.core.designsystem.component.FitIcon
+import app.fitbite.core.designsystem.component.BackHeader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,9 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -21,8 +28,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -71,21 +76,34 @@ fun PlannerRoute(
     val target by viewModel.targetKcal.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.PLAN) }
     var recipe by remember { mutableStateOf<Recipe?>(null) }
+    var picked by remember { mutableStateOf<PlanEntry?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
     recipe?.let { RecipeDialog(it, onDismiss = { recipe = null }) }
+    picked?.let { entry ->
+        PlanEntryDialog(
+            entry = entry,
+            onDismiss = { picked = null },
+            onSwap = {
+                viewModel.swap(entry)
+                picked = null
+            },
+            onRemove = {
+                viewModel.remove(entry)
+                picked = null
+            },
+        )
+    }
 
     Box(modifier = modifier.fillMaxSize().imePadding()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            IconButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp, top = 4.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-            }
+            BackHeader("飲食計畫", onBack)
             SegmentedSelector(
                 options = Tab.entries.map { it to it.label },
                 selected = tab,
                 onSelect = { tab = it },
-                modifier = Modifier.padding(horizontal = 24.dp),
+                modifier = Modifier.padding(horizontal = 20.dp),
             )
             when (tab) {
                 Tab.PLAN -> PlanTab(
@@ -93,13 +111,11 @@ fun PlannerRoute(
                     targetKcal = target,
                     today = viewModel.today,
                     onGenerate = viewModel::generate,
-                    onSwap = viewModel::swap,
-                    onRemove = viewModel::remove,
                     onEat = { entry ->
                         viewModel.eat(entry)
                         scope.launch { snackbar.showSnackbar("已把 ${entry.slot.name} 記進${entry.slot.meal.labelZh}") }
                     },
-                    onRecipe = { recipe = it },
+                    onPick = { picked = it },
                     onShop = {
                         viewModel.shopForPlan { n ->
                             if (n > 0) tab = Tab.SHOPPING
@@ -131,11 +147,11 @@ fun PlannerRoute(
                 )
             }
         }
-        SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
+        NoticeHost(snackbar)
     }
 }
 
-private val listPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 80.dp)
+private val listPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 80.dp)
 
 @Composable
 private fun PlanTab(
@@ -143,10 +159,8 @@ private fun PlanTab(
     targetKcal: Int?,
     today: Long,
     onGenerate: (WeekPlanner.Style) -> Unit,
-    onSwap: (PlanEntry) -> Unit,
-    onRemove: (PlanEntry) -> Unit,
     onEat: (PlanEntry) -> Unit,
-    onRecipe: (Recipe) -> Unit,
+    onPick: (PlanEntry) -> Unit,
     onShop: () -> Unit,
 ) {
     var style by rememberSaveable { mutableStateOf(WeekPlanner.Style.EAT_OUT) }
@@ -160,7 +174,8 @@ private fun PlanTab(
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
-                        text = "依每天約 ${targetKcal ?: "—"} 大卡分配三餐，避開你不吃的東西，同一道菜隔 3 天以上。留一點額度給點心和飲料也沒關係。",
+                        text = "依每天約 ${targetKcal?.let { "%,d".format(it) } ?: "—"} 大卡分配三餐，避開你不吃的東西，同一道菜隔 3 天以上。" +
+                            if (plan.isEmpty()) "" else "點一下餐點可以換一道或移除。",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -179,21 +194,18 @@ private fun PlanTab(
         plan.groupBy { it.slot.epochDay }.forEach { (day, entries) ->
             item(key = day) {
                 Panel {
-                    Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-                        Row(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
                             Text(dayLabel(day, today), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                             Text(
-                                "約 ${entries.sumOf { it.slot.kcal }} 大卡",
+                                "約 %,d 大卡".format(entries.sumOf { it.slot.kcal }),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         entries.sortedBy { it.slot.meal.ordinal }.forEach { entry ->
-                            HorizontalDivider(
-                                color = MaterialTheme.colorScheme.outlineVariant,
-                                modifier = Modifier.padding(top = 10.dp),
-                            )
-                            PlanRow(entry, canEat = day == today, onSwap, onRemove, onEat, onRecipe)
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            PlanRow(entry, canEat = day == today, onEat, onPick)
                         }
                     }
                 }
@@ -206,38 +218,26 @@ private fun PlanTab(
 private fun PlanRow(
     entry: PlanEntry,
     canEat: Boolean,
-    onSwap: (PlanEntry) -> Unit,
-    onRemove: (PlanEntry) -> Unit,
     onEat: (PlanEntry) -> Unit,
-    onRecipe: (Recipe) -> Unit,
+    onPick: (PlanEntry) -> Unit,
 ) {
-    val recipe = if (entry.slot.recipe) Recipes.byName(entry.slot.name) else null
-    Column(modifier = Modifier.padding(top = 10.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(enabled = recipe != null, onClickLabel = "看作法") { recipe?.let(onRecipe) },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                SectionLabel(entry.slot.meal.labelZh)
-                Text(entry.slot.name + if (recipe != null) "　看作法 ›" else "", style = MaterialTheme.typography.bodyLarge)
-            }
-            Text("${entry.slot.kcal}", style = MaterialTheme.typography.titleMedium)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClickLabel = "看內容或換一道") { onPick(entry) }
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            SectionLabel(entry.slot.meal.labelZh)
+            Text(entry.slot.name, style = MaterialTheme.typography.bodyLarge)
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (entry.done) {
-                Text(
-                    "✓ 已記錄",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(vertical = 12.dp),
-                )
-            } else {
-                if (canEat) TextButton(onClick = { onEat(entry) }) { Text("吃了，記下來") }
-                TextButton(onClick = { onSwap(entry) }) { Text("換一道") }
-                TextButton(onClick = { onRemove(entry) }) { Text("移除") }
-            }
+        Text("${entry.slot.kcal}", style = MaterialTheme.typography.titleMedium)
+        when {
+            entry.done -> Text("已記錄", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            canEat -> PillButton("吃了", { onEat(entry) }, filled = true)
+            else -> FitIcon(FitIcons.CaretRight, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -250,29 +250,41 @@ private fun ShoppingTab(
     onRemove: (ShoppingItem) -> Unit,
     onStore: () -> Unit,
 ) {
-    LazyColumn(contentPadding = listPadding, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    LazyColumn(contentPadding = listPadding, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { AddRow(nameLabel = "要買什麼", onAdd = onAdd) }
         if (items.isEmpty()) {
             item { Hint("清單是空的。可以自己加，或到「七日計畫」排自己煮的菜，再按「列出要買的食材」。") }
         }
-        items(items, key = { it.id }) { item ->
-            Row(
-                modifier = Modifier.fillMaxWidth().clickable { onCheck(item, !item.checked) },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Checkbox(checked = item.checked, onCheckedChange = { onCheck(item, it) })
-                Text(
-                    text = item.name,
-                    style = MaterialTheme.typography.bodyLarge,
-                    textDecoration = if (item.checked) TextDecoration.LineThrough else null,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(item.amount, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                RemoveButton(item.name) { onRemove(item) }
+        if (items.isNotEmpty()) {
+            item {
+                Panel {
+                    Column {
+                        items.forEachIndexed { i, item ->
+                            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onCheck(item, !item.checked) }
+                                    .padding(start = 8.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Checkbox(checked = item.checked, onCheckedChange = { onCheck(item, it) })
+                                Text(
+                                    text = item.name,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    textDecoration = if (item.checked) TextDecoration.LineThrough else null,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(item.amount, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                RemoveButton(item.name) { onRemove(item) }
+                            }
+                        }
+                    }
+                }
             }
         }
         if (items.any { it.checked }) {
-            item { PillButton("買好的放進冰箱", onStore, filled = true, modifier = Modifier.padding(top = 12.dp)) }
+            item { PillButton("買好的放進冰箱", onStore, filled = true) }
         }
     }
 }
@@ -299,7 +311,7 @@ private fun PantryTab(
             },
         )
     }
-    LazyColumn(contentPadding = listPadding, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    LazyColumn(contentPadding = listPadding, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { AddRow(nameLabel = "冰箱裡有什麼") { name, amount -> onSave(PantryItem(0, name.trim(), amount.trim(), null)) } }
         if (cookable.isNotEmpty()) {
             item {
@@ -325,27 +337,39 @@ private fun PantryTab(
             }
         }
         if (items.isEmpty()) item { Hint("把冰箱裡的食材加進來，就會告訴你能煮什麼，快到期的也會排在最前面。") }
-        items(items, key = { it.id }) { item ->
-            Row(
-                modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "設定到期日") { editing = item }.padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(item.name, style = MaterialTheme.typography.bodyLarge)
-                    val left = item.expiresOn?.let { it - today }
-                    Text(
-                        text = when {
-                            left == null -> "點一下設定到期日"
-                            left < 0 -> "過期 ${-left} 天了，丟掉比較安全"
-                            left == 0L -> "今天到期"
-                            else -> "還有 $left 天到期"
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (left != null && left <= 2) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+        if (items.isNotEmpty()) {
+            item {
+                Panel {
+                    Column {
+                        items.forEachIndexed { i, item ->
+                            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(onClickLabel = "設定到期日") { editing = item }
+                                    .padding(start = 20.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(item.name, style = MaterialTheme.typography.bodyLarge)
+                                    val left = item.expiresOn?.let { it - today }
+                                    Text(
+                                        text = when {
+                                            left == null -> "點一下設定到期日"
+                                            left < 0 -> "過期 ${-left} 天了，丟掉比較安全"
+                                            left == 0L -> "今天到期"
+                                            else -> "還有 $left 天到期"
+                                        },
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (left != null && left <= 2) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Text(item.amount, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                RemoveButton(item.name) { onRemove(item) }
+                            }
+                        }
+                    }
                 }
-                Text(item.amount, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                RemoveButton(item.name) { onRemove(item) }
             }
         }
     }
@@ -358,30 +382,19 @@ private fun AddRow(nameLabel: String, onAdd: (String, String) -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(bottom = 8.dp),
     ) {
-        OutlinedTextField(
-            value = name,
-            onValueChange = { name = it.take(20) },
-            label = { Text(nameLabel) },
-            singleLine = true,
-            modifier = Modifier.weight(1.6f),
-        )
-        OutlinedTextField(
-            value = amount,
-            onValueChange = { amount = it.take(12) },
-            label = { Text("數量") },
-            singleLine = true,
-            modifier = Modifier.weight(1f),
-        )
-        TextButton(
+        TextBox(name, { name = it.take(20) }, placeholder = nameLabel, modifier = Modifier.weight(1.8f))
+        TextBox(amount, { amount = it.take(12) }, placeholder = "數量", modifier = Modifier.weight(1f))
+        PillButton(
+            text = "加入",
             enabled = name.isNotBlank(),
+            filled = true,
             onClick = {
                 onAdd(name, amount)
                 name = ""
                 amount = ""
             },
-        ) { Text("加入") }
+        )
     }
 }
 
@@ -396,11 +409,12 @@ private fun ExpiryDialog(item: PantryItem, today: Long, onDismiss: () -> Unit, o
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(3, 7, 14).forEach { PillButton("$it 天", { days = "$it" }) }
                 }
-                OutlinedTextField(
+                NumberInputBox(
+                    label = "天數",
                     value = days,
                     onValueChange = { v -> days = v.filter { it.isDigit() }.take(4) },
-                    label = { Text("天數") },
-                    singleLine = true,
+                    unit = "天",
+                    placeholder = "7",
                 )
             }
         },
@@ -414,15 +428,36 @@ private fun RecipeDialog(recipe: Recipe, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(recipe.name) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("1 人份約 ${recipe.kcal} 大卡 · 蛋白質 ${recipe.proteinG} g · 碳水 ${recipe.carbG} g · 脂肪 ${recipe.fatG} g")
-                Text(recipe.ingredients.joinToString("\n") { "・${it.first} ${it.second}" })
-                Text(recipe.steps)
-                Text("營養是用食材估算的，調味多寡會有差。", style = MaterialTheme.typography.labelMedium)
+        text = { RecipeBody(recipe) },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("關閉") } },
+    )
+}
+
+@Composable
+private fun RecipeBody(recipe: Recipe) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+        Text("1 人份約 ${recipe.kcal} 大卡 · 蛋白質 ${recipe.proteinG} g · 碳水 ${recipe.carbG} g · 脂肪 ${recipe.fatG} g")
+        Text(recipe.ingredients.joinToString("\n") { "・${it.first} ${it.second}" })
+        Text(recipe.steps)
+        Text("營養是用食材估算的，調味多寡會有差。", style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+/** 點了計畫裡的一餐：自己煮的看作法，也可以換一道或移除。 */
+@Composable
+private fun PlanEntryDialog(entry: PlanEntry, onDismiss: () -> Unit, onSwap: () -> Unit, onRemove: () -> Unit) {
+    val recipe = if (entry.slot.recipe) Recipes.byName(entry.slot.name) else null
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(entry.slot.name) },
+        text = { if (recipe != null) RecipeBody(recipe) else Text("約 ${entry.slot.kcal} 大卡") },
+        confirmButton = { if (!entry.done) TextButton(onClick = onSwap) { Text("換一道") } },
+        dismissButton = {
+            Row {
+                if (!entry.done) TextButton(onClick = onRemove) { Text("移除") }
+                TextButton(onClick = onDismiss) { Text("關閉") }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("關閉") } },
     )
 }
 

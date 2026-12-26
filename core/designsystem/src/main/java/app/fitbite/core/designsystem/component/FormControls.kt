@@ -1,8 +1,13 @@
 package app.fitbite.core.designsystem.component
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.layout.Layout
+import app.fitbite.core.designsystem.theme.LocalBrandPalette
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
@@ -347,5 +352,54 @@ fun ToggleRow(
             Text(text = title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
             Text(text = description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+/** 一行文字的輸入框，提示字放在框裡。 */
+@Composable
+fun TextBox(value: String, onValueChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.secondary),
+        modifier = modifier,
+        decorationBox = { inner ->
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium)
+                    .padding(horizontal = 14.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                if (value.isEmpty()) {
+                    Text(
+                        placeholder,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+                inner()
+            }
+        },
+    )
+}
+
+/** 細長的進度條，[fraction] 是 0～1。 */
+@Composable
+fun ThinBar(
+    fraction: Float,
+    modifier: Modifier = Modifier,
+    fill: Color = LocalBrandPalette.current.heroRing,
+    track: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+) {
+    Canvas(modifier = modifier.fillMaxWidth().height(8.dp)) {
+        val r = CornerRadius(size.height / 2)
+        drawRoundRect(color = track, cornerRadius = r)
+        val w = size.width * fraction.coerceIn(0f, 1f)
+        if (w > 0f) drawRoundRect(color = fill, size = Size(w, size.height), cornerRadius = r)
     }
 }

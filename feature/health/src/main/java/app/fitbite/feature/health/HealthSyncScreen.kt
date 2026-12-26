@@ -1,5 +1,6 @@
 package app.fitbite.feature.health
 
+import app.fitbite.core.designsystem.component.BackHeader
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.collectAsState
 import app.fitbite.core.designsystem.component.OnHero
@@ -24,10 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -81,121 +78,28 @@ fun HealthSyncRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
             .verticalScroll(rememberScrollState())
             .padding(bottom = 32.dp),
     ) {
-        IconButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp, top = 4.dp)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-        }
+        BackHeader("健康資料同步", onBack)
         Column(
-            modifier = Modifier.padding(horizontal = 24.dp),
+            modifier = Modifier.padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Text(text = "健康資料同步", style = MaterialTheme.typography.headlineLarge)
-
-            val heroShape = MaterialTheme.shapes.extraLarge
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .cardShadow(heroShape)
-                    .heroBackground(heroShape),
-            ) {
-                OnHero {
-                    Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SectionLabel("目前狀態")
-                        when (val s = state) {
-                            null -> Text("讀取中…", style = MaterialTheme.typography.bodyLarge)
-                            HealthState.Unavailable -> {
-                                Text("這支手機還沒有 Health Connect", style = MaterialTheme.typography.titleMedium)
-                                Text(
-                                    text = "Android 14 以上已內建；較舊的系統可以從 Play 商店安裝。",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                PrimaryButton(text = "前往安裝", onClick = { openPlayStore(context) })
-                            }
-                            HealthState.NeedsPermission -> {
-                                Text("還沒授權 FitBite 讀取", style = MaterialTheme.typography.titleMedium)
-                                PrimaryButton(
-                                    text = "授權讀取",
-                                    onClick = { permissionLauncher.launch(repository.allPermissions) },
-                                )
-                            }
-                            is HealthState.Connected -> {
-                                Text("已連接 ✓", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    StatTile("👟 今天步數", "%,d".format(s.today.steps), Modifier.weight(1f))
-                                    StatTile("🔥 活動消耗", "${s.today.activeKcal} 大卡", Modifier.weight(1f))
-                                }
-                                val more = listOfNotNull(
-                                    s.today.sleepMinutes?.let { "😴 昨晚睡眠" to "${it / 60} 小時 ${it % 60} 分" },
-                                    s.today.exerciseMinutes?.let { "🏃 今天運動" to "$it 分鐘" },
-                                    s.today.distanceKm?.let { "📍 今天距離" to "%.1f 公里".format(it) },
-                                    s.today.averageBpm?.let { "❤️ 平均心率" to "$it 下／分" },
-                                    s.today.bodyFatPercent?.let { "🧍 最近體脂" to "%.1f%%".format(it) },
-                                )
-                                more.chunked(2).forEach { pair ->
-                                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        pair.forEach { (label, value) -> StatTile(label, value, Modifier.weight(1f)) }
-                                        if (pair.size == 1) Spacer(Modifier.weight(1f))
-                                    }
-                                }
-                                if (s.today.canGrantMore) {
-                                    PillButton(
-                                        text = "也顯示睡眠、運動、體脂",
-                                        onClick = { permissionLauncher.launch(repository.allPermissions) },
-                                    )
-                                }
-                                sync.lastReadMillis?.let {
-                                    Text(
-                                        text = "上次讀取：${it.asTime()}",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                s.today.latestWeightKg?.let { kg ->
-                                    val day = s.today.latestWeightDay
-                                    val dayLabel = day?.let {
-                                        java.time.LocalDate.ofEpochDay(it).let { d -> "（${d.monthValue}/${d.dayOfMonth}）" }
-                                    } ?: ""
-                                    Text(
-                                        text = "最近體重 %.1f kg%s".format(kg, dayLabel),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    if (day != null) {
-                                        val saved = history.any { it.epochDay == day && kotlin.math.abs(it.kg - kg) < 0.05 }
-                                        if (saved) {
-                                            Text(
-                                                text = "✓ 已在 FitBite 的體重紀錄裡",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                        } else {
-                                            PillButton(
-                                                text = "記進 FitBite 體重紀錄",
-                                                onClick = {
-                                                    scope.launch {
-                                                        val rounded = kotlin.math.round(kg * 10) / 10
-                                                        weights.record(day, rounded)
-                                                        // 是最新的一筆才同步個人資料，每日目標跟著重算。
-                                                        if (history.none { it.epochDay > day }) {
-                                                            profile.profile.first()?.let { p -> profile.save(p.copy(weightKg = rounded)) }
-                                                        }
-                                                    }
-                                                },
-                                            )
-                                        }
-                                    }
-                                }
-                                if (s.today.steps == 0L && s.today.activeKcal == 0) {
-                                    Text(
-                                        text = "數字都是 0？多半是 Samsung Health 還沒把資料同步到 Health Connect，照下面的步驟檢查一下。",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                    )
-                                }
-                            }
+            HealthStatusCard(
+                state = state,
+                lastReadMillis = sync.lastReadMillis,
+                history = history,
+                onInstall = { openPlayStore(context) },
+                onGrant = { permissionLauncher.launch(repository.allPermissions) },
+                onSaveWeight = { day, kg ->
+                    scope.launch {
+                        val rounded = kotlin.math.round(kg * 10) / 10
+                        weights.record(day, rounded)
+                        // 是最新的一筆才同步個人資料，每日目標跟著重算。
+                        if (history.none { it.epochDay > day }) {
+                            profile.profile.first()?.let { p -> profile.save(p.copy(weightKg = rounded)) }
                         }
                     }
-                }
-            }
+                },
+            )
 
             if (state is HealthState.Connected) {
                 Panel {
@@ -249,6 +153,115 @@ fun HealthSyncRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+/** 重點卡片：有沒有連上，以及今天讀到的數字。 */
+@Composable
+fun HealthStatusCard(
+    state: HealthState?,
+    lastReadMillis: Long?,
+    history: List<app.fitbite.core.data.WeighIn>,
+    onInstall: () -> Unit,
+    onGrant: () -> Unit,
+    onSaveWeight: (Long, Double) -> Unit,
+) {
+    val heroShape = MaterialTheme.shapes.extraLarge
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .cardShadow(heroShape)
+            .heroBackground(heroShape),
+    ) {
+        OnHero {
+            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionLabel("目前狀態")
+                when (val s = state) {
+                    null -> Text("讀取中…", style = MaterialTheme.typography.bodyLarge)
+                    HealthState.Unavailable -> {
+                        Text("這支手機還沒有 Health Connect", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "Android 14 以上已內建；較舊的系統可以從 Play 商店安裝。",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        PrimaryButton(text = "前往安裝", onClick = onInstall)
+                    }
+                    HealthState.NeedsPermission -> {
+                        Text("還沒授權 FitBite 讀取", style = MaterialTheme.typography.titleMedium)
+                        PrimaryButton(
+                            text = "授權讀取",
+                            onClick = onGrant,
+                        )
+                    }
+                    is HealthState.Connected -> {
+                        Text("已連接", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            StatTile("今天步數", "%,d".format(s.today.steps), Modifier.weight(1f))
+                            StatTile("活動消耗", "${s.today.activeKcal} 大卡", Modifier.weight(1f))
+                        }
+                        val more = listOfNotNull(
+                            s.today.sleepMinutes?.let { "昨晚睡眠" to "${it / 60} 小時 ${it % 60} 分" },
+                            s.today.exerciseMinutes?.let { "今天運動" to "$it 分鐘" },
+                            s.today.distanceKm?.let { "今天距離" to "%.1f 公里".format(it) },
+                            s.today.averageBpm?.let { "平均心率" to "$it 下／分" },
+                            s.today.bodyFatPercent?.let { "最近體脂" to "%.1f%%".format(it) },
+                        )
+                        more.chunked(2).forEach { pair ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                pair.forEach { (label, value) -> StatTile(label, value, Modifier.weight(1f)) }
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                        if (s.today.canGrantMore) {
+                            PillButton(
+                                text = "也顯示睡眠、運動、體脂",
+                                onClick = onGrant,
+                            )
+                        }
+                        lastReadMillis?.let {
+                            Text(
+                                text = "上次讀取：${it.asTime()}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        s.today.latestWeightKg?.let { kg ->
+                            val day = s.today.latestWeightDay
+                            val dayLabel = day?.let {
+                                java.time.LocalDate.ofEpochDay(it).let { d -> "（${d.monthValue}/${d.dayOfMonth}）" }
+                            } ?: ""
+                            Text(
+                                text = "最近體重 %.1f kg%s".format(kg, dayLabel),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (day != null) {
+                                val saved = history.any { it.epochDay == day && kotlin.math.abs(it.kg - kg) < 0.05 }
+                                if (saved) {
+                                    Text(
+                                        text = "已在 FitBite 的體重紀錄裡",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                } else {
+                                    PillButton(
+                                        text = "記進 FitBite 體重紀錄",
+                                        onClick = { onSaveWeight(day, kg) },
+                                    )
+                                }
+                            }
+                        }
+                        if (s.today.steps == 0L && s.today.activeKcal == 0) {
+                            Text(
+                                text = "數字都是 0？多半是 Samsung Health 還沒把資料同步到 Health Connect，照下面的步驟檢查一下。",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

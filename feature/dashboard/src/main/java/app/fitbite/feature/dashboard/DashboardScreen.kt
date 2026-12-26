@@ -1,5 +1,10 @@
 package app.fitbite.feature.dashboard
 
+import androidx.compose.foundation.layout.widthIn
+import app.fitbite.core.designsystem.component.isLargeText
+import app.fitbite.core.designsystem.component.TwoColumnWidth
+import app.fitbite.core.designsystem.component.LocalBarInset
+import app.fitbite.core.designsystem.component.LocalWindowShape
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -166,46 +171,85 @@ fun DashboardScreen(
     val list: @Composable () -> Unit = { TodayList(state, healthState, onOpenDiary, onAddMeal, onAddWater, onOpenHealth) }
     val nextMeal: @Composable (Color) -> Unit = { NextMealCell(state.nextMeal, state.dietSummary, onShuffleMeal, onOpenPlanner, it) }
 
+    val wide = LocalWindowShape.current.wide
+    val gap = Arrangement.spacedBy(12.dp)
     Column(
         modifier = modifier
             .fillMaxSize()
             .then(if (layout == HomeLayout.ONSEN) Modifier.skyBehindStatusBar() else Modifier)
             .verticalScroll(rememberScrollState())
-            .padding(top = if (layout == HomeLayout.ONSEN) 0.dp else 12.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(top = if (layout == HomeLayout.ONSEN) 0.dp else 12.dp, bottom = 24.dp + LocalBarInset.current),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = gap,
     ) {
         when (layout) {
-            HomeLayout.BENTO -> Column(margin, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Header(state.yesterdayLine)
-                notice()
-                BentoBox {
-                    CaloriesCell(state)
+            HomeLayout.BENTO -> {
+                val pet: @Composable () -> Unit = {
                     PetRow(state, healthState, pixelPet, onOpenPet, onRecord, onAddWater, onPet, onOpenHealth)
-                    MealsCell(state, onOpenDiary, onAddMeal)
-                    nextMeal(MaterialTheme.colorScheme.surface)
+                }
+                if (wide) TwoColumns(
+                    left = {
+                        Column(margin, verticalArrangement = gap) {
+                            Header(state.yesterdayLine)
+                            notice()
+                            BentoBox {
+                                CaloriesCell(state)
+                                MealsCell(state, onOpenDiary, onAddMeal)
+                                nextMeal(MaterialTheme.colorScheme.surface)
+                            }
+                        }
+                    },
+                    right = {
+                        Column(margin, verticalArrangement = gap) {
+                            BentoBox { pet() }
+                            bottomSlot()
+                        }
+                    },
+                ) else Column(margin, verticalArrangement = gap) {
+                    Header(state.yesterdayLine)
+                    notice()
+                    BentoBox {
+                        CaloriesCell(state)
+                        pet()
+                        MealsCell(state, onOpenDiary, onAddMeal)
+                        nextMeal(MaterialTheme.colorScheme.surface)
+                    }
+                    bottomSlot()
                 }
             }
 
-            HomeLayout.PLAIN -> {
-                Column(margin, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PlainHero(state, onOpenPet)
-                    notice()
+            else -> {
+                val plain = layout == HomeLayout.PLAIN
+                if (!plain) OnsenScene(state, onOpenPet)
+                val top: @Composable () -> Unit = {
+                    Column(margin, verticalArrangement = gap) {
+                        if (plain) PlainHero(state, onOpenPet) else MacroRow(state)
+                        notice()
+                    }
                 }
-                list()
-                Column(margin) { nextMeal(MaterialTheme.colorScheme.surfaceContainer) }
-            }
-
-            HomeLayout.ONSEN -> {
-                OnsenScene(state, onOpenPet)
-                Column(margin, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MacroRow(state)
-                    notice()
+                val next: @Composable () -> Unit = {
+                    Column(margin) { nextMeal(MaterialTheme.colorScheme.run { if (plain) surfaceContainer else tertiaryContainer }) }
                 }
-                list()
-                Column(margin) { nextMeal(MaterialTheme.colorScheme.tertiaryContainer) }
+                if (wide) TwoColumns(
+                    left = { top(); next() },
+                    right = { list(); Column(margin) { bottomSlot() } },
+                ) else {
+                    top()
+                    list()
+                    next()
+                    Column(margin) { bottomSlot() }
+                }
             }
         }
-        Column(margin) { bottomSlot() }
+    }
+}
+
+/** 寬螢幕的首頁：左右兩欄各自往下排。 */
+@Composable
+private fun TwoColumns(left: @Composable () -> Unit, right: @Composable () -> Unit) {
+    Row(modifier = Modifier.widthIn(max = TwoColumnWidth).fillMaxWidth()) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { left() }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { right() }
     }
 }
 
@@ -223,11 +267,24 @@ private fun PetRow(
 ) {
     val water: @Composable (Modifier) -> Unit = { WaterCell(state.waterMl, state.waterGoalMl, state.waterStreak, onAddWater, it) }
     val steps: @Composable (Modifier) -> Unit = { StepsCell(healthState, onOpenHealth, it) }
+    if (state.mascotVisible && isLargeText()) {
+        // 字體放大時並排會擠在一起：寵物機自己一排，喝水和走路在下面。
+        PetDevice(
+            state = state,
+            needs = petNeeds(state, healthState),
+            onOpen = onOpenPet,
+            onFeed = onRecord,
+            onDrink = { onAddWater(Hydration.CUP_ML) },
+            onPet = onPet,
+            pixelated = pixelPet,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
     Row(
         modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(BentoGap),
     ) {
-        if (state.mascotVisible) {
+        if (state.mascotVisible && !isLargeText()) {
             PetDevice(
                 state = state,
                 needs = petNeeds(state, healthState),
@@ -284,20 +341,20 @@ private fun CaloriesCell(state: DashboardUiState) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
             )
+            val macros: @Composable (Modifier) -> Unit = { modifier ->
+                Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MacroStat("蛋白質", state.consumedProteinG, state.target.proteinG, Modifier.weight(1f))
+                    MacroStat("碳水", state.consumedCarbG, state.target.carbG, Modifier.weight(1f))
+                    MacroStat("脂肪", state.consumedFatG, state.target.fatG, Modifier.weight(1f))
+                }
+            }
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(
                     "%,d".format(abs(remaining)),
                     style = MaterialTheme.typography.displayLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = 56.sp, lineHeight = 62.sp),
                     maxLines = 1,
                 )
-                Row(
-                    modifier = Modifier.weight(1f).padding(bottom = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    MacroStat("蛋白質", state.consumedProteinG, state.target.proteinG, Modifier.weight(1f))
-                    MacroStat("碳水", state.consumedCarbG, state.target.carbG, Modifier.weight(1f))
-                    MacroStat("脂肪", state.consumedFatG, state.target.fatG, Modifier.weight(1f))
-                }
+                if (!isLargeText()) macros(Modifier.weight(1f).padding(bottom = 8.dp))
             }
             Meter(
                 fraction = fractionOf(state.consumedKcal, state.target.kcal),
@@ -311,6 +368,7 @@ private fun CaloriesCell(state: DashboardUiState) {
                 color = colors.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp),
             )
+            if (isLargeText()) macros(Modifier.padding(top = 12.dp))
         }
     }
 }
@@ -353,7 +411,6 @@ private fun WaterCell(ml: Int, goalMl: Int, streak: Int, onAdd: (Int) -> Unit, m
                 if (streak >= 2) "喝水連 $streak 天" else "喝水",
                 style = MaterialTheme.typography.bodyMedium,
                 color = soft,
-                maxLines = 1,
             )
             Text("%,d".format(ml), style = MaterialTheme.typography.headlineSmall)
             Text("/ %,d ml".format(goalMl), style = MaterialTheme.typography.bodySmall, color = soft)
