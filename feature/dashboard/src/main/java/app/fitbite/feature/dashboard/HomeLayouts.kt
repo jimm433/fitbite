@@ -92,8 +92,8 @@ internal fun TodayList(
         }
         IconRow(
             icon = FitIcons.DropFill,
-            title = "喝水 %,d".format(state.waterMl),
-            subtitle = "目標 %,d ml".format(state.waterGoalMl) + if (state.waterStreak >= 2) "，連 ${state.waterStreak} 天" else "",
+            title = "喝水 %,d ml".format(state.waterMl),
+            subtitle = "目標 %,d".format(state.waterGoalMl) + if (state.waterStreak >= 2) "，連 ${state.waterStreak} 天" else "",
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { onAddWater(-Hydration.CUP_ML) }, enabled = state.waterMl > 0) {
