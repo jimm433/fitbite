@@ -57,6 +57,40 @@ object DrinkCalculator {
         return (liquid + toppings.sumOf { it.kcal }).roundToInt()
     }
 
+    /**
+     * 三大營養素估算，加總的熱量和 [kcal] 相同。純糖和茶湯算碳水；
+     * 鮮奶茶用牛奶、奶茶用奶精的大略比例；配料多半是澱粉，只有布丁和奶蓋有蛋白質和脂肪。
+     */
+    fun macros(base: Base, sugar: Sugar, ice: Ice, size: Size, toppings: Set<Topping>): DiaryMath.Macros {
+        val factor = size.ml / Size.LARGE.ml.toDouble() * ice.liquidFactor
+        val parts = listOf(
+            base.kcal * factor to baseShare(base),
+            FULL_SUGAR_KCAL_LARGE * sugar.ratio * factor to CARB_ONLY,
+        ) + toppings.map { it.kcal.toDouble() to toppingShare(it) }
+        return DiaryMath.Macros(
+            proteinG = parts.sumOf { (kcal, s) -> kcal * s.protein } / 4,
+            carbG = parts.sumOf { (kcal, s) -> kcal * (1 - s.protein - s.fat) } / 4,
+            fatG = parts.sumOf { (kcal, s) -> kcal * s.fat } / 9,
+        )
+    }
+
+    /** 蛋白質和脂肪各佔多少熱量，剩下的是碳水。 */
+    private data class Share(val protein: Double, val fat: Double)
+
+    private val CARB_ONLY = Share(0.0, 0.0)
+
+    private fun baseShare(base: Base): Share = when (base) {
+        Base.MILK_TEA -> Share(0.04, 0.50)
+        Base.FRESH_MILK_TEA -> Share(0.20, 0.50)
+        else -> CARB_ONLY
+    }
+
+    private fun toppingShare(topping: Topping): Share = when (topping) {
+        Topping.PUDDING -> Share(0.12, 0.28)
+        Topping.CREAM_CAP -> Share(0.06, 0.74)
+        else -> CARB_ONLY
+    }
+
     /** 記錄用的名稱，例如「珍珠鮮奶茶（大杯・半糖・少冰）」。 */
     fun name(base: Base, sugar: Sugar, ice: Ice, size: Size, toppings: Set<Topping>): String {
         val prefix = Topping.entries.filter { it in toppings }.joinToString("") { it.label }

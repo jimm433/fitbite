@@ -64,8 +64,9 @@ internal object PdfReport {
             pen.heading("重點")
             pen.text("有記錄 ${summary.loggedDays} 天，平均每天 ${summary.averageKcal?.let { "$it 大卡" } ?: "—"}" + if (target > 0) "（目標約 $target 大卡）" else "", 11f, INK)
             if (summary.loggedDays > 0) {
-                val totals = DiaryMath.totals(entries)
-                val n = summary.loggedDays
+                val finished = WeeklyReport.finishedDays(byDay.keys, end)
+                val totals = DiaryMath.totals(entries.filter { it.epochDay in finished })
+                val n = finished.size
                 pen.text(
                     "平均每天：蛋白質 ${totals.proteinG / n} g、碳水 ${totals.carbG / n} g、脂肪 ${totals.fatG / n} g",
                     11f, INK,

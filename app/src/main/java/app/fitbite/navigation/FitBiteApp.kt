@@ -103,6 +103,7 @@ import app.fitbite.feature.profile.ProfileRoute
 import app.fitbite.feature.profile.ProfileSection
 import app.fitbite.feature.profile.RoutineRoute
 import app.fitbite.feature.profile.WeightRoute
+import app.fitbite.feature.search.CustomFoodSheet
 import app.fitbite.feature.search.SearchRoute
 import java.time.LocalDate
 
@@ -148,11 +149,12 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
         navController.navigate(recordRoute(meal, day)) { launchSingleTop = true }
     }
     LaunchedEffect(requestedTab) {
-        // 小工具的「搜尋」現在是「記一筆」頁，不是分頁。
-        if (requestedTab == "search") {
-            openRecord(null, null)
-        } else {
-            openTab(TopLevelDestination.entries.firstOrNull { it.route == requestedTab } ?: return@LaunchedEffect)
+        // 「記一筆」和體重是子頁，不是分頁；用餐提醒會帶餐別，例如 "search:LUNCH"。
+        val request = requestedTab.orEmpty()
+        when (val page = request.substringBefore(':')) {
+            "search" -> openRecord(MealType.entries.firstOrNull { it.name == request.substringAfter(':', "") }, null)
+            "weight" -> navController.navigate(WEIGHT_ROUTE) { launchSingleTop = true }
+            else -> openTab(TopLevelDestination.entries.firstOrNull { it.route == page } ?: return@LaunchedEffect)
         }
         onTabOpened()
     }
@@ -263,7 +265,12 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                         BadgesRoute(onBack = back)
                     }
                     subPage(CUSTOM_FOODS_ROUTE) {
-                        CustomFoodsRoute(onBack = back)
+                        CustomFoodsRoute(
+                            onBack = back,
+                            editor = { food, onDismiss, onSave ->
+                                CustomFoodSheet(food.nameZh, onDismiss, onSave = { edited, _ -> onSave(edited) }, editing = food)
+                            },
+                        )
                     }
                     subPage(HEALTH_SYNC_ROUTE) {
                         HealthSyncRoute(onBack = back)

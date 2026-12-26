@@ -90,18 +90,35 @@ class DiaryViewModel(
         viewModelScope.launch { templateRepository.delete(template.id) }
     }
 
+    fun restoreTemplate(template: MealTemplate) {
+        viewModelScope.launch { templateRepository.save(template.name, template.items) }
+    }
+
+    /** 復原剛剛加的幾筆。 */
+    fun undoAdd(ids: List<Long>) {
+        viewModelScope.launch { ids.forEach { diary.delete(it) } }
+    }
+
     /** 把常用組合加到 [date] 的某一餐。 */
-    fun useTemplate(template: MealTemplate, meal: MealType, date: LocalDate) {
+    fun useTemplate(template: MealTemplate, meal: MealType, date: LocalDate, then: (List<Long>) -> Unit = {}) {
         val day = date.toEpochDay()
         viewModelScope.launch {
             val now = System.currentTimeMillis()
-            template.items.forEachIndexed { i, e ->
-                diary.add(e.copy(id = 0, epochDay = day, mealType = meal, createdAtMillis = now + i))
-            }
+            then(template.items.mapIndexed { i, e -> diary.add(e.copy(id = 0, epochDay = day, mealType = meal, createdAtMillis = now + i)) })
         }
     }
 
     private val date = MutableStateFlow(DayClock.today())
+
+    /** 上次看到的「今天」，用來發現換日。 */
+    private var knownToday = DayClock.today()
+
+    /** 回到畫面時檢查：原本停在今天、但已經換日了，就跳到新的今天；在看過去的日子則不動。 */
+    fun refreshToday() {
+        val now = DayClock.today()
+        if (now != knownToday && date.value == knownToday) date.value = now
+        knownToday = now
+    }
 
     private val target = profile.profile.map { settings ->
         settings?.let { NutritionCalculator.dailyTarget(it.toUserProfile(Year.now().value)).kcal }
@@ -126,7 +143,7 @@ class DiaryViewModel(
             entries = entries,
             totals = DiaryMath.totals(entries),
             targetKcal = targetKcal,
-            week = targetKcal?.let { WeeklyReport.summarize(kcalByDay, end, it, len) },
+            week = targetKcal?.let { WeeklyReport.summarize(kcalByDay, end, it, len, DayClock.today().toEpochDay()) },
             previousDay = previous,
             servingFoods = servingFoods(entries),
         )
@@ -147,7 +164,7 @@ class DiaryViewModel(
         .mapLatest { (d, len, settings) ->
             val goal = settings?.let { NutritionCalculator.dailyTarget(it.toUserProfile(Year.now().value)) } ?: return@mapLatest null
             val end = d.toEpochDay()
-            NutritionReport.of(diary.all(), end - (len - 1), end, goal)
+            NutritionReport.of(diary.all(), end - (len - 1), end, goal, DayClock.today().toEpochDay())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -206,20 +223,28 @@ class DiaryViewModel(
     }
 
     /** 把前一天同一餐的內容複製到目前這一天。 */
-    fun copyFromPreviousDay(meal: MealType) {
+    fun copyFromPreviousDay(meal: MealType, then: (List<Long>) -> Unit = {}) {
         val state = uiState.value ?: return
         val source = state.previousByMeal[meal].orEmpty()
         if (source.isEmpty()) return
         val day = state.date.toEpochDay()
         viewModelScope.launch {
             val now = System.currentTimeMillis()
-            source.forEachIndexed { i, e -> diary.add(e.copy(id = 0, epochDay = day, createdAtMillis = now + i)) }
+            then(source.mapIndexed { i, e -> diary.add(e.copy(id = 0, epochDay = day, createdAtMillis = now + i)) })
         }
     }
 
-    fun quickAdd(name: String, kcal: Double, mealType: MealType, macros: DiaryMath.Macros? = null, price: Int? = null, day: LocalDate = date.value) {
+    fun quickAdd(
+        name: String,
+        kcal: Double,
+        mealType: MealType,
+        macros: DiaryMath.Macros? = null,
+        price: Int? = null,
+        day: LocalDate = date.value,
+        then: (List<Long>) -> Unit = {},
+    ) {
         viewModelScope.launch {
-            diary.add(
+            val id = diary.add(
                 DiaryMath.quickEntry(
                     name = name,
                     kcal = kcal,
@@ -230,6 +255,7 @@ class DiaryViewModel(
                     price = price,
                 ),
             )
+            then(listOf(id))
         }
     }
 

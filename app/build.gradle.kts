@@ -58,6 +58,8 @@ android {
         unitTests {
             isIncludeAndroidResources = true
             all {
+                // 失敗時把原因寫進紀錄，不用另外下載報告。
+                it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
                 // 有設 SCREENS_DIR 時才輸出畫面截圖，平常只確認畫得出來。
                 System.getenv("SCREENS_DIR")?.let { dir ->
                     it.systemProperty("roborazzi.test.record", "true")

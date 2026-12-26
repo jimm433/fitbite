@@ -5,6 +5,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.model.DiaryEntry
 import app.fitbite.core.model.MealType
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +25,9 @@ interface DiaryRepository {
 
     /** 最近記錄過的資料庫食物（每種一筆，最新的那筆），手動輸入的熱量不算。 */
     fun recentFoods(limit: Int = 12): Flow<List<DiaryEntry>>
+
+    /** 最近手動記過的（外食估算、手搖飲、輸入熱量），同名只留最新一筆；沒取名的不算。 */
+    fun recentQuick(limit: Int = 12): Flow<List<DiaryEntry>>
 
     /** [fromEpochDay]～[toEpochDay] 每天的熱量合計，沒有紀錄的日子不會出現。 */
     fun dailyKcal(fromEpochDay: Long, toEpochDay: Long): Flow<Map<Long, Double>>
@@ -176,6 +180,23 @@ internal class SqliteDiaryRepository(private val helper: DiaryDatabaseHelper) : 
                 """.trimIndent(),
                 arrayOf(limit.toString()),
             ).use { c -> buildList { while (c.moveToNext()) add(c.toEntry()) } }.distinctBy { it.foodId }
+        }
+        .flowOn(Dispatchers.IO)
+
+    override fun recentQuick(limit: Int): Flow<List<DiaryEntry>> = version
+        .mapLatest {
+            helper.readableDatabase.rawQuery(
+                """
+                SELECT e.* FROM entry e
+                JOIN (SELECT name, MAX(created_at) AS latest FROM entry
+                      WHERE food_id IS NULL AND name != ? GROUP BY name) r
+                  ON e.name = r.name AND e.created_at = r.latest
+                WHERE e.food_id IS NULL
+                ORDER BY e.created_at DESC
+                LIMIT ?
+                """.trimIndent(),
+                arrayOf(DiaryMath.UNNAMED, limit.toString()),
+            ).use { c -> buildList { while (c.moveToNext()) add(c.toEntry()) } }.distinctBy { it.name }
         }
         .flowOn(Dispatchers.IO)
 

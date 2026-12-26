@@ -36,7 +36,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -55,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.fitbite.core.data.BarcodeLookup
+import app.fitbite.core.designsystem.component.AddButton
 import app.fitbite.core.designsystem.component.BackHeader
 import app.fitbite.core.designsystem.component.ChipGroup
 import app.fitbite.core.designsystem.component.FitIcon
@@ -71,8 +74,10 @@ import app.fitbite.core.domain.MealRoulette
 import app.fitbite.core.domain.Portion
 import app.fitbite.core.mascot.MascotAnimation
 import app.fitbite.core.model.DayClock
+import app.fitbite.core.model.DiaryEntry
 import app.fitbite.core.model.DietPrefs
 import app.fitbite.core.model.Food
+import app.fitbite.core.model.FoodSource
 import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.MascotAction
 import app.fitbite.core.model.MealType
@@ -91,22 +96,36 @@ fun SearchRoute(
     /** 要記到哪一天。 */
     day: LocalDate = DayClock.today(),
     /** 搜尋以外的快速記錄方式（外食、手搖飲、輸入熱量、常用組合）。 */
-    quickWays: @Composable (meal: MealType, onMessage: (String) -> Unit) -> Unit = { _, _ -> },
+    quickWays: @Composable (meal: MealType, onMessage: (message: String, undo: (() -> Unit)?) -> Unit) -> Unit = { _, _ -> },
     viewModel: SearchViewModel = viewModel(factory = SearchViewModel.Factory),
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()
     val results by viewModel.results.collectAsStateWithLifecycle()
     val recent by viewModel.recent.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    val recentQuick by viewModel.recentQuick.collectAsStateWithLifecycle()
+    val searching by viewModel.searching.collectAsStateWithLifecycle()
     val filters by viewModel.filters.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
     val isSimilar by viewModel.isSimilar.collectAsStateWithLifecycle()
     val diet by viewModel.diet.collectAsStateWithLifecycle()
-    var meal by rememberSaveable { mutableStateOf(initialMeal ?: DiaryMath.defaultMealType(DayClock.routineHour())) }
+    // 停在這頁時又從提醒點進來，餐別要換成提醒的那一餐。
+    var meal by rememberSaveable(initialMeal) { mutableStateOf(initialMeal ?: DiaryMath.defaultMealType(DayClock.routineHour())) }
     var selected by remember { mutableStateOf<RecentFood?>(null) }
     var creating by remember { mutableStateOf(false) }
+    // 掃了但查不到的條碼：自己填好後記在這個條碼上，下次掃就認得。
+    var newBarcode by remember { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf<RecentFood?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    // 加好後可以復原，按錯不用跑去日記刪。
+    val onAdded: (String, MealType, Long) -> Unit = { name, chosen, id ->
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val result = snackbar.showSnackbar("已把 $name 加入${chosen.labelZh}", actionLabel = "復原", duration = SnackbarDuration.Short)
+            if (result == SnackbarResult.ActionPerformed) viewModel.undoAdd(id)
+        }
+    }
     var scanning by remember { mutableStateOf(false) }
     val scanner = rememberLauncherForActivityResult(ScanContract()) { result ->
         val code = result.contents?.trim() ?: return@rememberLauncherForActivityResult
@@ -120,8 +139,9 @@ fun SearchRoute(
             when (r) {
                 is BarcodeLookup.Result.Found -> selected = RecentFood(r.food, Portion.defaultGrams(r.food))
                 BarcodeLookup.Result.NotFound -> {
+                    newBarcode = code
                     creating = true
-                    scope.launch { snackbar.showSnackbar("資料庫裡還沒有這個商品，照包裝上的營養標示填一次就好") }
+                    scope.launch { snackbar.showSnackbar("資料庫裡還沒有這個商品，照包裝上的營養標示填一次，下次掃就認得") }
                 }
                 BarcodeLookup.Result.Offline -> scope.launch { snackbar.showSnackbar("連不上網路，等等再掃一次") }
             }
@@ -134,7 +154,15 @@ fun SearchRoute(
             meal = meal,
             onMealChange = { meal = it },
             dayLabel = if (day == DayClock.today()) null else "${day.monthValue} 月 ${day.dayOfMonth} 日",
-            quickWays = { quickWays(meal) { scope.launch { snackbar.showSnackbar(it) } } },
+            quickWays = {
+                quickWays(meal) { message, undo ->
+                    scope.launch {
+                        snackbar.currentSnackbarData?.dismiss()
+                        val result = snackbar.showSnackbar(message, actionLabel = if (undo != null) "復原" else null, duration = SnackbarDuration.Short)
+                        if (result == SnackbarResult.ActionPerformed) undo?.invoke()
+                    }
+                }
+            },
             query = query,
             results = results,
             onQueryChange = viewModel::onQueryChange,
@@ -145,7 +173,16 @@ fun SearchRoute(
             recent = recent,
             favorites = favorites,
             onRecentClick = { selected = it },
-            onCreateCustom = { creating = true },
+            onRepeat = { r ->
+                viewModel.addToDiary(r.food, r.lastGrams, meal, r.lastPrice, day) { onAdded(r.food.nameZh, meal, it) }
+            },
+            recentQuick = recentQuick,
+            onRepeatQuick = { e -> viewModel.repeatQuick(e, meal, day) { onAdded(e.name, meal, it) } },
+            searching = searching,
+            onCreateCustom = {
+                newBarcode = null
+                creating = true
+            },
             onScan = { if (!scanning) scanner.launch(barcodeScanOptions()) },
             scanning = scanning,
             diet = diet,
@@ -164,7 +201,22 @@ fun SearchRoute(
             onDismiss = { creating = false },
             onSave = { food, grams ->
                 creating = false
-                viewModel.saveCustom(food, grams) { selected = it }
+                viewModel.saveCustom(food.copy(id = newBarcode?.let(BarcodeFood::idFor).orEmpty()), grams) { selected = it }
+            },
+        )
+    }
+
+    editing?.let { pick ->
+        CustomFoodSheet(
+            initialName = pick.food.nameZh,
+            editing = pick.food,
+            onDismiss = {
+                editing = null
+                selected = pick
+            },
+            onSave = { food, grams ->
+                editing = null
+                viewModel.saveCustom(food, grams) { selected = it.copy(lastPrice = pick.lastPrice) }
             },
         )
     }
@@ -175,17 +227,27 @@ fun SearchRoute(
             food = food,
             initialGrams = pick.lastGrams,
             initialMeal = meal,
+            initialPrice = pick.lastPrice,
             dietWarning = DietCheck.warning(food, diet),
             isFavorite = favorites.any { it.food.id == food.id },
             onFavoriteChange = { fav, grams ->
                 viewModel.setFavorite(food, grams, fav)
                 scope.launch { snackbar.showSnackbar(if (fav) "已收藏 ${food.nameZh}（${grams.roundToInt()} g）" else "已取消收藏") }
             },
+            onEdit = if (food.source == FoodSource.USER) {
+                {
+                    selected = null
+                    editing = pick
+                }
+            } else {
+                null
+            },
             onDismiss = { selected = null },
             onAdd = { grams, chosenMeal, price ->
-                viewModel.addToDiary(food, grams, chosenMeal, price, day)
+                viewModel.addToDiary(food, grams, chosenMeal, price, day) { onAdded(food.nameZh, chosenMeal, it) }
                 selected = null
-                scope.launch { snackbar.showSnackbar("已把 ${food.nameZh} 加入${chosenMeal.labelZh}") }
+                // 同一餐常常不只一樣：留在這頁，清掉關鍵字接著找下一樣。
+                viewModel.onQueryChange("")
             },
         )
     }
@@ -201,6 +263,12 @@ fun SearchScreen(
     recent: List<RecentFood> = emptyList(),
     favorites: List<RecentFood> = emptyList(),
     onRecentClick: (RecentFood) -> Unit = {},
+    /** 照上次的份量直接再記一次。 */
+    onRepeat: (RecentFood) -> Unit = {},
+    recentQuick: List<DiaryEntry> = emptyList(),
+    onRepeatQuick: (DiaryEntry) -> Unit = {},
+    /** 還在找，先不要說找不到。 */
+    searching: Boolean = false,
     onCreateCustom: () -> Unit = {},
     onScan: () -> Unit = {},
     scanning: Boolean = false,
@@ -219,6 +287,7 @@ fun SearchScreen(
     quickWays: @Composable () -> Unit = {},
 ) {
     BackHandler(enabled = query.isNotEmpty()) { onQueryChange("") }
+    val eaten = remember(recent, recentQuick, favorites) { Eaten.merge(recent, recentQuick, favorites) }
     Column(modifier = modifier.fillMaxSize()) {
         BackHeader(title = if (dayLabel == null) "記一筆" else "記到 $dayLabel", onBack = onBack) {
             MealPicker(meal, onMealChange)
@@ -237,16 +306,17 @@ fun SearchScreen(
                     options = FoodFilter.entries.map { it to it.labelZh },
                     selected = filters,
                     onToggle = onToggleFilter,
+                    maxColumns = 5,
                     modifier = Modifier.padding(bottom = 4.dp),
                 )
             } else if (history.isNotEmpty()) {
                 SearchHistoryRow(history, onPick = onQueryChange, onClear = onClearHistory)
             }
             when {
-                query.isBlank() && (recent.isNotEmpty() || favorites.isNotEmpty()) -> LazyColumn(
+                query.isBlank() && (recent.isNotEmpty() || favorites.isNotEmpty() || recentQuick.isNotEmpty()) -> LazyColumn(
                     contentPadding = PaddingValues(bottom = 24.dp),
                 ) {
-                    item {
+                    if (recent.isNotEmpty() || favorites.isNotEmpty()) item {
                         var last by remember { mutableStateOf<RecentFood?>(null) }
                         PillButton(
                             text = "不知道吃什麼？幫我挑一個",
@@ -262,20 +332,20 @@ fun SearchScreen(
                     if (favorites.isNotEmpty()) {
                         item { ListLabel("收藏") }
                         items(favorites, key = { "fav-" + it.food.id }) { r ->
-                            FoodRow(r.food, onClick = { onRecentClick(r) }, lastGrams = r.lastGrams, gramsPrefix = "常用", warning = DietCheck.warning(r.food, diet))
+                            RecentFoodRow(r, "常用", DietCheck.warning(r.food, diet), onClick = { onRecentClick(r) }, onRepeat = { onRepeat(r) })
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         }
                     }
-                    if (recent.isNotEmpty()) item {
-                        Text(
-                            text = "最近吃過",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
-                        )
-                    }
-                    items(recent, key = { "recent-" + it.food.id }) { r ->
-                        FoodRow(r.food, onClick = { onRecentClick(r) }, lastGrams = r.lastGrams, warning = DietCheck.warning(r.food, diet))
+                    if (eaten.isNotEmpty()) item { ListLabel("最近吃過，按＋照上次的份量再記一次") }
+                    items(eaten, key = { it.key }) { row ->
+                        when (row) {
+                            is Eaten.FromFood -> RecentFoodRow(
+                                row.recent, "上次", DietCheck.warning(row.recent.food, diet),
+                                onClick = { onRecentClick(row.recent) },
+                                onRepeat = { onRepeat(row.recent) },
+                            )
+                            is Eaten.Quick -> RepeatRow(row.entry.name, "自己記的", row.entry.kcal, null, onClick = null) { onRepeatQuick(row.entry) }
+                        }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
@@ -288,6 +358,7 @@ fun SearchScreen(
                     PillGrid(QUICK_PICKS, onClick = { onQueryChange(QUICK_PICKS[it]) })
                     Hint("份量是一般估算，資料來自衛福部食藥署。包裝食品可以掃條碼。")
                 }
+                results.isEmpty() && searching -> Unit
                 results.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     MascotHint(
                         action = MascotAction.WAVE,
@@ -400,13 +471,7 @@ private fun SearchField(
 }
 
 @Composable
-private fun FoodRow(
-    food: Food,
-    onClick: () -> Unit,
-    lastGrams: Double? = null,
-    gramsPrefix: String = "上次",
-    warning: String? = null,
-) {
+private fun FoodRow(food: Food, onClick: () -> Unit, warning: String? = null) {
     Row(
         modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "加入紀錄", onClick = onClick).padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -415,7 +480,6 @@ private fun FoodRow(
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(text = food.nameZh, style = MaterialTheme.typography.titleMedium)
             val sub = listOfNotNull(
-                lastGrams?.let { "$gramsPrefix ${Portion.describe(food, it)}" },
                 food.alias.takeIf { it.isNotBlank() && it != food.nameZh },
                 food.category.takeIf { it.isNotBlank() },
             ).joinToString(" · ")
@@ -434,7 +498,7 @@ private fun FoodRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (warning != null) {
-                Text(text = "⚠️ $warning", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
+                Text(text = warning, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
             }
         }
         Column(horizontalAlignment = Alignment.End) {
@@ -446,6 +510,66 @@ private fun FoodRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+/** 「最近吃過」的一列：資料庫的食物，或自己手動記的。 */
+private sealed interface Eaten {
+    val key: String
+    val at: Long
+
+    data class FromFood(val recent: RecentFood) : Eaten {
+        override val key get() = "recent-" + recent.food.id
+        override val at get() = recent.lastAt
+    }
+
+    data class Quick(val entry: DiaryEntry) : Eaten {
+        override val key get() = "quick-" + entry.name
+        override val at get() = entry.createdAtMillis
+    }
+
+    companion object {
+        /** 兩種混在一起，最近的在前；收藏的已經列在上面，不再重複。 */
+        fun merge(foods: List<RecentFood>, quick: List<DiaryEntry>, favorites: List<RecentFood>): List<Eaten> {
+            val listed = favorites.map { it.food.id }.toSet()
+            return (foods.filter { it.food.id !in listed }.map(::FromFood) + quick.map(::Quick)).sortedByDescending { it.at }
+        }
+    }
+}
+
+@Composable
+private fun RecentFoodRow(recent: RecentFood, prefix: String, warning: String?, onClick: () -> Unit, onRepeat: () -> Unit) = RepeatRow(
+    name = recent.food.nameZh,
+    detail = "$prefix ${Portion.describe(recent.food, recent.lastGrams)}",
+    kcal = recent.food.kcalPer100g * recent.lastGrams / 100,
+    warning = warning,
+    onClick = onClick,
+    onRepeat = onRepeat,
+)
+
+/** 吃過的一列：熱量是上次那個份量的，右邊「＋」一按就記好；點其他地方可以改份量。 */
+@Composable
+private fun RepeatRow(name: String, detail: String, kcal: Double, warning: String?, onClick: (() -> Unit)?, onRepeat: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClickLabel = "改份量再加", onClick = onClick) else Modifier)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(text = name, style = MaterialTheme.typography.titleMedium)
+            Text(text = detail, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (warning != null) {
+                Text(text = warning, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
+            }
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(text = "${kcal.roundToInt()}", style = MaterialTheme.typography.titleLarge)
+            Text(text = "大卡", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        AddButton("再記一次 $name", onRepeat, filled = false)
     }
 }
 

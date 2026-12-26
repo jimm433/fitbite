@@ -160,7 +160,7 @@ class ScreensTest {
     @Composable
     private fun Record(recent: List<RecentFood>) =
         SearchScreen(query = "", results = emptyList(), onQueryChange = {}, recent = recent, meal = MealType.LATE_NIGHT,
-            quickWays = { QuickWays(MealType.DINNER, today, onMessage = {}) })
+            quickWays = { QuickWays(MealType.DINNER, today, onMessage = { _, _ -> }) })
 
     @Test
     fun recordFirstTime() {
@@ -348,8 +348,11 @@ class ScreensTest {
 
     @Test
     fun record() = shoot("record") {
-        SearchScreen(query = "", results = emptyList(), onQueryChange = {}, recent = foods.map { RecentFood(it, it.servingG!!) }, meal = MealType.DINNER,
-            quickWays = { QuickWays(MealType.DINNER, today, onMessage = {}) })
+        SearchScreen(query = "", results = emptyList(), onQueryChange = {}, meal = MealType.DINNER,
+            recent = foods.mapIndexed { i, f -> RecentFood(f, f.servingG!!, lastAt = 10L - i) },
+            recentQuick = listOf(entries[0].copy(name = "大杯珍珠奶茶（半糖少冰）", kcal = 520.0, createdAtMillis = 9)),
+            favorites = listOf(RecentFood(foods[1], 110.0)),
+            quickWays = { QuickWays(MealType.DINNER, today, onMessage = { _, _ -> }) })
     }
 
     @Test

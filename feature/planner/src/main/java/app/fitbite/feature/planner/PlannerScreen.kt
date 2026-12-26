@@ -28,7 +28,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -79,6 +81,13 @@ fun PlannerRoute(
     var picked by remember { mutableStateOf<PlanEntry?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val say: (String, (() -> Unit)?) -> Unit = { message, undo ->
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val result = snackbar.showSnackbar(message, actionLabel = if (undo != null) "復原" else null, duration = SnackbarDuration.Short)
+            if (result == SnackbarResult.ActionPerformed) undo?.invoke()
+        }
+    }
 
     recipe?.let { RecipeDialog(it, onDismiss = { recipe = null }) }
     picked?.let { entry ->
@@ -86,11 +95,12 @@ fun PlannerRoute(
             entry = entry,
             onDismiss = { picked = null },
             onSwap = {
-                viewModel.swap(entry)
+                viewModel.swap(entry) { say("沒有其他合適的可以換", null) }
                 picked = null
             },
             onRemove = {
                 viewModel.remove(entry)
+                say("已移除 ${entry.slot.name}") { viewModel.restore(entry) }
                 picked = null
             },
         )
@@ -110,16 +120,15 @@ fun PlannerRoute(
                     plan = plan,
                     targetKcal = target,
                     today = viewModel.today,
-                    onGenerate = viewModel::generate,
+                    onGenerate = { style -> viewModel.generate(style) { undo -> say("重新排好了，已經吃過的留著", undo) } },
                     onEat = { entry ->
-                        viewModel.eat(entry)
-                        scope.launch { snackbar.showSnackbar("已把 ${entry.slot.name} 記進${entry.slot.meal.labelZh}") }
+                        viewModel.eat(entry) { undo -> say("已把 ${entry.slot.name} 記進${entry.slot.meal.labelZh}", undo) }
                     },
                     onPick = { picked = it },
                     onShop = {
                         viewModel.shopForPlan { n ->
                             if (n > 0) tab = Tab.SHOPPING
-                            scope.launch { snackbar.showSnackbar(if (n > 0) "加了 $n 樣到採購清單" else "食材冰箱都有了") }
+                            say(if (n > 0) "加了 $n 樣到採購清單" else "食材冰箱都有了", null)
                         }
                     },
                 )
@@ -127,10 +136,13 @@ fun PlannerRoute(
                     items = shopping,
                     onAdd = viewModel::addShopping,
                     onCheck = viewModel::setChecked,
-                    onRemove = viewModel::removeShopping,
+                    onRemove = {
+                        viewModel.removeShopping(it)
+                        say("已刪除 ${it.name}") { viewModel.restoreShopping(it) }
+                    },
                     onStore = {
                         viewModel.checkedToPantry()
-                        scope.launch { snackbar.showSnackbar("已放進冰箱") }
+                        say("已放進冰箱", null)
                     },
                 )
                 Tab.PANTRY -> PantryTab(
@@ -138,11 +150,14 @@ fun PlannerRoute(
                     today = viewModel.today,
                     cookable = cookable,
                     onSave = viewModel::savePantry,
-                    onRemove = viewModel::removePantry,
+                    onRemove = {
+                        viewModel.removePantry(it)
+                        say("已刪除 ${it.name}") { viewModel.restorePantry(it) }
+                    },
                     onRecipe = { recipe = it },
                     onShopMissing = { r, missing ->
                         viewModel.shopFor(r, missing)
-                        scope.launch { snackbar.showSnackbar("缺的食材已加到採購清單") }
+                        say("缺的食材已加到採購清單", null)
                     },
                 )
             }
@@ -163,19 +178,27 @@ private fun PlanTab(
     onPick: (PlanEntry) -> Unit,
     onShop: () -> Unit,
 ) {
-    var style by rememberSaveable { mutableStateOf(WeekPlanner.Style.EAT_OUT) }
     if (plan == null) return
+    var style by rememberSaveable { mutableStateOf(WeekPlanner.styleOf(plan.map { it.slot })) }
+    // 排好之後最上面留給今天要吃什麼，要重排再打開。
+    var arranging by rememberSaveable { mutableStateOf(false) }
     LazyColumn(contentPadding = listPadding, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        item {
+        if (plan.isNotEmpty()) item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PillButton(if (arranging) "先不排" else "重新排", { arranging = !arranging })
+                if (plan.any { it.slot.recipe && !it.done }) PillButton("列出要買的食材", onShop)
+            }
+        }
+        if (plan.isEmpty() || arranging) item {
             Panel {
                 Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        text = if (plan.isEmpty()) "幫你排接下來 7 天" else "想重新排嗎？",
+                        text = if (plan.isEmpty()) "幫你排接下來 7 天" else "重新排接下來 7 天",
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
                         text = "依每天約 ${targetKcal?.let { "%,d".format(it) } ?: "—"} 大卡分配三餐，避開你不吃的東西，同一道菜隔 3 天以上。" +
-                            if (plan.isEmpty()) "" else "點一下餐點可以換一道或移除。",
+                            if (plan.isEmpty()) "" else "已經吃過的會留著；只想換一餐的話，點那一餐就好。",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -184,10 +207,14 @@ private fun PlanTab(
                         selected = style,
                         onSelect = { style = it },
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PillButton(if (plan.isEmpty()) "排計畫" else "重新排", { onGenerate(style) }, filled = true)
-                        if (plan.any { it.slot.recipe && !it.done }) PillButton("列出要買的食材", onShop)
-                    }
+                    PillButton(
+                        text = "排計畫",
+                        onClick = {
+                            arranging = false
+                            onGenerate(style)
+                        },
+                        filled = true,
+                    )
                 }
             }
         }

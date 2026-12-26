@@ -7,7 +7,7 @@ import app.fitbite.core.model.FoodSource
 enum class FoodFilter(val labelZh: String) {
     EAT_OUT("外食"),
     INGREDIENT("食材"),
-    MINE("我新增的"),
+    MINE("我的"),
     HIGH_PROTEIN("高蛋白"),
     LOW_KCAL("低熱量"),
     ;

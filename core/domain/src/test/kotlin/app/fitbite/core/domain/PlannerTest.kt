@@ -58,6 +58,13 @@ class PlannerTest {
         assertEquals(setOf(monday + 5, monday + 6), plan.map { it.epochDay }.toSet())
     }
 
+    @Test fun remembersStyleOfExistingPlan() {
+        val plan = cook()
+        assertEquals(WeekPlanner.Style.COOK, WeekPlanner.styleOf(plan))
+        assertEquals(WeekPlanner.Style.MIXED, WeekPlanner.styleOf(plan.mapIndexed { i, s -> if (i == 0) s.copy(recipe = false) else s }))
+        assertEquals(WeekPlanner.Style.EAT_OUT, WeekPlanner.styleOf(emptyList()))
+    }
+
     @Test fun shoppingMergesAndSkipsPantry() {
         val lines = ShoppingList.merge(listOf("雞蛋" to "2 顆", "雞蛋" to "1 顆", "香蕉" to "1 根", "香蕉" to "半根"))
         assertEquals(listOf(ShoppingList.Line("雞蛋", "3 顆"), ShoppingList.Line("香蕉", "1 根＋半根")), lines)

@@ -26,8 +26,11 @@ object NutritionReport {
         val tips: List<String>,
     )
 
-    fun of(entries: List<DiaryEntry>, fromDay: Long, toDay: Long, target: NutritionTarget): Summary? {
-        val inRange = entries.filter { it.epochDay in fromDay..toDay }
+    fun of(entries: List<DiaryEntry>, fromDay: Long, toDay: Long, target: NutritionTarget, today: Long = Long.MIN_VALUE): Summary? {
+        val all = entries.filter { it.epochDay in fromDay..toDay }
+        // 今天還沒吃完，有其他日子可以算時先不算進平均。
+        val finished = WeeklyReport.finishedDays(all.map { it.epochDay }, today)
+        val inRange = all.filter { it.epochDay in finished }
         val days = inRange.map { it.epochDay }.distinct()
         if (days.isEmpty()) return null
         val n = days.size.toDouble()

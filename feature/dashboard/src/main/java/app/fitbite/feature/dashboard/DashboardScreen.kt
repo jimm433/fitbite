@@ -1,5 +1,11 @@
 package app.fitbite.feature.dashboard
 
+import app.fitbite.core.domain.DiaryMath
+import app.fitbite.core.designsystem.component.NoticeHost
+import app.fitbite.core.data.PlanEntry
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.foundation.layout.widthIn
 import app.fitbite.core.designsystem.component.isLargeText
 import app.fitbite.core.designsystem.component.TwoColumnWidth
@@ -110,26 +116,43 @@ fun DashboardRoute(
     val context = LocalContext.current
     val pixelPet by remember { AppearanceRepository.getInstance(context).pixelPet }.collectAsStateWithLifecycle(initialValue = true)
 
-    state?.let {
-        DashboardScreen(
-            state = it,
-            healthState = healthState,
-            onOpenDiary = onOpenDiary,
-            onAddMeal = onAddMeal,
-            onRecord = onRecord,
-            onOpenPet = onOpenPet,
-            onOpenHealth = onOpenHealth,
-            onAddWater = viewModel::addWater,
-            onPet = viewModel::petMascot,
-            pixelPet = pixelPet,
-            onOpenPlanner = onOpenPlanner,
-            onShuffleMeal = viewModel::shuffleNextMeal,
-            onAnswerAdjust = viewModel::answerAdjust,
-            onDismissLowIntake = viewModel::dismissLowIntake,
-            modifier = modifier,
-            newsSlot = newsSlot,
-            bottomSlot = bottomSlot,
-        )
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val notify: (String, () -> Unit) -> Unit = { message, undo ->
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val result = snackbar.showSnackbar(message, actionLabel = "復原", duration = SnackbarDuration.Short)
+            if (result == SnackbarResult.ActionPerformed) undo()
+        }
+    }
+
+    Box(modifier.fillMaxSize()) {
+        state?.let {
+            DashboardScreen(
+                state = it,
+                healthState = healthState,
+                onOpenDiary = onOpenDiary,
+                onAddMeal = onAddMeal,
+                onRecord = onRecord,
+                onOpenPet = onOpenPet,
+                onOpenHealth = onOpenHealth,
+                onAddWater = viewModel::addWater,
+                onPet = viewModel::petMascot,
+                pixelPet = pixelPet,
+                onOpenPlanner = onOpenPlanner,
+                onShuffleMeal = viewModel::shuffleNextMeal,
+                onAnswerAdjust = viewModel::answerAdjust,
+                onDismissLowIntake = viewModel::dismissLowIntake,
+                onLogMeal = { picks, name ->
+                    val meal = it.nextMeal?.meal ?: DiaryMath.defaultMealType(it.hour)
+                    viewModel.log(picks, meal) { undo -> notify("已把 $name 記到${meal.labelZh}", undo) }
+                },
+                onEatPlanned = { p -> viewModel.eatPlanned(p) { undo -> notify("已把 ${p.slot.name} 記到${p.slot.meal.labelZh}", undo) } },
+                newsSlot = newsSlot,
+                bottomSlot = bottomSlot,
+            )
+        }
+        NoticeHost(snackbar)
     }
 }
 
@@ -154,6 +177,8 @@ fun DashboardScreen(
     onOpenPlanner: () -> Unit = {},
     onAnswerAdjust: (TargetAdjust.Proposal, Boolean) -> Unit = { _, _ -> },
     onDismissLowIntake: () -> Unit = {},
+    onLogMeal: (List<MealPick>, String) -> Unit = { _, _ -> },
+    onEatPlanned: (PlanEntry) -> Unit = {},
     newsSlot: @Composable () -> Unit = {},
     bottomSlot: @Composable () -> Unit = {},
 ) {
@@ -169,7 +194,9 @@ fun DashboardScreen(
         }
     }
     val list: @Composable () -> Unit = { TodayList(state, healthState, onOpenDiary, onAddMeal, onAddWater, onOpenHealth) }
-    val nextMeal: @Composable (Color) -> Unit = { NextMealCell(state.nextMeal, state.dietSummary, onShuffleMeal, onOpenPlanner, it) }
+    val nextMeal: @Composable (Color) -> Unit = {
+        NextMealCell(state.nextMeal, state.planned, state.dietSummary, onShuffleMeal, onOpenPlanner, onLogMeal, onEatPlanned, it)
+    }
 
     val wide = LocalWindowShape.current.wide
     val gap = Arrangement.spacedBy(12.dp)

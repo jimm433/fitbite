@@ -7,6 +7,7 @@ import app.fitbite.core.designsystem.component.TwoColumnWidth
 import app.fitbite.core.designsystem.component.LocalBarInset
 import app.fitbite.core.designsystem.component.LocalWindowShape
 import app.fitbite.core.designsystem.component.NoticeHost
+import app.fitbite.core.designsystem.component.PickDateDialog
 import app.fitbite.core.model.DayClock
 import app.fitbite.core.designsystem.component.cardShadow
 import app.fitbite.core.designsystem.component.AddButton
@@ -40,14 +41,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import java.time.ZoneOffset
-import java.time.Instant
 import androidx.compose.ui.draw.clip
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DatePicker
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.fitbite.core.domain.DiaryMath
@@ -87,9 +82,16 @@ fun DiaryRoute(
     val budget by viewModel.dailyBudget.collectAsStateWithLifecycle()
     var savingTemplateFor by remember { mutableStateOf<MealType?>(null) }
 
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refreshToday()
+        onPauseOrDispose { }
+    }
+
     val deleteWithUndo: (DiaryEntry) -> Unit = { entry ->
         viewModel.delete(entry)
         scope.launch {
+            // 連續刪好幾筆時，提示要跟上最新的那筆。
+            snackbar.currentSnackbarData?.dismiss()
             val result = snackbar.showSnackbar(
                 message = "已刪除 ${entry.name}",
                 actionLabel = "復原",
@@ -108,7 +110,14 @@ fun DiaryRoute(
                 onAddFood = { onAddFood(it, s.date) },
                 onDelete = deleteWithUndo,
                 onEdit = { editing = it },
-                onCopyPrevious = viewModel::copyFromPreviousDay,
+                onCopyPrevious = { meal ->
+                    viewModel.copyFromPreviousDay(meal) { ids ->
+                        scope.launch {
+                            val result = snackbar.showSnackbar("已加入${meal.labelZh}", actionLabel = "復原", duration = SnackbarDuration.Short)
+                            if (result == SnackbarResult.ActionPerformed) viewModel.undoAdd(ids)
+                        }
+                    }
+                },
                 onReportLengthChange = viewModel::setReportLength,
                 topFoods = topFoods,
                 nutrition = nutrition,
@@ -461,30 +470,6 @@ internal fun Panel(content: @Composable () -> Unit) {
         modifier = Modifier.cardShadow().fillMaxWidth(),
         content = content,
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PickDateDialog(initial: LocalDate, onDismiss: () -> Unit, onPick: (LocalDate) -> Unit) {
-    val todayMillis = DayClock.today().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-    val state = rememberDatePickerState(
-        initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-        selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= todayMillis
-        },
-    )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = {
-                state.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
-                    ?: onDismiss()
-            }) { Text("前往") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
-    ) {
-        DatePicker(state = state)
-    }
 }
 
 /** 紀錄 id → 份量說明（例如「1 碗（200 g）」）。 */
