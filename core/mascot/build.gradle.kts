@@ -30,4 +30,5 @@ dependencies {
     api(project(":core:model"))
     implementation(project(":core:designsystem"))
     debugImplementation(libs.androidx.compose.ui.tooling)
+    testImplementation(libs.junit)
 }
