@@ -64,10 +64,17 @@ class FriendsScreensTest {
             }
         }
         settle()
+        tap("柚子")
+        shot("friends-my-card")
+        tap("柚子")
         tap("好友")
         shot("friends-tab")
         tap("林廷叡")
         rule.onNodeWithText("我們的小檔案").assertExists()
+        // 互動分四類，切過去才看得到那一類的三個。
+        rule.onNodeWithText("推薦食物").assertDoesNotExist()
+        tap("一起吃")
+        rule.onNodeWithText("推薦食物").assertExists()
     }
 
     private fun tap(text: String) {

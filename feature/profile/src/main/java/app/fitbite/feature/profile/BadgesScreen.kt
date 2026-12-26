@@ -53,7 +53,7 @@ fun BadgesRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var badges by remember { mutableStateOf<List<Achievements.Badge>?>(null) }
     LaunchedEffect(Unit) { badges = loadBadges(context.applicationContext) }
-    val list = badges.orEmpty()
+    val list = remember(badges) { Achievements.visible(badges.orEmpty()) }
     val social = remember(badges) {
         val ctx = context.applicationContext
         app.fitbite.core.domain.SocialSummary.line(

@@ -11,7 +11,7 @@ class ReceivedWeekTest {
             FriendInteraction.CHEER, FriendInteraction.CHEER, FriendInteraction.HUG,
             FriendInteraction.WATER, FriendInteraction.SNACK, FriendInteraction.THANKS,
         )
-        assertEquals("💌 這 7 天收到 5 次好友互動：加油 2、喝水 1、抱抱 1", ReceivedWeek.line(types))
+        assertEquals("💌 這 7 天收到 5 次好友互動：加油 2、提醒喝水 1、抱抱 1", ReceivedWeek.line(types))
     }
 
     @Test

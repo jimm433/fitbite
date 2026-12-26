@@ -1,5 +1,10 @@
 package app.fitbite
 
+import app.fitbite.feature.friends.TogetherActions
+import app.fitbite.feature.friends.TogetherAction
+import app.fitbite.feature.friends.FriendsSection
+import app.fitbite.core.domain.FriendInteraction
+import app.fitbite.core.domain.FriendActions
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Box
 import app.fitbite.core.designsystem.component.rememberBackdrop
@@ -146,6 +151,8 @@ class ScreensTest {
         }
         shoot("$size-diary") { WithBar("diary") { DiaryScreen(diary, onPrevious = {}, onNext = {}, onAddFood = {}, onDelete = {}) } }
         shoot("$size-friends") { WithBar("friends") { Friends(waiting) } }
+        shoot("$size-friend-list") { WithBar("friends") { Friends(several, FriendsSection.FRIENDS) } }
+        shoot("$size-together", dark = true) { Together() }
         shoot("$size-me") { WithBar("me") { Profile(ProfileSection.HUB) } }
         shoot("$size-record") { Record(emptyList()) }
     }
@@ -192,6 +199,10 @@ class ScreensTest {
         shoot("large-me", fontScale = 1.5f) { Profile(ProfileSection.HUB) }
         shoot("large-settings", fontScale = 1.5f) { Profile(ProfileSection.SETTINGS) }
         shoot("large-friends", fontScale = 1.5f) { Friends(waiting) }
+        shoot("large-friend-list", fontScale = 1.5f) { Friends(several, FriendsSection.FRIENDS) }
+        shoot("large-friend", fontScale = 1.5f) { FriendProfile(several.friends.first(), today.toEpochDay(), FriendProfileActions(), Modifier.padding(top = 20.dp), hour = 22) }
+        shoot("large-together", fontScale = 1.5f) { Together() }
+        shoot("narrow-friend-list") { Friends(several, FriendsSection.FRIENDS) }
         shoot("large-segments", fontScale = 1.5f) { Segments() }
         shoot("narrow-segments") { Segments() }
     }
@@ -244,6 +255,44 @@ class ScreensTest {
         )
     }
 
+    /** 狀態各不相同的幾位好友：剛達成里程碑、累了、好幾天沒記、暫停分享。 */
+    private val several get() = today.toEpochDay().let { day ->
+        FriendsUiState(
+            loading = false,
+            signedIn = true,
+            account = MyAccount("me", "柚子", "ABC123", streak = 12, lastLoggedDay = day),
+            friends = listOf(
+                FriendStatus("a", "林廷叡", "KAKA", 6, 7, day, day, friendSinceDay = day - 20, meals = listOf("蛋餅", "雞腿便當"), mealsDay = day),
+                FriendStatus("b", "小安", "CAT", 4, 2, day, null, friendSinceDay = day - 40, mood = "TIRED", moodDay = day),
+                FriendStatus("c", "阿哲", "SHIBA", 3, 0, day - 2, null, friendSinceDay = day - 5),
+                FriendStatus("d", "陳宥蒝", "PENGUIN", 8, 21, day, day, paused = true, friendSinceDay = day - 90),
+            ),
+        )
+    }
+
+    @Test
+    fun friendList() = BrandStyle.entries.forEach { style ->
+        listOf(false, true).forEach { dark ->
+            shoot("friend-list-${style.name.lowercase()}" + if (dark) "-dark" else "", dark, style) {
+                WithBar("friends") { Friends(several, FriendsSection.FRIENDS) }
+            }
+        }
+    }
+
+    @Composable
+    private fun Together() = TogetherActions(
+        null,
+        listOf(
+            TogetherAction(FriendActions.Action.GREET, "說晚安", listOf("a", "b", "c")) {},
+            TogetherAction(FriendActions.Action.POKE, "提醒記錄", listOf("c")) {},
+            TogetherAction(FriendActions.Action.WATER, "提醒喝水", listOf("b", "c")) {},
+            TogetherAction(FriendActions.Action.CHEER, "幫忙加油", listOf("a", "b")) {},
+            TogetherAction(FriendActions.Action.HUG, "抱抱", emptyList()) {},
+            TogetherAction(FriendActions.Action.CHALLENGE, "一起挑戰", listOf("a", "b", "c")) {},
+        ),
+        Modifier.padding(top = 20.dp),
+    )
+
     @Test
     fun friendsEmpty() = shoot("friends-empty") {
         Friends(FriendsUiState(loading = false, signedIn = true, account = MyAccount("me", "柚子", "ABC123")))
@@ -275,7 +324,8 @@ class ScreensTest {
                     Modifier.padding(top = 20.dp),
                     news = listOf("今天吃了：蛋餅、雞腿便當", "這 7 天一起記錄 ●●○●●○● 5/7"),
                     duoStreak = 3,
-                    quoteSent = true,
+                    hour = 14,
+                    sentToday = { it == FriendInteraction.HUG },
                     pinned = true,
                 )
             }
@@ -288,7 +338,8 @@ class ScreensTest {
     }
 
     @Composable
-    private fun Friends(state: FriendsUiState) = FriendsScreen(
+    private fun Friends(state: FriendsUiState, section: FriendsSection? = null) = FriendsScreen(
+        startIn = section,
         state = state, busy = false, sentVersion = 0, sentToday = { _, _ -> false },
         onAdd = {}, onAccept = {}, onDecline = {}, onCancel = {}, onRemoveFriend = {}, onSend = { _, _ -> },
         onShareCode = {}, onRename = {}, onSignOut = {}, onDeleteCloud = {}, onInboxSeen = {}, onDeleteInbox = {},

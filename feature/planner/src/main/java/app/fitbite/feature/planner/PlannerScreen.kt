@@ -236,7 +236,7 @@ private fun PlanRow(
         Text("${entry.slot.kcal}", style = MaterialTheme.typography.titleMedium)
         when {
             entry.done -> Text("已記錄", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            canEat -> PillButton("吃了", { onEat(entry) }, filled = true)
+            canEat -> PillButton("吃了", { onEat(entry) })
             else -> FitIcon(FitIcons.CaretRight, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
