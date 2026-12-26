@@ -18,6 +18,16 @@ object WeeklyReport {
         val loggedDays: Int,
     )
 
+    /** 90 天太多根長條，改成每 7 天一根（有記錄的日子平均），最後一根到 endDay。 */
+    fun weeklyBars(days: List<Day>): List<Day> = days.asReversed().chunked(7).map { week ->
+        val logged = week.filter { it.logged }
+        Day(
+            epochDay = week.first().epochDay,
+            kcal = if (logged.isEmpty()) 0 else logged.map { it.kcal }.average().roundToInt(),
+            logged = logged.isNotEmpty(),
+        )
+    }.asReversed()
+
     const val LOW = 0.85
     const val HIGH = 1.05
 

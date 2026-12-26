@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.fitbite.core.data.AdviceStore
 import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.DietRepository
 import app.fitbite.core.data.FoodRepository
@@ -16,6 +17,7 @@ import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.data.WaterRepository
+import app.fitbite.core.data.WeightRepository
 import app.fitbite.core.domain.Hydration
 import app.fitbite.core.domain.YesterdayRecap
 import java.time.LocalDate
@@ -23,6 +25,7 @@ import app.fitbite.core.domain.MascotMood
 import app.fitbite.core.domain.NutritionCalculator
 import app.fitbite.core.domain.PetGrowth
 import app.fitbite.core.domain.Streak
+import app.fitbite.core.domain.TargetAdjust
 import app.fitbite.core.model.DietPrefs
 import app.fitbite.core.model.Food
 import app.fitbite.core.model.Mascot
@@ -61,6 +64,10 @@ data class DashboardUiState(
     val nextMeal: NextMeal.Plan? = null,
     /** 推薦時避開的飲食偏好摘要，沒設定時是空字串。 */
     val dietSummary: String = "",
+    /** 依體重變化建議的目標調整。 */
+    val adjust: TargetAdjust.Proposal? = null,
+    /** 連續 3 天吃太少時，這 3 天的平均熱量。 */
+    val lowIntakeKcal: Int? = null,
     val waterMl: Int = 0,
     val waterGoalMl: Int = 2000,
     /** 早上首頁顯示的昨天回顧一句話。 */
@@ -79,13 +86,15 @@ data class DashboardUiState(
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DashboardViewModel(
-    repository: ProfileRepository,
+    private val repository: ProfileRepository,
     private val mascotRepository: MascotRepository,
     diary: DiaryRepository,
     foods: FoodRepository,
     private val water: WaterRepository,
     private val petBond: PetBondStore,
     dietRepository: DietRepository,
+    weights: WeightRepository,
+    private val advice: AdviceStore,
 ) : ViewModel() {
 
     private val candidates = flow { emit(runCatching { foods.getByIds(NextMeal.candidateIds) }.getOrDefault(emptyList())) }
@@ -176,6 +185,29 @@ class DashboardViewModel(
             Hydration.streak(done, day)
         }
 
+    /** 首頁的健康建議：目標調整與吃太少提醒，處理過的一週內不再出現。 */
+    private val healthAdvice = combine(
+        clock.map { it.first }.distinctUntilChanged(),
+        repository.profile.filterNotNull(),
+        diary.changes,
+        weights.history(0),
+        advice.state,
+    ) { day, settings, _, history, handled ->
+        val byDay = (day - 14 until day).associateWith { diary.entriesFor(it).first() }.filterValues { it.isNotEmpty() }
+        val kcal = byDay.mapValues { (_, entries) -> entries.sumOf { it.kcal } }
+        val year = Year.now().value
+        val adjust = TargetAdjust.propose(settings, year, history.map { it.epochDay to it.kg }, kcal, day, handled.adjustDay)
+        val lowRecentlyHandled = handled.lowIntakeDay?.let { day - it < TargetAdjust.COOLDOWN_DAYS } ?: false
+        val low = if (lowRecentlyHandled) null else TargetAdjust.lowIntake(
+            minimumKcal = NutritionCalculator.minimumKcal(settings.sex),
+            dailyKcal = kcal,
+            mealsPerDay = byDay.mapValues { (_, entries) -> entries.map { it.mealType }.distinct().size },
+            today = day,
+        )
+        // 已經吃太少時不再建議少吃。
+        adjust.takeUnless { low != null && it != null && it.deltaKcal < 0 } to low
+    }
+
     val uiState: StateFlow<DashboardUiState?> = combine(
         repository.profile.filterNotNull(),
         mascotRepository.preference,
@@ -218,7 +250,22 @@ class DashboardViewModel(
         .combine(waterStreak) { state, days -> state.copy(waterStreak = days) }
         .combine(todayMeals) { state, meals -> state.copy(mealsLogged = meals) }
         .combine(bond) { state, (days, petted) -> state.copy(petDays = days, pettedToday = petted) }
+        .combine(healthAdvice) { state, (adjust, low) -> state.copy(adjust = adjust, lowIntakeKcal = low) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** 同意或略過目標調整；兩種都一週後才會再問。 */
+    fun answerAdjust(proposal: TargetAdjust.Proposal, accept: Boolean) {
+        viewModelScope.launch {
+            if (accept) {
+                repository.profile.first()?.let { repository.save(it.copy(kcalOffset = it.kcalOffset + proposal.deltaKcal)) }
+            }
+            advice.adjustHandled(LocalDate.now().toEpochDay())
+        }
+    }
+
+    fun dismissLowIntake() {
+        advice.lowIntakeHandled(LocalDate.now().toEpochDay())
+    }
 
     fun shuffleNextMeal() {
         shuffle.update { it + 1 }
@@ -253,6 +300,8 @@ class DashboardViewModel(
                     WaterRepository.getInstance(app),
                     PetBondStore.getInstance(app),
                     DietRepository.getInstance(app),
+                    WeightRepository.getInstance(app),
+                    AdviceStore.getInstance(app),
                 )
             }
         }

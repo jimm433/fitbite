@@ -8,6 +8,7 @@ import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.data.ReminderRepository
 import app.fitbite.core.data.WaterRepository
 import app.fitbite.feature.friends.FriendStatusPublisher
+import app.fitbite.feature.health.HealthWriter
 import app.fitbite.feature.reminder.MealReminders
 import app.fitbite.feature.reminder.WaterReminderWorker
 import app.fitbite.feature.reminder.BadgeUnlockWorker
@@ -72,6 +73,8 @@ class FitBiteApplication : Application() {
         BadgeUnlockWorker.schedule(this)
         // 登入好友功能後，同步好友看得到的狀態（未開通時什麼都不做）。
         FriendStatusPublisher.start(this, scope)
+        // 使用者開啟「寫回 Health Connect」時，把飲食與喝水同步過去。
+        HealthWriter.start(this, scope)
         // 用餐提醒開關或時間改變：打開就（重新）排下一次，關掉就取消。
         scope.launch {
             val reminders = ReminderRepository.getInstance(this@FitBiteApplication)

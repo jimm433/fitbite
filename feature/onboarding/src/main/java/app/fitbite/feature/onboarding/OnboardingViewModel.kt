@@ -33,6 +33,8 @@ data class OnboardingUiState(
     val goalType: GoalType = GoalType.LOSE,
     val weightGoalRestricted: Boolean = false,
     val diet: DietPrefs = DietPrefs(),
+    /** 編輯前的設定，用來判斷要不要保留熱量微調。 */
+    val saved: ProfileSettings? = null,
 ) {
     private val currentYear: Int get() = Year.now().value
 
@@ -52,6 +54,8 @@ data class OnboardingUiState(
             activityLevel = activityLevel,
             goalType = goalType,
             weightGoalRestricted = weightGoalRestricted || (currentYear - birthYearValue!!) < 18,
+            // 換了目標或活動量，之前的微調就不適用了。
+            kcalOffset = saved?.takeIf { it.goalType == goalType && it.activityLevel == activityLevel }?.kcalOffset ?: 0,
         )
     }
 
@@ -84,6 +88,7 @@ class OnboardingViewModel(
                     goalType = saved.goalType,
                     weightGoalRestricted = saved.weightGoalRestricted,
                     diet = savedDiet,
+                    saved = saved,
                 )
             }
         }

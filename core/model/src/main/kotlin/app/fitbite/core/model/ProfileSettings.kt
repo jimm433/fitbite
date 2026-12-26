@@ -13,6 +13,8 @@ data class ProfileSettings(
     val goalType: GoalType,
     /** 未滿 18 歲、懷孕或哺乳中：不提供減重或增重目標，只做紀錄。 */
     val weightGoalRestricted: Boolean,
+    /** 依體重變化微調的每日熱量（可正可負），見 TargetAdjust。 */
+    val kcalOffset: Int = 0,
 ) {
     fun toUserProfile(currentYear: Int): UserProfile = UserProfile(
         sex = sex,
@@ -21,5 +23,6 @@ data class ProfileSettings(
         weightKg = weightKg,
         activityLevel = activityLevel,
         goalType = if (weightGoalRestricted) GoalType.MAINTAIN else goalType,
+        kcalOffset = if (weightGoalRestricted) 0 else kcalOffset,
     )
 }

@@ -13,18 +13,23 @@ import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.MealTemplate
 import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.data.TemplateRepository
+import app.fitbite.core.data.WaterRepository
 import app.fitbite.core.domain.DiaryMath
+import app.fitbite.core.domain.HabitReport
+import app.fitbite.core.domain.Hydration
 import app.fitbite.core.domain.NutritionCalculator
 import app.fitbite.core.domain.NutritionReport
 import app.fitbite.core.domain.TopFoods
 import app.fitbite.core.domain.WeeklyReport
 import app.fitbite.core.model.DiaryEntry
 import app.fitbite.core.model.MealType
+import app.fitbite.feature.health.HealthRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
@@ -63,6 +68,8 @@ class DiaryViewModel(
     profile: ProfileRepository,
     private val templateRepository: TemplateRepository,
     private val foods: FoodRepository,
+    water: WaterRepository,
+    health: HealthRepository,
 ) : ViewModel() {
 
     val templates: StateFlow<List<MealTemplate>> = templateRepository.templates
@@ -96,7 +103,7 @@ class DiaryViewModel(
         settings?.let { NutritionCalculator.dailyTarget(it.toUserProfile(Year.now().value)).kcal }
     }
 
-    /** 報表天數：7 或 30。 */
+    /** 報表天數：7、30 或 90。 */
     val reportLength = MutableStateFlow(7)
 
     private val weekKcal = combine(date, reportLength) { d, len -> d to len }.flatMapLatest { (d, len) ->
@@ -137,6 +144,17 @@ class DiaryViewModel(
             val goal = settings?.let { NutritionCalculator.dailyTarget(it.toUserProfile(Year.now().value)) } ?: return@mapLatest null
             val end = d.toEpochDay()
             NutritionReport.of(diary.all(), end - (len - 1), end, goal)
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** 報表期間的喝水與步數平均。 */
+    val habits: StateFlow<HabitReport.Summary?> = combine(date, reportLength, water.changes, profile.profile) { d, len, _, settings ->
+        Triple(d.toEpochDay(), len, settings)
+    }
+        .mapLatest { (end, len, settings) ->
+            val from = end - (len - 1)
+            val steps = runCatching { health.dailySteps(from, end) }.getOrDefault(emptyMap())
+            HabitReport.of(water.range(from, end).first(), Hydration.goalMl(settings?.weightKg ?: 60.0), steps)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -213,6 +231,8 @@ class DiaryViewModel(
                     ProfileRepository.getInstance(app),
                     TemplateRepository.getInstance(app),
                     FoodRepository.getInstance(app),
+                    WaterRepository.getInstance(app),
+                    HealthRepository(app),
                 )
             }
         }

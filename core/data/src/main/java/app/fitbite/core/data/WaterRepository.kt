@@ -14,6 +14,9 @@ import kotlinx.coroutines.withContext
 interface WaterRepository {
     fun mlFor(epochDay: Long): Flow<Int>
 
+    /** [fromEpochDay]～[toEpochDay] 每天的喝水量，沒記的日子不會出現。 */
+    fun range(fromEpochDay: Long, toEpochDay: Long): Flow<Map<Long, Int>>
+
     /** 每次寫入後遞增，給小工具知道「有變動」。 */
     val changes: Flow<Int>
 
@@ -41,6 +44,15 @@ internal class SqliteWaterRepository(private val helper: DiaryDatabaseHelper) : 
         .mapLatest {
             helper.readableDatabase.rawQuery("SELECT ml FROM water WHERE epoch_day = ?", arrayOf(epochDay.toString()))
                 .use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+        }
+        .flowOn(Dispatchers.IO)
+
+    override fun range(fromEpochDay: Long, toEpochDay: Long): Flow<Map<Long, Int>> = version
+        .mapLatest {
+            helper.readableDatabase.rawQuery(
+                "SELECT epoch_day, ml FROM water WHERE epoch_day BETWEEN ? AND ?",
+                arrayOf(fromEpochDay.toString(), toEpochDay.toString()),
+            ).use { c -> buildMap { while (c.moveToNext()) put(c.getLong(0), c.getInt(1)) } }
         }
         .flowOn(Dispatchers.IO)
 
