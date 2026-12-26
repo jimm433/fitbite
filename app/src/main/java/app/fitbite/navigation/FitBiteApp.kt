@@ -2,7 +2,7 @@ package app.fitbite.navigation
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -234,7 +234,7 @@ internal fun FitBiteBar(
     NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
         TopLevelDestination.entries.forEachIndexed { index, destination ->
             if (index == 2) {
-                Box(modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.weight(1f).height(80.dp), contentAlignment = Alignment.Center) {
                     FloatingActionButton(
                         onClick = onRecord,
                         shape = CircleShape,
