@@ -408,6 +408,8 @@ fun ProfileScreen(
                 NavRow(title = "自訂食物", value = "查看或刪除自己新增的食物", onClick = onOpenCustomFoods)
                 Divider()
                 BackupRows(divider = { Divider() })
+                Divider()
+                EraseRow()
             }
         }
 
@@ -423,6 +425,8 @@ fun ProfileScreen(
                     value = "目前版本 ${versionName ?: "—"}，點這裡下載最新版",
                     onClick = { uriHandler.openUri(LATEST_APK_URL) },
                 )
+                Divider()
+                PrivacyRow()
                 Divider()
                 Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(text = "資料都存在這支手機，記得偶爾備份", style = MaterialTheme.typography.bodyLarge)

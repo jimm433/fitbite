@@ -142,6 +142,31 @@ class FriendsRepository private constructor(private val context: Context) {
         auth?.signOut()
     }
 
+    /**
+     * 刪除雲端上所有屬於我的好友資料，最後登出。中途失敗可以再按一次，已刪的不會有影響。
+     */
+    suspend fun deleteCloudData() {
+        val u = auth?.currentUser ?: throw FriendError("請先登入")
+        val store = db!!
+        val me = store.collection("users").document(u.uid)
+        store.collection("friendships").whereArrayContains("members", u.uid).get().await().documents.forEach { f ->
+            // 還沒接受的邀請沒有留言，規則也不給讀。
+            if (f.getString("status") == "accepted") {
+                f.reference.collection("messages").whereEqualTo("from", u.uid).get().await()
+                    .documents.forEach { it.reference.delete().await() }
+            }
+            f.reference.delete().await()
+        }
+        store.collection("challenges").whereEqualTo("owner", u.uid).whereArrayContains("memberUids", u.uid).get().await()
+            .documents.forEach { it.reference.delete().await() }
+        me.collection("inbox").get().await().documents.forEach { it.reference.delete().await() }
+        me.get().await().getString("friendCode")?.let { store.collection("friendCodes").document(it).delete().await() }
+        me.delete().await()
+        // 登入太久時 Firebase 不讓刪帳號本身；上面的資料已經刪完，登出就好。
+        runCatching { u.delete().await() }
+        auth?.signOut()
+    }
+
     /** 第一次登入時建立公開資料與好友代碼。 */
     suspend fun ensureAccount(): MyAccount {
         val u = auth?.currentUser ?: throw FriendError("請先登入")

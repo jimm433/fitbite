@@ -162,6 +162,8 @@ class FriendsViewModel(
 
     fun signOut() = repo.signOut()
 
+    fun deleteCloudData() = run("雲端的好友資料已刪除") { repo.deleteCloudData() }
+
     fun addFriend(code: String) = runMsg { "已送出邀請給 ${repo.sendRequest(code)}" }
 
     fun accept(f: Friendship) = run("你和 ${f.otherName} 成為好友了") { repo.accept(f.id) }

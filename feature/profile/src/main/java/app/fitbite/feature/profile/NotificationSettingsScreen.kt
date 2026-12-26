@@ -89,7 +89,7 @@ fun NotificationSettingsRoute(onBack: () -> Unit, modifier: Modifier = Modifier)
                 Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SectionLabel("一天最多幾則提醒（不含好友訊息）")
                     SegmentedSelector(
-                        options = listOf(3 to "3 則", 6 to "6 則", 10 to "10 則", 0 to "不限"),
+                        options = listOf(4 to "4 則", 6 to "6 則", 10 to "10 則", 0 to "不限"),
                         selected = state.dailyCap ?: 0,
                         onSelect = { n -> rules.update { it.copy(dailyCap = n.takeIf { v -> v > 0 }) } },
                     )

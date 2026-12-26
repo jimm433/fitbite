@@ -18,7 +18,7 @@ class NotificationRules private constructor(context: Context) {
         val quietStart: Int = 22 * 60,
         val quietEnd: Int = 7 * 60,
         /** 每天最多幾則提醒，null 是不限。 */
-        val dailyCap: Int? = 6,
+        val dailyCap: Int? = 4,
         val weight: WeightReminder = WeightReminder.OFF,
     )
 

@@ -45,7 +45,7 @@ internal fun BackupRows(divider: @Composable () -> Unit) {
                 context.contentResolver.openInputStream(uri)?.use { BackupManager.stageRestore(context, it) }
                     ?: error("no stream")
             }
-            if (result.isSuccess) restored = true else context.toast("這不是 FitBite 的備份檔")
+            if (result.isSuccess) restored = true else context.toast("這個檔案不能用：不是 FitBite 備份檔，或是更新版 App 做的，請先更新 App")
         }
     }
 
@@ -54,6 +54,8 @@ internal fun BackupRows(divider: @Composable () -> Unit) {
         value = "紀錄、自訂食物與設定，存到雲端硬碟或電腦",
         onClick = { createBackup.launch("fitbite-backup-${LocalDate.now()}.zip") },
     )
+    divider()
+    CloudBackupRow()
     divider()
     NavRow(title = "從備份還原", value = "換手機或重灌後用", onClick = { confirmRestore = true })
 

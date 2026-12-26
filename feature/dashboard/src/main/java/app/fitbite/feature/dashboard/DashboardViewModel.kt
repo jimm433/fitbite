@@ -26,7 +26,9 @@ import app.fitbite.core.domain.MascotMood
 import app.fitbite.core.domain.NutritionCalculator
 import app.fitbite.core.domain.PetGrowth
 import app.fitbite.core.domain.Streak
+import app.fitbite.core.domain.Spending
 import app.fitbite.core.domain.TargetAdjust
+import app.fitbite.core.data.BudgetStore
 import app.fitbite.core.model.DietPrefs
 import app.fitbite.core.model.Food
 import app.fitbite.core.model.Mascot
@@ -96,11 +98,22 @@ class DashboardViewModel(
     dietRepository: DietRepository,
     weights: WeightRepository,
     private val advice: AdviceStore,
+    budget: BudgetStore,
 ) : ViewModel() {
 
     private val candidates = flow { emit(runCatching { foods.getByIds(NextMeal.candidateIds) }.getOrDefault(emptyList())) }
 
-    private val commons = flow { emit(runCatching { foods.commonFoods() }.getOrDefault(emptyList())) }
+    /** 常見外食；設了每日預算時，拿掉記過價錢而且太貴的。 */
+    private val commons = combine(
+        flow { emit(runCatching { foods.commonFoods() }.getOrDefault(emptyList())) },
+        diary.changes,
+        budget.daily,
+    ) { list, _, daily -> list to daily }
+        .mapLatest { (list, daily) ->
+            if (daily == null) return@mapLatest list
+            val expensive = Spending.tooExpensive(diary.all(), daily)
+            list.filter { it.id !in expensive }
+        }
 
     /** 使用者按「換一批」的次數。 */
     private val shuffle = MutableStateFlow(0)
@@ -303,6 +316,7 @@ class DashboardViewModel(
                     DietRepository.getInstance(app),
                     WeightRepository.getInstance(app),
                     AdviceStore.getInstance(app),
+                    BudgetStore.getInstance(app),
                 )
             }
         }

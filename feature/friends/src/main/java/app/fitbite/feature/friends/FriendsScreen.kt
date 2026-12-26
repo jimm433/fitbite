@@ -178,6 +178,7 @@ fun FriendsRoute(
                 onRename = viewModel::rename,
                 onSetBirthday = viewModel::setBirthday,
                 onSignOut = viewModel::signOut,
+                onDeleteCloud = viewModel::deleteCloudData,
                 onInboxSeen = viewModel::markRead,
                 onDeleteInbox = viewModel::deleteInbox,
                 onCreateChallenge = viewModel::createChallenge,
@@ -326,6 +327,7 @@ fun FriendsScreen(
     onRename: (String) -> Unit,
     onSetBirthday: (String) -> Boolean = { true },
     onSignOut: () -> Unit,
+    onDeleteCloud: () -> Unit,
     onInboxSeen: (List<InboxItem>) -> Unit,
     onDeleteInbox: (InboxItem) -> Unit,
     modifier: Modifier = Modifier,
@@ -779,6 +781,7 @@ fun FriendsScreen(
                 onRename = { renaming = true },
                 onBirthday = { settingBirthday = true },
                 onSignOut = onSignOut,
+                onDeleteCloud = onDeleteCloud,
                 onSetPaused = onSetPaused,
                 today = today,
                 busy = busy,
@@ -1621,6 +1624,7 @@ private fun MyCard(
     onRename: () -> Unit,
     onBirthday: () -> Unit = {},
     onSignOut: () -> Unit,
+    onDeleteCloud: () -> Unit,
     onSetPaused: (Boolean) -> Unit,
     today: Long = 0,
     busy: Boolean = false,
@@ -1645,12 +1649,26 @@ private fun MyCard(
 ) {
     var menu by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
     var notifySettings by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
     // 用自己選的夥伴；在設定裡隱藏夥伴時就不出現。
     val myPet by remember { MascotRepository.getInstance(ctx).preference }
         .collectAsStateWithLifecycle(initialValue = null)
     if (help) FriendsHelpDialog(onDismiss = { help = false })
+    if (deleting) {
+        AlertDialog(
+            onDismissRequest = { deleting = false },
+            title = { Text("刪除雲端好友資料？") },
+            text = { Text("好友關係、你傳的留言、收到的互動和你發起的挑戰都會永久刪除，並且登出。手機裡的飲食紀錄不受影響。") },
+            confirmButton = {
+                TextButton(onClick = { deleting = false; onDeleteCloud() }) {
+                    Text("永久刪除", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { deleting = false }) { Text("取消") } },
+        )
+    }
     if (notifySettings) FriendNotifyDialog(onDismiss = { notifySettings = false }, mutedNames = mutedNames, onUnmute = onUnmute)
     // 設定視窗關掉時重新讀一次，讓「今天先安靜」的提示跟著更新。
     var snoozed by remember(notifySettings) { mutableStateOf(FriendNotifyPrefs.snoozedToday(ctx)) }
@@ -1681,6 +1699,7 @@ private fun MyCard(
                             onClick = { menu = false; onSetPaused(!paused) },
                         )
                         DropdownMenuItem(text = { Text("登出") }, onClick = { menu = false; onSignOut() })
+                        DropdownMenuItem(text = { Text("刪除雲端好友資料") }, onClick = { menu = false; deleting = true })
                     }
                 }
             }
