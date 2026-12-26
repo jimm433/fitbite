@@ -153,7 +153,7 @@ class FriendsWidget : GlanceAppWidget() {
                 Spacer(GlanceModifier.height(4.dp))
                 when {
                     !signedIn -> Hint("登入好友功能後顯示")
-                    friends.isEmpty() -> Hint("還沒有好友，去加一個吧")
+                    friends.isEmpty() -> Hint("加個朋友，這裡會顯示大家的今天")
                     else -> {
                         // 今天生日的排最前面，再來是今天好友紀念日的，其次是還沒記錄的，方便提醒。
                         val ordered = friends.sortedWith(
