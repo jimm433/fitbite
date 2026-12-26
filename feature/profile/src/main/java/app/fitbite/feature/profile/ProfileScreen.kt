@@ -508,7 +508,7 @@ private fun TargetCard(state: ProfileUiState) {
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionLabel("每日目標")
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(text = "${state.target.kcal}", style = MaterialTheme.typography.displaySmall)
+                Text(text = "%,d".format(state.target.kcal), style = MaterialTheme.typography.displaySmall)
                 Text(
                     text = " 大卡",
                     style = MaterialTheme.typography.labelLarge,

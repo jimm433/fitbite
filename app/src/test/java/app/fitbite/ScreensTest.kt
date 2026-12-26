@@ -2,7 +2,9 @@ package app.fitbite
 
 import android.app.Application
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -10,6 +12,7 @@ import app.fitbite.core.data.MascotPreference
 import app.fitbite.core.designsystem.theme.FitBiteTheme
 import app.fitbite.core.domain.MascotMood
 import app.fitbite.core.domain.NextMeal
+import app.fitbite.core.domain.PetCare
 import app.fitbite.core.domain.PetGrowth
 import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.model.ActivityLevel
@@ -23,8 +26,10 @@ import app.fitbite.core.model.ProfileSettings
 import app.fitbite.core.model.Sex
 import app.fitbite.feature.dashboard.DashboardScreen
 import app.fitbite.feature.dashboard.DashboardUiState
+import app.fitbite.feature.dashboard.PetScreen
 import app.fitbite.feature.diary.DiaryScreen
 import app.fitbite.feature.diary.DiaryUiState
+import app.fitbite.feature.diary.QuickWays
 import app.fitbite.feature.health.HealthState
 import app.fitbite.feature.health.HealthToday
 import app.fitbite.feature.profile.ProfileScreen
@@ -32,6 +37,7 @@ import app.fitbite.feature.profile.ProfileSection
 import app.fitbite.feature.profile.ProfileUiState
 import app.fitbite.feature.search.RecentFood
 import app.fitbite.feature.search.SearchScreen
+import app.fitbite.navigation.FitBiteBar
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -55,7 +61,9 @@ class ScreensTest {
 
     @Test
     fun todayEmpty() = shoot("today-empty") {
-        DashboardScreen(DashboardUiState(target, 0, 0, 0, 0, mascotVisible = false, waterGoalMl = 1850))
+        Scaffold(bottomBar = { FitBiteBar("today", friendsBadge = "2", onSelect = {}, onRecord = {}) }) { padding ->
+            DashboardScreen(DashboardUiState(target, 0, 0, 0, 0, mascotVisible = false, waterGoalMl = 1850), Modifier.padding(padding))
+        }
     }
 
     @Test
@@ -65,13 +73,17 @@ class ScreensTest {
 
     @Test
     fun record() = shoot("record") {
-        SearchScreen(query = "", results = emptyList(), onQueryChange = {}, recent = foods.map { RecentFood(it, it.servingG!!) }, meal = MealType.DINNER)
+        SearchScreen(query = "", results = emptyList(), onQueryChange = {}, recent = foods.map { RecentFood(it, it.servingG!!) }, meal = MealType.DINNER,
+            quickWays = { QuickWays(MealType.DINNER, today, onMessage = {}) })
     }
 
     @Test
     fun recordResults() = shoot("record-results") {
         SearchScreen(query = "蛋", results = foods, onQueryChange = {}, meal = MealType.DINNER)
     }
+
+    @Test
+    fun pet() = shoot("pet") { PetScreen(dashboard, PetCare.needs(setOf(MealType.BREAKFAST, MealType.LUNCH), 1_250, 1_850, 6_240)) }
 
     @Test
     fun me() = shoot("me") { Profile(ProfileSection.HUB) }

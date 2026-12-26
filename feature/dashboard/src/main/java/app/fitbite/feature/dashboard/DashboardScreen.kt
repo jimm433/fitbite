@@ -12,7 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +22,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -270,7 +272,9 @@ private fun WaterRow(ml: Int, goalMl: Int, streak: Int, onAdd: (Int) -> Unit) {
         subtitle = if (streak >= 2) "目標 %,d ml，連續 %d 天達標".format(goalMl, streak) else "目標 %,d ml".format(goalMl),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { onAdd(-Hydration.CUP_ML) }, enabled = ml > 0) { Text("−1 杯") }
+            IconButton(onClick = { onAdd(-Hydration.CUP_ML) }, enabled = ml > 0) {
+                Text("−", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { contentDescription = "少一杯" })
+            }
             PillButton("＋1 杯", { onAdd(Hydration.CUP_ML) })
         }
     }

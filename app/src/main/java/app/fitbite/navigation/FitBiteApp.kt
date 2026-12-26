@@ -115,7 +115,7 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (showBar) FitBiteBar(currentRoute, onSelect = openTab, onRecord = { openRecord(null, null) })
+            if (showBar) FitBiteBar(currentRoute, rememberFriendsBadge(), onSelect = openTab, onRecord = { openRecord(null, null) })
         },
     ) { padding ->
         val back: () -> Unit = { navController.popBackStack() }
@@ -225,8 +225,12 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
 
 /** 底部列：四個分頁，中間是「記一筆」。 */
 @Composable
-private fun FitBiteBar(currentRoute: String?, onSelect: (TopLevelDestination) -> Unit, onRecord: () -> Unit) {
-    val friendsBadge = rememberFriendsBadge()
+internal fun FitBiteBar(
+    currentRoute: String?,
+    friendsBadge: String?,
+    onSelect: (TopLevelDestination) -> Unit,
+    onRecord: () -> Unit,
+) {
     NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
         TopLevelDestination.entries.forEachIndexed { index, destination ->
             if (index == 2) {

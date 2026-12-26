@@ -96,15 +96,16 @@ fun LinkRow(icon: Int, title: String, subtitle: String, onClick: () -> Unit) {
     }
 }
 
-/** 圓形的「＋」。看起來 40dp，可點範圍 48dp。 */
+/** 圓形的「＋」。看起來 40dp，可點範圍 48dp；[filled] 用在還沒做的事，已經有內容的用淡色。 */
 @Composable
-fun AddButton(description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun AddButton(description: String, onClick: () -> Unit, modifier: Modifier = Modifier, filled: Boolean = true) {
+    val colors = MaterialTheme.colorScheme
     IconButton(onClick = onClick, modifier = modifier.size(48.dp)) {
         Box(
-            modifier = Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
+            modifier = Modifier.size(40.dp).clip(CircleShape).background(if (filled) colors.primary else colors.primaryContainer),
             contentAlignment = Alignment.Center,
         ) {
-            FitIcon(FitIcons.Plus, Modifier.size(20.dp), description, MaterialTheme.colorScheme.onPrimary)
+            FitIcon(FitIcons.Plus, Modifier.size(20.dp), description, if (filled) colors.onPrimary else colors.onPrimaryContainer)
         }
     }
 }

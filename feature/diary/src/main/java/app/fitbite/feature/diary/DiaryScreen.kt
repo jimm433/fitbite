@@ -288,11 +288,11 @@ private fun SummaryPanel(state: DiaryUiState) {
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text("已攝取", style = MaterialTheme.typography.labelMedium, color = brand.onHero.copy(alpha = 0.7f))
-            Text(text = "${state.totals.kcal} 大卡", style = MaterialTheme.typography.headlineMedium, color = brand.onHero)
+            Text(text = "%,d 大卡".format(state.totals.kcal), style = MaterialTheme.typography.headlineMedium, color = brand.onHero)
             state.targetKcal?.let { target ->
                 val remaining = target - state.totals.kcal
                 Text(
-                    text = if (remaining >= 0) "目標 $target，還可以吃 $remaining" else "目標 $target，超過 ${-remaining}",
+                    text = if (remaining >= 0) "目標 %,d，還可以吃 %,d".format(target, remaining) else "目標 %,d，超過 %,d".format(target, -remaining),
                     style = MaterialTheme.typography.bodyMedium,
                     color = brand.onHero.copy(alpha = 0.75f),
                 )
@@ -372,9 +372,9 @@ private fun MealSection(
             title = meal.labelZh,
             subtitle = if (entries.isEmpty()) "還沒記" else "${entries.sumOf { it.kcal }.roundToInt()} 大卡",
         ) {
-            AddButton("加到${meal.labelZh}", onAddFood)
+            AddButton("加到${meal.labelZh}", onAddFood, filled = entries.isEmpty() && meal in app.fitbite.core.domain.MealStamps.MAIN)
         }
-        Column(modifier = Modifier.padding(start = 76.dp, end = 8.dp)) {
+        Column(modifier = Modifier.padding(start = 76.dp, end = 8.dp, bottom = if (entries.isEmpty()) 0.dp else 8.dp)) {
             entries.forEach { entry ->
                 EntryRow(entry, onDelete = { onDelete(entry) }, onClick = { onEdit(entry) })
             }

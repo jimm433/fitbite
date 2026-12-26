@@ -93,12 +93,12 @@ internal fun petMessage(mascot: Mascot, mood: MascotMood.Mood, needs: List<PetCa
     if (mood.action == MascotAction.SLEEP || needs.isEmpty()) mood.message else PetCare.line(mascot.nameZh, needs, hour)
 
 @Composable
-private fun PetScreen(
+fun PetScreen(
     state: DashboardUiState,
     needs: List<PetCare.Need>,
-    onPet: () -> Unit,
-    onChooseMascot: (Mascot) -> Unit,
-    onVisibleChange: (Boolean) -> Unit,
+    onPet: () -> Unit = {},
+    onChooseMascot: (Mascot) -> Unit = {},
+    onVisibleChange: (Boolean) -> Unit = {},
 ) {
     val mascot = state.mascot
     val haptic = LocalHapticFeedback.current
