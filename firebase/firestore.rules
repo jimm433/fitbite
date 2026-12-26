@@ -5,14 +5,18 @@ service cloud.firestore {
     function me() { return request.auth.uid; }
     function pairId(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
     function areFriends(a, b) {
-      let path = /databases/$(database)/documents/friendships/$(pairId(a, b));
-      return exists(path) && get(path).data.status == 'accepted';
+      return get(/databases/$(database)/documents/friendships/$(pairId(a, b))).data.status == 'accepted';
     }
+    // 名稱、短文字的長度上限（App 自己的上限更短，這裡只擋異常內容）
+    function shortText(v, max) { return v is string && v.size() <= max; }
 
     // 好友看得到的公開狀態（不含體重、熱量明細）
     match /users/{uid} {
       allow read: if signedIn() && (uid == me() || areFriends(uid, me()));
-      allow write: if signedIn() && uid == me();
+      allow create, update: if signedIn() && uid == me()
+        && shortText(request.resource.data.get('name', ''), 100)
+        && shortText(request.resource.data.get('answer', ''), 300);
+      allow delete: if signedIn() && uid == me();
 
       // 好友送來的互動（加油、戳一下、喝水提醒…）
       match /inbox/{msgId} {
@@ -20,15 +24,32 @@ service cloud.firestore {
         allow update: if signedIn() && uid == me()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
         allow create: if signedIn() && uid != me() && areFriends(uid, me())
-          && request.resource.data.from == me();
+          && request.resource.data.from == me()
+          && request.resource.data.keys().hasOnly(['from', 'fromName', 'fromMascot', 'type', 'createdAt', 'read',
+            'food', 'foodId', 'snack', 'wakeDay', 'quote'])
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.read == false
+          && shortText(request.resource.data.type, 40)
+          && shortText(request.resource.data.fromName, 100)
+          && shortText(request.resource.data.get('fromMascot', ''), 40)
+          && shortText(request.resource.data.get('food', ''), 100)
+          && shortText(request.resource.data.get('foodId', ''), 100)
+          && shortText(request.resource.data.get('snack', ''), 40)
+          && request.resource.data.get('wakeDay', 0) is int
+          && request.resource.data.get('quote', 0) is int;
       }
     }
 
-    // 好友代碼 → uid，用來加好友
+    // 好友代碼 → uid，用來加好友；要知道代碼才查得到
     match /friendCodes/{code} {
-      allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.uid == me();
-      allow update: if signedIn() && resource.data.uid == me() && request.resource.data.uid == me();
+      function validCode() {
+        return request.resource.data.uid == me()
+          && request.resource.data.keys().hasOnly(['uid', 'name'])
+          && shortText(request.resource.data.name, 100);
+      }
+      allow get: if signedIn();
+      allow create: if signedIn() && code.matches('^[A-Z0-9]{6}$') && validCode();
+      allow update: if signedIn() && resource.data.uid == me() && validCode();
       allow delete: if signedIn() && resource.data.uid == me();
     }
 
@@ -40,11 +61,18 @@ service cloud.firestore {
         && request.resource.data.status == 'pending'
         && me() in request.resource.data.members
         && request.resource.data.members.size() == 2
-        && id == pairId(request.resource.data.members[0], request.resource.data.members[1]);
+        && request.resource.data.members[0] != request.resource.data.members[1]
+        && id == pairId(request.resource.data.members[0], request.resource.data.members[1])
+        && request.resource.data.keys().hasOnly(['members', 'requester', 'status', 'names', 'createdAt'])
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.names.keys().hasOnly(request.resource.data.members)
+        && shortText(request.resource.data.names.get(request.resource.data.members[0], ''), 100)
+        && shortText(request.resource.data.names.get(request.resource.data.members[1], ''), 100);
       allow update: if signedIn() && me() in resource.data.members
         && resource.data.requester != me()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'since'])
-        && request.resource.data.status == 'accepted';
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.since == request.time;
       allow delete: if signedIn() && me() in resource.data.members;
 
       // 好友之間的留言
@@ -56,6 +84,8 @@ service cloud.firestore {
         allow read: if signedIn() && isAcceptedMember(id);
         allow create: if signedIn() && isAcceptedMember(id)
           && request.resource.data.from == me()
+          && request.resource.data.keys().hasOnly(['from', 'text', 'createdAt'])
+          && request.resource.data.createdAt == request.time
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 200;
@@ -63,15 +93,40 @@ service cloud.firestore {
       }
     }
 
-    // 好友挑戰（一起記錄、一起喝水）：每個人只能更新自己的進度
+    // 好友挑戰（一起記錄、一起喝水）：只能邀自己的好友，每個人只能更新自己的進度
     match /challenges/{id} {
+      // 規則沒有迴圈，逐一檢查最多 10 位成員
+      function memberOk(m, i) {
+        return m.size() <= i || m[i] == me() || areFriends(m[i], me());
+      }
+      function membersOk(m) {
+        return memberOk(m, 0) && memberOk(m, 1) && memberOk(m, 2) && memberOk(m, 3) && memberOk(m, 4)
+          && memberOk(m, 5) && memberOk(m, 6) && memberOk(m, 7) && memberOk(m, 8) && memberOk(m, 9);
+      }
+      function validChallenge(d) {
+        return d.owner == me()
+          && d.keys().hasOnly(['type', 'startDay', 'days', 'owner', 'memberUids', 'names', 'progress', 'note', 'createdAt'])
+          && d.createdAt == request.time
+          && shortText(d.type, 40)
+          && d.startDay is int
+          && d.days is int && d.days >= 1 && d.days <= 366
+          && shortText(d.get('note', ''), 200)
+          && d.memberUids is list && d.memberUids.size() <= 10
+          && d.memberUids.toSet().size() == d.memberUids.size()
+          && me() in d.memberUids
+          && d.names.keys().hasOnly(d.memberUids)
+          && d.progress.keys().hasOnly(d.memberUids)
+          && d.names.values().join('').size() <= 1000
+          && d.progress.values().hasOnly([[]])
+          && membersOk(d.memberUids);
+      }
       allow read: if signedIn() && me() in resource.data.memberUids;
-      allow create: if signedIn() && request.resource.data.owner == me()
-        && me() in request.resource.data.memberUids
-        && request.resource.data.memberUids.size() <= 10;
+      allow create: if signedIn() && validChallenge(request.resource.data);
       allow update: if signedIn() && me() in resource.data.memberUids
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['progress'])
-        && request.resource.data.progress.diff(resource.data.progress).affectedKeys().hasOnly([me()]);
+        && request.resource.data.progress.diff(resource.data.progress).affectedKeys().hasOnly([me()])
+        && request.resource.data.progress[me()] is list
+        && request.resource.data.progress[me()].size() <= 400;
       allow delete: if signedIn() && resource.data.owner == me();
     }
   }
