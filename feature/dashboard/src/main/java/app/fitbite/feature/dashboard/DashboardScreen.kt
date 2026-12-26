@@ -185,11 +185,13 @@ fun DashboardScreen(
                 }
             }
 
-            HomeLayout.PLAIN -> Column(margin, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                PlainHero(state, onOpenPet)
-                notice()
+            HomeLayout.PLAIN -> {
+                Column(margin, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    PlainHero(state, onOpenPet)
+                    notice()
+                }
                 list()
-                nextMeal(MaterialTheme.colorScheme.surfaceContainer)
+                Column(margin) { nextMeal(MaterialTheme.colorScheme.surfaceContainer) }
             }
 
             HomeLayout.ONSEN -> {
@@ -197,9 +199,9 @@ fun DashboardScreen(
                 Column(margin, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     MacroRow(state)
                     notice()
-                    list()
-                    nextMeal(MaterialTheme.colorScheme.tertiaryContainer)
                 }
+                list()
+                Column(margin) { nextMeal(MaterialTheme.colorScheme.tertiaryContainer) }
             }
         }
         Column(margin) { bottomSlot() }

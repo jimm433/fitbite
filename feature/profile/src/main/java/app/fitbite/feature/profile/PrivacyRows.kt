@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.fitbite.core.data.AppLockStore
 import app.fitbite.core.designsystem.component.SegmentedSelector
-import app.fitbite.core.designsystem.component.ToggleRow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -30,7 +29,7 @@ internal fun AppLockRow() {
     val context = LocalContext.current
     val store = remember { AppLockStore.getInstance(context) }
     val enabled by store.enabled.collectAsStateWithLifecycle()
-    ToggleRow(
+    SwitchRow(
         title = "App 鎖",
         description = "打開 FitBite 要用指紋、臉部或螢幕鎖",
         checked = enabled,
@@ -41,7 +40,6 @@ internal fun AppLockRow() {
                 store.setEnabled(on)
             }
         },
-        modifier = Modifier.padding(horizontal = 20.dp),
     )
 }
 

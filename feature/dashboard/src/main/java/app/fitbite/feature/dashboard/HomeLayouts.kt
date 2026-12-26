@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -66,9 +67,10 @@ internal fun TodayList(
     onAddWater: (Int) -> Unit,
     onOpenHealth: () -> Unit,
 ) {
-    // 三餐固定顯示，點心和宵夜有記才出現。列本身有左右內距，往外推齊頁面邊緣。
+    // 三餐固定顯示，點心和宵夜有記才出現。
     val meals = MealType.entries.filter { it in MealStamps.MAIN || it in state.mealsLogged }
-    Column {
+    // 列本身已有 16dp 內距，再加 4dp 就和頁面其他內容對齊。
+    Column(modifier = Modifier.padding(horizontal = 4.dp)) {
         meals.forEach { meal ->
             val entries = state.entriesByMeal[meal].orEmpty()
             if (entries.isEmpty()) {
@@ -90,8 +92,8 @@ internal fun TodayList(
         }
         IconRow(
             icon = FitIcons.DropFill,
-            title = "喝水 %,d / %,d".format(state.waterMl, state.waterGoalMl),
-            subtitle = if (state.waterStreak >= 2) "連續 ${state.waterStreak} 天達標" else "單位 ml",
+            title = "喝水 %,d".format(state.waterMl),
+            subtitle = "目標 %,d ml".format(state.waterGoalMl) + if (state.waterStreak >= 2) "，連 ${state.waterStreak} 天" else "",
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { onAddWater(-Hydration.CUP_ML) }, enabled = state.waterMl > 0) {
@@ -223,7 +225,7 @@ internal fun OnsenScene(state: DashboardUiState, onOpenPet: () -> Unit) {
     val water = remember { path("M0 250C90 238 300 238 390 250V340H0Z") }
     val front = remember { path("M0 252C60 244 180 260 250 250S350 246 390 252V340H0Z") }
     val ripples = remember { path("M196 262q62 14 124 0M30 278q30 8 62 0M300 284q24 6 48 0") }
-    Box(modifier = Modifier.fillMaxWidth().height(316.dp)) {
+    Box(modifier = Modifier.fillMaxWidth().height(316.dp).clipToBounds()) {
         Canvas(Modifier.fillMaxSize()) {
             drawRect(Brush.verticalGradient(scene.sky, endY = size.height * 0.8f))
             stretched(hillFar, scene.far)

@@ -7,8 +7,8 @@ import androidx.compose.ui.unit.dp
 
 /** 使用者可以選的主題。功能和收納都一樣，只有配色和首頁版面不同。 */
 enum class BrandStyle(val label: String) {
-    BENTO("黑白黃便當盒"),
-    LUNCHBOX("彩色便當盒"),
+    BENTO("黑白黃便當"),
+    LUNCHBOX("彩色便當"),
     PLAIN("留白"),
     ONSEN("卡卡湯屋"),
 }
