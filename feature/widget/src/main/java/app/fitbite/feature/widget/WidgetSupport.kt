@@ -3,8 +3,14 @@ package app.fitbite.feature.widget
 import app.fitbite.core.model.DayClock
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import androidx.compose.ui.graphics.Color
+import androidx.glance.ImageProvider
 import androidx.glance.color.ColorProvider
+import app.fitbite.core.data.OutfitStore
+import app.fitbite.core.mascot.dressFrame
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import app.fitbite.core.data.AppearanceRepository
 import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.WaterRepository
@@ -57,6 +63,7 @@ internal data class WidgetData(
     /** 隱私模式：桌面上不顯示熱量與營養素數字。 */
     val privacy: Boolean = false,
     val mealsLogged: Int = 0,
+    val dressed: Bitmap? = null,
 ) {
     val kcalLabel: String
         get() = when {
@@ -76,6 +83,9 @@ internal data class WidgetData(
 
     /** 動作畫格挑中間那張，姿勢通常最明顯。 */
     val frame: Int get() = mascotFrames(mascot, action).let { it[it.size / 2].resId }
+
+    /** 有裝扮時用畫好的點陣圖，沒有就直接用內建圖片。 */
+    fun mascotImage(): ImageProvider = dressed?.let { ImageProvider(it) } ?: ImageProvider(frame)
     val remaining: Int get() = targetKcal - consumed.kcal
 }
 
@@ -92,7 +102,7 @@ internal suspend fun loadWidgetData(context: Context): WidgetData {
     val water = WaterRepository.getInstance(context).mlFor(today).first()
     val waterGoal = Hydration.goalMl(settings?.weightKg ?: 60.0)
     val mood = MascotMood.pick(DayClock.routineHour(now.hour), totals.kcal, target?.kcal ?: 0)
-    return WidgetData(
+    val data = WidgetData(
         hasProfile = settings != null,
         consumed = totals,
         targetKcal = target?.kcal ?: 0,
@@ -115,6 +125,11 @@ internal suspend fun loadWidgetData(context: Context): WidgetData {
             hasFriends = false,
         ),
     )
+    val outfit = OutfitStore.getInstance(context).outfit.value
+    if (outfit.isPlain) return data
+    // 小工具能帶的圖片大小有限，縮小一點再送。
+    val dressed = withContext(Dispatchers.Default) { Bitmap.createScaledBitmap(dressFrame(context, data.frame, outfit), 240, 240, true) }
+    return data.copy(dressed = dressed)
 }
 
 internal val WidgetBg = ColorProvider(day = Color(0xFFFFFBF6), night = Color(0xFF241F1C))

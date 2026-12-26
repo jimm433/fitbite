@@ -6,6 +6,7 @@ import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.AppearanceRepository
 import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.data.NotificationRules
+import app.fitbite.core.data.OutfitStore
 import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.data.ReminderRepository
 import app.fitbite.core.data.RoutineStore
@@ -50,6 +51,7 @@ class FitBiteApplication : Application() {
                 WaterRepository.getInstance(this@FitBiteApplication).changes,
                 AppearanceRepository.getInstance(this@FitBiteApplication).widgetPrivacy,
             ) { _, _, _, _, _ -> }
+                .combine(OutfitStore.getInstance(this@FitBiteApplication).outfit) { _, _ -> }
                 .drop(1)
                 .debounce(500)
                 .collect {

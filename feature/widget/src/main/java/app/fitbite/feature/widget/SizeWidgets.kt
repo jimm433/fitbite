@@ -8,7 +8,6 @@ import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
-import androidx.glance.ImageProvider
 import androidx.glance.action.Action
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -52,7 +51,7 @@ class MiniWidget : GlanceAppWidget() {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Image(
-                    provider = ImageProvider(data.frame),
+                    provider = data.mascotImage(),
                     contentDescription = "${data.kcalLabel} ${data.kcalNumber}",
                     modifier = GlanceModifier.defaultWeight().fillMaxWidth(),
                 )
@@ -88,7 +87,7 @@ class BoardWidget : GlanceAppWidget() {
             ) {
                 Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Image(
-                        provider = ImageProvider(data.frame),
+                        provider = data.mascotImage(),
                         contentDescription = "${data.mascot.nameZh}正在${data.action.labelZh}",
                         modifier = GlanceModifier.size(76.dp),
                     )
