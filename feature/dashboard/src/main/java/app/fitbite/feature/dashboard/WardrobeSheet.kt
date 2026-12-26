@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -105,7 +106,10 @@ fun Wardrobe(
         EvenGrid(maxColumns = 3) {
             when (rack) {
                 Rack.HAT -> Outfit.Hat.entries.forEach { hat ->
-                    Tile(hat.labelZh, hat.level, level, hat == outfit.hat, { onWear(outfit.copy(hat = hat)) }) { Thumbnail(outfitThumbnail(hat)) }
+                    Tile(hat.labelZh, hat.level, level, hat == outfit.hat, { onWear(outfit.copy(hat = hat)) }) {
+                        // 帽子圖的上方留了給帽尖的空白，往上移一點才置中。
+                        Thumbnail(outfitThumbnail(hat), Modifier.offset(y = (-8).dp))
+                    }
                 }
                 Rack.SCARF -> Outfit.Scarf.entries.forEach { scarf ->
                     Tile(scarf.labelZh, scarf.level, level, scarf == outfit.scarf, { onWear(outfit.copy(scarf = scarf)) }) { Bandana(scarf) }
@@ -154,9 +158,9 @@ private fun Tile(label: String, needs: Int, level: Int, selected: Boolean, onCli
 }
 
 @Composable
-private fun Thumbnail(res: Int?) {
+private fun Thumbnail(res: Int?, modifier: Modifier = Modifier) {
     if (res != null) {
-        Image(painterResource(res), contentDescription = null, modifier = Modifier.size(64.dp))
+        Image(painterResource(res), contentDescription = null, modifier = modifier.size(64.dp))
     } else {
         val color = MaterialTheme.colorScheme.outline
         Canvas(Modifier.size(28.dp)) {
