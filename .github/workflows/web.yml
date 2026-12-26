@@ -15,6 +15,7 @@ on:
       - core/designsystem/src/main/java/app/fitbite/core/designsystem/theme/Color.kt
       - core/mascot/src/main/kotlin/app/fitbite/core/mascot/HatAnchors.kt
       - core/domain/src/main/kotlin/app/fitbite/core/domain/EatOutEstimator.kt
+      - core/domain/src/main/kotlin/app/fitbite/core/domain/Recipes.kt
   pull_request:
     paths: *paths
   workflow_dispatch:

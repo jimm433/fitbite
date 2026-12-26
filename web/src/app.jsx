@@ -4,17 +4,18 @@ import { defaultMeal, epochDay } from './domain.js'
 import { Diary } from './diary.jsx'
 import { AccountPage, ChallengeSheet, ChatPage, cloudReady, FriendPage, Friends, InboxPage, loadCloud, RecommendSheet, SnackSheet, unreadCount } from './friends.jsx'
 import { InstallPage } from './install.jsx'
-import { DietPage, GoalPage, Me, Onboarding, PetPage, SettingsPage, WardrobeSheet, WeightPage } from './me.jsx'
+import { BadgesPage, DietPage, GoalPage, Me, Onboarding, PetPage, SettingsPage, WardrobeSheet, WeightPage } from './me.jsx'
 import { EntrySheet, FoodSheet, MyFoodsPage, PortionSheet, QuickSheet, RecordPage } from './record.jsx'
 import { takeSignInResult } from './signin.js'
 import { flag, get, subscribe, useStore } from './store.js'
 import { Today } from './today.jsx'
+import { ExpirySheet, PlannerPage, RecipeSheet, SlotSheet } from './plan.jsx'
 import { DrinkSheet, EatOutSheet, SaveTemplateSheet, TemplatesSheet } from './ways.jsx'
 import { ConfirmSheet, goTab, Icon, notice, NoticeHost, open, THEMES, useNav, useTheme } from './ui.jsx'
 
 const VIEWS = {
   record: RecordPage, portion: PortionSheet, quick: QuickSheet, food: FoodSheet, entry: EntrySheet, myfoods: MyFoodsPage,
-  drink: DrinkSheet, eatout: EatOutSheet, templates: TemplatesSheet, saveTemplate: SaveTemplateSheet,
+  badges: BadgesPage, planner: PlannerPage, slot: SlotSheet, recipe: RecipeSheet, expiry: ExpirySheet, drink: DrinkSheet, eatout: EatOutSheet, templates: TemplatesSheet, saveTemplate: SaveTemplateSheet,
   goal: GoalPage, diet: DietPage, weight: WeightPage, pet: PetPage, wardrobe: WardrobeSheet, settings: SettingsPage, install: InstallPage,
   friend: FriendPage, chat: ChatPage, snack: SnackSheet, recommend: RecommendSheet, challenge: ChallengeSheet, account: AccountPage, inbox: InboxPage,
   confirm: ConfirmSheet,

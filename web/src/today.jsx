@@ -5,6 +5,7 @@ import { Mascot } from './mascot.jsx'
 import { get, set, useStore } from './store.js'
 import { Bar, fmt, goTab, Icon, notice, open, useTheme } from './ui.jsx'
 import { InstallBanner } from './install.jsx'
+import { eatPlanned } from './plan.jsx'
 
 export const longDate = (day) => dayToDate(day).toLocaleDateString('zh-TW', { month: 'long', day: 'numeric', weekday: 'long' })
 const MEAL_ICONS = { BREAKFAST: 'egg_crack', LUNCH: 'bowl_food', DINNER: 'bowl_steam', SNACK: 'cookie', LATE_NIGHT: 'moon' }
@@ -185,6 +186,7 @@ function NextMeal({ day, hour, entries, left, sum, target, diary, boxed }) {
   })
   const [top] = [...plan.meals, ...plan.items]
   const meal = plan.meal ?? 'SNACK'
+  const planned = get('plan').find((s) => s.day === day && s.meal === plan.meal && !s.done)
   const eat = (p) => {
     const entry = entryFor(p.food, p.grams, meal, day)
     set('diary', (d) => [...d, entry])
@@ -196,17 +198,18 @@ function NextMeal({ day, hour, entries, left, sum, target, diary, boxed }) {
       <button class="add quiet" aria-label={`吃了${p.label}，記下來`} onClick={() => eat(p)}><Icon icon="plus" size={20} /></button>
     </div>
   )
-  const choices = (title, list) => { const rest = list.filter((p) => p !== top); return rest.length > 0 && <><h3>{title}</h3>{rest.map((p) => pick(p))}</> }
+  const choices = (title, list) => { const rest = list.filter((p) => planned || p !== top); return rest.length > 0 && <><h3>{title}</h3>{rest.map((p) => pick(p))}</> }
   return (
     <div class={boxed ? 'cell next boxed' : 'cell next'}>
-      {top ? pick(top, plan.light ? '想吃點東西的話' : `${MEALS[plan.meal]}可以吃`) : <p class="soft-text">依你的飲食偏好找不到合適的，可以到「我的 → 飲食偏好」調整。</p>}
-      {plan.gentle && <p class="soft-text">今天已經吃得差不多了，這餐清淡一點就好，不用跳過。</p>}
+      {planned ? <div class="next-pick"><button onClick={() => open('slot', { id: planned.id })}><small class="soft-text">計畫好的{MEALS[planned.meal]}</small><b>{planned.name}</b><small class="soft-text">約 {fmt(planned.kcal)} 大卡</small></button><button class="add quiet" aria-label={`吃了${planned.name}，記下來`} onClick={() => eatPlanned(planned, foods)}><Icon icon="plus" size={20} /></button></div>
+        : top ? pick(top, plan.light ? '想吃點東西的話' : `${MEALS[plan.meal]}可以吃`) : <p class="soft-text">依你的飲食偏好找不到合適的，可以到「我的 → 飲食偏好」調整。</p>}
+      {plan.gentle && !planned && <p class="soft-text">今天已經吃得差不多了，這餐清淡一點就好，不用跳過。</p>}
       {more && <>
         <p class="soft-text">{plan.light ? '現在' : MEALS[plan.meal]}大約 {plan.budget} 大卡{gap > 10 && !plan.light && `，蛋白質今天還差 ${gap} g`}。</p>
         {choices('外食可以點', plan.meals)}{choices('自己準備', plan.items)}
       </>}
       {(diet.type !== 'ANY' || diet.avoid.length > 0) && <p class="soft-text small">已依你的偏好挑選。成分是從資料與名稱推測的，過敏的人請再確認。</p>}
-      <div class="links">{top && <button onClick={() => setShift(shift + 1)}>換一批</button>}<button onClick={() => setMore(!more)}>{more ? '收起' : '更多選擇'}</button></div>
+      <div class="links">{top && (!planned || more) && <button onClick={() => setShift(shift + 1)}>換一批</button>}<button onClick={() => setMore(!more)}>{more ? '收起' : '更多選擇'}</button><button onClick={() => open('planner')}>{planned ? '看七日計畫' : '排一週的三餐'}</button></div>
     </div>
   )
 }

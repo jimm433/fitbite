@@ -8,7 +8,7 @@ import {
 } from 'firebase/firestore'
 import { FIREBASE } from './config.js'
 import { epochDay, petLevel, streak, waterGoal, MAIN_MEALS, MASCOTS } from './domain.js'
-import { get, flag } from './store.js'
+import { get, set, flag } from './store.js'
 
 const app = initializeApp(__EMULATOR__ ? { ...FIREBASE, apiKey: 'emulator' } : FIREBASE)
 const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] })
@@ -72,6 +72,9 @@ function listen(user) {
       const other = f.members.find((m) => m !== uid)
       return { id: d.id, uid: other, name: f.names?.[other] ?? '朋友', accepted: f.status === 'accepted', incoming: f.requester !== uid }
     })
+    // 徽章看的是同時有過最多幾位好友。
+    const count = links.filter((l) => l.accepted).length
+    if (count > get('social').friends) set('social', (x) => ({ ...x, friends: count }))
     const accepted = new Set(links.filter((l) => l.accepted).map((l) => l.uid))
     for (const [id, stop] of friendStops) if (!accepted.has(id)) { stop(); friendStops.delete(id); profiles.delete(id) }
     for (const id of accepted) {
@@ -240,6 +243,7 @@ export async function send(friendUid, type, extra = {}) {
   const today = epochDay()
   const log = Object.entries(flag.get(sentKey(uid)) ?? {}).filter(([, d]) => d === today)
   flag.set(sentKey(uid), { ...Object.fromEntries(log), [`${friendUid}/${type}`]: today })
+  set('social', (x) => ({ ...x, sent: x.sent + 1 }))
   update({})
 }
 export async function markInboxRead() {

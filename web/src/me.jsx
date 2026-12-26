@@ -1,5 +1,6 @@
 import { useRef, useState } from 'preact/hooks'
 import { ACTIVITY, dailyTarget, dayToDate, DIETS, effectiveGoal, epochDay, GOALS, HATS, isRestricted, losingTooFast, MAIN_MEALS, MASCOTS, MOVES, outfitOf, parseDislikes, petBond, petLevel, petMessage, petMood, PROPS, SCARVES, streak, strokeLine, totals, waterGoal } from './domain.js'
+import { badges } from './badges.js'
 import { FOOD_TAGS } from './fooddata.js'
 import { InstallSteps, isInstalled } from './install.jsx'
 import { hatUrl, Mascot, MascotHead, propUrl } from './mascot.jsx'
@@ -20,12 +21,31 @@ export function Me() {
         <div class="cell list">
           <Row icon="scales" title="體重" text="記體重、看變化" onClick={() => open('weight')} />
           <Row icon="target" title="身體資料與目標" text="活動量、目標、每日熱量" onClick={() => open('goal')} />
+          <Row icon="calendar_dots" title="飲食計畫" text="七日計畫、採購、冰箱" onClick={() => open('planner')} />
           <Row icon="orange" title="飲食偏好" text="吃素、過敏、不喜歡的" onClick={() => open('diet')} />
+          <Row icon="medal" title="成就徽章" text="持續記錄和關心朋友就會解鎖" onClick={() => open('badges')} />
           <Row icon="tag" title="我新增的食物" text="修改或刪除" onClick={() => open('myfoods')} />
           <Row icon="gear_six" title="設定" text="主題、備份、加到主畫面" onClick={() => open('settings')} />
         </div>
       </div>
     </main>
+  )
+}
+
+export function BadgesPage() {
+  useStore()
+  const list = badges({ diary: get('diary'), weights: get('weights'), social: get('social') })
+  const unlocked = list.filter((b) => b.unlocked).length
+  return (
+    <Page title="成就徽章">
+      <div class="card"><p class="big-line"><b>{unlocked}</b> / {list.length} 個已解鎖</p><Bar value={unlocked / list.length} /><small>只看有沒有持續記錄、有沒有關心朋友，不看吃多吃少。</small></div>
+      <div class="badges">{list.map((b) => (
+        <div class={b.unlocked ? 'card badge-card on' : 'card badge-card'} key={b.title}>
+          <i><Icon icon={b.unlocked ? 'medal' : 'lock'} size={28} /></i><b>{b.title}</b><small>{b.text}</small>
+          <span class="badge-foot">{b.unlocked ? <small>已解鎖</small> : <><Bar value={b.current / b.goal} /><small>{b.current} / {b.goal}</small></>}</span>
+        </div>
+      ))}</div>
+    </Page>
   )
 }
 
