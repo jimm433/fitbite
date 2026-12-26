@@ -25,7 +25,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
@@ -91,6 +93,7 @@ import app.fitbite.core.domain.FriendSort
 import app.fitbite.core.domain.FriendFeed
 import app.fitbite.core.domain.FriendSquad
 import app.fitbite.core.domain.Mood
+import app.fitbite.core.domain.PetFriend
 import app.fitbite.core.domain.PetSnack
 import app.fitbite.core.domain.InteractionStreak
 import app.fitbite.core.domain.ReceivedWeek
@@ -122,6 +125,7 @@ fun FriendsRoute(
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val pet by remember { petFriendFlow(context.applicationContext) }.collectAsStateWithLifecycle(initialValue = null)
     var signInError by rememberSaveable { mutableStateOf<String?>(null) }
     var signingIn by remember { mutableStateOf(false) }
 
@@ -135,9 +139,9 @@ fun FriendsRoute(
 
     Box(modifier = modifier.fillMaxSize()) {
         when {
-            !viewModel.available -> NotConfigured()
+            !viewModel.available -> NotConfigured(pet)
             state.loading -> Unit
-            !state.signedIn -> SignIn(busy = busy || signingIn, error = signInError) {
+            !state.signedIn -> SignIn(pet = pet, busy = busy || signingIn, error = signInError) {
                 signInError = null
                 scope.launch {
                     val clientId = viewModel.webClientId
@@ -156,6 +160,7 @@ fun FriendsRoute(
             }
             else -> FriendsScreen(
                 state = state,
+                pet = pet,
                 busy = busy,
                 sentVersion = sentVersion,
                 sentToday = viewModel::sentToday,
@@ -259,21 +264,23 @@ private fun shareCode(context: Context, code: String) {
 }
 
 @Composable
-private fun NotConfigured() {
+private fun NotConfigured(pet: PetFriend?) {
     CenterMessage(
+        pet = pet,
         title = "好友功能準備中",
         body = "跟朋友連動需要先開通雲端帳號。開通後，這裡就能加好友、互相加油、一起挑戰。",
     )
 }
 
 @Composable
-private fun SignIn(busy: Boolean, error: String?, onSignIn: () -> Unit) {
+private fun SignIn(pet: PetFriend?, busy: Boolean, error: String?, onSignIn: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 32.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        MascotAnimation(Mascot.KAKA, MascotAction.WAVE, modifier = Modifier.size(140.dp))
+        // 還沒登入也有第一個好友：自己的夥伴。
+        pet?.let { PetFriendCard(it) }
         Text("和朋友一起", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 16.dp))
         Text(
             "互相加油、提醒喝水、看看彼此今天有沒有記錄。\n朋友只看得到連續天數和夥伴等級，看不到你的體重和熱量。",
@@ -294,13 +301,13 @@ private fun SignIn(busy: Boolean, error: String?, onSignIn: () -> Unit) {
 }
 
 @Composable
-private fun CenterMessage(title: String, body: String) {
+private fun CenterMessage(pet: PetFriend?, title: String, body: String) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 32.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        MascotAnimation(Mascot.KAKA, MascotAction.SLEEP, modifier = Modifier.size(120.dp))
+        pet?.let { PetFriendCard(it) }
         Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 16.dp))
         Text(
             body,
@@ -361,6 +368,7 @@ fun FriendsScreen(
     onSaveFood: (InboxItem) -> Unit = {},
     onAnswerQuestion: (String) -> Unit = {},
     onSetNickname: (String, String?) -> Unit = { _, _ -> },
+    pet: PetFriend? = null,
 ) {
     val today = LocalDate.now().toEpochDay()
     var renaming by remember { mutableStateOf(false) }
@@ -1366,7 +1374,17 @@ fun FriendsScreen(
             }
         }
         if (section == FriendsSection.FRIENDS) {
-            item { SectionLabel(if (state.friends.isEmpty()) "還沒有好友" else "我的好友（${state.friends.size}）") }
+            item {
+                SectionLabel(
+                    when {
+                        state.friends.isNotEmpty() -> "我的好友（${state.friends.size}）"
+                        pet != null -> "我的好友"
+                        else -> "還沒有好友"
+                    },
+                )
+            }
+            // 預設好友：自己的夥伴固定排第一，不算進好友人數。
+            if (pet != null) item(key = "pet") { PetFriendCard(pet) }
             if (state.friends.isEmpty()) {
                 item {
                     FriendsEmptyCard(
