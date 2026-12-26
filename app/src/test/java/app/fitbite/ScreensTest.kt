@@ -1,5 +1,16 @@
 package app.fitbite
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.asImageBitmap
+import app.fitbite.core.data.OutfitStore
+import app.fitbite.core.designsystem.component.EvenGrid
+import app.fitbite.core.mascot.dressFrame
+import app.fitbite.core.mascot.mascotFrames
+import app.fitbite.core.model.MascotAction
+import app.fitbite.core.model.Outfit
+import app.fitbite.feature.dashboard.Wardrobe
+import org.robolectric.RuntimeEnvironment
 import app.fitbite.feature.friends.TogetherActions
 import app.fitbite.feature.friends.TogetherAction
 import app.fitbite.feature.friends.FriendsSection
@@ -359,6 +370,55 @@ class ScreensTest {
 
     @Test
     fun pet() = shoot("pet") { PetScreen(dashboard, PetCare.needs(setOf(MealType.BREAKFAST, MealType.LUNCH), 1_250, 1_850, 6_240)) }
+
+    /** 每隻夥伴輪流穿不同的裝扮，也看動作途中有沒有戴歪。 */
+    @Test
+    @Config(qualifiers = "zh-rTW-w800dp-h800dp-xhdpi")
+    fun outfits() {
+        val context = RuntimeEnvironment.getApplication()
+        listOf(MascotAction.WAVE, MascotAction.MEAL, MascotAction.WALK, MascotAction.SLEEP).forEachIndexed { round, action ->
+            shoot("outfits-${action.name.lowercase()}") {
+                EvenGrid(maxColumns = 4) {
+                    Mascot.entries.forEachIndexed { i, mascot ->
+                        val n = i + round * 3
+                        val outfit = Outfit(
+                            Outfit.Hat.entries[1 + n % 8],
+                            Outfit.Scarf.entries[n % 6],
+                            Outfit.Prop.entries[n % 5],
+                        )
+                        val frame = mascotFrames(mascot, action).let { it[it.size / 2].resId }
+                        Image(dressFrame(context, frame, outfit).asImageBitmap(), null, Modifier.size(190.dp))
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun wardrobe() {
+        val outfit = Outfit(Outfit.Hat.STRAW, Outfit.Scarf.CORAL, Outfit.Prop.BASKET)
+        val page = @Composable { Wardrobe(Mascot.KAKA, outfit, level = 6, onWear = {}, pixelPet = true) }
+        // 和首頁一樣，夥伴在背景畫，第二次才截到完整畫面。
+        shoot("wardrobe", content = page)
+        Thread.sleep(3_000)
+        BrandStyle.entries.forEach { style ->
+            shoot("wardrobe-${style.name.lowercase()}", style = style, content = page)
+            shoot("wardrobe-${style.name.lowercase()}-dark", dark = true, style = style, content = page)
+        }
+    }
+
+    @Test
+    fun todayDressed() {
+        val wardrobe = OutfitStore.getInstance(RuntimeEnvironment.getApplication())
+        val before = wardrobe.outfit.value
+        wardrobe.wear(Outfit(Outfit.Hat.BEANIE, Outfit.Scarf.BLUE, Outfit.Prop.BALLOON))
+        repeat(2) {
+            shoot("today-dressed") { DashboardScreen(dashboard, healthState = health) }
+            shoot("today-dressed-plush") { DashboardScreen(dashboard, healthState = health, pixelPet = false) }
+            Thread.sleep(3_000)
+        }
+        wardrobe.wear(before)
+    }
 
     @Test
     fun me() = shoot("me") { Profile(ProfileSection.HUB) }

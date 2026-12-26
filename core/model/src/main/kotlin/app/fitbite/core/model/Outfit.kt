@@ -18,14 +18,14 @@ data class Outfit(val hat: Hat = Hat.NONE, val scarf: Scarf = Scarf.GREEN, val p
         HALO("光環", 8),
     }
 
-    /** 領巾顏色：[hue] 是新的色相，飽和度與亮度依倍率調整。 */
+    /** 領巾顏色：[hue] 與 [saturation] 是新的顏色，[brightness] 是和原本綠領巾相比的明暗倍率。 */
     enum class Scarf(val labelZh: String, val level: Int, val hue: Float, val saturation: Float, val brightness: Float) {
-        GREEN("原本的綠", 1, 95f, 1f, 1f),
-        CORAL("珊瑚紅", 1, 12f, 2f, 1.25f),
-        BLUE("天空藍", 2, 212f, 1.7f, 1.15f),
-        YELLOW("檸檬黃", 3, 44f, 2.2f, 1.45f),
-        PURPLE("葡萄紫", 4, 270f, 1.3f, 1.15f),
-        PINK("櫻花粉", 5, 342f, 1.3f, 1.45f),
+        GREEN("原本的綠", 1, 72f, 0.28f, 1f),
+        CORAL("珊瑚紅", 1, 8f, 0.56f, 1.3f),
+        BLUE("天空藍", 2, 210f, 0.46f, 1.22f),
+        YELLOW("檸檬黃", 3, 43f, 0.62f, 1.55f),
+        PURPLE("葡萄紫", 4, 268f, 0.36f, 1.18f),
+        PINK("櫻花粉", 5, 345f, 0.34f, 1.5f),
     }
 
     enum class Prop(val labelZh: String, val level: Int) {
