@@ -2,6 +2,9 @@ package app.fitbite
 
 import android.app.Application
 import android.content.Context
+import android.widget.TextView
+import android.view.ViewGroup
+import android.view.View
 import android.content.res.Configuration
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
@@ -77,6 +80,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -259,7 +263,17 @@ class SecondaryScreensTest {
     /** 真的把小工具畫出來：顏色從存好的主題讀，跟手機上一樣。 */
     private fun widgets(style: BrandStyle, dark: Boolean): Pair<Context, List<Drawn>> {
         val context = rule.activity
-        return background("畫小工具") { drawWidgets(context, style, dark) }
+        val drawn = background("畫小工具") { drawWidgets(context, style, dark) }
+        // Glance 每一層最多放 10 個，多的會悄悄不見；確認總覽小工具最下面的按鈕真的在。
+        val board = texts(drawn.second[2].views.apply(drawn.first, FrameLayout(drawn.first)))
+        listOf("搜尋食物", "今天紀錄", "+1 杯水").forEach { assertTrue("總覽小工具少了「$it」：$board", it in board) }
+        return drawn
+    }
+
+    private fun texts(view: View): List<String> = when (view) {
+        is TextView -> listOf(view.text.toString())
+        is ViewGroup -> (0 until view.childCount).flatMap { texts(view.getChildAt(it)) }
+        else -> emptyList()
     }
 
     private suspend fun drawWidgets(context: Context, style: BrandStyle, dark: Boolean): Pair<Context, List<Drawn>> {
