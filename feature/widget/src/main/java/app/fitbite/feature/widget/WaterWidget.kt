@@ -1,5 +1,6 @@
 package app.fitbite.feature.widget
 
+import app.fitbite.core.model.DayClock
 import android.content.Context
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -88,7 +89,7 @@ class WaterWidget : GlanceAppWidget() {
 /** 小工具上的「+1 杯」。 */
 class AddCupAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        WaterRepository.getInstance(context).add(LocalDate.now().toEpochDay(), Hydration.CUP_ML)
+        WaterRepository.getInstance(context).add(DayClock.today().toEpochDay(), Hydration.CUP_ML)
         WaterWidget().update(context, glanceId)
     }
 }

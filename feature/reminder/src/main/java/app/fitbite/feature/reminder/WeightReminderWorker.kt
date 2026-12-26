@@ -1,5 +1,6 @@
 package app.fitbite.feature.reminder
 
+import app.fitbite.core.model.DayClock
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -28,7 +29,7 @@ class WeightReminderWorker(context: Context, params: WorkerParameters) : Corouti
         val ctx = applicationContext
         val rules = NotificationRules.getInstance(ctx)
         val now = LocalDateTime.now()
-        val today = now.toLocalDate().toEpochDay()
+        val today = DayClock.dayOf(now).toEpochDay()
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (prefs.getLong(KEY_LAST_DAY, -1L) == today) return Result.success()
         val recorded = WeightRepository.getInstance(ctx).history(today).first().any { it.epochDay == today }

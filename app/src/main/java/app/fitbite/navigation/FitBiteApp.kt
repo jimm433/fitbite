@@ -46,6 +46,8 @@ import app.fitbite.feature.onboarding.OnboardingRoute
 import app.fitbite.feature.health.HealthSyncRoute
 import app.fitbite.feature.planner.PlannerRoute
 import app.fitbite.feature.profile.BadgesRoute
+import app.fitbite.feature.profile.BodyPhotosRoute
+import app.fitbite.feature.profile.RoutineRoute
 import app.fitbite.feature.profile.CustomFoodsRoute
 import app.fitbite.feature.profile.DietRoute
 import app.fitbite.feature.profile.NotificationSettingsRoute
@@ -62,7 +64,10 @@ private const val BADGES_ROUTE = "me/badges"
 private const val DIET_ROUTE = "me/diet"
 private const val NOTIFY_ROUTE = "me/notify"
 private const val PLANNER_ROUTE = "me/planner"
-private val FULL_SCREEN_ROUTES = setOf(EDIT_BODY_ROUTE, WEIGHT_ROUTE, HEALTH_SYNC_ROUTE, CUSTOM_FOODS_ROUTE, BADGES_ROUTE, DIET_ROUTE, NOTIFY_ROUTE, PLANNER_ROUTE)
+private const val PHOTOS_ROUTE = "me/photos"
+private const val ROUTINE_ROUTE = "me/routine"
+private val FULL_SCREEN_ROUTES = setOf(EDIT_BODY_ROUTE, WEIGHT_ROUTE, HEALTH_SYNC_ROUTE, CUSTOM_FOODS_ROUTE, BADGES_ROUTE, DIET_ROUTE, NOTIFY_ROUTE, PLANNER_ROUTE,
+    PHOTOS_ROUTE, ROUTINE_ROUTE)
 
 /** 底部導航的主要分頁。 */
 enum class TopLevelDestination(
@@ -183,11 +188,19 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                     onOpenBadges = { navController.navigate(BADGES_ROUTE) },
                     onOpenDiet = { navController.navigate(DIET_ROUTE) },
                     onOpenPlanner = { navController.navigate(PLANNER_ROUTE) },
+                    onOpenPhotos = { navController.navigate(PHOTOS_ROUTE) },
+                    onOpenRoutine = { navController.navigate(ROUTINE_ROUTE) },
                     onOpenNotifications = { navController.navigate(NOTIFY_ROUTE) },
                 )
             }
             composable(NOTIFY_ROUTE) {
                 NotificationSettingsRoute(onBack = { navController.popBackStack() })
+            }
+            composable(PHOTOS_ROUTE) {
+                BodyPhotosRoute(onBack = { navController.popBackStack() })
+            }
+            composable(ROUTINE_ROUTE) {
+                RoutineRoute(onBack = { navController.popBackStack() })
             }
             composable(PLANNER_ROUTE) {
                 PlannerRoute(onBack = { navController.popBackStack() })

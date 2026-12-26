@@ -1,5 +1,6 @@
 package app.fitbite.feature.search
 
+import app.fitbite.core.model.DayClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -143,7 +144,7 @@ class SearchViewModel(
                     food = food,
                     grams = grams,
                     mealType = mealType,
-                    epochDay = LocalDate.now().toEpochDay(),
+                    epochDay = DayClock.today().toEpochDay(),
                     nowMillis = System.currentTimeMillis(),
                 ).copy(price = price),
             )

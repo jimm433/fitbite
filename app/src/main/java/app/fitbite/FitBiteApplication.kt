@@ -8,6 +8,7 @@ import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.data.NotificationRules
 import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.data.ReminderRepository
+import app.fitbite.core.data.RoutineStore
 import app.fitbite.core.data.WaterRepository
 import app.fitbite.core.domain.NotificationPolicy
 import app.fitbite.feature.friends.FriendStatusPublisher
@@ -38,6 +39,8 @@ class FitBiteApplication : Application() {
         super.onCreate()
         // 必須在任何資料庫或設定被打開之前。
         BackupManager.applyPendingRestore(this)
+        // 換日時間與旅行期間要在算「今天」之前載入。
+        RoutineStore.getInstance(this)
         // 紀錄、個人資料或夥伴變動時，讓桌面小工具跟著更新。
         scope.launch {
             combine(

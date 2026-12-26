@@ -1,5 +1,6 @@
 package app.fitbite.feature.diary
 
+import app.fitbite.core.model.DayClock
 import app.fitbite.core.designsystem.component.cardShadow
 import app.fitbite.core.designsystem.component.EmojiBadge
 import app.fitbite.core.designsystem.component.PillButton
@@ -281,7 +282,7 @@ private fun DateHeader(
     onNext: () -> Unit,
     onPickDate: (LocalDate) -> Unit = {},
 ) {
-    val today = LocalDate.now()
+    val today = DayClock.today()
     var picking by remember { mutableStateOf(false) }
     if (picking) {
         PickDateDialog(initial = date, onDismiss = { picking = false }, onPick = {
@@ -545,7 +546,7 @@ internal fun Panel(content: @Composable () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PickDateDialog(initial: LocalDate, onDismiss: () -> Unit, onPick: (LocalDate) -> Unit) {
-    val todayMillis = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    val todayMillis = DayClock.today().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
     val state = rememberDatePickerState(
         initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
         selectableDates = object : SelectableDates {

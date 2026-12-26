@@ -22,7 +22,8 @@ data class ProfileSettings(
         heightCm = heightCm,
         weightKg = weightKg,
         activityLevel = activityLevel,
-        goalType = if (weightGoalRestricted) GoalType.MAINTAIN else goalType,
-        kcalOffset = if (weightGoalRestricted) 0 else kcalOffset,
+        // 旅行時先維持體重就好，不給減重壓力。
+        goalType = if (weightGoalRestricted || DayClock.isTravelling()) GoalType.MAINTAIN else goalType,
+        kcalOffset = if (weightGoalRestricted || DayClock.isTravelling()) 0 else kcalOffset,
     )
 }

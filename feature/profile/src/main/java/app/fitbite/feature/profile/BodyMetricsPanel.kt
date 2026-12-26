@@ -1,5 +1,6 @@
 package app.fitbite.feature.profile
 
+import app.fitbite.core.model.DayClock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,7 +40,7 @@ import kotlin.math.abs
 internal fun BodyMetricsPanel() {
     val context = LocalContext.current
     val repository = remember { BodyMetricRepository.getInstance(context) }
-    val all by remember { repository.history(LocalDate.now().toEpochDay() - 180) }
+    val all by remember { repository.history(DayClock.today().toEpochDay() - 180) }
         .collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
     var metric by rememberSaveable { mutableStateOf(BodyMetric.BODY_FAT) }
@@ -87,7 +88,7 @@ internal fun BodyMetricsPanel() {
                 TextButton(
                     enabled = value != null,
                     onClick = {
-                        value?.let { v -> scope.launch { repository.record(LocalDate.now().toEpochDay(), metric, v) } }
+                        value?.let { v -> scope.launch { repository.record(DayClock.today().toEpochDay(), metric, v) } }
                         input = ""
                     },
                 ) { Text("記錄") }

@@ -1,5 +1,6 @@
 package app.fitbite.feature.dashboard
 
+import app.fitbite.core.model.DayClock
 import app.fitbite.core.designsystem.component.cardShadow
 import app.fitbite.core.designsystem.component.heroBackground
 import androidx.compose.foundation.layout.Arrangement
@@ -134,7 +135,7 @@ fun DashboardScreen(
 ) {
     val macro = LocalMacroColors.current
     val today = remember {
-        LocalDate.now().format(DateTimeFormatter.ofPattern("M 月 d 日 EEEE", Locale.TRADITIONAL_CHINESE))
+        DayClock.today().format(DateTimeFormatter.ofPattern("M 月 d 日 EEEE", Locale.TRADITIONAL_CHINESE))
     }
     Column(
         modifier = modifier
@@ -336,7 +337,7 @@ private fun MascotCard(
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         tappedAction = MascotAction.CHEER
-                        petLine = PetCare.petLine(java.time.LocalDate.now().toEpochDay())
+                        petLine = PetCare.petLine(DayClock.today().toEpochDay())
                         onPet()
                     },
                 )

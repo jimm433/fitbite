@@ -81,6 +81,8 @@ fun ProfileRoute(
     onOpenDiet: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
     onOpenPlanner: () -> Unit = {},
+    onOpenPhotos: () -> Unit = {},
+    onOpenRoutine: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory),
 ) {
@@ -119,6 +121,8 @@ fun ProfileRoute(
             onOpenDiet = onOpenDiet,
             onOpenNotifications = onOpenNotifications,
             onOpenPlanner = onOpenPlanner,
+            onOpenPhotos = onOpenPhotos,
+            onOpenRoutine = onOpenRoutine,
             widgetPrivacy = widgetPrivacy,
             onWidgetPrivacyChange = { on -> scope.launch { appearance.setWidgetPrivacy(on) } },
             dietSummary = dietSummary,
@@ -175,6 +179,8 @@ fun ProfileScreen(
     dietSummary: String = "",
     onOpenNotifications: () -> Unit = {},
     onOpenPlanner: () -> Unit = {},
+    onOpenPhotos: () -> Unit = {},
+    onOpenRoutine: () -> Unit = {},
     widgetPrivacy: Boolean = false,
     onWidgetPrivacyChange: (Boolean) -> Unit = {},
     themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -317,6 +323,8 @@ fun ProfileScreen(
                 Divider()
                 NavRow(title = "體重紀錄", value = "記錄體重、看趨勢", onClick = onOpenWeight)
                 Divider()
+                NavRow(title = "身體照片", value = "只存在這支手機，看得出體重看不到的變化", onClick = onOpenPhotos)
+                Divider()
                 NavRow(title = "成就徽章", value = "看看累積了哪些好習慣", onClick = onOpenBadges)
                 Divider()
                 NavRow(title = "健康資料同步", value = "Samsung Health／Health Connect", onClick = onOpenHealthSync)
@@ -359,6 +367,10 @@ fun ProfileScreen(
                 Divider()
                 NavRow(title = "通知規則", value = "安靜時段、每天最多幾則、量體重提醒", onClick = onOpenNotifications)
                 Divider()
+                NavRow(title = "作息與旅行", value = "夜班換日時間、旅行模式", onClick = onOpenRoutine)
+                Divider()
+                AppLockRow()
+                Divider()
                 SwitchRow(
                     title = "小工具隱私模式",
                     description = "桌面小工具不顯示熱量數字",
@@ -380,6 +392,8 @@ fun ProfileScreen(
         SectionLabel("資料", modifier = Modifier.padding(top = 4.dp))
         Panel {
             Column {
+                PdfReportRow()
+                Divider()
                 NavRow(
                     title = "匯出紀錄（CSV）",
                     value = "飲食與體重，可用 Excel 開啟",

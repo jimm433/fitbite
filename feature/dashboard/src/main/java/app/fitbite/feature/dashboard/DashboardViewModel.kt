@@ -1,5 +1,6 @@
 package app.fitbite.feature.dashboard
 
+import app.fitbite.core.model.DayClock
 import app.fitbite.core.data.PetBondStore
 import app.fitbite.core.model.MealType
 import androidx.lifecycle.ViewModel
@@ -116,7 +117,7 @@ class DashboardViewModel(
     private val clock = flow {
         while (true) {
             val now = LocalDateTime.now()
-            emit(now.toLocalDate().toEpochDay() to now.hour)
+            emit(DayClock.dayOf(now).toEpochDay() to DayClock.routineHour(now.hour))
             delay(60_000)
         }
     }.distinctUntilChanged()
@@ -259,12 +260,12 @@ class DashboardViewModel(
             if (accept) {
                 repository.profile.first()?.let { repository.save(it.copy(kcalOffset = it.kcalOffset + proposal.deltaKcal)) }
             }
-            advice.adjustHandled(LocalDate.now().toEpochDay())
+            advice.adjustHandled(DayClock.today().toEpochDay())
         }
     }
 
     fun dismissLowIntake() {
-        advice.lowIntakeHandled(LocalDate.now().toEpochDay())
+        advice.lowIntakeHandled(DayClock.today().toEpochDay())
     }
 
     fun shuffleNextMeal() {
@@ -272,12 +273,12 @@ class DashboardViewModel(
     }
 
     fun addWater(deltaMl: Int) {
-        viewModelScope.launch { water.add(LocalDate.now().toEpochDay(), deltaMl) }
+        viewModelScope.launch { water.add(DayClock.today().toEpochDay(), deltaMl) }
     }
 
     /** 摸摸夥伴：一天算一次親密度。 */
     fun petMascot() {
-        petBond.pet(LocalDate.now().toEpochDay())
+        petBond.pet(DayClock.today().toEpochDay())
     }
 
     fun chooseMascot(mascot: Mascot) {

@@ -1,5 +1,6 @@
 package app.fitbite.feature.profile
 
+import app.fitbite.core.model.DayClock
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeJoin
@@ -238,7 +239,7 @@ private fun GoalPanel(
                     text = if (p.reached) {
                         "達成目標了！接下來維持住就好。"
                     } else {
-                        val eta = LocalDate.now().plusWeeks(p.weeksLeft.toLong())
+                        val eta = DayClock.today().plusWeeks(p.weeksLeft.toLong())
                             .format(DateTimeFormatter.ofPattern("M 月", Locale.TRADITIONAL_CHINESE))
                         "還差 %.1f kg。照每週約 0.5 kg 的健康速度，大約 %d 週（%s左右）。不用急，穩穩來比較不會復胖。"
                             .format(p.remainingKg, p.weeksLeft, eta)

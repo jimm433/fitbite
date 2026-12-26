@@ -1,5 +1,6 @@
 package app.fitbite.feature.diary
 
+import app.fitbite.core.model.DayClock
 import app.fitbite.core.model.Food
 import app.fitbite.core.domain.Portion
 import app.fitbite.core.data.FoodRepository
@@ -61,7 +62,7 @@ data class DiaryUiState(
     val micros: DiaryMath.Micros get() = DiaryMath.micros(entries)
     val previousByMeal: Map<MealType, List<DiaryEntry>> get() = previousDay.groupBy { it.mealType }
     val byMeal: Map<MealType, List<DiaryEntry>> get() = entries.groupBy { it.mealType }
-    val isToday: Boolean get() = date == LocalDate.now()
+    val isToday: Boolean get() = date == DayClock.today()
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -91,7 +92,7 @@ class DiaryViewModel(
 
     /** 把常用組合加到目前這天的某一餐。 */
     fun useTemplate(template: MealTemplate, meal: MealType) {
-        val day = (uiState.value?.date ?: LocalDate.now()).toEpochDay()
+        val day = (uiState.value?.date ?: DayClock.today()).toEpochDay()
         viewModelScope.launch {
             val now = System.currentTimeMillis()
             template.items.forEachIndexed { i, e ->
@@ -100,7 +101,7 @@ class DiaryViewModel(
         }
     }
 
-    private val date = MutableStateFlow(LocalDate.now())
+    private val date = MutableStateFlow(DayClock.today())
 
     private val target = profile.profile.map { settings ->
         settings?.let { NutritionCalculator.dailyTarget(it.toUserProfile(Year.now().value)).kcal }
@@ -185,12 +186,12 @@ class DiaryViewModel(
     }
 
     fun goTo(day: LocalDate) {
-        date.value = minOf(day, LocalDate.now())
+        date.value = minOf(day, DayClock.today())
     }
 
     fun previousDay() = date.update { it.minusDays(1) }
 
-    fun nextDay() = date.update { d -> if (d < LocalDate.now()) d.plusDays(1) else d }
+    fun nextDay() = date.update { d -> if (d < DayClock.today()) d.plusDays(1) else d }
 
     fun delete(entry: DiaryEntry) {
         viewModelScope.launch { diary.delete(entry.id) }

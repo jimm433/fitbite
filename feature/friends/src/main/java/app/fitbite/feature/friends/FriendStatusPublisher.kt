@@ -1,5 +1,6 @@
 package app.fitbite.feature.friends
 
+import app.fitbite.core.model.DayClock
 import android.content.Context
 import app.fitbite.core.data.BadgeProgress
 import app.fitbite.core.data.DiaryRepository
@@ -54,7 +55,7 @@ object FriendStatusPublisher {
                 .debounce(1500)
                 .collect { data ->
                     val (days, pet, paused) = data ?: return@collect
-                    val today = LocalDate.now().toEpochDay()
+                    val today = DayClock.today().toEpochDay()
                     val weight = profile.profile.first()?.weightKg ?: 60.0
                     val waterDone = water.mlFor(today).first() >= Hydration.goalMl(weight)
                     val mealTypes = diary.entriesFor(today).first().map { it.mealType }
