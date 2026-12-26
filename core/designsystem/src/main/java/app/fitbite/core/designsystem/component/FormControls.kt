@@ -1,5 +1,9 @@
 package app.fitbite.core.designsystem.component
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.Layout
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -50,7 +54,8 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * 分段選擇器：膠囊容器內等寬選項，選中項以主色實心呈現。
+ * 分段選擇器：膠囊容器內並排的選項，選中項以主色實心呈現。
+ * 放得下就等寬；有的選項字比較長就照字寬分配；一排放不下（窄螢幕、系統字體放大）就換行，字不會被切掉。
  */
 @Composable
 fun <T> SegmentedSelector(
@@ -61,13 +66,12 @@ fun <T> SegmentedSelector(
     enabled: Boolean = true,
 ) {
     val haptic = LocalHapticFeedback.current
-    Row(
+    SegmentRow(
         modifier = modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         options.forEach { (value, label) ->
             val isSelected = value == selected
@@ -85,8 +89,7 @@ fun <T> SegmentedSelector(
             )
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .height(44.dp)
+                    .heightIn(min = 44.dp)
                     .clip(MaterialTheme.shapes.small)
                     .background(bg)
                     .selectable(
@@ -97,11 +100,52 @@ fun <T> SegmentedSelector(
                             haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                             onSelect(value)
                         },
-                    ),
+                    )
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = label, style = MaterialTheme.typography.labelLarge, color = fg)
+                Text(text = label, style = MaterialTheme.typography.labelLarge, color = fg, textAlign = TextAlign.Center)
             }
+        }
+    }
+}
+
+/** 把選項排成一排或多排；每一排都填滿寬度，同一排一樣高。 */
+@Composable
+private fun SegmentRow(modifier: Modifier, content: @Composable () -> Unit) = Layout(content, modifier) { items, constraints ->
+    val gap = 4.dp.roundToPx()
+    val total = constraints.maxWidth
+    val wanted = items.map { it.maxIntrinsicWidth(Constraints.Infinity).coerceAtMost(total) }
+    val rows = mutableListOf<MutableList<Int>>(mutableListOf())
+    var used = 0
+    wanted.forEachIndexed { i, width ->
+        val next = if (rows.last().isEmpty()) width else used + gap + width
+        if (next > total) {
+            rows += mutableListOf(i)
+            used = width
+        } else {
+            rows.last() += i
+            used = next
+        }
+    }
+    val placed = rows.filter { it.isNotEmpty() }.map { row ->
+        val room = total - gap * (row.size - 1)
+        val equal = room / row.size
+        val spare = (room - row.sumOf { wanted[it] }) / row.size
+        val widths = row.map { if (row.all { i -> wanted[i] <= equal }) equal else wanted[it] + spare }
+        val height = row.indices.maxOf { items[row[it]].minIntrinsicHeight(widths[it]) }
+        row.indices.map { items[row[it]].measure(Constraints.fixed(widths[it], height)) }
+    }
+    val height = placed.sumOf { it.first().height } + gap * (placed.size - 1).coerceAtLeast(0)
+    layout(total, height) {
+        var y = 0
+        placed.forEach { row ->
+            var x = 0
+            row.forEach {
+                it.placeRelative(x, y)
+                x += it.width + gap
+            }
+            y += row.first().height + gap
         }
     }
 }
@@ -206,7 +250,7 @@ fun NumberInputBox(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
                         .clip(MaterialTheme.shapes.medium)
                         .background(MaterialTheme.colorScheme.surfaceContainer)
                         .border(1.dp, borderColor, MaterialTheme.shapes.medium)
@@ -250,16 +294,17 @@ fun PrimaryButton(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(56.dp)
+            .heightIn(min = 56.dp)
             .clip(MaterialTheme.shapes.medium)
             .background(bg)
             .clickable(enabled = enabled, role = Role.Button) {
                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                 onClick()
-            },
+            }
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = text, style = MaterialTheme.typography.labelLarge, color = fg)
+        Text(text = text, style = MaterialTheme.typography.labelLarge, color = fg, textAlign = TextAlign.Center)
     }
 }
 

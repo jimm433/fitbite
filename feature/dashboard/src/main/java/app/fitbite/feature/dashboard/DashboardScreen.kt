@@ -1,5 +1,6 @@
 package app.fitbite.feature.dashboard
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -444,7 +445,7 @@ private fun MealsCell(state: DashboardUiState, onOpenDiary: () -> Unit, onAddMea
                         style = MaterialTheme.typography.bodyMedium,
                         color = brand.onMealsCell.copy(alpha = 0.75f),
                     )
-                    Box(modifier = Modifier.height(30.dp), contentAlignment = Alignment.Center) {
+                    Box(modifier = Modifier.heightIn(min = 30.dp), contentAlignment = Alignment.Center) {
                         if (entries.isEmpty()) {
                             Box(
                                 Modifier.size(28.dp).background(MaterialTheme.colorScheme.primary, CircleShape),
