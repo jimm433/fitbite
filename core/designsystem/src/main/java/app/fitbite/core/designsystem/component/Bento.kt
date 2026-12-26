@@ -22,7 +22,7 @@ val BentoGap = 8.dp
 private val BoxShape = RoundedCornerShape(34.dp)
 private val CellShape = RoundedCornerShape(26.dp)
 
-/** 便當盒：深色外框裡放幾個 [BentoCell]，每格只講一件事。不是便當盒版面的主題沒有外框。 */
+/** 便當盒：灰色外框裡放幾個 [BentoCell]，每格只講一件事。不是便當盒版面的主題沒有外框。 */
 @Composable
 fun BentoBox(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val palette = LocalBrandPalette.current
