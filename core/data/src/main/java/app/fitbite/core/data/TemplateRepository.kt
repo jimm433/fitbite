@@ -83,6 +83,9 @@ internal class SqliteTemplateRepository(private val helper: DiaryDatabaseHelper)
                             put("protein_g", e.proteinG)
                             put("carb_g", e.carbG)
                             put("fat_g", e.fatG)
+                            put("sugar_g", e.sugarG)
+                            put("fiber_g", e.fiberG)
+                            put("sodium_mg", e.sodiumMg)
                         },
                     )
                 }
@@ -116,6 +119,9 @@ internal class SqliteTemplateRepository(private val helper: DiaryDatabaseHelper)
             carbG = d("carb_g"),
             fatG = d("fat_g"),
             createdAtMillis = 0,
+            sugarG = d("sugar_g"),
+            fiberG = d("fiber_g"),
+            sodiumMg = d("sodium_mg"),
         )
     }
 }
@@ -135,7 +141,10 @@ internal fun createTemplateTables(db: SQLiteDatabase) {
             kcal REAL NOT NULL,
             protein_g REAL,
             carb_g REAL,
-            fat_g REAL
+            fat_g REAL,
+            sugar_g REAL,
+            fiber_g REAL,
+            sodium_mg REAL
         )
         """.trimIndent(),
     )

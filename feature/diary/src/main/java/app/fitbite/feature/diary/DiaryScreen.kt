@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.fitbite.core.designsystem.component.SectionLabel
+import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.model.DiaryEntry
 import app.fitbite.core.model.MealType
 import kotlinx.coroutines.launch
@@ -167,8 +168,8 @@ fun DiaryRoute(
         EatOutSheet(
             initialMeal = meal,
             onDismiss = { eatOutMeal = null },
-            onAdd = { name, kcal, mealType ->
-                viewModel.quickAdd(name, kcal, mealType)
+            onAdd = { name, kcal, mealType, macros ->
+                viewModel.quickAdd(name, kcal, mealType, macros)
                 eatOutMeal = null
                 scope.launch { snackbar.showSnackbar("已記錄 $name") }
             },
@@ -229,6 +230,7 @@ fun DiaryScreen(
             item { DateHeader(state.date, state.isToday, onPrevious, onNext, onPickDate) }
             item { SummaryPanel(state) }
             item { MealStampsRow(state) }
+            if (state.entries.isNotEmpty()) item { MicrosRow(state.micros) }
             MealType.entries.forEach { meal ->
                 item(key = meal.name) {
                     MealSection(
@@ -369,6 +371,40 @@ private fun MealStampsRow(state: DiaryUiState) {
     }
 }
 
+/** 糖、纖維、鈉：纖維往「吃夠」看，鈉看上限；資料不完整時寫「至少」。 */
+@Composable
+private fun MicrosRow(micros: DiaryMath.Micros) {
+    Panel {
+        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                MicroStat("膳食纖維", micros.fiberG, "g", "建議 ${DiaryMath.FIBER_GOAL_G} g 以上", Modifier.weight(1f))
+                MicroStat("鈉", micros.sodiumMg, "mg", "建議 %,d mg 內".format(DiaryMath.SODIUM_LIMIT_MG), Modifier.weight(1f))
+                MicroStat("糖", micros.sugarG, "g", "含食物天然的糖", Modifier.weight(1f))
+            }
+            if (micros.fiberG.partial || micros.sodiumMg.partial || micros.sugarG.partial) {
+                Text(
+                    text = "有些食物沒有這幾項資料，實際會再多一點",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MicroStat(label: String, micro: DiaryMath.Micro, unit: String, hint: String, modifier: Modifier = Modifier) {
+    val amount = micro.amount
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            text = if (amount == null) "—" else "%,d %s".format(amount, unit),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(hint, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
 @Composable
 private fun MacroLine(label: String, grams: Int) {
     Text(
@@ -403,6 +439,7 @@ private fun MealSection(
                         MealType.LUNCH -> "🍱"
                         MealType.DINNER -> "🍲"
                         MealType.SNACK -> "🍪"
+                        MealType.LATE_NIGHT -> "🌙"
                     },
                 )
                 Text(
@@ -436,7 +473,7 @@ private fun MealSection(
                 if (onSearchFood != null) PillButton("＋ 搜尋食物", onSearchFood, filled = true)
                 PillButton("快速輸入熱量", onQuickAdd)
                 PillButton("手搖飲", onDrink)
-                PillButton("火鍋／自助餐", onEatOut)
+                PillButton("外食快選", onEatOut)
                 if (onUseTemplate != null) PillButton("加入常用組合", onUseTemplate)
                 if (entries.size >= 2) PillButton("存成常用組合", onSaveTemplate)
             }

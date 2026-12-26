@@ -22,10 +22,10 @@ internal object DiaryExport {
         val file = File(dir, "fitbite-${LocalDate.now()}.csv")
         file.bufferedWriter(Charsets.UTF_8).use { w ->
             w.write("\uFEFF")
-            w.write("類型,日期,餐別,名稱,克數,熱量(大卡),蛋白質(g),碳水(g),脂肪(g)\n")
+            w.write("類型,日期,餐別,名稱,克數,熱量(大卡),蛋白質(g),碳水(g),脂肪(g),糖(g),膳食纖維(g),鈉(mg),花費(元)\n")
             entries.forEach { w.write(row(it)) }
             // 體重列：名稱欄放「體重」，克數欄留空，數值放在名稱後的備註。
-            weights.forEach { w.write("體重,${LocalDate.ofEpochDay(it.epochDay)},,\"${it.kg} kg\",,,,,\n") }
+            weights.forEach { w.write("體重,${LocalDate.ofEpochDay(it.epochDay)},,\"${it.kg} kg\",,,,,,,,,\n") }
         }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.export", file)
         val send = Intent(Intent.ACTION_SEND).apply {
@@ -47,6 +47,10 @@ internal object DiaryExport {
         e.proteinG?.let { "%.1f".format(it) }.orEmpty(),
         e.carbG?.let { "%.1f".format(it) }.orEmpty(),
         e.fatG?.let { "%.1f".format(it) }.orEmpty(),
+        e.sugarG?.let { "%.1f".format(it) }.orEmpty(),
+        e.fiberG?.let { "%.1f".format(it) }.orEmpty(),
+        e.sodiumMg?.let { "%.0f".format(it) }.orEmpty(),
+        e.price?.toString().orEmpty(),
     ).joinToString(",") + "\n"
 
     private fun quote(s: String) = "\"" + s.replace("\"", "\"\"") + "\""

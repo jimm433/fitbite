@@ -40,7 +40,8 @@ class DiaryMathTest {
         assertEquals(MealType.LUNCH, DiaryMath.defaultMealType(12))
         assertEquals(MealType.SNACK, DiaryMath.defaultMealType(15))
         assertEquals(MealType.DINNER, DiaryMath.defaultMealType(19))
-        assertEquals(MealType.SNACK, DiaryMath.defaultMealType(23))
+        assertEquals(MealType.LATE_NIGHT, DiaryMath.defaultMealType(23))
+        assertEquals(MealType.LATE_NIGHT, DiaryMath.defaultMealType(2))
     }
 
     @Test fun rescaleByGrams() {

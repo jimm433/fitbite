@@ -10,6 +10,28 @@ object DiaryMath {
 
     data class Totals(val kcal: Int, val proteinG: Int, val carbG: Int, val fatG: Int)
 
+    data class Macros(val proteinG: Double, val carbG: Double, val fatG: Double)
+
+    /**
+     * 糖、膳食纖維、鈉的加總。不是每種食物都有資料：完全沒資料時為 null，
+     * 只有部分有資料時 [partial] 為 true，畫面上要寫「至少」。
+     */
+    data class Micro(val amount: Int?, val partial: Boolean)
+
+    data class Micros(val sugarG: Micro, val fiberG: Micro, val sodiumMg: Micro)
+
+    fun micros(entries: List<DiaryEntry>): Micros {
+        fun of(sel: (DiaryEntry) -> Double?): Micro {
+            val known = entries.mapNotNull(sel)
+            return Micro(if (known.isEmpty()) null else known.sum().roundToInt(), known.size < entries.size)
+        }
+        return Micros(sugarG = of { it.sugarG }, fiberG = of { it.fiberG }, sodiumMg = of { it.sodiumMg })
+    }
+
+    /** 國健署建議：膳食纖維每日 25～35 g、鈉每日不超過 2,400 mg。 */
+    const val FIBER_GOAL_G = 25
+    const val SODIUM_LIMIT_MG = 2_400
+
     /** 依克數把每 100 g 的營養素換算成一筆紀錄。 */
     fun entryFor(
         food: Food,
@@ -30,21 +52,33 @@ object DiaryMath {
             carbG = food.carbG?.times(factor),
             fatG = food.fatG?.times(factor),
             createdAtMillis = nowMillis,
+            sugarG = food.sugarG?.times(factor),
+            fiberG = food.fiberG?.times(factor),
+            sodiumMg = food.sodiumMg?.times(factor),
         )
     }
 
-    /** 手動輸入熱量的紀錄。 */
-    fun quickEntry(name: String, kcal: Double, mealType: MealType, epochDay: Long, nowMillis: Long) = DiaryEntry(
+    /** 手動輸入熱量的紀錄；外食估算另外帶三大營養素。 */
+    fun quickEntry(
+        name: String,
+        kcal: Double,
+        mealType: MealType,
+        epochDay: Long,
+        nowMillis: Long,
+        macros: Macros? = null,
+        price: Int? = null,
+    ) = DiaryEntry(
         epochDay = epochDay,
         mealType = mealType,
         foodId = null,
         name = name.ifBlank { "自訂熱量" },
         grams = null,
         kcal = kcal,
-        proteinG = null,
-        carbG = null,
-        fatG = null,
+        proteinG = macros?.proteinG,
+        carbG = macros?.carbG,
+        fatG = macros?.fatG,
         createdAtMillis = nowMillis,
+        price = price,
     )
 
     /** 改份量：營養素依新舊克數等比例換算；沒有克數的手動紀錄則直接換成新熱量。 */
@@ -59,9 +93,21 @@ object DiaryMath {
                 proteinG = entry.proteinG?.times(f),
                 carbG = entry.carbG?.times(f),
                 fatG = entry.fatG?.times(f),
+                sugarG = entry.sugarG?.times(f),
+                fiberG = entry.fiberG?.times(f),
+                sodiumMg = entry.sodiumMg?.times(f),
             )
         }
-        return entry.copy(mealType = mealType, kcal = newKcal ?: entry.kcal)
+        if (newKcal == null) return entry.copy(mealType = mealType)
+        // 沒有克數的外食估算：改熱量時營養素跟著等比例調整。
+        val f = if (entry.kcal > 0) newKcal / entry.kcal else 1.0
+        return entry.copy(
+            mealType = mealType,
+            kcal = newKcal,
+            proteinG = entry.proteinG?.times(f),
+            carbG = entry.carbG?.times(f),
+            fatG = entry.fatG?.times(f),
+        )
     }
 
     /** 加總；營養素缺值當 0。 */
@@ -77,6 +123,7 @@ object DiaryMath {
         in 5..9 -> MealType.BREAKFAST
         in 10..13 -> MealType.LUNCH
         in 17..20 -> MealType.DINNER
+        in 21..23, in 0..4 -> MealType.LATE_NIGHT
         else -> MealType.SNACK
     }
 }

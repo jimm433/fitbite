@@ -49,7 +49,7 @@ interface DiaryRepository {
 }
 
 internal class DiaryDatabaseHelper private constructor(context: Context) :
-    SQLiteOpenHelper(context, "diary.db", null, 5) {
+    SQLiteOpenHelper(context, "diary.db", null, 6) {
 
     companion object {
         @Volatile
@@ -75,7 +75,11 @@ internal class DiaryDatabaseHelper private constructor(context: Context) :
                 protein_g REAL,
                 carb_g REAL,
                 fat_g REAL,
-                created_at INTEGER NOT NULL
+                created_at INTEGER NOT NULL,
+                sugar_g REAL,
+                fiber_g REAL,
+                sodium_mg REAL,
+                price INTEGER
             )
             """.trimIndent(),
         )
@@ -92,6 +96,17 @@ internal class DiaryDatabaseHelper private constructor(context: Context) :
         if (oldVersion < 3) createWaterTable(db)
         if (oldVersion < 4) createFavoriteTable(db)
         if (oldVersion < 5) createTemplateTables(db)
+        if (oldVersion < 6) {
+            listOf("sugar_g REAL", "fiber_g REAL", "sodium_mg REAL", "price INTEGER").forEach {
+                db.execSQL("ALTER TABLE entry ADD COLUMN $it")
+            }
+            // 更舊的版本剛剛才用新結構建立組合資料表，不用再補欄位。
+            if (oldVersion == 5) {
+                listOf("sugar_g REAL", "fiber_g REAL", "sodium_mg REAL").forEach {
+                    db.execSQL("ALTER TABLE template_item ADD COLUMN $it")
+                }
+            }
+        }
     }
 
     private fun createFavoriteTable(db: SQLiteDatabase) {
@@ -178,6 +193,10 @@ internal class SqliteDiaryRepository(private val helper: DiaryDatabaseHelper) : 
             put("carb_g", entry.carbG)
             put("fat_g", entry.fatG)
             put("created_at", entry.createdAtMillis)
+            put("sugar_g", entry.sugarG)
+            put("fiber_g", entry.fiberG)
+            put("sodium_mg", entry.sodiumMg)
+            put("price", entry.price)
         }
         helper.writableDatabase.insertOrThrow("entry", null, values).also { version.value++ }
     }
@@ -192,6 +211,10 @@ internal class SqliteDiaryRepository(private val helper: DiaryDatabaseHelper) : 
                 put("protein_g", entry.proteinG)
                 put("carb_g", entry.carbG)
                 put("fat_g", entry.fatG)
+                put("sugar_g", entry.sugarG)
+                put("fiber_g", entry.fiberG)
+                put("sodium_mg", entry.sodiumMg)
+                put("price", entry.price)
             }
             helper.writableDatabase.update("entry", values, "id = ?", arrayOf(entry.id.toString()))
         }
@@ -218,6 +241,10 @@ internal class SqliteDiaryRepository(private val helper: DiaryDatabaseHelper) : 
         carbG = doubleOrNull("carb_g"),
         fatG = doubleOrNull("fat_g"),
         createdAtMillis = getLong(getColumnIndexOrThrow("created_at")),
+        sugarG = doubleOrNull("sugar_g"),
+        fiberG = doubleOrNull("fiber_g"),
+        sodiumMg = doubleOrNull("sodium_mg"),
+        price = doubleOrNull("price")?.toInt(),
     )
 
     private fun Cursor.doubleOrNull(column: String): Double? {

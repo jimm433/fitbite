@@ -33,5 +33,6 @@ object ReminderSchedule {
         MealType.LUNCH -> "午餐時間到了，吃完記得記一下喔。"
         MealType.DINNER -> "晚餐吃了什麼呢？記下來，${mascotName}幫你算今天的熱量。"
         MealType.SNACK -> "記得記錄點心喔。"
+        MealType.LATE_NIGHT -> "宵夜也可以記一下喔。"
     }
 }
