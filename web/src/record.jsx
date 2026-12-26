@@ -4,17 +4,21 @@ import { MEALS, conflicts, defaultGrams, defaultMeal, entryFor, epochDay, newId,
 import { eatenIds, useFoods } from './foods.js'
 import { get, set, useStore } from './store.js'
 import { close, Field, fmt, Icon, notice, number, open, Page, Segments, Sheet, swap } from './ui.jsx'
+import { QuickWays } from './ways.jsx'
 
-const addEntry = (entry) => {
-  try { set('diary', (d) => [...d, entry]) } catch { notice('手機空間不夠，沒有存進去'); return false }
-  notice(`已記到${MEALS[entry.meal]}：${entry.name}`, () => set('diary', (d) => d.filter((e) => e.id !== entry.id)))
+/** 一次記下幾筆，可以一起復原。 */
+export const addEntries = (entries, message = `已記到${MEALS[entries[0].meal]}：${entries[0].name}`) => {
+  const ids = new Set(entries.map((e) => e.id))
+  try { set('diary', (d) => [...d, ...entries]) } catch { notice('手機空間不夠，沒有存進去'); return false }
+  notice(message, () => set('diary', (d) => d.filter((e) => !ids.has(e.id))))
   return true
 }
+const addEntry = (entry) => addEntries([entry])
 export function removeEntry(entry) {
   set('diary', (d) => d.filter((e) => e.id !== entry.id))
   notice(`已刪除 ${entry.name}`, () => set('diary', (d) => [...d, entry]))
 }
-const MealPicker = ({ value, onChange }) => <Segments label="餐別" options={Object.entries(MEALS)} value={value} onChange={onChange} />
+export const MealPicker = ({ value, onChange }) => <Segments label="餐別" options={Object.entries(MEALS)} value={value} onChange={onChange} />
 const Warning = ({ food }) => {
   const hits = conflicts(food, get('diet'))
   return hits.length ? <small class="warn">可能含有：{hits.join('、')}</small> : null
@@ -48,16 +52,17 @@ export function RecordPage({ meal: firstMeal, day = epochDay() }) {
           ))}
           {ready && !hits.length && !guesses.length && <p class="soft-text">找不到「{typed}」。可以自己新增，或只記熱量。</p>}
         </div>
-      ) : recent.length > 0 && (
-        <>
+      ) : <>
+        <QuickWays meal={meal} day={day} />
+        {recent.length > 0 && <>
           <h2 class="label">最近吃過</h2>
           <div class="card list">{recent.map((e) => (
             <button class="row" key={e.id} aria-label={`再記一次 ${e.name}`} onClick={() => again(e)}><span class="row-text"><b>{e.name}</b><small>{e.grams ? `${fmt(e.grams)} g · ` : ''}{fmt(e.kcal)} 大卡</small></span><Icon icon="plus" size={20} /></button>
           ))}</div>
-        </>
-      )}
-      <div class="row2">
-        <button class="btn soft" onClick={() => open('quick', { meal, day, name: typed })}>只記熱量</button>
+        </>}
+      </>}
+      <div class={typed ? 'row2' : undefined}>
+        {typed && <button class="btn soft" onClick={() => open('quick', { meal, day, name: typed })}>只記熱量</button>}
         <button class="btn soft" onClick={() => open('food', { meal, day, name: typed })}>新增食物</button>
       </div>
       <p class="soft-text small">食材資料來自食藥署食品營養成分資料庫；外食是估算值，實際會因店家而不同。</p>
@@ -82,7 +87,7 @@ export function PortionSheet({ food, meal: firstMeal, day, grams: firstGrams }) 
     </Sheet>
   )
 }
-const Nutrition = ({ entry }) => (
+export const Nutrition = ({ entry }) => (
   <div class="nutrition"><strong>{entry ? fmt(entry.kcal) : '—'}<small> 大卡</small></strong>
     {[['protein', '蛋白質'], ['carb', '碳水'], ['fat', '脂肪']].map(([k, label]) => <span key={k}>{label}<b>{entry?.[k] == null ? '—' : `${(Math.round(entry[k] * 10) / 10)} g`}</b></span>)}</div>
 )

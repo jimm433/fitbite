@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
-import { dailyTarget, dayToDate, MEALS, totals } from './domain.js'
-import { removeEntry } from './record.jsx'
+import { dailyTarget, dayToDate, MEALS, newId, totals } from './domain.js'
+import { addEntries, removeEntry } from './record.jsx'
 import { get, useStore } from './store.js'
 import { longDate, mealIcon } from './today.jsx'
 import { fmt, Icon, open, Segments } from './ui.jsx'
@@ -33,12 +33,16 @@ function Day({ today }) {
         <span class="right">蛋白質 {sum.protein} g<br />碳水 {sum.carb} g<br />脂肪 {sum.fat} g</span></div>
       <div class="card list">{Object.keys(MEALS).map((m) => {
         const list = entries.filter((e) => e.meal === m)
+        const before = list.length ? [] : get('diary').filter((e) => e.day === day - 1 && e.meal === m)
+        const copy = () => addEntries(before.map((e) => ({ ...e, id: newId(), day, at: Date.now() })), `已加入${MEALS[m]}`)
         return (
           <section class="meal" key={m}>
             <div class="row static"><span class="badge"><Icon icon={mealIcon(m)} /></span><span class="row-text"><b>{MEALS[m]}</b><small>{list.length ? `${fmt(totals(list).kcal)} 大卡` : '還沒記'}</small></span><button class="add" aria-label={`記${MEALS[m]}`} onClick={() => open('record', { meal: m, day })}><Icon icon="plus" size={18} /></button></div>
             {list.map((e) => (
               <div class="entry" key={e.id}><button onClick={() => open('entry', { entry: e })}><span>{e.name}<small>{e.grams ? `${fmt(e.grams)} g` : '手動輸入'}{e.protein != null && ` · 蛋白質 ${Math.round(e.protein * 10) / 10} g`}</small></span><b>{fmt(e.kcal)}</b></button><button class="icon-btn" aria-label={`刪除 ${e.name}`} onClick={() => removeEntry(e)}><span class="x" /></button></div>
             ))}
+            {before.length > 0 && <button class="meal-link" onClick={copy}>照前一天的，{before.length} 項 {fmt(totals(before).kcal)} 大卡</button>}
+            {list.length > 1 && <button class="meal-link" onClick={() => open('saveTemplate', { meal: m, entries: list })}>存成常用組合</button>}
           </section>
         )
       })}</div>

@@ -32,6 +32,7 @@ export function useNav() {
 }
 let skipPop = 0
 export function open(name, props = {}) {
+  notify(null) // 舊的提示不要蓋住新的視窗
   setNav({ ...nav, stack: [...nav.stack, { name, props }] })
   history.pushState({ depth: nav.stack.length }, '')
 }

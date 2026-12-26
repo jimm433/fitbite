@@ -96,6 +96,18 @@ async function hatAnchors() {
   return out
 }
 
+/** 外食估算的品項，直接讀 Android 版的 EatOutEstimator.kt。 */
+async function eatOut() {
+  const text = await read('core/domain/src/main/kotlin/app/fitbite/core/domain/EatOutEstimator.kt')
+  const modes = [...text.matchAll(/\n        [A-Z]+\(\n\s+"([^"]+)",\n\s+"([^"]+)",\n\s+listOf\(([\s\S]*?)\n            \),/g)].map(([, label, entryName, body]) => ({
+    label, entryName,
+    items: [...body.matchAll(/item\("(\w+)", "([^"]+)", "([^"]+)", ([\d.]+), ([\d.]+), ([\d.]+), ([\d.]+)\)/g)].map(([, key, name, unit, ...n]) => [key, name, unit, ...n.map(Number)]),
+  }))
+  const count = text.match(/\bitem\("/g).length
+  if (!modes.length || modes.reduce((n, m) => n + m.items.length, 0) !== count) throw new Error('EatOutEstimator.kt 讀不出來')
+  return modes
+}
+
 const hash = (data) => createHash('sha256').update(data).digest('hex').slice(0, 10)
 
 await rm(OUT, { recursive: true, force: true })
@@ -140,7 +152,7 @@ const result = await build({
   jsx: 'automatic', jsxImportSource: 'preact', legalComments: 'none',
   define: {
     __EMULATOR__: String(EMULATOR), __TWEEN_PAIRS__: JSON.stringify(pairs), __FOOD_FILE__: JSON.stringify(foodFile),
-    __ICONS__: JSON.stringify(await icons()), __THEMES__: JSON.stringify(palettes), __HAT_ANCHORS__: JSON.stringify(await hatAnchors()),
+    __ICONS__: JSON.stringify(await icons()), __THEMES__: JSON.stringify(palettes), __EAT_OUT__: JSON.stringify(await eatOut()), __HAT_ANCHORS__: JSON.stringify(await hatAnchors()),
   },
 })
 const outputs = Object.keys(result.metafile.outputs).map((f) => f.replace(/^dist\//, ''))

@@ -9,6 +9,7 @@ const DEFAULTS = {
   water: {},
   weights: {},
   foods: [],
+  templates: [],
   pet: { mascot: 'KAKA', pixel: true, days: [], outfit: null, hidden: false },
   settings: { theme: 'auto', style: 'BENTO', installSeen: false },
 }
@@ -70,6 +71,8 @@ export function parseBackup(text) {
   const ok = (d.profile === null || (isObject(d.profile) && finite(d.profile.weightKg) && finite(d.profile.heightCm) && finite(d.profile.birthYear)))
     && Array.isArray(d.diary) && d.diary.every((e) => finite(e?.day) && finite(e.kcal) && typeof e.name === 'string' && typeof e.meal === 'string')
     && Array.isArray(d.foods) && d.foods.every((f) => finite(f?.kcal) && typeof f.name === 'string' && typeof f.id === 'string')
+    // 舊備份沒有常用組合。
+    && (d.templates === undefined || (Array.isArray(d.templates) && d.templates.every((t) => typeof t?.name === 'string' && Array.isArray(t.items) && t.items.every((i) => finite(i?.kcal) && typeof i.name === 'string'))))
     && isObject(d.water) && Object.values(d.water).every(finite)
     && isObject(d.weights) && Object.values(d.weights).every(finite)
     && isObject(d.diet) && Array.isArray(d.diet.avoid) && Array.isArray(d.diet.dislikes)
@@ -80,7 +83,7 @@ export function parseBackup(text) {
 export function restoreBackup(data) {
   const before = Object.fromEntries(BACKUP_KEYS.map((k) => [k, get(k)]))
   try {
-    BACKUP_KEYS.forEach((k) => set(k, data[k]))
+    BACKUP_KEYS.forEach((k) => set(k, data[k] ?? DEFAULTS[k]))
   } catch (e) {
     BACKUP_KEYS.forEach((k) => set(k, before[k]))
     throw e

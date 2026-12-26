@@ -9,10 +9,12 @@ import { EntrySheet, FoodSheet, MyFoodsPage, PortionSheet, QuickSheet, RecordPag
 import { takeSignInResult } from './signin.js'
 import { flag, get, subscribe, useStore } from './store.js'
 import { Today } from './today.jsx'
+import { DrinkSheet, EatOutSheet, SaveTemplateSheet, TemplatesSheet } from './ways.jsx'
 import { ConfirmSheet, goTab, Icon, notice, NoticeHost, open, THEMES, useNav, useTheme } from './ui.jsx'
 
 const VIEWS = {
   record: RecordPage, portion: PortionSheet, quick: QuickSheet, food: FoodSheet, entry: EntrySheet, myfoods: MyFoodsPage,
+  drink: DrinkSheet, eatout: EatOutSheet, templates: TemplatesSheet, saveTemplate: SaveTemplateSheet,
   goal: GoalPage, diet: DietPage, weight: WeightPage, pet: PetPage, wardrobe: WardrobeSheet, settings: SettingsPage, install: InstallPage,
   friend: FriendPage, chat: ChatPage, snack: SnackSheet, recommend: RecommendSheet, challenge: ChallengeSheet, account: AccountPage, inbox: InboxPage,
   confirm: ConfirmSheet,
