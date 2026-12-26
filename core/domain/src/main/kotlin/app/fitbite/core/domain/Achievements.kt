@@ -296,7 +296,7 @@ object Achievements {
         Badge("mutual_streak_7", "天天惦記", "跟同一位好友連續 7 天互相關心", stats.bestMutualStreak, 7),
         Badge("good_morning_5", "早安使者", "跟好友說 5 次早安", stats.goodMorningsSent, 5),
         Badge("high_five_10", "擊掌達人", "跟好友擊掌 10 次", stats.highFivesSent, 10),
-        Badge("hug_5", "抱抱專家", "在好友累了或有壓力時送 5 次抱抱", stats.hugsSent, 5),
+        Badge("hug_5", "抱抱專家", "送好友 5 次抱抱", stats.hugsSent, 5),
         Badge("thanks_10", "謝謝你", "收到好友互動後回謝 10 次", stats.thanksSent, 10),
         Badge("like_10", "按讚高手", "幫好友的餐點或回答按讚 10 次", stats.likesSent, 10),
         Badge("goodnight_5", "晚安小月亮", "跟好友說 5 次晚安", stats.goodnightsSent, 5),
@@ -306,7 +306,7 @@ object Achievements {
         Badge("eat_well_5", "好好吃飯小隊長", "好友說好餓時提醒「好好吃一餐」5 次", stats.eatWellSent, 5),
         Badge("recommend_5", "美食推薦家", "推薦食物給好友 5 次", stats.recommendsSent, 5),
         Badge("meal_invite_5", "揪飯好夥伴", "揪好友一起吃午餐或晚餐 5 次", stats.mealInvitesSent, 5),
-        Badge("walk_3", "散步好夥伴", "週末揪好友一起散步 3 次", stats.walkInvitesSent, 3),
+        Badge("walk_3", "散步好夥伴", "週末白天揪好友一起散步 3 次", stats.walkInvitesSent, 3),
         Badge("fruit_5", "水果小隊", "下午揪好友一起吃水果 5 次", stats.fruitInvitesSent, 5),
         Badge("breathe_3", "深呼吸夥伴", "陪有壓力的好友一起深呼吸 3 次", stats.breathesSent, 3),
         Badge("habit_together_5", "好習慣默契", "跟好友互相揪了同一種好習慣 5 天", stats.habitTogetherDays, 5),
@@ -914,6 +914,15 @@ object Achievements {
         Badge("friendship_100", "百日之交", "和一位好友成為好友滿 100 天", stats.longestFriendship, 100),
         Badge("days_365", "一整年", "累積記錄 365 天", stats.totalLoggedDays, 365),
     )
+
+    /**
+     * 好友互動精簡後（FriendActions）送不出去的種類，它們的徽章只留給已經拿到的人看，沒拿到的收起來。
+     * 還在用舊版的好友送來的仍然會累計，達標一樣會解鎖。
+     */
+    val RETIRED: Set<String> = RETIRED_BADGES
+
+    /** 徽章頁要列出來的徽章。 */
+    fun visible(badges: List<Badge>): List<Badge> = badges.filter { it.unlocked || it.id !in RETIRED }
 
     /** 最長連續天數。 */
     fun longestRun(days: Set<Long>): Int {

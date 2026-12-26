@@ -9,7 +9,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.fitbite.core.domain.Birthday
 import app.fitbite.core.domain.Challenge
-import app.fitbite.core.domain.DailyQuote
 import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.domain.MorningCall
 import app.fitbite.core.domain.PetSnack
@@ -110,14 +109,6 @@ class FriendsViewModel(
                 FriendInteraction.MORNING,
                 mapOf("wakeDay" to MorningCall.wakeDayFor(java.time.LocalDate.now().toEpochDay())),
             )
-            _sentVersion.value++
-        }
-    }
-
-    fun sendQuote(friend: FriendStatus) {
-        val today = java.time.LocalDate.now().toEpochDay()
-        run("已把今天的打氣句送給 ${friend.name}") {
-            repo.send(friend.uid, FriendInteraction.QUOTE, mapOf("quote" to DailyQuote.indexFor(today).toLong()))
             _sentVersion.value++
         }
     }
@@ -293,26 +284,6 @@ class FriendsViewModel(
         if (targets.isEmpty()) return
         run("已抱抱 ${targets.size} 位好友 🤗") {
             targets.forEach { repo.send(it, FriendInteraction.HUG) }
-            _sentVersion.value++
-        }
-    }
-
-    /** 一次跟今天心情很好的好友「一起開心」（今天送過的跳過）。 */
-    fun happyAll(uids: List<String>) {
-        val targets = uids.filterNot { repo.sentToday(it, FriendInteraction.HAPPY_TOO) }
-        if (targets.isEmpty()) return
-        run("已跟 ${targets.size} 位好友一起開心 😄") {
-            targets.forEach { repo.send(it, FriendInteraction.HAPPY_TOO) }
-            _sentVersion.value++
-        }
-    }
-
-    /** 一次提醒今天說好餓的好友「好好吃一餐」（今天送過的跳過）。 */
-    fun eatWellAll(uids: List<String>) {
-        val targets = uids.filterNot { repo.sentToday(it, FriendInteraction.EAT_WELL) }
-        if (targets.isEmpty()) return
-        run("已提醒 ${targets.size} 位好友好好吃一餐 🍚") {
-            targets.forEach { repo.send(it, FriendInteraction.EAT_WELL) }
             _sentVersion.value++
         }
     }
