@@ -39,6 +39,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -51,9 +52,11 @@ class RecordFlowTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
 
+    // 不用 rule.activity：在背景執行緒拿會卡住。
+    private val app: Application get() = RuntimeEnvironment.getApplication()
     private val today = DayClock.today().toEpochDay()
-    private val diary get() = DiaryRepository.getInstance(rule.activity)
-    private val weights get() = WeightRepository.getInstance(rule.activity)
+    private val diary get() = DiaryRepository.getInstance(app)
+    private val weights get() = WeightRepository.getInstance(app)
 
     /** 資料庫是整個程式共用的，走完要清乾淨，才不會影響別的測試。 */
     @After
@@ -80,7 +83,7 @@ class RecordFlowTest {
     fun repeatRecentWithOneTap() {
         background {
             wipe()
-            val rice = FoodRepository.getInstance(rule.activity).search("滷肉飯").first()
+            val rice = FoodRepository.getInstance(app).search("滷肉飯").first()
             diary.add(DiaryMath.entryFor(rice, 320.0, MealType.LUNCH, today - 1, 1))
             diary.add(DiaryMath.quickEntry("珍珠奶茶", 450.0, MealType.SNACK, today - 1, 2))
             diary.add(DiaryMath.quickEntry("", 300.0, MealType.SNACK, today - 1, 3))
@@ -111,7 +114,7 @@ class RecordFlowTest {
     /** 自訂食物改了數字，最近吃過的一鍵再記要用新的，舊紀錄不變。 */
     @Test
     fun editedCustomFoodIsUsedNextTime() {
-        val foods = FoodRepository.getInstance(rule.activity)
+        val foods = FoodRepository.getInstance(app)
         val shake = background {
             wipe()
             foods.saveCustom(
