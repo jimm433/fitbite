@@ -49,6 +49,11 @@ object FitIcons {
     val UsersFill = R.drawable.ic_users_fill
     val UserFill = R.drawable.ic_user_fill
     val DropFill = R.drawable.ic_drop_fill
+    val BowlFoodFill = R.drawable.ic_bowl_food_fill
+    val HeartFill = R.drawable.ic_heart_fill
+    val ForkKnifeFill = R.drawable.ic_fork_knife_fill
+    val HandPalmFill = R.drawable.ic_hand_palm_fill
+    val SneakerMoveFill = R.drawable.ic_sneaker_move_fill
 
     fun of(meal: MealType): Int = when (meal) {
         MealType.BREAKFAST -> EggCrack

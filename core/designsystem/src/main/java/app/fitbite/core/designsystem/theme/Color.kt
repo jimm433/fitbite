@@ -3,8 +3,9 @@ package app.fitbite.core.designsystem.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
-/** 介面風格。預設是奶油暖調。 */
+/** 介面風格。預設是黑白黃的便當盒。 */
 enum class BrandStyle(val label: String) {
+    BENTO("黑白黃"),
     WARM("奶油暖調"),
     FOREST("森林質感"),
     FRESH("清新果凍"),
@@ -38,9 +39,61 @@ data class BrandPalette(
     val heroRing: Color,
     val heroRingTrack: Color,
     val error: Color,
+    /** 便當盒外框與卡片描邊。 */
+    val rim: Color = primary,
+    /** 卡片用描邊而不是陰影。 */
+    val outlined: Boolean = false,
 )
 
 internal object Palettes {
+    val BentoLight = BrandPalette(
+        background = Color(0xFFFFFFFF),
+        surface = Color(0xFFFFFFFF),
+        container = Color(0xFFF1F2F3),
+        containerHigh = Color(0xFFE4E6E8),
+        outline = Color(0xFFE4E6E8),
+        ink = Color(0xFF17181A),
+        inkSoft = Color(0xFF64676D),
+        primary = Color(0xFF17181A),
+        onPrimary = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFFFD83D),
+        onPrimaryContainer = Color(0xFF17181A),
+        success = Color(0xFF17181A),
+        successContainer = Color(0xFFFFF3BF),
+        highlight = Color(0xFFFFD83D),
+        heroStart = Color(0xFFFFD83D),
+        heroEnd = Color(0xFFFFD83D),
+        onHero = Color(0xFF17181A),
+        heroRing = Color(0xFF17181A),
+        heroRingTrack = Color(0x2617181A),
+        error = Color(0xFFC62828),
+        rim = Color(0xFF17181A),
+        outlined = true,
+    )
+    val BentoDark = BrandPalette(
+        background = Color(0xFF0F1011),
+        surface = Color(0xFF1C1D20),
+        container = Color(0xFF2A2C30),
+        containerHigh = Color(0xFF3A3C42),
+        outline = Color(0xFF34363B),
+        ink = Color(0xFFF5F5F6),
+        inkSoft = Color(0xFFAEB1B8),
+        primary = Color(0xFFFFD83D),
+        onPrimary = Color(0xFF17181A),
+        primaryContainer = Color(0xFF453C12),
+        onPrimaryContainer = Color(0xFFFFE98A),
+        success = Color(0xFFFFD83D),
+        successContainer = Color(0xFF3A3413),
+        highlight = Color(0xFFFFD83D),
+        heroStart = Color(0xFF3A3413),
+        heroEnd = Color(0xFF3A3413),
+        onHero = Color(0xFFFFF6D6),
+        heroRing = Color(0xFFFFD83D),
+        heroRingTrack = Color(0x33FFFFFF),
+        error = Color(0xFFFFB4AB),
+        rim = Color(0xFF3A3C42),
+        outlined = true,
+    )
     val WarmLight = BrandPalette(
         background = Color(0xFFFBF6EE),
         surface = Color(0xFFFFFFFF),
@@ -175,6 +228,7 @@ internal object Palettes {
     )
 
     fun of(style: BrandStyle, dark: Boolean): BrandPalette = when (style) {
+        BrandStyle.BENTO -> if (dark) BentoDark else BentoLight
         BrandStyle.WARM -> if (dark) WarmDark else WarmLight
         BrandStyle.FOREST -> if (dark) ForestDark else ForestLight
         BrandStyle.FRESH -> if (dark) FreshDark else FreshLight

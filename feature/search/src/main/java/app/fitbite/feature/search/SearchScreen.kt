@@ -483,7 +483,7 @@ private fun MascotHint(action: MascotAction, title: String, body: String) {
         Spacer(Modifier.width(12.dp))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = brand.onHero)
-            Text(body, style = MaterialTheme.typography.bodySmall, color = brand.inkSoft)
+            Text(body, style = MaterialTheme.typography.bodySmall, color = brand.onHero.copy(alpha = 0.78f))
         }
     }
 }

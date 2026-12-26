@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.fitbite.core.designsystem.component.BentoCell
 import app.fitbite.core.designsystem.component.PillButton
 import app.fitbite.core.domain.NextMeal
 
@@ -29,16 +29,11 @@ private fun NextMeal.Plan.topPick(): Pair<String, String>? =
 
 /** 下一餐建議：平常只給一個選擇，想多看再展開。 */
 @Composable
-internal fun NextMealCard(plan: NextMeal.Plan?, dietSummary: String, onShuffle: () -> Unit, onOpenPlanner: () -> Unit) {
+internal fun NextMealCell(plan: NextMeal.Plan?, dietSummary: String, onShuffle: () -> Unit, onOpenPlanner: () -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val pick = plan?.topPick()
-    Surface(
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(start = 20.dp, end = 12.dp, top = 14.dp, bottom = 6.dp)) {
+    BentoCell(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(start = 18.dp, end = 10.dp, top = 12.dp, bottom = 2.dp)) {
             if (plan == null || pick == null) {
                 Text(
                     text = if (dietSummary.isEmpty()) "記錄幾餐之後，這裡會依剩餘熱量推薦吃什麼。" else "符合偏好的選擇不多，可以按「＋」找找看。",
@@ -53,7 +48,7 @@ internal fun NextMealCard(plan: NextMeal.Plan?, dietSummary: String, onShuffle: 
                     Text(pick.first, style = MaterialTheme.typography.titleLarge)
                     Text(pick.second, style = MaterialTheme.typography.bodyMedium)
                 }
-                PillButton("換一批", onShuffle, filled = true, modifier = Modifier.padding(end = 8.dp))
+                PillButton("換一批", onShuffle, modifier = Modifier.padding(end = 8.dp))
             }
             AnimatedVisibility(visible = expanded) {
                 Column(

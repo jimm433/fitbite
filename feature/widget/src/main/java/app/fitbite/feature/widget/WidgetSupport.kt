@@ -132,10 +132,10 @@ internal suspend fun loadWidgetData(context: Context): WidgetData {
     return data.copy(dressed = dressed)
 }
 
-internal val WidgetBg = ColorProvider(day = Color(0xFFFFFBF6), night = Color(0xFF241F1C))
-internal val WidgetInk = ColorProvider(day = Color(0xFF2B2622), night = Color(0xFFF6EEE6))
-internal val WidgetInkSoft = ColorProvider(day = Color(0xFF7A6F66), night = Color(0xFFBDB1A7))
-internal val WidgetTrack = ColorProvider(day = Color(0xFFF3E4D6), night = Color(0xFF39322E))
-internal val WidgetSage = ColorProvider(day = Color(0xFFD5694B), night = Color(0xFFF29A7F))
-internal val WidgetSageContainer = ColorProvider(day = Color(0xFFFCE6DC), night = Color(0xFF4A2A1F))
-internal val WidgetOnSage = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF3A170B))
+internal val WidgetBg = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF1C1D20))
+internal val WidgetInk = ColorProvider(day = Color(0xFF17181A), night = Color(0xFFF5F5F6))
+internal val WidgetInkSoft = ColorProvider(day = Color(0xFF64676D), night = Color(0xFFAEB1B8))
+internal val WidgetTrack = ColorProvider(day = Color(0xFFE4E6E8), night = Color(0xFF3A3C42))
+internal val WidgetSage = ColorProvider(day = Color(0xFF17181A), night = Color(0xFFFFD83D))
+internal val WidgetSageContainer = ColorProvider(day = Color(0xFFFFD83D), night = Color(0xFF453C12))
+internal val WidgetOnSage = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF17181A))

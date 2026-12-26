@@ -35,10 +35,10 @@ import androidx.glance.LocalSize
 import androidx.glance.appwidget.SizeMode
 import java.time.LocalDate
 
-private val Bg = ColorProvider(day = Color(0xFFFFFBF6), night = Color(0xFF241F1C))
-private val Ink = ColorProvider(day = Color(0xFF2B2622), night = Color(0xFFF6EEE6))
-private val InkSoft = ColorProvider(day = Color(0xFF7A6F66), night = Color(0xFFBDB1A7))
-private val Sage = ColorProvider(day = Color(0xFFD5694B), night = Color(0xFFF29A7F))
+private val Bg = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF1C1D20))
+private val Ink = ColorProvider(day = Color(0xFF17181A), night = Color(0xFFF5F5F6))
+private val InkSoft = ColorProvider(day = Color(0xFF64676D), night = Color(0xFFAEB1B8))
+private val Sage = ColorProvider(day = Color(0xFF17181A), night = Color(0xFFFFD83D))
 
 /** 好友小工具：桌面上看朋友今天記錄了沒、連續幾天。 */
 class FriendsWidget : GlanceAppWidget() {

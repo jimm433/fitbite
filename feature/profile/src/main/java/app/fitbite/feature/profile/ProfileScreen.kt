@@ -58,11 +58,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.fitbite.core.designsystem.component.BackHeader
+import app.fitbite.core.designsystem.component.BentoBox
+import app.fitbite.core.designsystem.component.BentoCell
+import app.fitbite.core.designsystem.theme.LocalBrandPalette
 import app.fitbite.core.designsystem.component.FitIcon
 import app.fitbite.core.designsystem.component.FitIcons
-import app.fitbite.core.designsystem.component.GroupCard
 import app.fitbite.core.designsystem.component.LinkRow
-import app.fitbite.core.designsystem.component.RowDivider
 import app.fitbite.core.designsystem.component.SectionLabel
 import androidx.compose.foundation.layout.navigationBarsPadding
 import kotlinx.coroutines.flow.map
@@ -106,7 +107,7 @@ fun ProfileRoute(
     val themeMode by appearance.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
     val widgetPrivacy by appearance.widgetPrivacy.collectAsStateWithLifecycle(initialValue = false)
     val styleName by appearance.brandStyle.collectAsStateWithLifecycle(initialValue = null)
-    val brandStyle = BrandStyle.entries.firstOrNull { it.name == styleName } ?: BrandStyle.WARM
+    val brandStyle = BrandStyle.entries.firstOrNull { it.name == styleName } ?: BrandStyle.BENTO
     val dietSummary by remember { DietRepository.getInstance(context).prefs.map { it.summary } }
         .collectAsStateWithLifecycle(initialValue = "")
     val scope = rememberCoroutineScope()
@@ -207,7 +208,7 @@ fun ProfileScreen(
     onWidgetPrivacyChange: (Boolean) -> Unit = {},
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     onThemeModeChange: (ThemeMode) -> Unit = {},
-    brandStyle: BrandStyle = BrandStyle.WARM,
+    brandStyle: BrandStyle = BrandStyle.BENTO,
     onBrandStyleChange: (BrandStyle) -> Unit = {},
 ) {
     val s = state.settings
@@ -441,45 +442,34 @@ private fun Hub(
     val s = state.settings
     val mascot = state.mascot.mascot
     Text(ProfileSection.HUB.title, style = MaterialTheme.typography.headlineLarge)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .cardShadow()
-            .heroBackground(MaterialTheme.shapes.large)
-            .clip(MaterialTheme.shapes.large)
-            .clickable(onClickLabel = "看${mascot.nameZh}", onClick = onOpenPet)
-            .padding(16.dp),
-    ) {
-        Image(painter = painterResource(mascotPortrait(mascot)), contentDescription = null, modifier = Modifier.size(84.dp))
-        Column(modifier = Modifier.weight(1f).padding(horizontal = 16.dp)) {
-            Text(mascot.nameZh, style = MaterialTheme.typography.titleLarge)
-            Text(
-                "照顧、裝扮、換夥伴",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+    BentoBox {
+        val brand = LocalBrandPalette.current
+        BentoCell(modifier = Modifier.fillMaxWidth(), color = brand.heroEnd, contentColor = brand.onHero, onClick = onOpenPet) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(16.dp)) {
+                Image(painter = painterResource(mascotPortrait(mascot)), contentDescription = null, modifier = Modifier.size(84.dp))
+                Column(modifier = Modifier.weight(1f).padding(horizontal = 16.dp)) {
+                    Text(mascot.nameZh, style = MaterialTheme.typography.titleLarge)
+                    Text("照顧、裝扮、換夥伴", style = MaterialTheme.typography.bodyMedium)
+                }
+                FitIcon(FitIcons.CaretRight, modifier = Modifier.size(18.dp))
+            }
         }
-        FitIcon(FitIcons.CaretRight, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    Row(modifier = Modifier.fillMaxWidth()) {
-        HubStat("體重", s.weightKg.clean(), "kg", Modifier.weight(1f))
-        HubStat("每日目標", "%,d".format(state.target.kcal), "大卡", Modifier.weight(1f))
-        HubStat("方向", goalLabel(s.goalType, s.weightGoalRestricted), "", Modifier.weight(1f))
-    }
-    GroupCard {
-        Column(modifier = Modifier.padding(vertical = 6.dp)) {
-            LinkRow(FitIcons.Scales, "身體與目標", "體重、照片、健康同步") { onOpenSection(ProfileSection.BODY) }
-            RowDivider()
-            LinkRow(FitIcons.CalendarDots, "飲食計畫", "七日計畫、採購、冰箱", onOpenPlanner)
-            RowDivider()
-            LinkRow(FitIcons.Orange, "飲食偏好", dietSummary.ifEmpty { "過敏原、自訂食物" }) { onOpenSection(ProfileSection.FOOD) }
-            RowDivider()
-            LinkRow(FitIcons.Medal, "成就徽章", "累積了哪些好習慣", onOpenBadges)
-            RowDivider()
-            LinkRow(FitIcons.Bell, "提醒", "三餐、喝水、回顧、作息") { onOpenSection(ProfileSection.REMINDERS) }
-            RowDivider()
-            LinkRow(FitIcons.GearSix, "設定", "外觀、隱私、備份、更新") { onOpenSection(ProfileSection.SETTINGS) }
+        BentoCell(modifier = Modifier.fillMaxWidth()) {
+            Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                HubStat("體重", s.weightKg.clean(), "kg", Modifier.weight(1f))
+                HubStat("每日目標", "%,d".format(state.target.kcal), "大卡", Modifier.weight(1.2f))
+                HubStat("方向", goalLabel(s.goalType, s.weightGoalRestricted), "", Modifier.weight(1f))
+            }
+        }
+        BentoCell(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                LinkRow(FitIcons.Scales, "身體與目標", "體重、照片、健康同步") { onOpenSection(ProfileSection.BODY) }
+                LinkRow(FitIcons.CalendarDots, "飲食計畫", "七日計畫、採購、冰箱", onOpenPlanner)
+                LinkRow(FitIcons.Orange, "飲食偏好", dietSummary.ifEmpty { "過敏原、自訂食物" }) { onOpenSection(ProfileSection.FOOD) }
+                LinkRow(FitIcons.Medal, "成就徽章", "累積了哪些好習慣", onOpenBadges)
+                LinkRow(FitIcons.Bell, "提醒", "三餐、喝水、回顧、作息") { onOpenSection(ProfileSection.REMINDERS) }
+                LinkRow(FitIcons.GearSix, "設定", "外觀、隱私、備份、更新") { onOpenSection(ProfileSection.SETTINGS) }
+            }
         }
     }
 }

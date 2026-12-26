@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,11 +44,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.fitbite.core.data.AppearanceRepository
 import app.fitbite.core.data.OutfitStore
 import app.fitbite.core.designsystem.component.BackHeader
 import app.fitbite.core.designsystem.component.GroupCard
 import app.fitbite.core.designsystem.component.PillButton
 import app.fitbite.core.designsystem.component.SectionLabel
+import app.fitbite.core.designsystem.component.SegmentedSelector
 import app.fitbite.core.domain.MascotMood
 import app.fitbite.core.domain.PetCare
 import app.fitbite.core.domain.PetGrowth
@@ -57,6 +60,7 @@ import app.fitbite.core.model.DayClock
 import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.MascotAction
 import app.fitbite.feature.health.HealthState
+import kotlinx.coroutines.launch
 
 /** 夥伴自己的頁面：互動、照顧、裝扮、換夥伴都在這裡，首頁只留一個入口。 */
 @Composable
@@ -67,6 +71,10 @@ fun PetRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val healthState = rememberHealthState()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val appearance = remember { AppearanceRepository.getInstance(context) }
+    val pixelPet by appearance.pixelPet.collectAsStateWithLifecycle(initialValue = true)
     Column(modifier = modifier.fillMaxSize()) {
         BackHeader(state?.mascot?.nameZh.orEmpty(), onBack)
         state?.let {
@@ -76,6 +84,8 @@ fun PetRoute(
                 onPet = viewModel::petMascot,
                 onChooseMascot = viewModel::chooseMascot,
                 onVisibleChange = viewModel::setMascotVisible,
+                pixelPet = pixelPet,
+                onPixelPetChange = { on -> scope.launch { appearance.setPixelPet(on) } },
             )
         }
     }
@@ -99,6 +109,8 @@ fun PetScreen(
     onPet: () -> Unit = {},
     onChooseMascot: (Mascot) -> Unit = {},
     onVisibleChange: (Boolean) -> Unit = {},
+    pixelPet: Boolean = true,
+    onPixelPetChange: (Boolean) -> Unit = {},
 ) {
     val mascot = state.mascot
     val haptic = LocalHapticFeedback.current
@@ -211,6 +223,16 @@ fun PetScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("在首頁顯示${mascot.nameZh}", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             Switch(checked = state.mascotVisible, onCheckedChange = onVisibleChange)
+        }
+        if (state.mascotVisible) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionLabel("首頁寵物機裡的樣子")
+                SegmentedSelector(
+                    options = listOf(true to "像素", false to "毛絨"),
+                    selected = pixelPet,
+                    onSelect = onPixelPetChange,
+                )
+            }
         }
     }
 }

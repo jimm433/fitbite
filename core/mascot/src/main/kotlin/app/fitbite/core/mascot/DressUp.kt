@@ -53,7 +53,7 @@ fun dressFrame(context: Context, frameRes: Int, outfit: Outfit): Bitmap {
     return result
 }
 
-private fun decode(context: Context, res: Int): Bitmap = BitmapFactory.decodeResource(
+internal fun decode(context: Context, res: Int): Bitmap = BitmapFactory.decodeResource(
     context.resources,
     res,
     BitmapFactory.Options().apply {

@@ -1,5 +1,6 @@
 package app.fitbite.feature.friends
 
+import app.fitbite.core.designsystem.component.OnHero
 import app.fitbite.core.designsystem.component.cardShadow
 import app.fitbite.core.designsystem.component.PillButton
 import app.fitbite.core.designsystem.component.heroBackground
@@ -2143,35 +2144,37 @@ private fun SquadCard(
             .cardShadow()
             .then(Modifier.heroBackground(MaterialTheme.shapes.large)),
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-            Text("今日好友小隊", style = MaterialTheme.typography.labelLarge, color = brand.onHero.copy(alpha = 0.7f))
-            Text(squad.headline(), style = MaterialTheme.typography.titleLarge, color = brand.onHero, modifier = Modifier.padding(top = 4.dp))
-            if (squad.sharing > 0) {
-                LinearProgressIndicator(
-                    progress = { squad.logged.toFloat() / squad.sharing },
-                    color = brand.heroRing,
-                    trackColor = brand.heroRingTrack,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
-                )
-                Text(
-                    squad.detailLine(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (pokeable > 0) {
-                FilledTonalButton(
-                    onClick = onPokeAll,
-                    enabled = !busy,
-                    modifier = Modifier.padding(top = 10.dp),
-                ) { Text("一鍵提醒還沒記錄的 $pokeable 位") }
-            }
-            if (waterable > 0) {
-                OutlinedButton(
-                    onClick = onWaterAll,
-                    enabled = !busy,
-                    modifier = Modifier.padding(top = 6.dp),
-                ) { Text("邀還沒喝夠水的 $waterable 位一起喝水") }
+        OnHero {
+            Column(modifier = Modifier.padding(18.dp)) {
+                Text("今日好友小隊", style = MaterialTheme.typography.labelLarge, color = brand.onHero.copy(alpha = 0.7f))
+                Text(squad.headline(), style = MaterialTheme.typography.titleLarge, color = brand.onHero, modifier = Modifier.padding(top = 4.dp))
+                if (squad.sharing > 0) {
+                    LinearProgressIndicator(
+                        progress = { squad.logged.toFloat() / squad.sharing },
+                        color = brand.heroRing,
+                        trackColor = brand.heroRingTrack,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                    )
+                    Text(
+                        squad.detailLine(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (pokeable > 0) {
+                    FilledTonalButton(
+                        onClick = onPokeAll,
+                        enabled = !busy,
+                        modifier = Modifier.padding(top = 10.dp),
+                    ) { Text("一鍵提醒還沒記錄的 $pokeable 位") }
+                }
+                if (waterable > 0) {
+                    OutlinedButton(
+                        onClick = onWaterAll,
+                        enabled = !busy,
+                        modifier = Modifier.padding(top = 6.dp),
+                    ) { Text("邀還沒喝夠水的 $waterable 位一起喝水") }
+                }
             }
         }
     }
@@ -2499,7 +2502,7 @@ private fun FriendsEmptyCard(title: String, body: String, action: MascotAction) 
         Spacer(Modifier.width(12.dp))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = brand.onHero)
-            Text(body, style = MaterialTheme.typography.bodySmall, color = brand.inkSoft)
+            Text(body, style = MaterialTheme.typography.bodySmall, color = brand.onHero.copy(alpha = 0.78f))
         }
     }
 }

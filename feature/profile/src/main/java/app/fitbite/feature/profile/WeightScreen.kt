@@ -4,6 +4,7 @@ import app.fitbite.core.model.DayClock
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeJoin
+import app.fitbite.core.designsystem.component.OnHero
 import app.fitbite.core.designsystem.component.cardShadow
 import app.fitbite.core.designsystem.component.heroBackground
 import app.fitbite.core.designsystem.theme.LocalBrandPalette
@@ -89,51 +90,53 @@ fun WeightRoute(
                     .cardShadow(heroShape)
                     .heroBackground(heroShape),
             ) {
-                Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column {
-                            SectionLabel("目前")
-                            Text(
-                                text = state.latest?.let { "%.1f kg".format(it.kg) } ?: "—",
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = LocalBrandPalette.current.primary,
-                            )
-                        }
-                        state.change30?.let { d ->
-                            Column(horizontalAlignment = Alignment.End) {
-                                SectionLabel("30 天變化")
+                OnHero {
+                    Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column {
+                                SectionLabel("目前")
                                 Text(
-                                    text = (if (d > 0) "+" else if (d < 0) "−" else "") + "%.1f kg".format(abs(d)),
+                                    text = state.latest?.let { "%.1f kg".format(it.kg) } ?: "—",
                                     style = MaterialTheme.typography.headlineMedium,
+                                    color = LocalBrandPalette.current.primary,
                                 )
                             }
+                            state.change30?.let { d ->
+                                Column(horizontalAlignment = Alignment.End) {
+                                    SectionLabel("30 天變化")
+                                    Text(
+                                        text = (if (d > 0) "+" else if (d < 0) "−" else "") + "%.1f kg".format(abs(d)),
+                                        style = MaterialTheme.typography.headlineMedium,
+                                    )
+                                }
+                            }
                         }
-                    }
-                    if (state.history.size >= 2) WeightChart(state.history)
-                    val latestKg = state.latest?.kg
-                    if (height != null && latestKg != null && height > 0) {
-                        val bmi = Bmi.value(latestKg, height)
-                        val range = Bmi.healthyRange(height)
-                        Text(
-                            text = "BMI %.1f · %s\n你身高的健康體重範圍約 %.0f～%.0f kg".format(
-                                bmi,
-                                Bmi.category(bmi).label,
-                                range.start,
-                                range.endInclusive,
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    state.tooFast?.let { pace ->
-                        Text(
-                            text = "最近每週大約少了 %.1f kg（體重的 %.1f%%），比建議的每週 0.5～1%% 快。".format(
-                                pace.kgPerWeek,
-                                pace.percentPerWeek,
-                            ) + "減太快容易流失肌肉、也比較容易復胖，可以吃多一點、慢慢來。",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        if (state.history.size >= 2) WeightChart(state.history)
+                        val latestKg = state.latest?.kg
+                        if (height != null && latestKg != null && height > 0) {
+                            val bmi = Bmi.value(latestKg, height)
+                            val range = Bmi.healthyRange(height)
+                            Text(
+                                text = "BMI %.1f · %s\n你身高的健康體重範圍約 %.0f～%.0f kg".format(
+                                    bmi,
+                                    Bmi.category(bmi).label,
+                                    range.start,
+                                    range.endInclusive,
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        state.tooFast?.let { pace ->
+                            Text(
+                                text = "最近每週大約少了 %.1f kg（體重的 %.1f%%），比建議的每週 0.5～1%% 快。".format(
+                                    pace.kgPerWeek,
+                                    pace.percentPerWeek,
+                                ) + "減太快容易流失肌肉、也比較容易復胖，可以吃多一點、慢慢來。",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }

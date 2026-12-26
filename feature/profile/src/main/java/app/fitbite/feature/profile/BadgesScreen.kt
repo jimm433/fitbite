@@ -102,7 +102,7 @@ private fun BadgesHero(unlocked: Int, total: Int, social: String? = null) {
             Text(
                 " / $total 個已解鎖",
                 style = MaterialTheme.typography.titleMedium,
-                color = brand.inkSoft,
+                color = brand.onHero.copy(alpha = 0.78f),
                 modifier = Modifier.padding(bottom = 6.dp),
             )
         }
@@ -116,7 +116,7 @@ private fun BadgesHero(unlocked: Int, total: Int, social: String? = null) {
         Text(
             "只看有沒有持續記錄、有沒有關心朋友，不看吃多吃少。",
             style = MaterialTheme.typography.bodySmall,
-            color = brand.inkSoft,
+            color = brand.onHero.copy(alpha = 0.78f),
         )
         if (social != null) {
             Text(social, style = MaterialTheme.typography.bodySmall, color = brand.onHero)

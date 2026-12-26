@@ -54,7 +54,15 @@ import org.robolectric.annotation.GraphicsMode
 class ScreensTest {
 
     @Test
-    fun today() = shoot("today") { DashboardScreen(dashboard, healthState = health) }
+    fun today() {
+        // 像素夥伴在背景畫，第一次先讓它畫好，第二次才截到完整畫面。
+        shoot("today") { DashboardScreen(dashboard, healthState = health) }
+        Thread.sleep(3_000)
+        shoot("today") { DashboardScreen(dashboard, healthState = health) }
+    }
+
+    @Test
+    fun todayPlush() = shoot("today-plush") { DashboardScreen(dashboard, healthState = health, pixelPet = false) }
 
     @Test
     fun todayDark() = shoot("today-dark", dark = true) { DashboardScreen(dashboard, healthState = health) }

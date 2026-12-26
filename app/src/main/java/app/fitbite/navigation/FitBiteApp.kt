@@ -129,6 +129,7 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                 DashboardRoute(
                     onOpenDiary = { openTab(TopLevelDestination.DIARY) },
                     onAddMeal = { openRecord(it, null) },
+                    onRecord = { openRecord(null, null) },
                     onOpenPet = { navController.navigate(PET_ROUTE) },
                     onOpenHealth = { navController.navigate(HEALTH_SYNC_ROUTE) },
                     onOpenPlanner = { navController.navigate(PLANNER_ROUTE) },
