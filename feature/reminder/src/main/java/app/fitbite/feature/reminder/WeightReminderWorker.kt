@@ -6,6 +6,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -69,7 +70,8 @@ class WeightReminderWorker(context: Context, params: WorkerParameters) : Corouti
                 },
             )
             val content = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
-                it.putExtra("app.fitbite.OPEN_TAB", "me")
+                it.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                it.putExtra("app.fitbite.OPEN_TAB", "weight")
                 PendingIntent.getActivity(context, 45, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             }
             val notification = NotificationCompat.Builder(context, CHANNEL_ID)

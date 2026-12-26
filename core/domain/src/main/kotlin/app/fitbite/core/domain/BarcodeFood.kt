@@ -5,6 +5,8 @@ import app.fitbite.core.model.FoodSource
 
 /** 掃條碼查到的包裝食品，轉成 App 的食物資料（每 100 g）。 */
 object BarcodeFood {
+    const val CATEGORY = "包裝食品"
+
     /** 商品條碼（EAN-8、UPC-A、EAN-13）才去查。 */
     fun isProductCode(code: String): Boolean = code.length in setOf(8, 12, 13) && code.all { it.isDigit() }
 
@@ -37,7 +39,7 @@ object BarcodeFood {
             nameZh = cleanName,
             alias = brand?.trim().orEmpty(),
             nameEn = "",
-            category = "包裝食品",
+            category = CATEGORY,
             kcalPer100g = kcal,
             proteinG = protein100,
             fatG = fat100,

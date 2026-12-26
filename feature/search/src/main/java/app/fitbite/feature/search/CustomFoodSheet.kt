@@ -24,28 +24,33 @@ import app.fitbite.core.designsystem.component.NumberInputBox
 import app.fitbite.core.designsystem.component.FormSheet
 import app.fitbite.core.designsystem.component.PrimaryButton
 import app.fitbite.core.designsystem.component.SectionLabel
+import app.fitbite.core.domain.Portion
 import app.fitbite.core.model.Food
 import app.fitbite.core.model.FoodSource
 
 /**
- * 新增自訂食物：照包裝上的營養標示填「每一份」的數字，存成每 100 g。
- * 存好後回傳食物與一份的克數，直接接著加入紀錄。
+ * 新增或修改自訂食物：照包裝上的營養標示填「每一份」的數字，存成每 100 g。
+ * 存好後回傳食物與一份的克數；新增時直接接著加入紀錄。
  */
 @Composable
 fun CustomFoodSheet(
     initialName: String,
     onDismiss: () -> Unit,
     onSave: (food: Food, servingGrams: Double) -> Unit,
+    /** 要修改的食物；沒有就是新增。 */
+    editing: Food? = null,
 ) {
-    var name by rememberSaveable { mutableStateOf(initialName) }
-    var serving by rememberSaveable { mutableStateOf("") }
-    var kcal by rememberSaveable { mutableStateOf("") }
-    var protein by rememberSaveable { mutableStateOf("") }
-    var carb by rememberSaveable { mutableStateOf("") }
-    var fat by rememberSaveable { mutableStateOf("") }
-    var sugar by rememberSaveable { mutableStateOf("") }
-    var fiber by rememberSaveable { mutableStateOf("") }
-    var sodium by rememberSaveable { mutableStateOf("") }
+    val oldServing = editing?.servingG ?: 100.0
+    fun perServing(per100: Double?): String = per100?.let { Portion.input(it * oldServing / 100) }.orEmpty()
+    var name by rememberSaveable { mutableStateOf(editing?.nameZh ?: initialName) }
+    var serving by rememberSaveable { mutableStateOf(if (editing == null) "" else Portion.input(oldServing)) }
+    var kcal by rememberSaveable { mutableStateOf(perServing(editing?.kcalPer100g)) }
+    var protein by rememberSaveable { mutableStateOf(perServing(editing?.proteinG)) }
+    var carb by rememberSaveable { mutableStateOf(perServing(editing?.carbG)) }
+    var fat by rememberSaveable { mutableStateOf(perServing(editing?.fatG)) }
+    var sugar by rememberSaveable { mutableStateOf(perServing(editing?.sugarG)) }
+    var fiber by rememberSaveable { mutableStateOf(perServing(editing?.fiberG)) }
+    var sodium by rememberSaveable { mutableStateOf(perServing(editing?.sodiumMg)) }
 
     val servingG = serving.toDoubleOrNull()?.takeIf { it > 0 && it <= 3000 }
     val kcalV = kcal.toDoubleOrNull()?.takeIf { it >= 0 && it <= 5000 }
@@ -55,16 +60,16 @@ fun CustomFoodSheet(
         onDismiss = onDismiss,
         actions = {
             PrimaryButton(
-                text = "儲存並記錄",
+                text = if (editing == null) "儲存並記錄" else "儲存",
                 enabled = valid,
                 onClick = {
                     if (servingG == null || kcalV == null) return@PrimaryButton
                     val per100 = 100.0 / servingG
                     val food = Food(
-                        id = "",
+                        id = editing?.id.orEmpty(),
                         nameZh = name.trim(),
-                        alias = "",
-                        nameEn = "",
+                        alias = editing?.alias.orEmpty(),
+                        nameEn = editing?.nameEn.orEmpty(),
                         category = "我的食物",
                         kcalPer100g = kcalV * per100,
                         proteinG = protein.toDoubleOrNull()?.times(per100),
@@ -75,7 +80,7 @@ fun CustomFoodSheet(
                         sodiumMg = sodium.toDoubleOrNull()?.times(per100),
                         source = FoodSource.USER,
                         servingG = servingG,
-                        servingUnit = "份",
+                        servingUnit = editing?.servingUnit?.takeIf { it.isNotBlank() } ?: "份",
                     )
                     onSave(food, servingG)
                 },
@@ -83,7 +88,7 @@ fun CustomFoodSheet(
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(text = "新增自訂食物", style = MaterialTheme.typography.headlineSmall)
+            Text(text = if (editing == null) "新增自訂食物" else "修改自訂食物", style = MaterialTheme.typography.headlineSmall)
             Text(
                 text = "照包裝上的營養標示填「每一份」的數字。",
                 style = MaterialTheme.typography.bodyMedium,

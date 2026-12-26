@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.Density
 import app.fitbite.core.data.PlanEntry
 import app.fitbite.core.designsystem.component.ProvideWindowShape
 import app.fitbite.core.designsystem.theme.FitBiteTheme
+import app.fitbite.core.domain.BarcodeFood
 import app.fitbite.core.domain.NextMeal
 import app.fitbite.core.domain.WeekPlanner
 import app.fitbite.core.model.DayClock
@@ -32,6 +33,7 @@ import app.fitbite.feature.diary.EditEntrySheet
 import app.fitbite.feature.diary.QuickAddSheet
 import app.fitbite.feature.diary.QuickWays
 import app.fitbite.feature.search.AddFoodSheet
+import app.fitbite.feature.search.CustomFoodSheet
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.Rule
@@ -66,6 +68,19 @@ class SheetScreensTest {
     @Test
     @Config(qualifiers = "zh-rTW-w320dp-h480dp-xhdpi")
     fun addOnSmallScreen() = sheet("sheet-add-small", "加入晚餐", fontScale = 1.5f) { AddRice() }
+
+    @Test
+    fun addScanned() = sheet("sheet-add-scanned", "修改") {
+        AddFoodSheet(
+            food = rice.copy(nameZh = "鮮乳坊鮮乳", category = BarcodeFood.CATEGORY, source = FoodSource.USER, servingG = 200.0, servingUnit = "份"),
+            initialGrams = 200.0, initialMeal = MealType.BREAKFAST, onDismiss = {}, onAdd = { _, _, _ -> }, onEdit = {},
+        )
+    }
+
+    @Test
+    fun editFood() = sheet("sheet-edit-food", "儲存") {
+        CustomFoodSheet("", onDismiss = {}, onSave = { _, _ -> }, editing = rice.copy(source = FoodSource.USER))
+    }
 
     @Test
     fun edit() = sheet("sheet-edit", "儲存", dark = true) {

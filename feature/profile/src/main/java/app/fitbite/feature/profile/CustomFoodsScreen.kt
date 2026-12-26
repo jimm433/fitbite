@@ -1,6 +1,7 @@
 package app.fitbite.feature.profile
 
 import app.fitbite.core.designsystem.component.BackHeader
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,19 +33,26 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.fitbite.core.data.FavoriteRepository
 import app.fitbite.core.data.FoodRepository
+import app.fitbite.core.domain.Portion
 import app.fitbite.core.model.Food
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-/** 「我的 → 自訂食物」：看自己新增過的食物，刪掉不要的。 */
+/** 「我的 → 自訂食物」：看自己新增過的食物，點一下修改，不要的可以刪掉。 */
 @Composable
-fun CustomFoodsRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun CustomFoodsRoute(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** 修改食物的表單，和「記一筆」共用，由 App 放進來。 */
+    editor: @Composable (food: Food, onDismiss: () -> Unit, onSave: (Food) -> Unit) -> Unit = { _, _, _ -> },
+) {
     val context = LocalContext.current
     val foods = remember { FoodRepository.getInstance(context) }
     val favorites = remember { FavoriteRepository.getInstance(context) }
     val scope = rememberCoroutineScope()
     var version by remember { mutableIntStateOf(0) }
     var list by remember { mutableStateOf<List<Food>?>(null) }
+    var editing by remember { mutableStateOf<Food?>(null) }
     var deleting by remember { mutableStateOf<Food?>(null) }
     LaunchedEffect(version) { list = foods.customFoods() }
 
@@ -72,13 +80,16 @@ fun CustomFoodsRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         items.forEachIndexed { i, food ->
                             if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(onClickLabel = "修改") { editing = food }
+                                    .padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(food.nameZh, style = MaterialTheme.typography.titleMedium)
                                     Text(
-                                        text = "每 100 g ${food.kcalPer100g.roundToInt()} 大卡",
+                                        text = perServing(food),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -92,10 +103,20 @@ fun CustomFoodsRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 }
             }
             Text(
-                text = "刪除後搜尋不到這個食物，但已經記錄過的紀錄不會受影響。",
+                text = "點食物可以修改。修改或刪除都不會影響已經記錄過的紀錄。",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+
+    editing?.let { food ->
+        editor(food, { editing = null }) { edited ->
+            editing = null
+            scope.launch {
+                foods.saveCustom(edited)
+                version++
+            }
         }
     }
 
@@ -116,4 +137,10 @@ fun CustomFoodsRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
             dismissButton = { TextButton(onClick = { deleting = null }) { Text("取消") } },
         )
     }
+}
+
+/** 有一般份量就寫一份的熱量，和包裝上看到的數字一樣；沒有才寫每 100 g。 */
+private fun perServing(food: Food): String {
+    val grams = food.servingG ?: return "每 100 g ${food.kcalPer100g.roundToInt()} 大卡"
+    return "${Portion.describe(food, grams)} ${Portion.kcalPerServing(food)} 大卡"
 }

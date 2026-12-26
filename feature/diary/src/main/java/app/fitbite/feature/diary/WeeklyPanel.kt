@@ -53,7 +53,7 @@ internal fun WeeklyPanel(week: WeeklyReport.Summary, targetKcal: Int, onLengthCh
                     val today = app.fitbite.core.model.DayClock.today().toEpochDay()
                     SectionLabel(if (week.loggedDays > 1 && week.days.any { it.epochDay == today && it.logged }) "平均（不含今天）" else "平均")
                     Text(
-                        text = week.averageKcal?.let { "$it 大卡" } ?: "還沒有紀錄",
+                        text = week.averageKcal?.let { "%,d 大卡".format(it) } ?: "還沒有紀錄",
                         style = MaterialTheme.typography.titleLarge,
                     )
                 }

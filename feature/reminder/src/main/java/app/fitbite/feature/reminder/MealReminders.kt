@@ -89,7 +89,10 @@ object MealReminders {
         val mascot = MascotRepository.getInstance(context).preference.first().mascot
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
         val content = launch?.let {
-            PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            // 點通知直接打開這一餐的「記一筆」。每餐的 requestCode 不同，才不會互相蓋掉。
+            it.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            it.putExtra("app.fitbite.OPEN_TAB", "search:${meal.name}")
+            PendingIntent.getActivity(context, REQUEST_CODE + 1 + meal.ordinal, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_fitbite)

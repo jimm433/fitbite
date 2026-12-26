@@ -77,6 +77,7 @@ import app.fitbite.core.model.DayClock
 import app.fitbite.core.model.DiaryEntry
 import app.fitbite.core.model.DietPrefs
 import app.fitbite.core.model.Food
+import app.fitbite.core.model.FoodSource
 import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.MascotAction
 import app.fitbite.core.model.MealType
@@ -108,9 +109,13 @@ fun SearchRoute(
     val history by viewModel.history.collectAsStateWithLifecycle()
     val isSimilar by viewModel.isSimilar.collectAsStateWithLifecycle()
     val diet by viewModel.diet.collectAsStateWithLifecycle()
-    var meal by rememberSaveable { mutableStateOf(initialMeal ?: DiaryMath.defaultMealType(DayClock.routineHour())) }
+    // 停在這頁時又從提醒點進來，餐別要換成提醒的那一餐。
+    var meal by rememberSaveable(initialMeal) { mutableStateOf(initialMeal ?: DiaryMath.defaultMealType(DayClock.routineHour())) }
     var selected by remember { mutableStateOf<RecentFood?>(null) }
     var creating by remember { mutableStateOf(false) }
+    // 掃了但查不到的條碼：自己填好後記在這個條碼上，下次掃就認得。
+    var newBarcode by remember { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf<RecentFood?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     // 加好後可以復原，按錯不用跑去日記刪。
@@ -134,8 +139,9 @@ fun SearchRoute(
             when (r) {
                 is BarcodeLookup.Result.Found -> selected = RecentFood(r.food, Portion.defaultGrams(r.food))
                 BarcodeLookup.Result.NotFound -> {
+                    newBarcode = code
                     creating = true
-                    scope.launch { snackbar.showSnackbar("資料庫裡還沒有這個商品，照包裝上的營養標示填一次就好") }
+                    scope.launch { snackbar.showSnackbar("資料庫裡還沒有這個商品，照包裝上的營養標示填一次，下次掃就認得") }
                 }
                 BarcodeLookup.Result.Offline -> scope.launch { snackbar.showSnackbar("連不上網路，等等再掃一次") }
             }
@@ -173,7 +179,10 @@ fun SearchRoute(
             recentQuick = recentQuick,
             onRepeatQuick = { e -> viewModel.repeatQuick(e, meal, day) { onAdded(e.name, meal, it) } },
             searching = searching,
-            onCreateCustom = { creating = true },
+            onCreateCustom = {
+                newBarcode = null
+                creating = true
+            },
             onScan = { if (!scanning) scanner.launch(barcodeScanOptions()) },
             scanning = scanning,
             diet = diet,
@@ -192,7 +201,22 @@ fun SearchRoute(
             onDismiss = { creating = false },
             onSave = { food, grams ->
                 creating = false
-                viewModel.saveCustom(food, grams) { selected = it }
+                viewModel.saveCustom(food.copy(id = newBarcode?.let(BarcodeFood::idFor).orEmpty()), grams) { selected = it }
+            },
+        )
+    }
+
+    editing?.let { pick ->
+        CustomFoodSheet(
+            initialName = pick.food.nameZh,
+            editing = pick.food,
+            onDismiss = {
+                editing = null
+                selected = pick
+            },
+            onSave = { food, grams ->
+                editing = null
+                viewModel.saveCustom(food, grams) { selected = it.copy(lastPrice = pick.lastPrice) }
             },
         )
     }
@@ -209,6 +233,14 @@ fun SearchRoute(
             onFavoriteChange = { fav, grams ->
                 viewModel.setFavorite(food, grams, fav)
                 scope.launch { snackbar.showSnackbar(if (fav) "已收藏 ${food.nameZh}（${grams.roundToInt()} g）" else "已取消收藏") }
+            },
+            onEdit = if (food.source == FoodSource.USER) {
+                {
+                    selected = null
+                    editing = pick
+                }
+            } else {
+                null
             },
             onDismiss = { selected = null },
             onAdd = { grams, chosenMeal, price ->

@@ -67,12 +67,15 @@ class SearchViewModel(
     /** 點了搜尋結果才記住關鍵字，避免打到一半的字也被存下來。 */
     fun onResultPicked() = historyStore.add(_query.value)
 
+    /** 自訂食物改過內容就加一，讓畫面上的食物重新讀取，一鍵再記才不會記到舊的數字。 */
+    private val foodsChanged = MutableStateFlow(0)
+
     private data class Found(val query: String, val filters: Set<FoodFilter>, val foods: List<Food>, val similar: Boolean = false)
 
     /** 吃過的食物（最近的在前），搜尋時排前面。 */
     private val eatenIds = diary.recentFoods(200).map { list -> list.mapNotNull { it.foodId } }
 
-    private val found = combine(_query.debounce(150), _filters) { q, f -> q to f }
+    private val found = combine(_query.debounce(150), _filters, foodsChanged) { q, f, _ -> q to f }
         .mapLatest { (q, filters) ->
             if (q.isBlank()) return@mapLatest Found(q, filters, emptyList())
             // 有篩選時多抓一些，篩完才不會太少。
@@ -94,7 +97,7 @@ class SearchViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** 最近吃過的食物與上次的份量，搜尋框空白時顯示。 */
-    val recent: StateFlow<List<RecentFood>> = diary.recentFoods()
+    val recent: StateFlow<List<RecentFood>> = combine(diary.recentFoods(), foodsChanged) { entries, _ -> entries }
         .mapLatest { entries ->
             val foods = repository.getByIds(entries.mapNotNull { it.foodId }).associateBy { it.id }
             entries.mapNotNull { e -> foods[e.foodId]?.let { RecentFood(it, e.grams ?: 100.0, e.price, e.createdAtMillis) } }
@@ -106,7 +109,7 @@ class SearchViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** 收藏的食物與常用份量，搜尋框空白時排在最近吃過前面。 */
-    val favorites: StateFlow<List<RecentFood>> = favoriteRepository.favorites
+    val favorites: StateFlow<List<RecentFood>> = combine(favoriteRepository.favorites, foodsChanged) { favs, _ -> favs }
         .mapLatest { favs ->
             val foods = repository.getByIds(favs.keys.toList()).associateBy { it.id }
             favs.mapNotNull { (id, grams) -> foods[id]?.let { RecentFood(it, grams) } }
@@ -135,17 +138,18 @@ class SearchViewModel(
             }
             val result = BarcodeLookup.lookup(code)
             if (result is BarcodeLookup.Result.Found) {
-                then(BarcodeLookup.Result.Found(repository.saveScanned(result.food)))
+                then(BarcodeLookup.Result.Found(repository.saveCustom(result.food)))
             } else {
                 then(result)
             }
         }
     }
 
-    /** 存自訂食物，存好後交給 [then]（例如接著打開加入紀錄的面板）。 */
+    /** 存自訂食物（新增或修改），存好後交給 [then]（例如接著打開加入紀錄的面板）。 */
     fun saveCustom(food: Food, servingGrams: Double, then: (RecentFood) -> Unit) {
         viewModelScope.launch {
-            val saved = repository.addCustom(food)
+            val saved = repository.saveCustom(food)
+            foodsChanged.value++
             then(RecentFood(saved, servingGrams))
         }
     }

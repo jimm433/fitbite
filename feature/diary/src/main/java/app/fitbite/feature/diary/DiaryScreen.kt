@@ -90,6 +90,8 @@ fun DiaryRoute(
     val deleteWithUndo: (DiaryEntry) -> Unit = { entry ->
         viewModel.delete(entry)
         scope.launch {
+            // 連續刪好幾筆時，提示要跟上最新的那筆。
+            snackbar.currentSnackbarData?.dismiss()
             val result = snackbar.showSnackbar(
                 message = "已刪除 ${entry.name}",
                 actionLabel = "復原",

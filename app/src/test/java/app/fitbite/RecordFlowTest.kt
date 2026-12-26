@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.FoodRepository
 import app.fitbite.core.data.WeighIn
@@ -21,9 +22,12 @@ import app.fitbite.core.designsystem.theme.FitBiteTheme
 import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.model.DayClock
 import app.fitbite.core.model.DiaryEntry
+import app.fitbite.core.model.Food
+import app.fitbite.core.model.FoodSource
 import app.fitbite.core.model.MealType
 import app.fitbite.feature.profile.WeightRoute
 import app.fitbite.feature.search.SearchRoute
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -102,6 +106,38 @@ class RecordFlowTest {
         assertEquals(emptyList<WeighIn>(), background { weights.history(0).first() })
         rule.onNodeWithText("復原").performClick()
         rule.waitUntil("體重要回來", 10_000) { background { weights.history(0).first() } == listOf(WeighIn(today - 1, 62.4)) }
+    }
+
+    /** 自訂食物改了數字，最近吃過的一鍵再記要用新的，舊紀錄不變。 */
+    @Test
+    fun editedCustomFoodIsUsedNextTime() {
+        val foods = FoodRepository.getInstance(rule.activity)
+        val shake = background {
+            wipe()
+            foods.saveCustom(
+                Food(
+                    id = "", nameZh = "測試高蛋白", alias = "", nameEn = "", category = "我的食物",
+                    kcalPer100g = 400.0, proteinG = 60.0, fatG = null, carbG = null, sugarG = null, fiberG = null, sodiumMg = null,
+                    source = FoodSource.USER, servingG = 30.0, servingUnit = "份",
+                ),
+            ).also { diary.add(DiaryMath.entryFor(it, 30.0, MealType.BREAKFAST, today - 1, 1)) }
+        }
+        try {
+            show { SearchRoute(onBack = {}, initialMeal = MealType.BREAKFAST) }
+            awaitText("測試高蛋白")
+            rule.onNodeWithText("測試高蛋白").performClick()
+            awaitText("修改")
+            rule.onNodeWithText("修改").performClick()
+            awaitText("修改自訂食物")
+            rule.onNodeWithText("120").performTextReplacement("150")
+            rule.onNodeWithText("儲存").performClick()
+            awaitText("加入早餐")
+            rule.onNodeWithText("加入早餐").performClick()
+            rule.waitUntil("記下新的熱量", 10_000) { background { diary.entriesFor(today).first() }.map { it.kcal.roundToInt() } == listOf(150) }
+            assertEquals(listOf(120), background { diary.entriesFor(today - 1).first() }.map { it.kcal.roundToInt() })
+        } finally {
+            background { foods.deleteCustom(shake.id) }
+        }
     }
 
     private suspend fun wipe() {

@@ -108,6 +108,14 @@ class PlannerRepository private constructor(private val helper: DiaryDatabaseHel
 
     suspend fun removePlan(id: Long) = write { it.delete("plan_item", "id = ?", arrayOf(id.toString())) }
 
+    /** 復原 [removePlan]。 */
+    suspend fun restorePlan(entry: PlanEntry) = write { db ->
+        db.insert("plan_item", null, values(entry.slot).apply {
+            put("id", entry.id)
+            put("done", if (entry.done) 1 else 0)
+        })
+    }
+
     val shopping: Flow<List<ShoppingItem>> = query("SELECT * FROM shopping_item ORDER BY checked, id") { c ->
         ShoppingItem(c.long("id"), c.text("name"), c.text("amount"), c.long("checked") == 1L)
     }
@@ -133,6 +141,20 @@ class PlannerRepository private constructor(private val helper: DiaryDatabaseHel
     }
 
     suspend fun removeShopping(id: Long) = write { it.delete("shopping_item", "id = ?", arrayOf(id.toString())) }
+
+    /** 復原 [removeShopping]；放回原本的位置。 */
+    suspend fun restoreShopping(item: ShoppingItem) = write { db ->
+        db.insert(
+            "shopping_item",
+            null,
+            ContentValues().apply {
+                put("id", item.id)
+                put("name", item.name)
+                put("amount", item.amount)
+                put("checked", if (item.checked) 1 else 0)
+            },
+        )
+    }
 
     /** 打勾的項目放進冰箱並從清單移除。 */
     suspend fun checkedToPantry() = write { db ->
@@ -162,6 +184,20 @@ class PlannerRepository private constructor(private val helper: DiaryDatabaseHel
     }
 
     suspend fun removePantry(id: Long) = write { it.delete("pantry_item", "id = ?", arrayOf(id.toString())) }
+
+    /** 復原 [removePantry]；放回原本的位置。 */
+    suspend fun restorePantry(item: PantryItem) = write { db ->
+        db.insert(
+            "pantry_item",
+            null,
+            ContentValues().apply {
+                put("id", item.id)
+                put("name", item.name)
+                put("amount", item.amount)
+                put("expires_on", item.expiresOn)
+            },
+        )
+    }
 
     private fun values(s: WeekPlanner.Slot) = ContentValues().apply {
         put("epoch_day", s.epochDay)

@@ -53,27 +53,35 @@ class PlannerViewModel(
         .map { s -> s?.let { NutritionCalculator.dailyTarget(it.toUserProfile(Year.now().value)).kcal } }
         .state(null)
 
-    fun generate(style: WeekPlanner.Style) {
+    /** 排計畫；原本就有計畫的話 [then] 會拿到復原的動作。 */
+    fun generate(style: WeekPlanner.Style, then: (undo: () -> Unit) -> Unit = {}) {
         viewModelScope.launch {
             val target = target() ?: return@launch
             val slots = WeekPlanner.plan(today, target, style, commons(), diet.prefs.first(), newSeed(), DAYS)
+            val old = plan.value.orEmpty().filterNot { it.done }.map { it.slot }
             planner.replacePlan(today, lastDay, slots)
+            if (old.isNotEmpty()) then { viewModelScope.launch { planner.replacePlan(today, lastDay, old) } }
         }
     }
 
-    fun swap(entry: PlanEntry) {
+    /** 換一道；沒有別的可以換時呼叫 [onNone]。 */
+    fun swap(entry: PlanEntry, onNone: () -> Unit) {
         viewModelScope.launch {
             val target = target() ?: return@launch
             // 自己煮的換成另一道自己煮的，外食換外食。
             val style = if (entry.slot.recipe) WeekPlanner.Style.COOK else WeekPlanner.Style.EAT_OUT
             val options = WeekPlanner.options(entry.slot.epochDay, entry.slot.meal, style, commons(), diet.prefs.first())
-            WeekPlanner.swap(entry.slot, plan.value.orEmpty().map { it.slot }, options, target, newSeed())
-                ?.let { planner.swap(entry.id, it) }
+            val other = WeekPlanner.swap(entry.slot, plan.value.orEmpty().map { it.slot }, options, target, newSeed())
+            if (other != null) planner.swap(entry.id, other) else onNone()
         }
     }
 
     fun remove(entry: PlanEntry) {
         viewModelScope.launch { planner.removePlan(entry.id) }
+    }
+
+    fun restore(entry: PlanEntry) {
+        viewModelScope.launch { planner.restorePlan(entry) }
     }
 
     /** 照計畫吃了：記進當天的飲食紀錄；[then] 拿到的動作可以復原。 */
@@ -113,6 +121,10 @@ class PlannerViewModel(
         viewModelScope.launch { planner.removeShopping(item.id) }
     }
 
+    fun restoreShopping(item: ShoppingItem) {
+        viewModelScope.launch { planner.restoreShopping(item) }
+    }
+
     fun checkedToPantry() {
         viewModelScope.launch { planner.checkedToPantry() }
     }
@@ -123,6 +135,10 @@ class PlannerViewModel(
 
     fun removePantry(item: PantryItem) {
         viewModelScope.launch { planner.removePantry(item.id) }
+    }
+
+    fun restorePantry(item: PantryItem) {
+        viewModelScope.launch { planner.restorePantry(item) }
     }
 
     private suspend fun target(): Int? =

@@ -10,6 +10,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +25,7 @@ import app.fitbite.core.designsystem.component.NumberInputBox
 import app.fitbite.core.designsystem.component.PrimaryButton
 import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.designsystem.component.SegmentedSelector
+import app.fitbite.core.domain.BarcodeFood
 import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.domain.Portion
 import app.fitbite.core.model.DayClock
@@ -45,6 +47,8 @@ fun AddFoodSheet(
     isFavorite: Boolean = false,
     dietWarning: String? = null,
     onFavoriteChange: ((favorite: Boolean, grams: Double) -> Unit)? = null,
+    /** 自己新增或掃條碼來的食物才能改內容。 */
+    onEdit: (() -> Unit)? = null,
 ) {
     var gramsText by rememberSaveable(food.id) { mutableStateOf(Portion.input(initialGrams)) }
     var meal by rememberSaveable(food.id) { mutableStateOf(initialMeal) }
@@ -145,15 +149,20 @@ fun AddFoodSheet(
             isError = priceText.isNotEmpty() && priceText.toDoubleOrNull() == null,
         )
 
-        Text(
-            text = when (food.source) {
-                FoodSource.TFDA -> "資料來源：衛福部食藥署食品營養成分資料庫"
-                FoodSource.COMMON -> "資料來源：App 內建的一般估算，各家店會有差異"
-                FoodSource.USER -> "資料來源：你自己新增的"
-            },
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = when {
+                    food.source == FoodSource.TFDA -> "資料來源：衛福部食藥署食品營養成分資料庫"
+                    food.source == FoodSource.COMMON -> "資料來源：App 內建的一般估算，各家店會有差異"
+                    food.category == BarcodeFood.CATEGORY -> "資料來源：掃條碼查到的，和包裝不一樣可以修改"
+                    else -> "資料來源：你自己新增的"
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            if (onEdit != null) TextButton(onClick = onEdit) { Text("修改") }
+        }
     }
 }
 

@@ -22,11 +22,11 @@ interface FoodRepository {
     /** 打錯字時找最像的食物，一般搜尋沒有結果才用。 */
     suspend fun similar(query: String): List<Food> = emptyList()
 
-    /** 新增自訂食物（營養素以每 100 g 存），回傳存好的食物。 */
-    suspend fun addCustom(food: Food): Food
-
-    /** 存下掃條碼查到的食物（id 固定，同一個條碼再掃會覆蓋），之後離線也找得到。 */
-    suspend fun saveScanned(food: Food): Food
+    /**
+     * 存自訂食物或掃條碼查到的食物（營養素以每 100 g 存），回傳存好的食物。
+     * [Food.id] 空白就是新增；有 id 就蓋掉原本那筆，已經記錄過的紀錄不受影響。
+     */
+    suspend fun saveCustom(food: Food): Food
 
     /** 依 id 取出多筆食物，找不到的略過。 */
     suspend fun getByIds(ids: List<String>): List<Food>
@@ -235,31 +235,8 @@ internal class SqliteFoodRepository(private val helper: FoodDatabaseHelper) : Fo
         ids.mapNotNull { byId[it] }
     }
 
-    override suspend fun addCustom(food: Food): Food = withContext(Dispatchers.IO) {
-        val saved = food.copy(id = "U" + System.currentTimeMillis(), source = FoodSource.USER)
-        val values = ContentValues().apply {
-            put("id", saved.id)
-            put("name_zh", saved.nameZh)
-            put("alias", saved.alias)
-            put("name_en", saved.nameEn)
-            put("category", saved.category)
-            put("kcal", saved.kcalPer100g)
-            put("protein_g", saved.proteinG)
-            put("fat_g", saved.fatG)
-            put("carb_g", saved.carbG)
-            put("sugar_g", saved.sugarG)
-            put("fiber_g", saved.fiberG)
-            put("sodium_mg", saved.sodiumMg)
-            put("source", saved.source.name)
-            put("serving_g", saved.servingG)
-            put("serving_unit", saved.servingUnit)
-        }
-        helper.writableDatabase.insertOrThrow("food", null, values)
-        saved
-    }
-
-    override suspend fun saveScanned(food: Food): Food = withContext(Dispatchers.IO) {
-        val saved = food.copy(source = FoodSource.USER)
+    override suspend fun saveCustom(food: Food): Food = withContext(Dispatchers.IO) {
+        val saved = food.copy(id = food.id.ifBlank { "U" + System.currentTimeMillis() }, source = FoodSource.USER)
         val values = ContentValues().apply {
             put("id", saved.id)
             put("name_zh", saved.nameZh)
