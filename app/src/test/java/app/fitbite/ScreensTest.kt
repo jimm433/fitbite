@@ -1,5 +1,14 @@
 package app.fitbite
 
+import app.fitbite.core.model.DietType
+import app.fitbite.core.domain.WeekPlanner
+import app.fitbite.core.designsystem.component.PrimaryButton
+import app.fitbite.core.designsystem.component.SegmentedSelector
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import android.app.Application
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -8,6 +17,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import app.fitbite.core.data.MascotPreference
 import app.fitbite.core.designsystem.theme.BrandStyle
 import app.fitbite.core.designsystem.theme.FitBiteTheme
@@ -34,9 +44,13 @@ import app.fitbite.feature.dashboard.PetScreen
 import app.fitbite.feature.diary.DiaryScreen
 import app.fitbite.feature.diary.DiaryUiState
 import app.fitbite.feature.diary.QuickWays
+import app.fitbite.feature.friends.FriendProfile
+import app.fitbite.feature.friends.FriendProfileActions
+import app.fitbite.feature.friends.Friendship
 import app.fitbite.feature.friends.FriendsScreen
 import app.fitbite.feature.friends.FriendsUiState
 import app.fitbite.feature.friends.MyAccount
+import app.fitbite.feature.friends.MyFriendSettings
 import app.fitbite.feature.health.HealthState
 import app.fitbite.feature.health.HealthToday
 import app.fitbite.feature.profile.ProfileScreen
@@ -87,6 +101,28 @@ class ScreensTest {
         }
     }
 
+    /** 窄螢幕加上系統字體放大：字不能被切掉。 */
+    @Test
+    @Config(qualifiers = "zh-rTW-w320dp-h900dp-xhdpi")
+    fun largeText() {
+        shoot("large-today", fontScale = 1.5f) { TodayWithBar() }
+        shoot("large-diary", fontScale = 1.5f) { DiaryScreen(diary, onPrevious = {}, onNext = {}, onAddFood = {}, onDelete = {}) }
+        shoot("large-me", fontScale = 1.5f) { Profile(ProfileSection.HUB) }
+        shoot("large-settings", fontScale = 1.5f) { Profile(ProfileSection.SETTINGS) }
+        shoot("large-friends", fontScale = 1.5f) { Friends(waiting) }
+        shoot("large-segments", fontScale = 1.5f) { Segments() }
+        shoot("narrow-segments") { Segments() }
+    }
+
+    @Composable
+    private fun Segments() = Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        SegmentedSelector(WeekPlanner.Style.entries.map { it to it.labelZh }, WeekPlanner.Style.MIXED, {})
+        SegmentedSelector(listOf("七日計畫", "採購清單", "冰箱").map { it to it }, "採購清單", {})
+        SegmentedSelector(DietType.entries.map { it to it.labelZh }, DietType.entries.first(), {})
+        SegmentedSelector(listOf(7 to "近 7 天", 30 to "30 天", 90 to "90 天"), 30, {})
+        PrimaryButton("平日外食、假日自己煮，幫我排接下來七天", {})
+    }
+
     @Test
     fun meSettings() = shoot("me-settings") { Profile(ProfileSection.SETTINGS) }
 
@@ -129,6 +165,44 @@ class ScreensTest {
     @Test
     fun friendsEmpty() = shoot("friends-empty") {
         Friends(FriendsUiState(loading = false, signedIn = true, account = MyAccount("me", "柚子", "ABC123")))
+    }
+
+    private val waiting = FriendsUiState(
+        loading = false,
+        signedIn = true,
+        account = MyAccount("me", "柚子", "ABC123"),
+        incoming = listOf(Friendship("1", "x", "陳宥蒝", accepted = false, incoming = true)),
+        outgoing = listOf(Friendship("2", "y", "林廷叡", accepted = false, incoming = false)),
+    )
+
+    @Test
+    fun friendsInvites() {
+        shoot("friends-invites") { Friends(waiting) }
+        shoot("friends-invites-dark", dark = true) { Friends(waiting) }
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rTW-w384dp-h1100dp-xhdpi")
+    fun friendProfile() = BrandStyle.entries.forEach { style ->
+        listOf(false, true).forEach { dark ->
+            shoot("friend-${style.name.lowercase()}" + if (dark) "-dark" else "", dark, style) {
+                FriendProfile(
+                    FriendStatus("a", "林廷叡", "KAKA", 6, 9, today.toEpochDay(), null, friendSinceDay = today.toEpochDay() - 20, weekGoal = "WATER", weekGoalDay = today.toEpochDay()),
+                    today.toEpochDay(),
+                    FriendProfileActions(),
+                    Modifier.padding(top = 20.dp),
+                    news = listOf("今天吃了：蛋餅、雞腿便當", "這 7 天一起記錄 ●●○●●○● 5/7"),
+                    duoStreak = 3,
+                    quoteSent = true,
+                    pinned = true,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun myFriendSettings() = shoot("my-friend-settings", dark = true) {
+        MyFriendSettings(MyAccount("me", "柚子", "ABC123"), {}, {}, {}, {}, {}, {}, {}, Modifier.padding(top = 20.dp))
     }
 
     @Composable
@@ -176,11 +250,13 @@ class ScreensTest {
         onMascotVisibleChange = {},
     )
 
-    private fun shoot(name: String, dark: Boolean = false, style: BrandStyle = BrandStyle.BENTO, content: @Composable () -> Unit) {
+    private fun shoot(name: String, dark: Boolean = false, style: BrandStyle = BrandStyle.BENTO, fontScale: Float = 1f, content: @Composable () -> Unit) {
         val dir = System.getProperty("screens.dir") ?: "build/screens"
         captureRoboImage("$dir/$name.png") {
             FitBiteTheme(darkTheme = dark, style = style) {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content)
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content)
+                }
             }
         }
     }

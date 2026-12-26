@@ -1,21 +1,27 @@
 package app.fitbite.core.designsystem.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import app.fitbite.core.designsystem.R
 
-/** 內建 Noto Sans TC（常用字子集）；缺字時由系統字型補上。 */
-val NotoSansTc = FontFamily(
-    Font(R.font.noto_sans_tc_regular, FontWeight.Normal),
-    Font(R.font.noto_sans_tc_medium, FontWeight.Medium),
-    Font(R.font.noto_sans_tc_semibold, FontWeight.SemiBold),
-)
+/**
+ * 內建 Noto Sans TC，收齊原字型的所有字：好友名字、自訂食物都是使用者自己打的，不能只收常用字。
+ * 可變字型，一個檔案就有全部粗細（只留 400～600）。
+ */
+@OptIn(ExperimentalTextApi::class)
+private fun noto(weight: FontWeight) =
+    Font(R.font.noto_sans_tc, weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
 
-/** 圓體粉圓，只有一種粗細；三種字重都指到同一個檔，避免系統自己加粗。 */
+val NotoSansTc = FontFamily(noto(FontWeight.Normal), noto(FontWeight.Medium), noto(FontWeight.SemiBold))
+
+/** 圓體粉圓，只有一種粗細；三種字重都指到同一個檔，避免系統自己加粗。
+ * 粉圓本身沒有的罕用字由系統字型補上。 */
 val Huninn = FontFamily(
     Font(R.font.huninn_regular, FontWeight.Normal),
     Font(R.font.huninn_regular, FontWeight.Medium),

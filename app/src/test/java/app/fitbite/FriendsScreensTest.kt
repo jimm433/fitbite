@@ -1,0 +1,85 @@
+package app.fitbite
+
+import org.robolectric.Shadows.shadowOf
+import android.os.Looper
+import androidx.compose.ui.semantics.SemanticsActions
+import android.app.Application
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performSemanticsAction
+import app.fitbite.core.designsystem.theme.FitBiteTheme
+import app.fitbite.core.domain.FriendStatus
+import app.fitbite.core.model.DayClock
+import app.fitbite.feature.friends.FriendsScreen
+import app.fitbite.feature.friends.FriendsUiState
+import app.fitbite.feature.friends.MyAccount
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** 好友分頁真的點點看：切到「好友」、點好友卡打開對方的頁面。 */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], application = Application::class, qualifiers = "zh-rTW-w384dp-h832dp-xhdpi")
+class FriendsScreensTest {
+
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun openFriend() {
+        // 夥伴會一直動，畫面不會靜止，所以時間自己推。
+        rule.mainClock.autoAdvance = false
+        val day = DayClock.today().toEpochDay()
+        val state = FriendsUiState(
+            loading = false,
+            signedIn = true,
+            account = MyAccount("me", "柚子", "ABC123", streak = 12, lastLoggedDay = day),
+            friends = listOf(
+                FriendStatus("a", "林廷叡", "KAKA", 1, 9, day, day, friendSinceDay = day - 20, meals = listOf("蛋餅", "雞腿便當"), mealsDay = day),
+                FriendStatus("b", "阿哲", "SHIBA", 3, 0, day - 2, null, friendSinceDay = day - 5),
+            ),
+        )
+        rule.setContent {
+            FitBiteTheme(darkTheme = true) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    FriendsScreen(
+                        state = state, busy = false, sentVersion = 0, sentToday = { _, _ -> false },
+                        onAdd = {}, onAccept = {}, onDecline = {}, onCancel = {}, onRemoveFriend = {}, onSend = { _, _ -> },
+                        onShareCode = {}, onRename = {}, onSignOut = {}, onDeleteCloud = {}, onInboxSeen = {}, onDeleteInbox = {},
+                    )
+                }
+            }
+        }
+        settle()
+        tap("好友")
+        shot("friends-tab")
+        tap("林廷叡")
+        rule.onNodeWithText("我們的小檔案").assertExists()
+    }
+
+    private fun tap(text: String) {
+        rule.onNode(hasText(text) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+    }
+
+    private fun settle() = repeat(5) {
+        rule.mainClock.advanceTimeBy(300)
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    private fun shot(name: String) =
+        rule.onRoot().captureRoboImage("${System.getProperty("screens.dir") ?: "build/screens"}/$name.png")
+}
