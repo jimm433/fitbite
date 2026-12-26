@@ -1,5 +1,7 @@
 package app.fitbite.feature.profile
 
+import app.fitbite.core.designsystem.component.ThinBar
+import app.fitbite.core.designsystem.component.BackHeader
 import app.fitbite.core.model.DayClock
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.graphics.Brush
@@ -11,7 +13,6 @@ import app.fitbite.core.designsystem.theme.LocalBrandPalette
 import app.fitbite.core.domain.Bmi
 import app.fitbite.core.domain.GoalWeight
 import app.fitbite.core.data.WeightGoal
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -73,14 +73,11 @@ fun WeightRoute(
             .verticalScroll(rememberScrollState())
             .padding(bottom = 32.dp),
     ) {
-        IconButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp, top = 4.dp)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-        }
+        BackHeader("體重紀錄", onBack)
         Column(
-            modifier = Modifier.padding(horizontal = 24.dp),
+            modifier = Modifier.padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Text(text = "體重紀錄", style = MaterialTheme.typography.headlineLarge)
             val height = state.heightCm
 
             val heroShape = MaterialTheme.shapes.extraLarge
@@ -237,7 +234,7 @@ private fun GoalPanel(
             if (goal != null && !editing && currentKg != null) {
                 val p = GoalWeight.progress(goal.startKg, currentKg, goal.goalKg)
                 Text("%.1f kg → %.1f kg".format(goal.startKg, goal.goalKg), style = MaterialTheme.typography.titleMedium)
-                LinearProgressIndicator(progress = { p.fraction }, modifier = Modifier.fillMaxWidth())
+                ThinBar(p.fraction)
                 Text(
                     text = if (p.reached) {
                         "達成目標了！接下來維持住就好。"

@@ -1,5 +1,6 @@
 package app.fitbite.feature.dashboard
 
+import app.fitbite.core.designsystem.component.ThinBar
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.Image
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -251,13 +251,7 @@ private fun GrowthLine(growth: PetGrowth.Level) {
             color = MaterialTheme.colorScheme.primary,
         )
         Spacer(Modifier.width(8.dp))
-        LinearProgressIndicator(
-            progress = { growth.fraction },
-            modifier = Modifier.weight(1f).height(4.dp).clip(CircleShape),
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant,
-            drawStopIndicator = {},
-        )
+        ThinBar(growth.fraction, Modifier.weight(1f), fill = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(8.dp))
         Text(
             text = growth.daysToNext?.let { "再記 $it 天升級" } ?: "最高等級",

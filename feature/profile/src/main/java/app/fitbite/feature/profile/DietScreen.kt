@@ -1,20 +1,16 @@
 package app.fitbite.feature.profile
 
+import app.fitbite.core.designsystem.component.TextBox
+import app.fitbite.core.designsystem.component.BackHeader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,19 +50,16 @@ fun DietRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val current = prefs ?: return
 
     Column(modifier = modifier.fillMaxSize().imePadding()) {
-        IconButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp, top = 4.dp)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-        }
+        BackHeader("飲食偏好", onBack)
         Column(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("飲食偏好", style = MaterialTheme.typography.headlineLarge)
                 Text(
                     "推薦下一餐時會避開這些，搜尋到時也會提醒你。",
                     style = MaterialTheme.typography.bodyMedium,
@@ -91,14 +84,15 @@ fun DietRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     },
                 )
             }
-            OutlinedTextField(
-                value = dislikes,
-                onValueChange = { dislikes = it },
-                label = { Text("不喜歡的食物") },
-                placeholder = { Text("例如：苦瓜、茄子") },
-                supportingText = { Text("用頓號或空格分開，名稱裡有這些字的就不推薦") },
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SectionLabel("不喜歡的食物")
+                TextBox(value = dislikes, onValueChange = { dislikes = it }, placeholder = "例如：苦瓜、茄子")
+                Text(
+                    "用頓號或空格分開，名稱裡有這些字的就不推薦。",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Text(
                 "成分是依常見做法和食物名稱判斷的，不能保證完全不含過敏原。有嚴重過敏時，請以店家說明或包裝標示為準。",
                 style = MaterialTheme.typography.labelMedium,
@@ -113,7 +107,7 @@ fun DietRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     onBack()
                 }
             },
-            modifier = Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp),
+            modifier = Modifier.padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 16.dp),
         )
     }
 }

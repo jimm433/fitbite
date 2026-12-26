@@ -1,5 +1,12 @@
 package app.fitbite.feature.diary
 
+import app.fitbite.core.designsystem.component.isLargeText
+import app.fitbite.core.designsystem.component.centered
+import app.fitbite.core.designsystem.component.SingleColumnWidth
+import app.fitbite.core.designsystem.component.TwoColumnWidth
+import app.fitbite.core.designsystem.component.LocalBarInset
+import app.fitbite.core.designsystem.component.LocalWindowShape
+import app.fitbite.core.designsystem.component.NoticeHost
 import app.fitbite.core.model.DayClock
 import app.fitbite.core.designsystem.component.cardShadow
 import app.fitbite.core.designsystem.component.AddButton
@@ -27,7 +34,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
@@ -114,7 +120,7 @@ fun DiaryRoute(
                 onSaveTemplate = { savingTemplateFor = it },
             )
         }
-        SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
+        NoticeHost(snackbar)
     }
 
     editing?.let { entry ->
@@ -173,9 +179,42 @@ fun DiaryScreen(
     val week = state.week
     val target = state.targetKcal
     androidx.compose.runtime.CompositionLocalProvider(LocalPortionLabels provides state.portionLabels) {
+        val wide = LocalWindowShape.current.wide
+        val meals: @Composable () -> Unit = {
+            GroupCard {
+                Column(modifier = Modifier.padding(vertical = 6.dp)) {
+                    MealType.entries.forEachIndexed { i, meal ->
+                        if (i > 0) RowDivider()
+                        MealSection(
+                            meal = meal,
+                            entries = state.byMeal[meal].orEmpty(),
+                            onAddFood = { onAddFood(meal) },
+                            onDelete = onDelete,
+                            onEdit = onEdit,
+                            previous = state.previousByMeal[meal].orEmpty(),
+                            onCopyPrevious = { onCopyPrevious(meal) },
+                            onSaveTemplate = { onSaveTemplate(meal) },
+                        )
+                    }
+                }
+            }
+        }
+        // 每一塊各自一格；寬螢幕分成左右兩欄。
+        val day = buildList<@Composable () -> Unit> {
+            add { SummaryPanel(state) }
+            add(meals)
+            if (state.entries.isNotEmpty()) add { MicrosRow(state.micros) }
+        }
+        val report = if (week == null || target == null) emptyList() else buildList<@Composable () -> Unit> {
+            add { WeeklyPanel(week, target, onLengthChange = onReportLengthChange) }
+            nutrition?.let { n -> add { NutritionPanel(n, week.days.size) } }
+            add { SpendingPanel(spending, app.fitbite.core.domain.Spending.ofDay(state.entries), dailyBudget, week.days.size, onBudgetChange) }
+            if (habits != null && !habits.isEmpty) add { HabitsPanel(habits, week.days.size) }
+            if (topFoods.isNotEmpty()) add { TopFoodsPanel(topFoods, week.days.size) }
+        }
         LazyColumn(
-            modifier = modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 32.dp),
+            modifier = modifier.centered(if (wide) TwoColumnWidth else SingleColumnWidth),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 32.dp + LocalBarInset.current),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item(key = "tabs") {
@@ -186,44 +225,25 @@ fun DiaryScreen(
                 )
             }
             item(key = "date") { DateHeader(state.date, state.isToday, onPrevious, onNext, onPickDate) }
+            val blocks = if (tab == DiaryTab.DAY) day else report
             when {
-                tab == DiaryTab.DAY -> {
-                    item(key = "summary") { SummaryPanel(state) }
-                    item(key = "meals") {
-                        GroupCard {
-                            Column(modifier = Modifier.padding(vertical = 6.dp)) {
-                                MealType.entries.forEachIndexed { i, meal ->
-                                    if (i > 0) RowDivider()
-                                    MealSection(
-                                        meal = meal,
-                                        entries = state.byMeal[meal].orEmpty(),
-                                        onAddFood = { onAddFood(meal) },
-                                        onDelete = onDelete,
-                                        onEdit = onEdit,
-                                        previous = state.previousByMeal[meal].orEmpty(),
-                                        onCopyPrevious = { onCopyPrevious(meal) },
-                                        onSaveTemplate = { onSaveTemplate(meal) },
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    if (state.entries.isNotEmpty()) item(key = "micros") { MicrosRow(state.micros) }
-                }
-                week == null || target == null -> item(key = "empty") {
+                blocks.isEmpty() -> item(key = "empty") {
                     Text(
                         "填好身體資料、記錄幾餐之後，這裡會有熱量、營養和花費的趨勢。",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                else -> {
-                    item { WeeklyPanel(week, target, onLengthChange = onReportLengthChange) }
-                    nutrition?.let { n -> item { NutritionPanel(n, week.days.size) } }
-                    item { SpendingPanel(spending, app.fitbite.core.domain.Spending.ofDay(state.entries), dailyBudget, week.days.size, onBudgetChange) }
-                    if (habits != null && !habits.isEmpty) item { HabitsPanel(habits, week.days.size) }
-                    if (topFoods.isNotEmpty()) item { TopFoodsPanel(topFoods, week.days.size) }
+                wide -> item(key = "columns-$tab") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        repeat(2) { side ->
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                blocks.filterIndexed { i, _ -> i % 2 == side }.forEach { it() }
+                            }
+                        }
+                    }
                 }
+                else -> blocks.forEachIndexed { i, block -> item(key = "$tab-$i") { block() } }
             }
         }
     }
@@ -277,6 +297,13 @@ private fun DateHeader(
 @Composable
 private fun SummaryPanel(state: DiaryUiState) {
     val brand = app.fitbite.core.designsystem.theme.LocalBrandPalette.current
+    val macros: @Composable () -> Unit = {
+        Column(horizontalAlignment = if (isLargeText()) Alignment.Start else Alignment.End) {
+            MacroLine("蛋白質", state.totals.proteinG)
+            MacroLine("碳水", state.totals.carbG)
+            MacroLine("脂肪", state.totals.fatG)
+        }
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -302,12 +329,10 @@ private fun SummaryPanel(state: DiaryUiState) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = brand.onHero.copy(alpha = 0.75f),
             )
+            // 字體放大時放在下面，左邊的數字才不會被擠到換行。
+            if (isLargeText()) Box(Modifier.padding(top = 8.dp)) { macros() }
         }
-        Column(horizontalAlignment = Alignment.End) {
-            MacroLine("蛋白質", state.totals.proteinG)
-            MacroLine("碳水", state.totals.carbG)
-            MacroLine("脂肪", state.totals.fatG)
-        }
+        if (!isLargeText()) macros()
     }
 }
 

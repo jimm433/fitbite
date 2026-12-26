@@ -1,5 +1,6 @@
 package app.fitbite.feature.onboarding
 
+import app.fitbite.core.designsystem.component.BackHeader
 import app.fitbite.core.designsystem.component.cardShadow
 import app.fitbite.core.designsystem.component.heroBackground
 import app.fitbite.core.mascot.MascotAnimation
@@ -22,11 +23,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -81,15 +78,13 @@ fun OnboardingScreen(
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         if (onBack != null) {
-            IconButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp, top = 4.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-            }
+            BackHeader("身體資料與目標", onBack)
         }
         Column(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
             if (!isEditing) {
@@ -115,11 +110,9 @@ fun OnboardingScreen(
                 modifier = Modifier.padding(top = if (onBack != null || !isEditing) 4.dp else 32.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    text = if (isEditing) "身體資料與目標" else "先認識你",
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
+                if (!isEditing) {
+                    Text("先認識你", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground)
+                }
                 Text(
                     text = "資料只存在你的手機，用來計算每日熱量目標。",
                     style = MaterialTheme.typography.bodyMedium,
@@ -228,7 +221,7 @@ fun OnboardingScreen(
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .imePadding()
-                    .padding(horizontal = 24.dp)
+                    .padding(horizontal = 20.dp)
                     .padding(bottom = 16.dp),
             ) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -243,7 +236,7 @@ fun OnboardingScreen(
                                 SectionLabel("每日目標")
                                 Row(verticalAlignment = Alignment.Bottom) {
                                     Text(
-                                        text = "${target.kcal}",
+                                        text = "%,d".format(target.kcal),
                                         style = MaterialTheme.typography.displaySmall,
                                         color = MaterialTheme.colorScheme.onBackground,
                                     )

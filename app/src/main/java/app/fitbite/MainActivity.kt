@@ -89,7 +89,7 @@ class MainActivity : ComponentActivity() {
             }
             val styleName by AppearanceRepository.getInstance(this).brandStyle
                 .collectAsStateWithLifecycle(initialValue = null)
-            val style = BrandStyle.entries.firstOrNull { it.name == styleName } ?: BrandStyle.BENTO
+            val style = BrandStyle.of(styleName)
             FitBiteTheme(darkTheme = dark, style = style) {
                 val state by launchState.collectAsStateWithLifecycle(initialValue = LaunchState.Loading)
                 // Surface 會同時設定背景與預設文字顏色，避免深色模式出現黑字。

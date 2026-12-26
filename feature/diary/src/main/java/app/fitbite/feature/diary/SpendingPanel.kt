@@ -1,12 +1,12 @@
 package app.fitbite.feature.diary
 
+import app.fitbite.core.designsystem.component.ThinBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -64,10 +64,7 @@ internal fun SpendingPanel(
                 style = MaterialTheme.typography.titleMedium,
             )
             if (dailyBudget != null) {
-                LinearProgressIndicator(
-                    progress = { (spent.toFloat() / dailyBudget).coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                ThinBar(spent.toFloat() / dailyBudget)
             }
             summary?.let { s ->
                 Text(

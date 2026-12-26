@@ -1,6 +1,17 @@
 package app.fitbite.feature.friends
 
+import app.fitbite.core.designsystem.component.ChipGroup
+import app.fitbite.core.designsystem.component.TwoColumnWidth
+import app.fitbite.core.designsystem.component.SingleColumnWidth
+import app.fitbite.core.designsystem.component.LocalWindowShape
+import app.fitbite.core.designsystem.component.centered
+import app.fitbite.core.designsystem.component.EvenGrid
+import app.fitbite.core.designsystem.component.LocalBarInset
+import androidx.compose.foundation.layout.widthIn
+import app.fitbite.core.designsystem.component.ThinBar
+import app.fitbite.core.designsystem.component.NoticeHost
 import androidx.compose.foundation.lazy.rememberLazyListState
+import app.fitbite.core.designsystem.component.TextBox
 import app.fitbite.core.designsystem.component.OnHero
 import app.fitbite.core.designsystem.component.cardShadow
 import app.fitbite.core.designsystem.component.PillButton
@@ -14,34 +25,27 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -64,7 +68,6 @@ import androidx.compose.ui.Modifier
 import app.fitbite.core.designsystem.component.FitIcons
 import app.fitbite.core.designsystem.component.FitIcon
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -219,7 +222,7 @@ fun FriendsRoute(
                 onAnswerQuestion = viewModel::answerQuestion,
             )
         }
-        SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
+        NoticeHost(snackbar)
     }
 }
 
@@ -277,7 +280,7 @@ private fun NotConfigured(pet: PetFriend?) {
 @Composable
 private fun SignIn(pet: PetFriend?, busy: Boolean, error: String?, onSignIn: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 32.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 32.dp).padding(bottom = LocalBarInset.current),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -305,7 +308,7 @@ private fun SignIn(pet: PetFriend?, busy: Boolean, error: String?, onSignIn: () 
 @Composable
 private fun CenterMessage(pet: PetFriend?, title: String, body: String) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 32.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 32.dp).padding(bottom = LocalBarInset.current),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -840,10 +843,11 @@ fun FriendsScreen(
         invited = state.outgoing.size
     }
 
+    val window = LocalWindowShape.current
     LazyColumn(
         state = listState,
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+        modifier = modifier.centered(if (window.wide && section == FriendsSection.FRIENDS) TwoColumnWidth else SingleColumnWidth),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp + LocalBarInset.current),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item { Text("好友", style = MaterialTheme.typography.headlineMedium) }
@@ -1438,12 +1442,7 @@ fun FriendsScreen(
             }
             if (state.friends.size >= 3) {
                 item {
-                    // 排序選項多，用會換行的小膠囊，避免擠成一排看不清楚。
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FriendSort.entries.forEach { s ->
-                            FilterChip(selected = s == sort, onClick = { sort = s }, label = { Text(s.label) })
-                        }
-                    }
+                    ChipGroup(FriendSort.entries.map { it to it.label }, setOf(sort), { sort = it })
                 }
             }
             // 一次對很多人做的事收在一起，要用再展開。
@@ -1631,28 +1630,39 @@ fun FriendsScreen(
                     }
                 }
             }
-            items(sort.apply(shown, today, pinned, lastInteractions, state.challenges), key = { "f-${it.uid}" }) { friend ->
-                FriendCard(
-                    friend = friend,
-                    today = today,
-                    busy = busy,
-                    sentVersion = sentVersion,
-                    sentToday = sentToday,
-                    onSend = { onSend(friend, it) },
-                    onOpen = { openedFriend = friend.uid },
-                    onChat = { chatWith = friend },
-                    unreadChat = friend.uid in unreadChats,
-                    lastInteraction = lastInteractions[friend.uid],
-                    myMeals = state.account?.takeIf { it.mealsDay == today && !it.paused }?.meals.orEmpty(),
-                    iAnswered = state.account?.takeIf { !it.paused }?.answerOn(today) != null,
-                    myWaterDone = state.account?.waterDoneOn(today) == true,
-                    milestone = FriendSquad.milestoneOf(friend, today),
-                    challengeLine = app.fitbite.core.domain.ChallengeTogether.cardLine(state.challenges, friend.uid, today),
-                    challengePending = app.fitbite.core.domain.ChallengeTogether.friendPending(state.challenges, friend.uid, today),
-                    group = groups[friend.uid],
-                    pinned = friend.uid in pinned,
-                    muted = friend.uid in muted,
-                )
+            // 寬螢幕一排放兩位好友。
+            val perRow = if (window.wide) 2 else 1
+            items(
+                sort.apply(shown, today, pinned, lastInteractions, state.challenges).chunked(perRow),
+                key = { row -> "f-${row.first().uid}" },
+            ) { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    row.forEach { friend ->
+                        FriendCard(
+                            modifier = Modifier.weight(1f),
+                            friend = friend,
+                            today = today,
+                            busy = busy,
+                            sentVersion = sentVersion,
+                            sentToday = sentToday,
+                            onSend = { onSend(friend, it) },
+                            onOpen = { openedFriend = friend.uid },
+                            onChat = { chatWith = friend },
+                            unreadChat = friend.uid in unreadChats,
+                            lastInteraction = lastInteractions[friend.uid],
+                            myMeals = state.account?.takeIf { it.mealsDay == today && !it.paused }?.meals.orEmpty(),
+                            iAnswered = state.account?.takeIf { !it.paused }?.answerOn(today) != null,
+                            myWaterDone = state.account?.waterDoneOn(today) == true,
+                            milestone = FriendSquad.milestoneOf(friend, today),
+                            challengeLine = app.fitbite.core.domain.ChallengeTogether.cardLine(state.challenges, friend.uid, today),
+                            challengePending = app.fitbite.core.domain.ChallengeTogether.friendPending(state.challenges, friend.uid, today),
+                            group = groups[friend.uid],
+                            pinned = friend.uid in pinned,
+                            muted = friend.uid in muted,
+                        )
+                    }
+                    if (row.size < perRow) Spacer(Modifier.weight(1f))
+                }
             }
         }
         if (section == FriendsSection.FRIENDS) {
@@ -1706,7 +1716,6 @@ private fun InvitesCard(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MyCard(
     account: MyAccount?,
@@ -1889,19 +1898,13 @@ private fun MyCard(
                     if (current == null) "今天心情如何？分享給好友" else "今天的心情：${current.emoji} ${current.label}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ChipGroup(
+                    options = Mood.entries.map { it to "${it.emoji} ${it.label}" },
+                    selected = setOfNotNull(current),
+                    onToggle = { onSetMood(if (it == current) null else it) },
                     modifier = Modifier.padding(top = 8.dp),
-                ) {
-                    Mood.entries.forEach { m ->
-                        FilterChip(
-                            selected = m == current,
-                            enabled = !busy,
-                            onClick = { onSetMood(if (m == current) null else m) },
-                            label = { Text("${m.emoji} ${m.label}") },
-                        )
-                    }
-                }
+                    enabled = { !busy },
+                )
                 val goal = app.fitbite.core.domain.WeekGoal.current(account.weekGoal, account.weekGoalDay, today)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 12.dp))
                 Text(
@@ -1916,19 +1919,13 @@ private fun MyCard(
                         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                     }
                 }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ChipGroup(
+                    options = app.fitbite.core.domain.WeekGoal.entries.map { it to app.fitbite.core.domain.WeekGoal.chipLabel(it, friendGoalCounts[it] ?: 0) },
+                    selected = setOfNotNull(goal),
+                    onToggle = { onSetWeekGoal(if (it == goal) null else it) },
                     modifier = Modifier.padding(top = 8.dp),
-                ) {
-                    app.fitbite.core.domain.WeekGoal.entries.forEach { g ->
-                        FilterChip(
-                            selected = g == goal,
-                            enabled = !busy,
-                            onClick = { onSetWeekGoal(if (g == goal) null else g) },
-                            label = { Text(app.fitbite.core.domain.WeekGoal.chipLabel(g, friendGoalCounts[g] ?: 0)) },
-                        )
-                    }
-                }
+                    enabled = { !busy },
+                )
                 val sharedMeals = if (account.mealsDay == today) account.meals else emptyList()
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 12.dp))
                 Text(
@@ -1985,7 +1982,9 @@ private fun AddFriendCard(busy: Boolean, onAdd: (String) -> Unit, onError: (Stri
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** 好友卡上最多先放幾個互動。 */
+private const val MAX_CARD_ACTIONS = 6
+
 @Composable
 private fun FriendCard(
     friend: FriendStatus,
@@ -1995,6 +1994,7 @@ private fun FriendCard(
     sentToday: (String, FriendInteraction) -> Boolean,
     onSend: (FriendInteraction) -> Unit,
     onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
     onChat: () -> Unit = {},
     unreadChat: Boolean = false,
     myMeals: List<String> = emptyList(),
@@ -2010,7 +2010,7 @@ private fun FriendCard(
 ) {
     val mascot = Mascot.entries.firstOrNull { it.name == friend.mascot } ?: Mascot.KAKA
     val action = remember(friend, today) { app.fitbite.core.domain.FriendPetAction.of(friend, today, java.time.LocalTime.now().hour) }
-    FriendsPanel {
+    FriendsPanel(modifier) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -2085,19 +2085,19 @@ private fun FriendCard(
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(top = 12.dp),
-            ) {
-                val extra = buildList {
-                    if (MealShare.common(myMeals, friend.mealsOn(today)).isNotEmpty()) add(FriendInteraction.SAME_MEAL)
-                    if (myWaterDone && !friend.paused && friend.waterDoneOn(today)) add(FriendInteraction.WATER_CHEERS)
-                    if (!friend.paused && InteractionStreak.wantsHello(lastInteraction, today)) add(FriendInteraction.HELLO)
-                    if (!friend.paused && challengePending) add(FriendInteraction.CHALLENGE_CHEER)
-                    if (app.fitbite.core.domain.DailyQuestion.canAsk(iAnswered, friend, today)) add(FriendInteraction.ASK_ANSWER)
-                }
-                (FriendInteraction.suggestedFor(friend, today, java.time.LocalTime.now().hour) + extra).forEachIndexed { i, type ->
+            val extra = buildList {
+                if (MealShare.common(myMeals, friend.mealsOn(today)).isNotEmpty()) add(FriendInteraction.SAME_MEAL)
+                if (myWaterDone && !friend.paused && friend.waterDoneOn(today)) add(FriendInteraction.WATER_CHEERS)
+                if (!friend.paused && InteractionStreak.wantsHello(lastInteraction, today)) add(FriendInteraction.HELLO)
+                if (!friend.paused && challengePending) add(FriendInteraction.CHALLENGE_CHEER)
+                if (app.fitbite.core.domain.DailyQuestion.canAsk(iAnswered, friend, today)) add(FriendInteraction.ASK_ANSWER)
+            }
+            // 今天最適合的幾個排成對齊的格子，其他的要用再展開。
+            val types = FriendInteraction.suggestedFor(friend, today, java.time.LocalTime.now().hour) + extra
+            var showAll by rememberSaveable(friend.uid) { mutableStateOf(false) }
+            val folded = types.size > MAX_CARD_ACTIONS && !showAll
+            EvenGrid(maxColumns = 3, modifier = Modifier.padding(top = 12.dp)) {
+                (if (folded) types.take(MAX_CARD_ACTIONS - 1) else types).forEachIndexed { i, type ->
                     // sentVersion 變動時重新讀取「今天送過了沒」。
                     val sent = remember(sentVersion, type, friend.uid) { sentToday(friend.uid, type) }
                     PillButton(
@@ -2107,6 +2107,7 @@ private fun FriendCard(
                         filled = i == 0 && !sent,
                     )
                 }
+                if (folded) PillButton(text = "更多", onClick = { showAll = true })
             }
         }
     }
@@ -2133,12 +2134,7 @@ private fun SquadCard(
                 Text("今日好友小隊", style = MaterialTheme.typography.labelLarge, color = brand.onHero.copy(alpha = 0.7f))
                 Text(squad.headline(), style = MaterialTheme.typography.titleLarge, color = brand.onHero, modifier = Modifier.padding(top = 4.dp))
                 if (squad.sharing > 0) {
-                    LinearProgressIndicator(
-                        progress = { squad.logged.toFloat() / squad.sharing },
-                        color = brand.heroRing,
-                        trackColor = brand.heroRingTrack,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
-                    )
+                    ThinBar(squad.logged.toFloat() / squad.sharing, Modifier.padding(vertical = 10.dp), track = brand.heroRingTrack)
                     Text(
                         squad.detailLine(),
                         style = MaterialTheme.typography.bodySmall,
@@ -2153,7 +2149,7 @@ private fun SquadCard(
                     ) { Text("一鍵提醒還沒記錄的 $pokeable 位") }
                 }
                 if (waterable > 0) {
-                    OutlinedButton(
+                    FilledTonalButton(
                         onClick = onWaterAll,
                         enabled = !busy,
                         modifier = Modifier.padding(top = 6.dp),
@@ -2225,13 +2221,7 @@ private fun RankingCard(ranking: List<StreakRanking.Entry>) {
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val medal = when (e.rank) {
-                        1 -> "🥇"
-                        2 -> "🥈"
-                        3 -> "🥉"
-                        else -> "${e.rank}."
-                    }
-                    Text(medal, modifier = Modifier.padding(end = 8.dp))
+                    RankMark(e)
                     Text(
                         if (e.isMe) "${e.name}（我）" else e.name,
                         style = MaterialTheme.typography.bodyLarge,
@@ -2248,6 +2238,18 @@ private fun RankingCard(ranking: List<StreakRanking.Entry>) {
             if (ranking.size > 5) {
                 TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "收起" else "看全部 ${ranking.size} 位") }
             }
+        }
+    }
+}
+
+/** 名次：前三名用獎牌圖示；還沒開始連續記錄的人沒有名次。 */
+@Composable
+private fun RankMark(entry: StreakRanking.Entry) {
+    Box(modifier = Modifier.padding(end = 8.dp).widthIn(min = 28.dp), contentAlignment = Alignment.Center) {
+        when {
+            entry.streak <= 0 -> Text("–", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            entry.rank <= 3 -> Text(listOf("🥇", "🥈", "🥉")[entry.rank - 1])
+            else -> Text("${entry.rank}", style = MaterialTheme.typography.titleMedium)
         }
     }
 }
@@ -2377,37 +2379,11 @@ private fun NicknameDialog(current: String, originalName: String?, onDismiss: ()
 }
 
 @Composable
-internal fun TextBox(value: String, onValueChange: (String) -> Unit, placeholder: String) {
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        singleLine = true,
-        textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-        cursorBrush = SolidColor(MaterialTheme.colorScheme.secondary),
-        decorationBox = { inner ->
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium)
-                    .padding(horizontal = 14.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                if (value.isEmpty()) {
-                    Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                inner()
-            }
-        },
-    )
-}
-
-@Composable
-internal fun FriendsPanel(content: @Composable () -> Unit) {
+internal fun FriendsPanel(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.cardShadow().fillMaxWidth(),
+        modifier = modifier.cardShadow().fillMaxWidth(),
         content = content,
     )
 }

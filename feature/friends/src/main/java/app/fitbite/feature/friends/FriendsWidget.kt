@@ -1,5 +1,17 @@
 package app.fitbite.feature.friends
 
+import kotlinx.coroutines.flow.combine
+import app.fitbite.core.designsystem.theme.palette
+import app.fitbite.core.designsystem.theme.BrandStyle
+import app.fitbite.core.designsystem.theme.BrandPalette
+import app.fitbite.core.data.ThemeMode
+import androidx.glance.unit.ColorProvider as GlanceColor
+import app.fitbite.core.data.AppearanceRepository
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Composable
 import android.content.Context
 import android.content.Intent
 import kotlinx.coroutines.flow.first
@@ -35,10 +47,19 @@ import androidx.glance.LocalSize
 import androidx.glance.appwidget.SizeMode
 import java.time.LocalDate
 
-private val Bg = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF1C1D20))
-private val Ink = ColorProvider(day = Color(0xFF17181A), night = Color(0xFFF5F5F6))
-private val InkSoft = ColorProvider(day = Color(0xFF64676D), night = Color(0xFFAEB1B8))
-private val Sage = ColorProvider(day = Color(0xFF17181A), night = Color(0xFFFFD83D))
+/** 淺色與深色各一套用色，跟著 App 選的主題；外觀固定深色或淺色時也一起固定。 */
+private fun palettes(style: BrandStyle, mode: ThemeMode): Pair<BrandPalette, BrandPalette> =
+    style.palette(dark = mode == ThemeMode.DARK) to style.palette(dark = mode != ThemeMode.LIGHT)
+
+private val LocalPalettes = staticCompositionLocalOf { palettes(BrandStyle.BENTO, ThemeMode.SYSTEM) }
+
+private val Bg: GlanceColor @Composable get() = LocalPalettes.current.pick { it.surface }
+private val Ink: GlanceColor @Composable get() = LocalPalettes.current.pick { it.ink }
+private val InkSoft: GlanceColor @Composable get() = LocalPalettes.current.pick { it.inkSoft }
+private val Primary: GlanceColor @Composable get() = LocalPalettes.current.pick { it.primary }
+
+private fun Pair<BrandPalette, BrandPalette>.pick(color: (BrandPalette) -> Color): GlanceColor =
+    ColorProvider(day = color(first), night = color(second))
 
 /** 好友小工具：桌面上看朋友今天記錄了沒、連續幾天。 */
 class FriendsWidget : GlanceAppWidget() {
@@ -109,89 +130,96 @@ class FriendsWidget : GlanceAppWidget() {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             putExtra("app.fitbite.OPEN_TAB", "friends")
         }
+        val appearance = AppearanceRepository.getInstance(context)
+        val palettes = combine(appearance.brandStyle, appearance.themeMode) { name, mode -> palettes(BrandStyle.of(name), mode) }
+        val initial = palettes.first()
         provideContent {
-            val size = LocalSize.current
-            val wide = size.width >= 250.dp
-            var rows = (((size.height.value - 40) / 22).toInt()).coerceIn(1, 8)
-            // 夠高才多一行挑戰進度，不擠掉好友。
-            val showChallenge = challenge != null && rows >= 3
-            if (showChallenge) rows -= 1
-            Column(
-                modifier = GlanceModifier
-                    .fillMaxSize()
-                    .background(Bg)
-                    .cornerRadius(24.dp)
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
-                    .clickable(actionStartActivity(open)),
-            ) {
-                val base = if (wide && friends.isNotEmpty()) {
-                    "好友今天 · " + FriendSquad.of(friends, today).headline()
-                } else {
-                    "好友今天"
-                }
-                val title = (app.fitbite.core.domain.FriendInteraction.holidayEmoji(today)?.let { "$it $base" } ?: base) +
-                    app.fitbite.core.domain.CareHint.widgetReceivedSuffix(receivedToday)
-                Text(title, style = TextStyle(color = InkSoft, fontSize = 11.sp), maxLines = 1)
-                if (showChallenge && challenge != null) {
-                    Text(
-                        challenge.widgetLine(today),
-                        style = TextStyle(color = Sage, fontSize = 11.sp, fontWeight = FontWeight.Medium),
-                        maxLines = 1,
-                    )
-                }
-                // 寬版：今天大家的心情。
-                if (wide) {
-                    app.fitbite.core.domain.Mood.boardLine(friends, today)?.let {
-                        Text(it.removePrefix("今天大家的"), style = TextStyle(color = InkSoft, fontSize = 11.sp), maxLines = 1)
+            // 換主題時不必重跑整個小工具，顏色會直接跟著變。
+            val current by palettes.collectAsState(initial)
+            CompositionLocalProvider(LocalPalettes provides current) {
+                val size = LocalSize.current
+                val wide = size.width >= 250.dp
+                var rows = (((size.height.value - 40) / 22).toInt()).coerceIn(1, 8)
+                // 夠高才多一行挑戰進度，不擠掉好友。
+                val showChallenge = challenge != null && rows >= 3
+                if (showChallenge) rows -= 1
+                Column(
+                    modifier = GlanceModifier
+                        .fillMaxSize()
+                        .background(Bg)
+                        .cornerRadius(24.dp)
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                        .clickable(actionStartActivity(open)),
+                ) {
+                    val base = if (wide && friends.isNotEmpty()) {
+                        "好友今天 · " + FriendSquad.of(friends, today).headline()
+                    } else {
+                        "好友今天"
                     }
-                    if (signedIn) {
-                        app.fitbite.core.domain.DailyQuestion.widgetLine(
-                            friends.count { it.answerOn(today) != null }, friends.size, myAnswer != null,
-                        )?.let { Text(it, style = TextStyle(color = InkSoft, fontSize = 11.sp), maxLines = 1) }
-                    }
-                }
-                Spacer(GlanceModifier.height(4.dp))
-                when {
-                    !signedIn -> Hint("登入好友功能後顯示")
-                    friends.isEmpty() -> Hint("加個朋友，這裡會顯示大家的今天")
-                    else -> {
-                        // 今天生日的排最前面，再來是今天好友紀念日的，其次是還沒記錄的，方便提醒。
-                        val ordered = friends.sortedWith(
-                            compareByDescending<FriendStatus> { app.fitbite.core.domain.Birthday.isToday(it.birthday, today) }
-                                .thenByDescending {
-                                    app.fitbite.core.domain.FriendDays.isAnniversary(
-                                        app.fitbite.core.domain.FriendDays.daysTogether(it.friendSinceDay, today),
-                                    )
-                                }
-                                .thenBy { it.loggedOn(today) },
+                    val title = (app.fitbite.core.domain.FriendInteraction.holidayEmoji(today)?.let { "$it $base" } ?: base) +
+                        app.fitbite.core.domain.CareHint.widgetReceivedSuffix(receivedToday)
+                    Text(title, style = TextStyle(color = InkSoft, fontSize = 11.sp), maxLines = 1)
+                    if (showChallenge && challenge != null) {
+                        Text(
+                            challenge.widgetLine(today),
+                            style = TextStyle(color = Primary, fontSize = 11.sp, fontWeight = FontWeight.Medium),
+                            maxLines = 1,
                         )
-                        ordered.take(rows).forEach { f ->
-                            // 點某位好友直接打開跟對方的聊天。
-                            val openChat = Intent(open).putExtra(PendingChat.EXTRA_UID, f.uid)
-                            FriendRow(
-                                f, today, showMood = wide, onClick = actionStartActivity(openChat), back = f.uid in welcomedBack,
-                                challengeMark = app.fitbite.core.domain.ChallengeTogether.widgetMark(activeChallenges, f.uid, today),
-                                careMark = app.fitbite.core.domain.CareHint.widgetMark(f, today, f.uid in hugged) +
-                                    app.fitbite.core.domain.CareHint.hungryMark(f, today, f.uid in ateWell) +
-                                    app.fitbite.core.domain.CareHint.happyMark(f, today, f.uid in happySent) +
-                                    app.fitbite.core.domain.CareHint.questsMark(f, today, meQuestsDone) +
-                                    app.fitbite.core.domain.DailyQuestion.widgetMark(f.answerOn(today), myAnswer) +
-                                    app.fitbite.core.domain.CareHint.answerMark(f.uid in toAnswer) +
-                                    app.fitbite.core.domain.CareHint.streakMark(
-                                        app.fitbite.core.domain.MutualCare.streak(
-                                            app.fitbite.core.data.InteractionDays.get(context, f.uid),
-                                            receivedDays[f.uid].orEmpty(),
-                                            today,
-                                        ),
-                                    ),
-                            )
+                    }
+                    // 寬版：今天大家的心情。
+                    if (wide) {
+                        app.fitbite.core.domain.Mood.boardLine(friends, today)?.let {
+                            Text(it.removePrefix("今天大家的"), style = TextStyle(color = InkSoft, fontSize = 11.sp), maxLines = 1)
                         }
-                        if (ordered.size > rows) {
-                            Text(
-                                "還有 ${ordered.size - rows} 位",
-                                style = TextStyle(color = InkSoft, fontSize = 11.sp),
-                                maxLines = 1,
+                        if (signedIn) {
+                            app.fitbite.core.domain.DailyQuestion.widgetLine(
+                                friends.count { it.answerOn(today) != null }, friends.size, myAnswer != null,
+                            )?.let { Text(it, style = TextStyle(color = InkSoft, fontSize = 11.sp), maxLines = 1) }
+                        }
+                    }
+                    Spacer(GlanceModifier.height(4.dp))
+                    when {
+                        !signedIn -> Hint("登入好友功能後顯示")
+                        friends.isEmpty() -> Hint("加個朋友，這裡會顯示大家的今天")
+                        else -> {
+                            // 今天生日的排最前面，再來是今天好友紀念日的，其次是還沒記錄的，方便提醒。
+                            val ordered = friends.sortedWith(
+                                compareByDescending<FriendStatus> { app.fitbite.core.domain.Birthday.isToday(it.birthday, today) }
+                                    .thenByDescending {
+                                        app.fitbite.core.domain.FriendDays.isAnniversary(
+                                            app.fitbite.core.domain.FriendDays.daysTogether(it.friendSinceDay, today),
+                                        )
+                                    }
+                                    .thenBy { it.loggedOn(today) },
                             )
+                            ordered.take(rows).forEach { f ->
+                                // 點某位好友直接打開跟對方的聊天。
+                                val openChat = Intent(open).putExtra(PendingChat.EXTRA_UID, f.uid)
+                                FriendRow(
+                                    f, today, showMood = wide, onClick = actionStartActivity(openChat), back = f.uid in welcomedBack,
+                                    challengeMark = app.fitbite.core.domain.ChallengeTogether.widgetMark(activeChallenges, f.uid, today),
+                                    careMark = app.fitbite.core.domain.CareHint.widgetMark(f, today, f.uid in hugged) +
+                                        app.fitbite.core.domain.CareHint.hungryMark(f, today, f.uid in ateWell) +
+                                        app.fitbite.core.domain.CareHint.happyMark(f, today, f.uid in happySent) +
+                                        app.fitbite.core.domain.CareHint.questsMark(f, today, meQuestsDone) +
+                                        app.fitbite.core.domain.DailyQuestion.widgetMark(f.answerOn(today), myAnswer) +
+                                        app.fitbite.core.domain.CareHint.answerMark(f.uid in toAnswer) +
+                                        app.fitbite.core.domain.CareHint.streakMark(
+                                            app.fitbite.core.domain.MutualCare.streak(
+                                                app.fitbite.core.data.InteractionDays.get(context, f.uid),
+                                                receivedDays[f.uid].orEmpty(),
+                                                today,
+                                            ),
+                                        ),
+                                )
+                            }
+                            if (ordered.size > rows) {
+                                Text(
+                                    "還有 ${ordered.size - rows} 位",
+                                    style = TextStyle(color = InkSoft, fontSize = 11.sp),
+                                    maxLines = 1,
+                                )
+                            }
                         }
                     }
                 }
@@ -208,12 +236,12 @@ class FriendsWidget : GlanceAppWidget() {
     }
 }
 
-@androidx.compose.runtime.Composable
+@Composable
 private fun Hint(text: String) {
     Text(text, style = TextStyle(color = Ink, fontSize = 13.sp), maxLines = 2)
 }
 
-@androidx.compose.runtime.Composable
+@Composable
 private fun FriendRow(
     f: FriendStatus,
     today: Long,
@@ -250,7 +278,7 @@ private fun FriendRow(
                 logged -> "✓ ${f.streak} 天"
                 else -> app.fitbite.core.domain.FriendSquad.nearMilestoneOf(f, today)?.let { "差 1 天到 $it 🔥" } ?: "還沒記"
             },
-            style = TextStyle(color = if (logged) Sage else InkSoft, fontSize = 12.sp),
+            style = TextStyle(color = if (logged) Primary else InkSoft, fontSize = 12.sp),
             maxLines = 1,
         )
     }

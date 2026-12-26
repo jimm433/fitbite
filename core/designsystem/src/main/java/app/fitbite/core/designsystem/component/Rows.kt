@@ -80,7 +80,7 @@ fun IconRow(
                     subtitle,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = if (isLargeText()) 3 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

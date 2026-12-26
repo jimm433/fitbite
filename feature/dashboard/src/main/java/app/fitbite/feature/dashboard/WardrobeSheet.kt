@@ -1,16 +1,14 @@
 package app.fitbite.feature.dashboard
 
+import app.fitbite.core.designsystem.component.ChipGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -66,7 +64,6 @@ internal fun WardrobeSheet(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun <T> Choices(
     title: String,
@@ -79,16 +76,11 @@ private fun <T> Choices(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionLabel(title)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            options.forEach { option ->
-                val unlocked = level >= needs(option)
-                FilterChip(
-                    selected = option == selected,
-                    enabled = unlocked,
-                    onClick = { onSelect(option) },
-                    label = { Text(if (unlocked) label(option) else "${label(option)}（等級 ${needs(option)}）") },
-                )
-            }
-        }
+        ChipGroup(
+            options = options.map { it to if (level >= needs(it)) label(it) else "${label(it)}（等級 ${needs(it)}）" },
+            selected = setOf(selected),
+            onToggle = onSelect,
+            enabled = { level >= needs(it) },
+        )
     }
 }

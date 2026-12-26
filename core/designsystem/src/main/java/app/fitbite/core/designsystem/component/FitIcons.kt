@@ -60,6 +60,7 @@ object FitIcons {
     val Question = R.drawable.ic_question
     val PauseCircle = R.drawable.ic_pause_circle
     val IdentificationCard = R.drawable.ic_identification_card
+    val Lock = R.drawable.ic_lock
     val HouseFill = R.drawable.ic_house_fill
     val NotebookFill = R.drawable.ic_notebook_fill
     val UsersFill = R.drawable.ic_users_fill

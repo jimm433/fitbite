@@ -1,5 +1,15 @@
 package app.fitbite.feature.profile
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
+import app.fitbite.core.designsystem.component.ThinBar
+import app.fitbite.core.designsystem.component.LocalWindowShape
+import app.fitbite.core.designsystem.component.FitIcons
+import app.fitbite.core.designsystem.component.FitIcon
+import app.fitbite.core.designsystem.component.BackHeader
 import app.fitbite.core.designsystem.component.cardShadow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -8,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.StrokeCap
 import app.fitbite.core.designsystem.component.heroBackground
 import app.fitbite.core.designsystem.theme.LocalBrandPalette
 import androidx.compose.foundation.layout.Arrangement
@@ -17,15 +26,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -64,22 +64,22 @@ fun BadgesRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
         )
     }
 
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 32.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Column {
-                IconButton(onClick = onBack, modifier = Modifier.padding(top = 4.dp)) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+    Column(modifier = modifier.fillMaxSize()) {
+        BackHeader("成就徽章", onBack)
+        val columns = if (LocalWindowShape.current.wide) 4 else 2
+        LazyColumn(
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item(key = "hero") { BadgesHero(unlocked = list.count { it.unlocked }, total = list.size, social = social) }
+            // 同一排的卡片一樣高，圖示、名稱、進度才會對齊。
+            items(list.chunked(columns), key = { it.first().id }) { row ->
+                Row(modifier = Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEach { BadgeCard(it, Modifier.weight(1f).fillMaxHeight()) }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
-                BadgesHero(unlocked = list.count { it.unlocked }, total = list.size, social = social)
             }
         }
-        items(list, key = { it.id }) { badge -> BadgeCard(badge) }
     }
 }
 
@@ -89,14 +89,13 @@ private fun BadgesHero(unlocked: Int, total: Int, social: String? = null) {
     val shape = MaterialTheme.shapes.extraLarge
     Column(
         modifier = Modifier
-            .padding(top = 4.dp, bottom = 8.dp)
+            .padding(bottom = 8.dp)
             .fillMaxWidth()
             .cardShadow(shape)
             .heroBackground(shape)
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text("成就徽章 🏅", style = MaterialTheme.typography.headlineSmall, color = brand.onHero)
         Row(verticalAlignment = Alignment.Bottom) {
             Text("$unlocked", style = MaterialTheme.typography.displaySmall, color = brand.primary)
             Text(
@@ -106,13 +105,7 @@ private fun BadgesHero(unlocked: Int, total: Int, social: String? = null) {
                 modifier = Modifier.padding(bottom = 6.dp),
             )
         }
-        LinearProgressIndicator(
-            progress = { if (total == 0) 0f else unlocked.toFloat() / total },
-            color = brand.heroRing,
-            trackColor = brand.heroRingTrack,
-            strokeCap = StrokeCap.Round,
-            modifier = Modifier.fillMaxWidth().height(8.dp),
-        )
+        ThinBar(if (total == 0) 0f else unlocked.toFloat() / total, track = brand.heroRingTrack)
         Text(
             "只看有沒有持續記錄、有沒有關心朋友，不看吃多吃少。",
             style = MaterialTheme.typography.bodySmall,
@@ -125,12 +118,12 @@ private fun BadgesHero(unlocked: Int, total: Int, social: String? = null) {
 }
 
 @Composable
-private fun BadgeCard(badge: Achievements.Badge) {
+private fun BadgeCard(badge: Achievements.Badge, modifier: Modifier = Modifier) {
     val brand = LocalBrandPalette.current
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.cardShadow().fillMaxWidth(),
+        modifier = modifier.cardShadow(),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -142,14 +135,14 @@ private fun BadgeCard(badge: Achievements.Badge) {
                 modifier = Modifier
                     .size(52.dp)
                     .background(
-                        if (badge.unlocked) brand.highlight.copy(alpha = 0.45f) else brand.containerHigh,
+                        if (badge.unlocked) brand.primaryContainer else brand.containerHigh,
                         CircleShape,
                     ),
             ) {
-                Text(
-                    if (badge.unlocked) "🏅" else "🔒",
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.alpha(if (badge.unlocked) 1f else 0.5f),
+                FitIcon(
+                    if (badge.unlocked) FitIcons.Medal else FitIcons.Lock,
+                    Modifier.size(28.dp),
+                    tint = if (badge.unlocked) brand.onPrimaryContainer else brand.inkSoft.copy(alpha = 0.7f),
                 )
             }
             Text(badge.title, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
@@ -159,14 +152,9 @@ private fun BadgeCard(badge: Achievements.Badge) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
+            Spacer(Modifier.weight(1f))
             if (!badge.unlocked) {
-                LinearProgressIndicator(
-                    progress = { badge.fraction },
-                    color = brand.heroRing,
-                    trackColor = brand.heroRingTrack,
-                    strokeCap = StrokeCap.Round,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                ThinBar(badge.fraction)
                 Text(
                     "${badge.current.coerceAtMost(badge.goal)} / ${badge.goal}",
                     style = MaterialTheme.typography.labelSmall,

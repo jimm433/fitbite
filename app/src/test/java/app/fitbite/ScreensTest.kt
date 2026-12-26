@@ -1,5 +1,13 @@
 package app.fitbite
 
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Box
+import app.fitbite.core.designsystem.component.rememberBackdrop
+import app.fitbite.core.designsystem.component.backdropSource
+import app.fitbite.core.designsystem.component.ProvideWindowShape
+import app.fitbite.core.designsystem.component.Notice
+import app.fitbite.core.designsystem.component.LocalWindowShape
+import app.fitbite.core.designsystem.component.LocalBarInset
 import app.fitbite.core.model.DietType
 import app.fitbite.core.domain.WeekPlanner
 import app.fitbite.core.designsystem.component.PrimaryButton
@@ -13,7 +21,6 @@ import android.app.Application
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -96,8 +103,83 @@ class ScreensTest {
 
     @Composable
     private fun TodayWithBar() {
-        Scaffold(bottomBar = { FitBiteBar("today", friendsBadge = null, onSelect = {}, onRecord = {}) }) { padding ->
-            DashboardScreen(dashboard, Modifier.padding(padding), healthState = health, pixelPet = false)
+        WithBar("today") { DashboardScreen(dashboard, healthState = health, pixelPet = false) }
+    }
+
+    /** 跟 App 裡一樣，把懸浮導覽列疊在內容上。 */
+    @Composable
+    private fun WithBar(route: String, badge: String? = null, content: @Composable () -> Unit) {
+        val short = LocalWindowShape.current.short
+        val backdrop = rememberBackdrop()
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().backdropSource(backdrop).padding(start = if (short) 88.dp else 0.dp)) {
+                CompositionLocalProvider(LocalBarInset provides if (short) 0.dp else 84.dp, content = content)
+            }
+            FitBiteBar(
+                route, badge, onSelect = {}, onRecord = {}, backdrop = backdrop, vertical = short,
+                modifier = if (short) Modifier.align(Alignment.CenterStart).padding(start = 12.dp)
+                else Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 12.dp),
+            )
+        }
+    }
+
+    /** 折疊機外螢幕、展開直向、展開橫向，和一般手機橫向。 */
+    @Test
+    @Config(qualifiers = "zh-rTW-w344dp-h882dp-xhdpi")
+    fun foldOuter() = sizes("outer")
+
+    @Test
+    @Config(qualifiers = "zh-rTW-w707dp-h823dp-xhdpi")
+    fun foldInner() = sizes("inner")
+
+    @Test
+    @Config(qualifiers = "zh-rTW-w882dp-h720dp-xhdpi")
+    fun foldInnerLandscape() = sizes("inner-land")
+
+    @Test
+    @Config(qualifiers = "zh-rTW-w832dp-h384dp-xhdpi")
+    fun phoneLandscape() = sizes("land")
+
+    private fun sizes(size: String) {
+        BrandStyle.entries.forEach { style ->
+            shoot("$size-today-${style.name.lowercase()}", dark = style == BrandStyle.BENTO, style = style) { TodayWithBar() }
+        }
+        shoot("$size-diary") { WithBar("diary") { DiaryScreen(diary, onPrevious = {}, onNext = {}, onAddFood = {}, onDelete = {}) } }
+        shoot("$size-friends") { WithBar("friends") { Friends(waiting) } }
+        shoot("$size-me") { WithBar("me") { Profile(ProfileSection.HUB) } }
+        shoot("$size-record") { Record(emptyList()) }
+    }
+
+    @Composable
+    private fun Record(recent: List<RecentFood>) =
+        SearchScreen(query = "", results = emptyList(), onQueryChange = {}, recent = recent, meal = MealType.LATE_NIGHT,
+            quickWays = { QuickWays(MealType.DINNER, today, onMessage = {}) })
+
+    @Test
+    fun recordFirstTime() {
+        shoot("record-first", dark = true) { Record(emptyList()) }
+        shoot("record-first-large", fontScale = 1.5f) { Record(emptyList()) }
+    }
+
+    @Test
+    fun notices() = BrandStyle.entries.forEach { style ->
+        listOf(false, true).forEach { dark ->
+            shoot("notice-${style.name.lowercase()}" + if (dark) "-dark" else "", dark, style) {
+                WithBar("friends", badge = "2") {
+                    Box(Modifier.fillMaxSize()) {
+                        Friends(waiting)
+                        Column(
+                            Modifier.align(Alignment.BottomCenter).padding(bottom = LocalBarInset.current).padding(20.dp, 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Notice("資料庫裡還沒有這個商品，照包裝上的營養標示填一次就好")
+                            Notice("已刪除 蛋餅", "復原")
+                            Notice("已提醒 1 位好友記得記錄")
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -131,8 +213,8 @@ class ScreensTest {
 
     @Test
     fun todayEmpty() = shoot("today-empty") {
-        Scaffold(bottomBar = { FitBiteBar("today", friendsBadge = "2", onSelect = {}, onRecord = {}) }) { padding ->
-            DashboardScreen(DashboardUiState(target, 0, 0, 0, 0, mascotVisible = false, waterGoalMl = 1850), Modifier.padding(padding))
+        WithBar("today", badge = "2") {
+            DashboardScreen(DashboardUiState(target, 0, 0, 0, 0, mascotVisible = false, waterGoalMl = 1850))
         }
     }
 
@@ -255,7 +337,9 @@ class ScreensTest {
         captureRoboImage("$dir/$name.png") {
             FitBiteTheme(darkTheme = dark, style = style) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content)
+                    ProvideWindowShape {
+                        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content)
+                    }
                 }
             }
         }
