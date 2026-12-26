@@ -83,6 +83,7 @@ fun DiaryRoute(
     val templates by viewModel.templates.collectAsStateWithLifecycle()
     val topFoods by viewModel.topFoods.collectAsStateWithLifecycle()
     val nutrition by viewModel.nutrition.collectAsStateWithLifecycle()
+    val habits by viewModel.habits.collectAsStateWithLifecycle()
     var savingTemplateFor by remember { mutableStateOf<MealType?>(null) }
     var pickingTemplateFor by remember { mutableStateOf<MealType?>(null) }
 
@@ -114,6 +115,7 @@ fun DiaryRoute(
                 onReportLengthChange = viewModel::setReportLength,
                 topFoods = topFoods,
                 nutrition = nutrition,
+                habits = habits,
                 onPickDate = viewModel::goTo,
                 hasTemplates = templates.isNotEmpty(),
                 onSaveTemplate = { savingTemplateFor = it },
@@ -220,6 +222,7 @@ fun DiaryScreen(
     onEatOut: (MealType) -> Unit = {},
     topFoods: List<app.fitbite.core.domain.TopFoods.Item> = emptyList(),
     nutrition: app.fitbite.core.domain.NutritionReport.Summary? = null,
+    habits: app.fitbite.core.domain.HabitReport.Summary? = null,
 ) {
     androidx.compose.runtime.CompositionLocalProvider(LocalPortionLabels provides state.portionLabels) {
         LazyColumn(
@@ -254,6 +257,7 @@ fun DiaryScreen(
             if (week != null && target != null) {
                 item { WeeklyPanel(week, target, onLengthChange = onReportLengthChange) }
                 nutrition?.let { n -> item { NutritionPanel(n, week.days.size) } }
+                if (habits != null && !habits.isEmpty) item { HabitsPanel(habits, week.days.size) }
                 if (topFoods.isNotEmpty()) item { TopFoodsPanel(topFoods, week.days.size) }
             }
         }

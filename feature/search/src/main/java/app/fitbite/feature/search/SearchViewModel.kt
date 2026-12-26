@@ -11,8 +11,10 @@ import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.DietRepository
 import app.fitbite.core.data.FavoriteRepository
 import app.fitbite.core.data.FoodRepository
+import app.fitbite.core.data.SearchHistoryStore
 import app.fitbite.core.domain.BarcodeFood
 import app.fitbite.core.domain.DiaryMath
+import app.fitbite.core.domain.FoodFilter
 import app.fitbite.core.model.DietPrefs
 import app.fitbite.core.model.Food
 import app.fitbite.core.model.MealType
@@ -23,7 +25,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 
@@ -35,6 +39,7 @@ class SearchViewModel(
     private val diary: DiaryRepository,
     private val favoriteRepository: FavoriteRepository,
     dietRepository: DietRepository,
+    private val historyStore: SearchHistoryStore,
 ) : ViewModel() {
 
     /** 過敏原與飲食偏好，搜尋結果有衝突時提醒。 */
@@ -44,9 +49,37 @@ class SearchViewModel(
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
 
-    val results: StateFlow<List<Food>> = _query
-        .debounce(150)
-        .mapLatest { repository.search(it) }
+    private val _filters = MutableStateFlow<Set<FoodFilter>>(emptySet())
+    val filters: StateFlow<Set<FoodFilter>> = _filters.asStateFlow()
+
+    fun toggleFilter(filter: FoodFilter) {
+        _filters.value = _filters.value.let { if (filter in it) it - filter else it + filter }
+    }
+
+    /** 最近搜尋過的關鍵字。 */
+    val history: StateFlow<List<String>> = historyStore.items
+
+    fun clearHistory() = historyStore.clear()
+
+    /** 點了搜尋結果才記住關鍵字，避免打到一半的字也被存下來。 */
+    fun onResultPicked() = historyStore.add(_query.value)
+
+    private data class Found(val foods: List<Food>, val similar: Boolean)
+
+    private val found = combine(_query.debounce(150), _filters) { q, f -> q to f }
+        .mapLatest { (q, filters) ->
+            // 有篩選時多抓一些，篩完才不會太少。
+            val exact = repository.search(q, if (filters.isEmpty()) 50 else 400)
+            if (exact.isNotEmpty()) Found(FoodFilter.apply(exact, filters).take(50), false)
+            else Found(FoodFilter.apply(repository.similar(q), filters), true)
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Found(emptyList(), false))
+
+    /** 目前結果是「打錯字猜的」而不是真的符合。 */
+    val isSimilar: StateFlow<Boolean> = found.map { it.similar && it.foods.isNotEmpty() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    val results: StateFlow<List<Food>> = found.map { it.foods }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** 最近吃過的食物與上次的份量，搜尋框空白時顯示。 */
@@ -126,6 +159,7 @@ class SearchViewModel(
                     DiaryRepository.getInstance(app),
                     FavoriteRepository.getInstance(app),
                     DietRepository.getInstance(app),
+                    SearchHistoryStore.getInstance(app),
                 )
             }
         }

@@ -49,7 +49,7 @@ interface DiaryRepository {
 }
 
 internal class DiaryDatabaseHelper private constructor(context: Context) :
-    SQLiteOpenHelper(context, "diary.db", null, 6) {
+    SQLiteOpenHelper(context, "diary.db", null, 7) {
 
     companion object {
         @Volatile
@@ -88,6 +88,7 @@ internal class DiaryDatabaseHelper private constructor(context: Context) :
         createWaterTable(db)
         createFavoriteTable(db)
         createTemplateTables(db)
+        createBodyMetricTable(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -107,6 +108,14 @@ internal class DiaryDatabaseHelper private constructor(context: Context) :
                 }
             }
         }
+        if (oldVersion < 7) createBodyMetricTable(db)
+    }
+
+    private fun createBodyMetricTable(db: SQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS body_metric (epoch_day INTEGER NOT NULL, metric TEXT NOT NULL, " +
+                "value REAL NOT NULL, PRIMARY KEY (epoch_day, metric))",
+        )
     }
 
     private fun createFavoriteTable(db: SQLiteDatabase) {

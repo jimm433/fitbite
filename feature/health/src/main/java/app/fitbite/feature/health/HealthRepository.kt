@@ -12,11 +12,13 @@ import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import java.time.Instant
 import java.time.LocalDate
+import java.time.Period
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
@@ -134,5 +136,22 @@ class HealthRepository(private val context: Context) {
                 canGrantMore = !granted.containsAll(optionalPermissions),
             ),
         )
+    }
+
+    /** 每天的步數（報表用），沒授權或讀不到時是空的。Health Connect 只給得到授權前 30 天以後的資料。 */
+    suspend fun dailySteps(fromEpochDay: Long, toEpochDay: Long): Map<Long, Long> {
+        if (HealthConnectClient.getSdkStatus(context) != HealthConnectClient.SDK_AVAILABLE) return emptyMap()
+        val client = HealthConnectClient.getOrCreate(context)
+        if (HealthPermission.getReadPermission(StepsRecord::class) !in client.permissionController.getGrantedPermissions()) return emptyMap()
+        return client.aggregateGroupByPeriod(
+            AggregateGroupByPeriodRequest(
+                metrics = setOf(StepsRecord.COUNT_TOTAL),
+                timeRangeFilter = TimeRangeFilter.between(
+                    LocalDate.ofEpochDay(fromEpochDay).atStartOfDay(),
+                    LocalDate.ofEpochDay(toEpochDay + 1).atStartOfDay(),
+                ),
+                timeRangeSlicer = Period.ofDays(1),
+            ),
+        ).associate { it.startTime.toLocalDate().toEpochDay() to (it.result[StepsRecord.COUNT_TOTAL] ?: 0L) }
     }
 }

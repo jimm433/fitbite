@@ -6,6 +6,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import app.fitbite.core.domain.FoodSearchTerms
+import app.fitbite.core.domain.FuzzyFood
 import app.fitbite.core.model.Food
 import app.fitbite.core.model.FoodSource
 import app.fitbite.core.model.FoodTag
@@ -15,6 +16,9 @@ import kotlinx.coroutines.withContext
 /** 食物搜尋。資料來自 App 內建的食藥署資料與常見外食估算值，存在本機 SQLite，離線可用。 */
 interface FoodRepository {
     suspend fun search(query: String, limit: Int = 50): List<Food>
+
+    /** 打錯字時找最像的食物，一般搜尋沒有結果才用。 */
+    suspend fun similar(query: String): List<Food> = emptyList()
 
     /** 新增自訂食物（營養素以每 100 g 存），回傳存好的食物。 */
     suspend fun addCustom(food: Food): Food
@@ -235,6 +239,17 @@ internal class SqliteFoodRepository(private val helper: FoodDatabaseHelper) : Fo
         helper.readableDatabase.rawQuery(sql, args.toTypedArray()).use { c ->
             buildList { while (c.moveToNext()) add(c.toFood()) }
         }
+    }
+
+    override suspend fun similar(query: String): List<Food> = withContext(Dispatchers.IO) {
+        val q = FoodQuery.normalize(query)
+        if (q.length < 2) return@withContext emptyList()
+        val names = helper.readableDatabase.rawQuery("SELECT id, name_zh, alias FROM food", null).use { c ->
+            buildList { while (c.moveToNext()) add(Triple(c.getString(0), c.getString(1), c.getString(2))) }
+        }
+        val ids = FuzzyFood.best(q, names) { (_, name, alias) -> listOf(name) + alias.split(',', '、', '，', ';') }.map { it.first }
+        val byId = getByIds(ids).associateBy { it.id }
+        ids.mapNotNull { byId[it] }
     }
 
     override suspend fun addCustom(food: Food): Food = withContext(Dispatchers.IO) {

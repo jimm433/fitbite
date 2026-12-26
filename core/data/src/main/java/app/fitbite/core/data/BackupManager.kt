@@ -27,7 +27,7 @@ object BackupManager {
     private val PREF_FILES = listOf(
         "friend_nicknames", "pinned_friends", "duo_days", "social_stats",
         "hidden_challenges", "badge_progress", "chat_read_state", "interaction_days",
-        "friend_notes", "friend_groups", "friend_notify", "muted_friends", "pet_bond", "advice",
+        "friend_notes", "friend_groups", "friend_notify", "muted_friends", "pet_bond", "advice", "search_history",
     ).map { "$it.xml" }
 
     private fun prefsDir(context: Context) = File(context.applicationInfo.dataDir, "shared_prefs")
