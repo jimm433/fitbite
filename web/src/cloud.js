@@ -74,7 +74,7 @@ function listen(user) {
     })
     // 徽章看的是同時有過最多幾位好友。
     const count = links.filter((l) => l.accepted).length
-    if (count > get('social').friends) set('social', (x) => ({ ...x, friends: count }))
+    if (count !== get('social').now) set('social', (x) => ({ ...x, now: count, friends: Math.max(x.friends, count) }))
     const accepted = new Set(links.filter((l) => l.accepted).map((l) => l.uid))
     for (const [id, stop] of friendStops) if (!accepted.has(id)) { stop(); friendStops.delete(id); profiles.delete(id) }
     for (const id of accepted) {
@@ -171,6 +171,7 @@ async function publish() {
   const diary = get('diary')
   const days = new Set(diary.map((e) => e.day))
   const waterDone = (get('water')[today] ?? 0) >= waterGoal(profile.weightKg)
+  const questsDone = get('quests').includes(today)
   const { mascot } = get('pet')
   const status = account.paused ? { mascot } : {
     mascot,
@@ -178,8 +179,9 @@ async function publish() {
     streak: streak(days, today),
     lastLoggedDay: days.size ? Math.max(...days) : deleteField(),
     ...(waterDone ? { waterDoneDay: today } : {}),
+    ...(questsDone ? { questsDay: today } : {}),
   }
-  const key = JSON.stringify([uid, account.paused, mascot, days.size, Math.max(0, ...days), waterDone, today])
+  const key = JSON.stringify([uid, account.paused, mascot, days.size, Math.max(0, ...days), waterDone, questsDone, today])
   if (flag.get('published') !== key) {
     await setDoc(users(uid), { ...status, updatedAt: serverTimestamp(), webAt: serverTimestamp() }, { merge: true })
     flag.set('published', key)
@@ -243,7 +245,7 @@ export async function send(friendUid, type, extra = {}) {
   const today = epochDay()
   const log = Object.entries(flag.get(sentKey(uid)) ?? {}).filter(([, d]) => d === today)
   flag.set(sentKey(uid), { ...Object.fromEntries(log), [`${friendUid}/${type}`]: today })
-  set('social', (x) => ({ ...x, sent: x.sent + 1 }))
+  set('social', (x) => ({ ...x, sent: x.sent + 1, sentDay: today }))
   update({})
 }
 export async function markInboxRead() {

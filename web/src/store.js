@@ -13,7 +13,11 @@ const DEFAULTS = {
   plan: [],
   shopping: [],
   pantry: [],
-  social: { sent: 0, friends: 0 },
+  // sent、friends 給徽章用；sentDay、now 給今天的小任務用。
+  social: { sent: 0, friends: 0, sentDay: null, now: 0 },
+  goalWeight: null,
+  quests: [],
+  advice: {},
   pet: { mascot: 'KAKA', pixel: true, days: [], outfit: null, hidden: false },
   settings: { theme: 'auto', style: 'BENTO', installSeen: false },
 }
@@ -76,6 +80,9 @@ export function parseBackup(text) {
     && Array.isArray(d.diary) && d.diary.every((e) => finite(e?.day) && finite(e.kcal) && typeof e.name === 'string' && typeof e.meal === 'string')
     && Array.isArray(d.foods) && d.foods.every((f) => finite(f?.kcal) && typeof f.name === 'string' && typeof f.id === 'string')
     // 舊備份沒有常用組合、飲食計畫和互動次數。
+    && (d.goalWeight == null || (finite(d.goalWeight.start) && finite(d.goalWeight.goal)))
+    && (d.quests === undefined || (Array.isArray(d.quests) && d.quests.every(finite)))
+    && (d.advice === undefined || isObject(d.advice))
     && (d.social === undefined || (finite(d.social?.sent) && finite(d.social.friends)))
     && [d.plan, d.shopping, d.pantry].every((l) => l === undefined || (Array.isArray(l) && l.every((i) => typeof i?.name === 'string')))
     && (d.plan ?? []).every((s) => finite(s.day) && finite(s.kcal))

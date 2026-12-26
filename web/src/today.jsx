@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import { CUP_ML, dailyTarget, dayToDate, entryFor, MAIN_MEALS, MASCOTS, MEALS, nextMeal, outfitOf, petBond, petLine, petMood, plainStreak, totals, waterGoal, yesterdayLine } from './domain.js'
+import { lowIntake, proposeTarget, questHeadline, quests } from './advice.js'
 import { useFoods } from './foods.js'
 import { Mascot } from './mascot.jsx'
 import { get, set, useStore } from './store.js'
@@ -77,9 +78,42 @@ export function Today({ day, hour }) {
     <main class="tab home">
       {layout === 'PLAIN' ? <PlainHero {...s} /> : <><OnsenScene {...s} /><div class="macros"><Macros {...s} /></div></>}
       <InstallBanner />
+      <Advice {...s} />
       <TodayList {...s} />
       <NextMeal {...s} boxed />
+      <Quests {...s} />
     </main>
+  )
+}
+
+/** 一次最多一則：吃太少的提醒優先，再來是每週目標調整。 */
+function Advice({ day, diary, target }) {
+  const profile = get('profile')
+  const handled = get('advice')
+  const answer = (x) => set('advice', (a) => ({ ...a, ...x }))
+  const low = lowIntake({ profile, diary, today: day, last: handled.low })
+  if (low) {
+    return <div class="card advice"><b>最近吃得有點少，還好嗎？</b><p class="soft-text">這 3 天平均約 {fmt(low)} 大卡，比身體每天需要的少。今天多加一份主食或豆魚蛋肉吧。如果是沒胃口或身體不舒服，建議找醫師或營養師聊聊。</p><button class="btn soft" onClick={() => answer({ low: day })}>知道了</button></div>
+  }
+  const p = proposeTarget({ profile, weights: get('weights'), diary, today: day, last: handled.adjust })
+  // 剛提醒過吃太少的那幾天，不建議再少吃。
+  if (!p || (p.delta < 0 && lowIntake({ profile, diary, today: day }))) return null
+  const accept = () => { set('profile', { ...profile, kcalOffset: p.offset }); answer({ adjust: day }); notice('每日目標調整好了', () => set('profile', profile)) }
+  return <div class="card advice"><b>要調整每日目標嗎？</b><p class="soft-text">{p.reason}。建議從 {fmt(target.kcal)} 改成 {fmt(p.kcal)} 大卡，下週再看看。</p><div class="row2"><button class="btn soft" onClick={() => answer({ adjust: day })}>先不用</button><button class="btn" onClick={accept}>調整</button></div></div>
+}
+
+/** 每日小任務：平常只佔一行，點開才看每一項。 */
+function Quests({ day, entries, water, goal }) {
+  const [more, setMore] = useState(false)
+  const social = get('social')
+  const list = quests({ entries, waterDone: water >= goal, hasFriends: social.now > 0, sent: social.sentDay === day })
+  const all = list.every((q) => q.done)
+  useEffect(() => { if (all && !get('quests').includes(day)) set('quests', (d) => [...d, day]) }, [all, day])
+  return (
+    <div class="card quests">
+      <button class="quest-head" aria-expanded={more} onClick={() => setMore(!more)}><b>{questHeadline(list)}</b><Icon icon="caret_down" size={18} /></button>
+      {more && <ul class="quest-list">{list.map((q) => <li key={q.title} class={q.done ? 'done' : undefined}><i /><span>{q.title}</span><small>{q.done ? '完成' : '還沒'}</small></li>)}</ul>}
+    </div>
   )
 }
 
@@ -92,6 +126,7 @@ function BentoHome(s) {
       <header class="tab-head"><h1>今天</h1><span>{longDate(day)}</span></header>
       {recap && <p class="soft-text sub">{recap}</p>}
       <InstallBanner />
+      <Advice {...s} />
       <div class="bento">
         <button class="cell energy" onClick={() => open('goal')}>
           <span class="soft-text">{left >= 0 ? '還可以吃（大卡）' : '已超過（大卡）'}</span>
@@ -111,6 +146,7 @@ function BentoHome(s) {
         ))}</div>
         <NextMeal {...s} />
       </div>
+      <Quests {...s} />
     </main>
   )
 }

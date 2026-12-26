@@ -42,13 +42,17 @@ export function bmr(p, year = new Date().getFullYear()) {
 }
 export const tdee = (p, year) => bmr(p, year) * ACTIVITY[p.activity][0]
 
+/** 每日最低熱量。 */
+export const minimumKcal = (sex) => (sex === 'MALE' ? 1500 : 1200)
+
 export function dailyTarget(p, year = new Date().getFullYear()) {
   const goal = effectiveGoal(p, year)
   const burn = tdee(p, year)
   // 每週最多減體重的 1%，而且不低於安全下限。
   const maxDeficit = (p.weightKg * 0.01 * 7700) / 7
   const planned = goal === 'LOSE' ? burn - Math.min(500, maxDeficit) : goal === 'GAIN' ? burn + 300 : burn
-  const kcal = Math.max(round(planned), p.sex === 'MALE' ? 1500 : 1200)
+  // 每週微調後仍不能超過減重速度上限。
+  const kcal = Math.max(round(Math.max(planned + (isRestricted(p, year) ? 0 : p.kcalOffset ?? 0), burn - maxDeficit)), minimumKcal(p.sex))
   const protein = round(p.weightKg * (goal === 'MAINTAIN' ? 1.2 : 1.6))
   const fat = round((kcal * 0.25) / 9)
   return { kcal, protein, fat, carb: Math.max(0, round((kcal - protein * 4 - fat * 9) / 4)) }
