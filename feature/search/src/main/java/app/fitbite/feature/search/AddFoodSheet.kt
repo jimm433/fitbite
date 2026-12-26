@@ -46,7 +46,7 @@ fun AddFoodSheet(
     food: Food,
     initialGrams: Double = 100.0,
     onDismiss: () -> Unit,
-    onAdd: (grams: Double, mealType: MealType) -> Unit,
+    onAdd: (grams: Double, mealType: MealType, price: Int?) -> Unit,
     isFavorite: Boolean = false,
     dietWarning: String? = null,
     onFavoriteChange: ((favorite: Boolean, grams: Double) -> Unit)? = null,
@@ -54,6 +54,7 @@ fun AddFoodSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var gramsText by rememberSaveable(food.id) { mutableStateOf(initialGrams.cleanGrams()) }
     var meal by rememberSaveable(food.id) { mutableStateOf(DiaryMath.defaultMealType(LocalTime.now().hour)) }
+    var priceText by rememberSaveable(food.id) { mutableStateOf("") }
     val grams = gramsText.toDoubleOrNull()?.takeIf { it > 0 && it <= 3000 }
     val factor = (grams ?: 0.0) / 100.0
 
@@ -155,6 +156,15 @@ fun AddFoodSheet(
                 )
             }
 
+            NumberInputBox(
+                label = "花費（可不填）",
+                value = priceText,
+                onValueChange = { priceText = it },
+                unit = "元",
+                placeholder = "80",
+                isError = priceText.isNotEmpty() && priceText.toDoubleOrNull() == null,
+            )
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -177,7 +187,7 @@ fun AddFoodSheet(
             PrimaryButton(
                 text = "加入${meal.labelZh}",
                 enabled = grams != null,
-                onClick = { grams?.let { onAdd(it, meal) } },
+                onClick = { grams?.let { onAdd(it, meal, priceText.toDoubleOrNull()?.toInt()?.takeIf { p -> p in 1..100_000 }) } },
             )
         }
     }

@@ -84,6 +84,8 @@ fun DiaryRoute(
     val topFoods by viewModel.topFoods.collectAsStateWithLifecycle()
     val nutrition by viewModel.nutrition.collectAsStateWithLifecycle()
     val habits by viewModel.habits.collectAsStateWithLifecycle()
+    val spending by viewModel.spending.collectAsStateWithLifecycle()
+    val budget by viewModel.dailyBudget.collectAsStateWithLifecycle()
     var savingTemplateFor by remember { mutableStateOf<MealType?>(null) }
     var pickingTemplateFor by remember { mutableStateOf<MealType?>(null) }
 
@@ -116,6 +118,9 @@ fun DiaryRoute(
                 topFoods = topFoods,
                 nutrition = nutrition,
                 habits = habits,
+                spending = spending,
+                dailyBudget = budget,
+                onBudgetChange = viewModel::setDailyBudget,
                 onPickDate = viewModel::goTo,
                 hasTemplates = templates.isNotEmpty(),
                 onSaveTemplate = { savingTemplateFor = it },
@@ -194,8 +199,8 @@ fun DiaryRoute(
         QuickAddSheet(
             initialMeal = meal,
             onDismiss = { quickAddMeal = null },
-            onAdd = { name, kcal, mealType ->
-                viewModel.quickAdd(name, kcal, mealType)
+            onAdd = { name, kcal, mealType, price ->
+                viewModel.quickAdd(name, kcal, mealType, price = price)
                 quickAddMeal = null
             },
         )
@@ -223,6 +228,9 @@ fun DiaryScreen(
     topFoods: List<app.fitbite.core.domain.TopFoods.Item> = emptyList(),
     nutrition: app.fitbite.core.domain.NutritionReport.Summary? = null,
     habits: app.fitbite.core.domain.HabitReport.Summary? = null,
+    spending: app.fitbite.core.domain.Spending.Summary? = null,
+    dailyBudget: Int? = null,
+    onBudgetChange: (Int?) -> Unit = {},
 ) {
     androidx.compose.runtime.CompositionLocalProvider(LocalPortionLabels provides state.portionLabels) {
         LazyColumn(
@@ -257,6 +265,7 @@ fun DiaryScreen(
             if (week != null && target != null) {
                 item { WeeklyPanel(week, target, onLengthChange = onReportLengthChange) }
                 nutrition?.let { n -> item { NutritionPanel(n, week.days.size) } }
+                item { SpendingPanel(spending, app.fitbite.core.domain.Spending.ofDay(state.entries), dailyBudget, week.days.size, onBudgetChange) }
                 if (habits != null && !habits.isEmpty) item { HabitsPanel(habits, week.days.size) }
                 if (topFoods.isNotEmpty()) item { TopFoodsPanel(topFoods, week.days.size) }
             }
@@ -502,6 +511,7 @@ private fun EntryRow(entry: DiaryEntry, onDelete: () -> Unit, onClick: () -> Uni
             val detail = listOfNotNull(
                 portion ?: entry.grams?.let { "${it.roundToInt()} g" },
                 entry.proteinG?.let { "蛋白質 ${"%.1f".format(it)} g" },
+                entry.price?.let { "$it 元" },
             ).joinToString(" · ")
             if (detail.isNotEmpty()) {
                 Text(

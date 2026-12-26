@@ -16,6 +16,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.MascotRepository
+import app.fitbite.core.data.NotificationRules
 import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.data.SocialStats
 import app.fitbite.core.data.ReminderRepository
@@ -157,6 +158,7 @@ class WeeklyRecapWorker(context: Context, params: WorkerParameters) : CoroutineW
                 return false
             }
             val manager = context.getSystemService(NotificationManager::class.java) ?: return false
+            if (!NotificationRules.getInstance(context).takeSlot()) return false
             manager.createNotificationChannel(
                 NotificationChannel(CHANNEL_ID, "一週回顧", NotificationManager.IMPORTANCE_DEFAULT).apply {
                     description = "週日晚上回顧這週的記錄與喝水"

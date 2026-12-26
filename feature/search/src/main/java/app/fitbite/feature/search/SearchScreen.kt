@@ -155,8 +155,8 @@ fun SearchRoute(
                 scope.launch { snackbar.showSnackbar(if (fav) "已收藏 ${food.nameZh}（${grams.roundToInt()} g）" else "已取消收藏") }
             },
             onDismiss = { selected = null },
-            onAdd = { grams, meal ->
-                viewModel.addToDiary(food, grams, meal)
+            onAdd = { grams, meal, price ->
+                viewModel.addToDiary(food, grams, meal, price)
                 selected = null
                 scope.launch { snackbar.showSnackbar("已把 ${food.nameZh} 加入${meal.labelZh}") }
             },

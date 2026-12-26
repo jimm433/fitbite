@@ -15,6 +15,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.fitbite.core.data.MascotRepository
+import app.fitbite.core.data.NotificationRules
 import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.data.ReminderRepository
 import app.fitbite.core.data.WaterRepository
@@ -62,6 +63,7 @@ class WaterReminderWorker(context: Context, params: WorkerParameters) : Coroutin
                 return
             }
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
+            if (!NotificationRules.getInstance(context).takeSlot()) return
             manager.createNotificationChannel(
                 NotificationChannel(CHANNEL_ID, "喝水提醒", NotificationManager.IMPORTANCE_DEFAULT).apply {
                     description = "喝水進度落後時提醒你"

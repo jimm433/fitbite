@@ -30,17 +30,21 @@ import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.designsystem.component.SegmentedSelector
 import app.fitbite.core.model.MealType
 
+/** 花費欄位轉成元；空白、0 或不合理的數字當作沒填。 */
+internal fun String.toPrice(): Int? = toDoubleOrNull()?.toInt()?.takeIf { it in 1..100_000 }
+
 /** 不查資料庫，直接輸入名稱與熱量，例如外食或包裝食品。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuickAddSheet(
     initialMeal: MealType,
     onDismiss: () -> Unit,
-    onAdd: (name: String, kcal: Double, meal: MealType) -> Unit,
+    onAdd: (name: String, kcal: Double, meal: MealType, price: Int?) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var name by rememberSaveable { mutableStateOf("") }
     var kcalText by rememberSaveable { mutableStateOf("") }
+    var priceText by rememberSaveable { mutableStateOf("") }
     var meal by rememberSaveable { mutableStateOf(initialMeal) }
     val kcal = kcalText.toDoubleOrNull()?.takeIf { it > 0 && it <= 5000 }
 
@@ -99,6 +103,15 @@ fun QuickAddSheet(
                 isError = kcalText.isNotEmpty() && kcal == null,
             )
 
+            NumberInputBox(
+                label = "花費（可不填）",
+                value = priceText,
+                onValueChange = { priceText = it },
+                unit = "元",
+                placeholder = "80",
+                isError = priceText.isNotEmpty() && priceText.toDoubleOrNull() == null,
+            )
+
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionLabel("餐別")
                 SegmentedSelector(
@@ -111,7 +124,7 @@ fun QuickAddSheet(
             PrimaryButton(
                 text = "加入${meal.labelZh}",
                 enabled = kcal != null,
-                onClick = { kcal?.let { onAdd(name.trim(), it, meal) } },
+                onClick = { kcal?.let { onAdd(name.trim(), it, meal, priceText.toPrice()) } },
             )
         }
     }

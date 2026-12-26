@@ -22,6 +22,8 @@ class BadgeUnlockWorker(context: Context, params: WorkerParameters) : CoroutineW
 
     override suspend fun doWork(): Result {
         val ctx = applicationContext
+        // 安靜時段先不檢查，之後那一輪再通知，才不會漏掉。
+        if (app.fitbite.core.data.NotificationRules.getInstance(ctx).isQuietNow()) return Result.success()
         val fresh = BadgeProgress.takeNewlyUnlocked(ctx)
         if (fresh.isNotEmpty()) {
             val title = if (fresh.size == 1) "解鎖新徽章：${fresh.first().title} 🏅" else "解鎖 ${fresh.size} 個新徽章 🏅"

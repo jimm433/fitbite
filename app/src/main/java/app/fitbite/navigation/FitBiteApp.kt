@@ -44,9 +44,11 @@ import app.fitbite.feature.friends.HomeQuestionPrompt
 import app.fitbite.feature.friends.FriendsRoute
 import app.fitbite.feature.onboarding.OnboardingRoute
 import app.fitbite.feature.health.HealthSyncRoute
+import app.fitbite.feature.planner.PlannerRoute
 import app.fitbite.feature.profile.BadgesRoute
 import app.fitbite.feature.profile.CustomFoodsRoute
 import app.fitbite.feature.profile.DietRoute
+import app.fitbite.feature.profile.NotificationSettingsRoute
 import app.fitbite.feature.profile.ProfileRoute
 import app.fitbite.feature.profile.WeightRoute
 import app.fitbite.feature.search.SearchRoute
@@ -58,7 +60,9 @@ private const val HEALTH_SYNC_ROUTE = "me/health"
 private const val CUSTOM_FOODS_ROUTE = "me/foods"
 private const val BADGES_ROUTE = "me/badges"
 private const val DIET_ROUTE = "me/diet"
-private val FULL_SCREEN_ROUTES = setOf(EDIT_BODY_ROUTE, WEIGHT_ROUTE, HEALTH_SYNC_ROUTE, CUSTOM_FOODS_ROUTE, BADGES_ROUTE, DIET_ROUTE)
+private const val NOTIFY_ROUTE = "me/notify"
+private const val PLANNER_ROUTE = "me/planner"
+private val FULL_SCREEN_ROUTES = setOf(EDIT_BODY_ROUTE, WEIGHT_ROUTE, HEALTH_SYNC_ROUTE, CUSTOM_FOODS_ROUTE, BADGES_ROUTE, DIET_ROUTE, NOTIFY_ROUTE, PLANNER_ROUTE)
 
 /** 底部導航的主要分頁。 */
 enum class TopLevelDestination(
@@ -142,6 +146,7 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
         ) {
             composable(TopLevelDestination.TODAY.route) {
                 DashboardRoute(
+                    onOpenPlanner = { navController.navigate(PLANNER_ROUTE) },
                     topSlot = {
                         val openFriends = {
                             navController.navigate(TopLevelDestination.FRIENDS.route) {
@@ -177,7 +182,15 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                     onOpenCustomFoods = { navController.navigate(CUSTOM_FOODS_ROUTE) },
                     onOpenBadges = { navController.navigate(BADGES_ROUTE) },
                     onOpenDiet = { navController.navigate(DIET_ROUTE) },
+                    onOpenPlanner = { navController.navigate(PLANNER_ROUTE) },
+                    onOpenNotifications = { navController.navigate(NOTIFY_ROUTE) },
                 )
+            }
+            composable(NOTIFY_ROUTE) {
+                NotificationSettingsRoute(onBack = { navController.popBackStack() })
+            }
+            composable(PLANNER_ROUTE) {
+                PlannerRoute(onBack = { navController.popBackStack() })
             }
             composable(DIET_ROUTE) {
                 DietRoute(onBack = { navController.popBackStack() })

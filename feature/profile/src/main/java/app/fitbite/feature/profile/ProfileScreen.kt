@@ -79,6 +79,8 @@ fun ProfileRoute(
     onOpenCustomFoods: () -> Unit = {},
     onOpenBadges: () -> Unit = {},
     onOpenDiet: () -> Unit = {},
+    onOpenNotifications: () -> Unit = {},
+    onOpenPlanner: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory),
 ) {
@@ -86,6 +88,7 @@ fun ProfileRoute(
     val context = LocalContext.current
     val appearance = remember { AppearanceRepository.getInstance(context) }
     val themeMode by appearance.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
+    val widgetPrivacy by appearance.widgetPrivacy.collectAsStateWithLifecycle(initialValue = false)
     val styleName by appearance.brandStyle.collectAsStateWithLifecycle(initialValue = null)
     val brandStyle = BrandStyle.entries.firstOrNull { it.name == styleName } ?: BrandStyle.WARM
     val dietSummary by remember { DietRepository.getInstance(context).prefs.map { it.summary } }
@@ -114,6 +117,10 @@ fun ProfileRoute(
             onOpenCustomFoods = onOpenCustomFoods,
             onOpenBadges = onOpenBadges,
             onOpenDiet = onOpenDiet,
+            onOpenNotifications = onOpenNotifications,
+            onOpenPlanner = onOpenPlanner,
+            widgetPrivacy = widgetPrivacy,
+            onWidgetPrivacyChange = { on -> scope.launch { appearance.setWidgetPrivacy(on) } },
             dietSummary = dietSummary,
             themeMode = themeMode,
             onThemeModeChange = { mode -> scope.launch { appearance.setThemeMode(mode) } },
@@ -166,6 +173,10 @@ fun ProfileScreen(
     onOpenBadges: () -> Unit = {},
     onOpenDiet: () -> Unit = {},
     dietSummary: String = "",
+    onOpenNotifications: () -> Unit = {},
+    onOpenPlanner: () -> Unit = {},
+    widgetPrivacy: Boolean = false,
+    onWidgetPrivacyChange: (Boolean) -> Unit = {},
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     onThemeModeChange: (ThemeMode) -> Unit = {},
     brandStyle: BrandStyle = BrandStyle.WARM,
@@ -296,6 +307,8 @@ fun ProfileScreen(
                 Divider()
                 NavRow(title = "目標", value = goalLabel(s.goalType, s.weightGoalRestricted), onClick = onEditBody)
                 Divider()
+                NavRow(title = "七日計畫", value = "排三餐、採購清單、冰箱", onClick = onOpenPlanner)
+                Divider()
                 NavRow(
                     title = "飲食偏好",
                     value = dietSummary.ifEmpty { "過敏原、素食、不喜歡的食物" },
@@ -342,6 +355,15 @@ fun ProfileScreen(
                     description = "週日晚上回顧這週記錄與喝水的天數",
                     checked = state.weeklyRecapOn,
                     onCheckedChange = onWeeklyRecapChange,
+                )
+                Divider()
+                NavRow(title = "通知規則", value = "安靜時段、每天最多幾則、量體重提醒", onClick = onOpenNotifications)
+                Divider()
+                SwitchRow(
+                    title = "小工具隱私模式",
+                    description = "桌面小工具不顯示熱量數字",
+                    checked = widgetPrivacy,
+                    onCheckedChange = onWidgetPrivacyChange,
                 )
                 Divider()
                 SwitchRow(
