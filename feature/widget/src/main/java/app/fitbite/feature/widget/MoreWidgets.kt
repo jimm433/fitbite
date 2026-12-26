@@ -7,7 +7,6 @@ import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
-import androidx.glance.ImageProvider
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -47,7 +46,7 @@ class QuickLogWidget : GlanceAppWidget() {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Image(
-                    provider = ImageProvider(data.frame),
+                    provider = data.mascotImage(),
                     contentDescription = null,
                     modifier = GlanceModifier.size(44.dp),
                 )
@@ -114,7 +113,7 @@ class BuddyWidget : GlanceAppWidget() {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Image(
-                    provider = ImageProvider(data.frame),
+                    provider = data.mascotImage(),
                     contentDescription = "${data.mascot.nameZh}正在${data.action.labelZh}",
                     modifier = GlanceModifier.defaultWeight().fillMaxWidth(),
                 )

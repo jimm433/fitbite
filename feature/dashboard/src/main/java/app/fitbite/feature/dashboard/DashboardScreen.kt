@@ -1,6 +1,7 @@
 package app.fitbite.feature.dashboard
 
 import app.fitbite.core.model.DayClock
+import app.fitbite.core.data.OutfitStore
 import app.fitbite.core.designsystem.component.cardShadow
 import app.fitbite.core.designsystem.component.heroBackground
 import androidx.compose.foundation.layout.Arrangement
@@ -253,6 +254,14 @@ private fun MascotCard(
     var picking by rememberSaveable { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
     val action = tappedAction ?: mood.action
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val wardrobe = remember { OutfitStore.getInstance(context) }
+    val outfit by wardrobe.outfit.collectAsStateWithLifecycle()
+    var dressing by rememberSaveable { mutableStateOf(false) }
+
+    if (dressing) {
+        WardrobeSheet(mascot, outfit, growth.level, onWear = wardrobe::wear, onDismiss = { dressing = false })
+    }
 
     Panel {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -260,8 +269,9 @@ private fun MascotCard(
                 MascotAnimation(
                     mascot = mascot,
                     action = action,
+                    outfit = outfit,
                     modifier = Modifier
-                        .size(116.dp)
+                        .size(if (outfit.isPlain) 116.dp else 136.dp)
                         .clip(MaterialTheme.shapes.medium)
                         .clickable(onClickLabel = "換個動作") {
                             haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
@@ -302,6 +312,16 @@ private fun MascotCard(
                             .background(MaterialTheme.colorScheme.surfaceContainer)
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     )
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text(
+                        text = "裝扮",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .clip(MaterialTheme.shapes.extraSmall)
+                            .clickable { dressing = true }
+                            .padding(vertical = 6.dp),
+                    )
                     Text(
                         text = if (picking) "完成" else "換夥伴",
                         style = MaterialTheme.typography.labelLarge,
@@ -311,6 +331,7 @@ private fun MascotCard(
                             .clickable { picking = !picking }
                             .padding(vertical = 6.dp),
                     )
+                    }
                 }
             }
             if (needs.isNotEmpty()) {

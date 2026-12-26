@@ -9,7 +9,6 @@ import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
-import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -74,7 +73,6 @@ class TodayWidgetReceiver : GlanceAppWidgetReceiver() {
 private fun Content(data: WidgetData, launch: Intent) {
     val wide = LocalSize.current.width >= 250.dp
     val tall = LocalSize.current.height >= 180.dp
-    val frame = data.frame
     val progress = data.kcalProgress
     val label = data.kcalLabel
     val number = data.kcalNumber
@@ -94,7 +92,7 @@ private fun Content(data: WidgetData, launch: Intent) {
             Column(modifier = GlanceModifier.fillMaxWidth()) {
             Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Image(
-                    provider = ImageProvider(frame),
+                    provider = data.mascotImage(),
                     contentDescription = mascotDescription,
                     modifier = GlanceModifier.size(72.dp),
                 )
@@ -140,7 +138,7 @@ private fun Content(data: WidgetData, launch: Intent) {
             Column(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Image(
-                        provider = ImageProvider(frame),
+                        provider = data.mascotImage(),
                         contentDescription = mascotDescription,
                         modifier = GlanceModifier.size(48.dp),
                     )
