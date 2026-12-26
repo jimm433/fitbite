@@ -1,0 +1,363 @@
+// 計算規則，和 Android 版 core:domain 一致。改其中一邊時，另一邊也要改。
+import { SYNONYM_GROUPS, TAG_KEYWORDS, NOT_MEAT, NOT_MILK, NOT_MOLLUSK, FOOD_TAGS } from './fooddata.js'
+
+const round = Math.round
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+const mod = (a, n) => ((a % n) + n) % n
+
+// ---- 日子 ----
+const DAY = 86_400_000
+/** 本地日期換算成 epoch day，和 Java 的 LocalDate.toEpochDay() 相同。 */
+export const epochDay = (d = new Date()) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY
+export const dayToDate = (day) => { const u = new Date(day * DAY); return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate()) }
+export const isWeekend = (day) => [0, 6].includes(new Date(day * DAY).getUTCDay())
+
+// ---- 餐別 ----
+export const MEALS = { BREAKFAST: '早餐', LUNCH: '午餐', DINNER: '晚餐', SNACK: '點心', LATE_NIGHT: '宵夜' }
+export const MAIN_MEALS = ['BREAKFAST', 'LUNCH', 'DINNER']
+export function defaultMeal(hour) {
+  if (hour >= 5 && hour <= 9) return 'BREAKFAST'
+  if (hour >= 10 && hour <= 13) return 'LUNCH'
+  if (hour >= 17 && hour <= 20) return 'DINNER'
+  return hour >= 21 || hour <= 4 ? 'LATE_NIGHT' : 'SNACK'
+}
+
+// ---- 每日目標 ----
+export const ACTIVITY = {
+  SEDENTARY: [1.2, '久坐', '幾乎不運動，多數時間坐著'],
+  LIGHT: [1.375, '輕度活動', '每週運動 1～3 天'],
+  MODERATE: [1.55, '中度活動', '每週運動 3～5 天'],
+  ACTIVE: [1.725, '高度活動', '每週運動 6～7 天'],
+  VERY_ACTIVE: [1.9, '非常活躍', '體力勞動，或一天訓練兩次'],
+}
+export const GOALS = { LOSE: '減重', MAINTAIN: '維持', GAIN: '增重' }
+
+/** 未滿 18 歲、懷孕或哺乳中：不提供減重或增重目標。 */
+export const isRestricted = (p, year = new Date().getFullYear()) => !!p.restricted || year - p.birthYear < 18
+export const effectiveGoal = (p, year) => (isRestricted(p, year) ? 'MAINTAIN' : p.goal)
+
+export function bmr(p, year = new Date().getFullYear()) {
+  const base = 10 * p.weightKg + 6.25 * p.heightCm - 5 * Math.max(0, year - p.birthYear)
+  return p.sex === 'MALE' ? base + 5 : base - 161
+}
+export const tdee = (p, year) => bmr(p, year) * ACTIVITY[p.activity][0]
+
+export function dailyTarget(p, year = new Date().getFullYear()) {
+  const goal = effectiveGoal(p, year)
+  const burn = tdee(p, year)
+  // 每週最多減體重的 1%，而且不低於安全下限。
+  const maxDeficit = (p.weightKg * 0.01 * 7700) / 7
+  const planned = goal === 'LOSE' ? burn - Math.min(500, maxDeficit) : goal === 'GAIN' ? burn + 300 : burn
+  const kcal = Math.max(round(planned), p.sex === 'MALE' ? 1500 : 1200)
+  const protein = round(p.weightKg * (goal === 'MAINTAIN' ? 1.2 : 1.6))
+  const fat = round((kcal * 0.25) / 9)
+  return { kcal, protein, fat, carb: Math.max(0, round((kcal - protein * 4 - fat * 9) / 4)) }
+}
+
+export const CUP_ML = 250
+export const waterGoal = (weightKg) => clamp(round((weightKg * 30) / 50) * 50, 1500, 4000)
+
+// ---- 紀錄 ----
+const NUTRIENTS = ['kcal', 'protein', 'carb', 'fat']
+const scale = (v, f) => (v == null ? null : v * f)
+
+export function entryFor(food, grams, meal, day) {
+  const e = { id: newId(), day, meal, foodId: food.id, name: food.name, grams, at: Date.now() }
+  for (const k of NUTRIENTS) e[k] = scale(food[k], grams / 100)
+  return e
+}
+export const quickEntry = (name, kcal, meal, day) =>
+  ({ id: newId(), day, meal, foodId: null, name: name.trim() || '自訂熱量', grams: null, kcal, protein: null, carb: null, fat: null, at: Date.now() })
+
+/** 改份量：有克數就依克數等比例換算，沒有就直接換熱量。 */
+export function rescale(entry, { grams, kcal, meal }) {
+  const f = entry.grams ? grams / entry.grams : entry.kcal > 0 ? kcal / entry.kcal : 1
+  const next = { ...entry, meal, grams: entry.grams ? grams : null }
+  for (const k of NUTRIENTS) next[k] = scale(entry[k], f)
+  if (!entry.grams) next.kcal = kcal
+  return next
+}
+export function totals(entries) {
+  const sum = (k) => round(entries.reduce((s, e) => s + (e[k] ?? 0), 0))
+  return { kcal: sum('kcal'), protein: sum('protein'), carb: sum('carb'), fat: sum('fat') }
+}
+let counter = 0
+export const newId = () => `${Date.now().toString(36)}${(counter++ % 1296).toString(36)}${Math.random().toString(36).slice(2, 6)}`
+
+/** 連續記錄天數；今天還沒記不算中斷，每 7 天可以有一天休息日。 */
+export function streak(days, today) {
+  let day = days.has(today) ? today : today - 1
+  let count = 0
+  let lastRest = null
+  for (;;) {
+    if (days.has(day)) count++
+    else if (days.has(day - 1) && (lastRest === null || lastRest - day >= 7)) lastRest = day
+    else return count
+    day--
+  }
+}
+/** 喝水達標連續天數，沒有休息日。 */
+export function plainStreak(days, today) {
+  let day = days.has(today) ? today : today - 1
+  let count = 0
+  while (days.has(day)) { count++; day-- }
+  return count
+}
+
+// ---- 份量 ----
+const countLabel = (n) => (n === 0.5 ? '½' : String(round(n * 10) / 10))
+export const defaultGrams = (food) => food.serving ?? 100
+export const portionOptions = (food) => (food.serving && food.unit
+  ? [0.5, 1, 1.5, 2].map((n) => [`${countLabel(n)} ${food.unit}`, food.serving * n])
+  : [50, 100, 150, 200, 300].map((g) => [`${g} g`, g]))
+export const portionText = (food) => (food.serving && food.unit
+  ? `1 ${food.unit}（${round(food.serving)} g）${round((food.kcal * food.serving) / 100)} 大卡`
+  : `100 g ${round(food.kcal)} 大卡`)
+
+// ---- 飲食偏好 ----
+const MEATS = ['BEEF', 'PORK', 'POULTRY', 'LAMB']
+const SEAFOOD = ['FISH', 'CRUSTACEAN', 'MOLLUSK']
+export const DIETS = {
+  ANY: ['都吃', []],
+  PESCO: ['海鮮素', MEATS],
+  OVO_LACTO: ['蛋奶素', [...MEATS, ...SEAFOOD]],
+  VEGAN: ['全素', [...MEATS, ...SEAFOOD, 'MILK', 'EGG']],
+}
+const without = (text, words) => words.reduce((t, w) => t.replaceAll(w, ' '), text)
+
+/** 食物可能含有的成分。外食有人工標示，其他的從名稱與分類推測，寧可多避開。 */
+export function tagsOf(food) {
+  if (food.source === 'COMMON') return new Set(food.tags)
+  const name = `${food.name} ${food.alias ?? ''}`
+  const meat = without(name, NOT_MEAT)
+  const texts = {
+    PORK: meat.replace(/[牛羊雞鴨鵝]絞?肉/g, ' '), BEEF: meat, POULTRY: meat, LAMB: meat, FISH: meat,
+    MILK: without(name, NOT_MILK), MOLLUSK: without(name, NOT_MOLLUSK),
+  }
+  const tags = new Set(food.tags ?? [])
+  for (const [tag, words] of Object.entries(TAG_KEYWORDS)) {
+    if (words.some((w) => (texts[tag] ?? name).includes(w))) tags.add(tag)
+  }
+  const add = (list) => list.forEach((t) => tags.add(t))
+  if (food.category === '肉類' && !MEATS.some((t) => tags.has(t))) add(MEATS)
+  if (food.category === '魚貝類' && !SEAFOOD.some((t) => tags.has(t))) add(['FISH'])
+  if (food.category === '蛋類') add(['EGG'])
+  if (food.category === '乳品類') add(['MILK'])
+  if (food.category === '糕餅點心類') add(['GLUTEN', 'EGG', 'MILK'])
+  if (/素食|素肉|素雞|素菜|素沙茶/.test(name)) [...MEATS, ...SEAFOOD].forEach((t) => tags.delete(t))
+  return tags
+}
+/** 和偏好衝突的原因；沒有衝突是空陣列。 */
+export function conflicts(food, diet) {
+  const excluded = new Set([...DIETS[diet.type][1], ...diet.avoid])
+  if (!excluded.size && !diet.dislikes.length) return []
+  const tags = tagsOf(food)
+  const text = `${food.name} ${food.alias ?? ''}`.toLowerCase()
+  return [
+    ...Object.keys(FOOD_TAGS).filter((t) => excluded.has(t) && tags.has(t)).map((t) => FOOD_TAGS[t][1]),
+    ...diet.dislikes.filter((d) => text.includes(d.toLowerCase())).map((d) => `不喜歡的「${d}」`),
+  ]
+}
+export const parseDislikes = (text) =>
+  [...new Set(text.split(/[、，,;；\s]+/).filter(Boolean))].slice(0, 30)
+
+// ---- 食物搜尋 ----
+const normalizeQuery = (q) => q.replace(/[\uFF01-\uFF5E]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replaceAll('\u3000', ' ').trim()
+export function expandTerms(query) {
+  const words = [...new Set(query.split(/[ ,，]+/).filter(Boolean))].slice(0, 4)
+  return words.map((w) => [w, ...(SYNONYM_GROUPS.findLast((g) => g.includes(w)) ?? []).filter((x) => x !== w)])
+}
+const aliasList = (f) => (f.alias ?? '').split(/[,、，;]/).map((s) => s.trim()).filter(Boolean)
+const baseName = (name) => name.split(/[（(]/)[0].replace(/平均值$/, '').trim()
+
+/** [eaten] 是吃過的食物 id，最近的在前。 */
+export function searchFoods(foods, rawQuery, eaten = [], limit = 50) {
+  const q = normalizeQuery(rawQuery)
+  const terms = expandTerms(q)
+  if (!terms.length) return []
+  const lower = terms.map((vs) => vs.map((v) => v.toLowerCase()))
+  const hits = foods.filter((f) => {
+    const text = `${f.name}\n${f.alias ?? ''}\n${f.en ?? ''}`.toLowerCase()
+    return lower.every((vs) => vs.some((v) => text.includes(v)))
+  })
+  const eatenRank = new Map(eaten.map((id, i) => [id, i]))
+  const term = terms[0]
+  const key = (f) => {
+    const base = baseName(f.name)
+    const exact = f.name === q ? 0
+      : base === q || term.includes(base) || (f.source !== 'TFDA' && aliasList(f).includes(q)) ? 1 : 2
+    const pos = f.name.startsWith(term[0]) ? 0 : f.name.includes(term[0]) ? 1 : 2
+    return [exact, eatenRank.get(f.id) ?? Infinity, f.source === 'TFDA' ? 1 : 0, pos, f.source === 'USER' ? 0 : 1, f.name.length]
+  }
+  const found = hits.map((f) => [key(f), f])
+  found.sort(([a], [b]) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1; return 0 })
+  return found.slice(0, limit).map(([, f]) => f)
+}
+
+function editDistance(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i])
+  for (let j = 0; j <= b.length; j++) d[0][j] = j
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1)
+    }
+  }
+  return d[a.length][b.length]
+}
+const cleanName = (s) => s.replace(/[\s（）()，,、·-]/g, '').toLowerCase()
+function fuzzyScore(query, name) {
+  const q = cleanName(query)
+  const n = cleanName(name)
+  if (q.length < 2 || !n) return 0
+  let best = 0
+  for (let i = 0; i <= Math.max(0, n.length - q.length); i++) {
+    const part = n.slice(i, i + q.length)
+    best = Math.max(best, 1 - editDistance(q, part) / Math.max(q.length, part.length))
+  }
+  return best * (1 - 0.02 * clamp(n.length - q.length, 0, 10))
+}
+/** 打錯字時找最像的食物，一般搜尋沒有結果才用。 */
+export function similarFoods(foods, query, limit = 8) {
+  const q = normalizeQuery(query)
+  return foods.map((f) => [Math.max(...[f.name, ...aliasList(f)].map((n) => fuzzyScore(q, n))), f])
+    .filter(([s]) => s >= 0.5).sort(([a], [b]) => b - a).slice(0, limit).map(([, f]) => f)
+}
+
+// ---- 下一餐 ----
+/** 常見原型食物的食藥署 id 與口語名稱。 */
+const STAPLES = {
+  I0402402: '雞胸肉', K0100101: '雞蛋', R4700901: '傳統豆腐', R5000101: '豆漿', I0306101: '豬小里肌', I0108301: '牛腱',
+  H1100101: '毛豆仁', L0322101: '原味優格', L0106101: '低脂鮮奶', B0400401: '地瓜', A0800101: '燕麥', D08001: '香蕉',
+  D32004: '蘋果', D15002: '芭樂', E5800101: '花椰菜',
+}
+const MEAL_UNTIL = [['BREAKFAST', 10], ['LUNCH', 14], ['DINNER', 22]]
+const MIN_MEAL_KCAL = 350
+const BREAKFAST_KINDS = ['早餐', '麵包', '超商']
+const MEAL_KINDS = ['飯類', '麵類', '便當', '小吃', '日式', '韓式', '異國', '速食', '粥', '點心']
+
+/** 今天還沒吃的正餐，最近的在前。[logged] 是記過的餐別。 */
+export function mealsAhead(hour, logged = new Set()) {
+  const last = MEAL_UNTIL.findLastIndex(([m]) => logged.has(m))
+  return MEAL_UNTIL.filter(([, until], i) => i > last && hour < until).map(([m]) => m)
+}
+const javaHash = (s) => [...s].reduce((h, c) => (Math.imul(31, h) + c.charCodeAt(0)) | 0, 0)
+/** 前 [keep] 個依日子輪替，好選擇仍優先但每天換花樣。 */
+function rotated(list, keep, seed, id) {
+  const rank = (x) => mod(javaHash(id(x)) - seed, 4)
+  return [...list.slice(0, keep).sort((a, b) => rank(a) - rank(b)), ...list.slice(keep)]
+}
+const onePerKind = (list) => list.filter((x, i) => list.findIndex((y) => y.food.category === x.food.category) === i)
+
+/** 依今天剩下的熱量推薦下一餐。過敏原與飲食型態衝突的一律不推薦。 */
+export function nextMeal({ foods, remaining, proteinGap, hour, logged, diet, recent = new Set(), day, shift = 0 }) {
+  const usable = (list) => {
+    const ok = list.filter((f) => !conflicts(f, diet).length)
+    const fresh = ok.filter((f) => !recent.has(f.id))
+    return fresh.length ? fresh : ok
+  }
+  const ahead = mealsAhead(hour, logged)
+  const light = !ahead.length
+  const share = light ? remaining : Math.trunc(remaining / ahead.length)
+  const budget = light ? clamp(share, 100, 200) : clamp(share, MIN_MEAL_KCAL, 700)
+  const seed = day + shift
+
+  const items = usable(foods.filter((f) => STAPLES[f.id]))
+    .filter((f) => f.kcal > 0 && f.protein != null)
+    .map((food) => {
+      const grams = Math.max(30, round(clamp(((budget * 0.45) / food.kcal) * 100, 30, 250) / 10) * 10)
+      return { food, label: STAPLES[food.id], grams, kcal: round((food.kcal * grams) / 100), protein: round((food.protein * grams) / 100), text: `${grams} g` }
+    })
+    .sort((a, b) => (proteinGap > 10 && !light ? b.food.protein / b.food.kcal - a.food.protein / a.food.kcal : a.food.kcal - b.food.kcal))
+
+  let meals = []
+  if (!light) {
+    const kinds = ahead[0] === 'BREAKFAST' ? BREAKFAST_KINDS : MEAL_KINDS
+    meals = usable(foods.filter((f) => f.source === 'COMMON'))
+      .filter((f) => f.serving && kinds.includes(f.category))
+      .map((food) => ({ food, label: food.name, grams: food.serving, kcal: round((food.kcal * food.serving) / 100), protein: round(((food.protein ?? 0) * food.serving) / 100), text: `1 ${food.unit}` }))
+      .filter((m) => m.kcal >= round(budget * 0.6) && m.kcal <= budget)
+      .sort((a, b) => (proteinGap > 10 ? b.protein / Math.max(1, b.kcal) - a.protein / Math.max(1, a.kcal) : b.kcal - a.kcal))
+  }
+  const id = (x) => x.food.id
+  return {
+    meal: ahead[0] ?? null, light, budget, gentle: !light && share < MIN_MEAL_KCAL,
+    meals: onePerKind(rotated(meals, 24, seed, id)).slice(0, 3),
+    items: onePerKind(rotated(items, 8, seed, id)).slice(0, 3),
+  }
+}
+
+// ---- 寵物 ----
+export const MASCOTS = { KAKA: '卡卡', CAT: '咪咪', SHIBA: '小柴', PENGUIN: '企企', BUNNY: '兔兔', BEAR: '熊熊', FOX: '狐狐', PANDA: '圓圓' }
+/** 裝扮：[名稱, 解鎖等級]。等級只看有記錄的天數。和 Android 版的 Outfit.kt 一致。 */
+export const HATS = { NONE: ['不戴', 1], FLOWER: ['小花', 1], STRAW: ['草帽', 2], BEANIE: ['毛帽', 3], CHEF: ['廚師帽', 4], PARTY: ['派對帽', 5], BERET: ['貝雷帽', 6], GRADUATION: ['學士帽', 7], HALO: ['光環', 8] }
+/** 領巾多了 [色相, 飽和度, 和原本綠領巾相比的明暗]。 */
+export const SCARVES = { GREEN: ['原本的綠', 1, 72, 0.28, 1], CORAL: ['珊瑚紅', 1, 8, 0.56, 1.3], BLUE: ['天空藍', 2, 210, 0.46, 1.22], YELLOW: ['檸檬黃', 3, 43, 0.62, 1.55], PURPLE: ['葡萄紫', 4, 268, 0.36, 1.18], PINK: ['櫻花粉', 5, 345, 0.34, 1.5] }
+export const PROPS = { NONE: ['不放', 1], BALL: ['海灘球', 2], PLANT: ['小盆栽', 3], BALLOON: ['氣球', 4], BASKET: ['野餐籃', 6] }
+/** 讀存起來的裝扮；沒有或不認得的就當沒穿。 */
+export const outfitOf = (pet) => ({
+  hat: HATS[pet.outfit?.hat] ? pet.outfit.hat : 'NONE',
+  scarf: SCARVES[pet.outfit?.scarf] ? pet.outfit.scarf : 'GREEN',
+  prop: PROPS[pet.outfit?.prop] ? pet.outfit.prop : 'NONE',
+})
+export const MOVES = { WAVE: '揮手', MEAL: '吃飯', WATER: '喝水', WALK: '散步', SLEEP: '睡覺', CHEER: '歡呼', FRUIT: '抱蘋果', REWARD: '戴皇冠' }
+const LEVELS = [0, 3, 7, 14, 30, 60, 100, 180, 270, 365]
+/** 只看有記錄的天數，不看吃多吃少。 */
+export function petLevel(loggedDays) {
+  const i = LEVELS.findLastIndex((d) => loggedDays >= d)
+  return { level: i + 1, toNext: LEVELS[i + 1] == null ? null : LEVELS[i + 1] - loggedDays, fraction: LEVELS[i + 1] == null ? 1 : (loggedDays - LEVELS[i]) / (LEVELS[i + 1] - LEVELS[i]) }
+}
+const BONDS = [[0, '剛認識'], [3, '熟起來了'], [10, '好朋友'], [30, '好麻吉'], [100, '像家人一樣']]
+export function petBond(days) {
+  const i = BONDS.findLastIndex(([d]) => days >= d)
+  return { stage: BONDS[i][1], hearts: i, toNext: BONDS[i + 1] ? BONDS[i + 1][0] - days : null }
+}
+/** 早上的一句昨天回顧：只說記了幾餐、喝水有沒有達標，不提熱量。 */
+export function yesterdayLine(meals, waterDone, hour) {
+  if (hour < 5 || hour > 10) return null
+  const n = MAIN_MEALS.filter((m) => meals.includes(m)).length
+  const parts = [n === 3 ? '昨天三餐都有記錄' : n > 0 && `昨天記錄了 ${n} 餐`, waterDone && '喝水也達標了'].filter(Boolean)
+  return parts.length ? `${parts.join('，')}，今天也一起加油！` : '昨天休息了一天，今天從早餐開始就好'
+}
+export function petMood(hour, kcal, target) {
+  const ratio = target > 0 ? kcal / target : 0
+  if (hour >= 23 || hour < 5) return ['SLEEP', '很晚了，早點休息，明天再一起加油。']
+  if (ratio > 1.05) return ['WALK', '今天吃得比較多，飯後一起散步走走吧。']
+  if (ratio >= 0.8) return ['CHEER', '今天的目標快完成了，做得很好！']
+  if (hour >= 20 && kcal === 0) return ['MEAL', '今天還沒有紀錄，吃過的話補記一下就好。']
+  if (hour >= 20 && ratio < 0.5) return ['MEAL', '今天吃得有點少，肚子餓就吃點東西，吃夠身體才有力氣。']
+  if (hour >= 6 && hour <= 9) return ['WAVE', '早安！記得吃早餐，給身體一點能量。']
+  if ((hour >= 11 && hour <= 13) || (hour >= 17 && hour <= 19)) return ['MEAL', '吃飯時間到了，記得把這餐記下來。']
+  if (hour >= 14 && hour <= 16) return ['WATER', '下午了，起來喝杯水吧。']
+  return ['FRUIT', '嘴饞的話，來點水果是不錯的選擇。']
+}
+/** 夥伴頁上的話：睡覺或什麼都不缺時說心情，不然說缺什麼。 */
+export function petMessage(name, [mood, moodLine], hour, mainMeals, waterMl, waterGoalMl) {
+  const hungry = mainMeals < 3
+  const thirsty = waterMl < waterGoalMl
+  if (mood === 'SLEEP') return moodLine
+  if (!hungry && !thirsty) return '今天被照顧得好好的，謝謝你'
+  if (hungry && thirsty && hour < 10) return '早安！今天也一起好好吃飯、多喝水喔'
+  return hungry ? `${name}肚子有點空空的，記得好好吃飯、把這餐記下來` : `${name}有點口渴，一起去喝杯水吧`
+}
+const PET_LINES = ['嘿嘿，好舒服～', '謝謝你今天也來看我！', '最喜歡你了', '今天也一起慢慢來就好', '被摸摸好開心！']
+export const strokeLine = (day) => PET_LINES[day % PET_LINES.length]
+/** 電子寵物機螢幕上的短句。 */
+export function petLine(sleeping, mainMeals, waterMl, waterGoalMl) {
+  if (sleeping) return '睡著了'
+  if (mainMeals < 3) return '肚子餓了'
+  return waterMl < waterGoalMl ? '口渴了' : '好滿足'
+}
+
+// ---- 體重 ----
+/** 近 4 週每週掉超過體重 1% 時，回傳每週公斤數。[history] 是 [day, kg]，由舊到新。 */
+export function losingTooFast(history) {
+  const last = history.at(-1)
+  if (!last) return null
+  const recent = history.filter(([d]) => d >= last[0] - 28)
+  const first = recent[0]
+  const span = last[0] - first[0]
+  if (recent.length < 3 || span < 14) return null
+  const perWeek = ((first[1] - last[1]) / span) * 7
+  return (perWeek / first[1]) * 100 > 1 ? perWeek : null
+}

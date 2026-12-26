@@ -1,0 +1,64 @@
+name: Web
+
+# 網頁版（給 iPhone 用）：PR 上建置與測試，合併到 main 後發佈到 GitHub Pages。
+# 食物資料、寵物圖、圖示與主題用色取自 Android 專案，那些檔案有變動時也要重新發佈。
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - web/**
+      - .github/workflows/web.yml
+      - app/src/main/assets/foods_*.csv
+      - core/mascot/src/main/assets/**
+      - core/mascot/src/main/res/**
+      - core/designsystem/src/main/res/drawable/**
+      - core/designsystem/src/main/java/app/fitbite/core/designsystem/theme/Color.kt
+      - core/mascot/src/main/kotlin/app/fitbite/core/mascot/HatAnchors.kt
+      - core/domain/src/main/kotlin/app/fitbite/core/domain/EatOutEstimator.kt
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npm test
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: web/dist
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deploy
