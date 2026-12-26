@@ -1,0 +1,93 @@
+import { render } from 'preact'
+import { useEffect, useState } from 'preact/hooks'
+import { defaultMeal, epochDay } from './domain.js'
+import { Diary } from './diary.jsx'
+import { AccountPage, ChallengeSheet, ChatPage, cloudReady, FriendPage, Friends, InboxPage, loadCloud, RecommendSheet, SnackSheet, unreadCount } from './friends.jsx'
+import { InstallPage } from './install.jsx'
+import { DietPage, GoalPage, Me, Onboarding, PetPage, SettingsPage, WeightPage } from './me.jsx'
+import { EntrySheet, FoodSheet, MyFoodsPage, PortionSheet, QuickSheet, RecordPage } from './record.jsx'
+import { takeSignInResult } from './signin.js'
+import { flag, get, subscribe, useStore } from './store.js'
+import { Today } from './today.jsx'
+import { ConfirmSheet, goTab, Icon, notice, NoticeHost, open, useNav } from './ui.jsx'
+
+const VIEWS = {
+  record: RecordPage, portion: PortionSheet, quick: QuickSheet, food: FoodSheet, entry: EntrySheet, myfoods: MyFoodsPage,
+  goal: GoalPage, diet: DietPage, weight: WeightPage, pet: PetPage, settings: SettingsPage, install: InstallPage,
+  friend: FriendPage, chat: ChatPage, snack: SnackSheet, recommend: RecommendSheet, challenge: ChallengeSheet, account: AccountPage, inbox: InboxPage,
+  confirm: ConfirmSheet,
+}
+const TABS = [['today', '今天', 'house'], ['diary', '日記', 'notebook'], null, ['friends', '好友', 'users'], ['me', '我的', 'user']]
+
+/** 現在的日子和鐘點；跨日或從背景回來時更新。 */
+function useNow() {
+  const read = () => ({ day: epochDay(), hour: new Date().getHours() })
+  const [now, setNow] = useState(read)
+  useEffect(() => {
+    const check = () => setNow((old) => { const n = read(); return n.day === old.day && n.hour === old.hour ? old : n })
+    const t = setInterval(check, 30_000)
+    document.addEventListener('visibilitychange', check)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', check) }
+  }, [])
+  return now
+}
+function useUnread() {
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    if (!cloudReady) return
+    let stop = () => {}
+    const start = () => loadCloud().then((c) => { stop(); stop = c.watch((s) => setN(unreadCount(s))) }, () => {})
+    // 登入過才在背景載入雲端程式，沒用好友功能的人不必下載。
+    if (flag.get('signedIn')) start()
+    addEventListener('fitbite-signed-in', start)
+    return () => { stop(); removeEventListener('fitbite-signed-in', start) }
+  }, [])
+  return n
+}
+
+function App() {
+  useStore()
+  const { tab, stack } = useNav()
+  const now = useNow()
+  const unread = useUnread()
+  const { theme } = get('settings')
+  useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
+  useEffect(() => { document.body.classList.toggle('locked', stack.length > 0) }, [stack.length])
+  if (!get('profile')) return <><Onboarding /><NoticeHost /></>
+  const Tab = { today: Today, diary: Diary, friends: Friends, me: Me }[tab]
+  return (
+    <>
+      <div inert={stack.length > 0}>
+        <Tab {...now} />
+        <nav class="tabs" aria-label="主選單">{TABS.map((t) => (t
+          ? <button key={t[0]} aria-current={tab === t[0] ? 'page' : undefined} onClick={() => goTab(t[0])}><Icon icon={tab === t[0] ? `${t[2]}_fill` : t[2]} /><span>{t[1]}</span>{t[0] === 'friends' && unread > 0 && <em aria-label={`${unread} 則新的`}>{unread}</em>}</button>
+          : <button key="add" class="record" aria-label="記一筆" onClick={() => open('record', { meal: defaultMeal(now.hour), day: now.day })}><Icon icon="plus" size={24} /></button>))}</nav>
+      </div>
+      {stack.map(({ name, props }, i) => { const View = VIEWS[name]; return <div key={`${i}${name}`} inert={i < stack.length - 1}><View {...props} /></div> })}
+      <NoticeHost />
+    </>
+  )
+}
+
+// 朋友分享的連結帶著代碼：先記下來，登入後自動填好。
+const invite = new URLSearchParams(location.search).get('add')
+if (/^[A-Za-z0-9]{6}$/.test(invite ?? '')) flag.set('invite', invite.toUpperCase())
+const signIn = takeSignInResult()
+if (location.search) history.replaceState(null, '', location.pathname)
+history.replaceState({ depth: 0 }, '')
+
+render(<App />, document.getElementById('app'))
+
+if (signIn) {
+  goTab('friends')
+  if (signIn.error) setTimeout(() => notice(signIn.error))
+  else {
+    loadCloud().then(async (c) => {
+      try { await c.signIn(signIn); dispatchEvent(new Event('fitbite-signed-in')); notice('登入好了') } catch (e) { notice(c.explain(e)) }
+    }, () => notice('網路好像不通，等一下再登入'))
+  }
+}
+// 紀錄有變動時，同步好友看得到的狀態。
+if (cloudReady) subscribe(() => { if (flag.get('signedIn')) loadCloud().then((c) => c.publishSoon(), () => {}) })
+if (__EMULATOR__) window.fitbiteTestSignIn = (idToken) => loadCloud().then((c) => c.signIn({ idToken }))
+if ('serviceWorker' in navigator && !__EMULATOR__) navigator.serviceWorker.register('sw.js').catch(() => {})

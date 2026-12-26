@@ -1,0 +1,158 @@
+// 記一筆：搜尋、最近吃過、只記熱量、自訂食物，以及改份量。
+import { useState } from 'preact/hooks'
+import { MEALS, conflicts, defaultGrams, defaultMeal, entryFor, epochDay, newId, portionOptions, portionText, quickEntry, rescale, searchFoods, similarFoods } from './domain.js'
+import { eatenIds, useFoods } from './foods.js'
+import { get, set, useStore } from './store.js'
+import { close, Field, fmt, Icon, notice, number, open, Page, Segments, Sheet, swap } from './ui.jsx'
+
+const addEntry = (entry) => {
+  try { set('diary', (d) => [...d, entry]) } catch { notice('手機空間不夠，沒有存進去'); return false }
+  notice(`已記到${MEALS[entry.meal]}：${entry.name}`, () => set('diary', (d) => d.filter((e) => e.id !== entry.id)))
+  return true
+}
+export function removeEntry(entry) {
+  set('diary', (d) => d.filter((e) => e.id !== entry.id))
+  notice(`已刪除 ${entry.name}`, () => set('diary', (d) => [...d, entry]))
+}
+const MealPicker = ({ value, onChange }) => <Segments label="餐別" options={Object.entries(MEALS)} value={value} onChange={onChange} />
+const Warning = ({ food }) => {
+  const hits = conflicts(food, get('diet'))
+  return hits.length ? <small class="warn">可能含有：{hits.join('、')}</small> : null
+}
+
+export function RecordPage({ meal: firstMeal, day = epochDay() }) {
+  const { foods, ready, failed, retry } = useFoods()
+  const [meal, setMeal] = useState(firstMeal ?? defaultMeal(new Date().getHours()))
+  const [query, setQuery] = useState('')
+  const eaten = eatenIds()
+  const typed = query.trim()
+  const hits = typed ? searchFoods(foods, typed, eaten) : []
+  const guesses = typed && ready && !hits.length ? similarFoods(foods, typed) : []
+  const pick = (food) => open('portion', { food, meal, day })
+  // 最近吃過：同一樣食物只列最近那次，按＋照上次的份量再記一次。
+  const seen = new Set()
+  const recent = typed ? [] : [...get('diary')].sort((a, b) => b.at - a.at)
+    .filter((e) => { const k = e.foodId ?? e.name; return seen.has(k) ? false : seen.add(k) }).slice(0, 12)
+  const again = (e) => addEntry({ ...e, id: newId(), day, meal, at: Date.now() }) && close()
+  return (
+    <Page title="記一筆">
+      <MealPicker value={meal} onChange={setMeal} />
+      <div class="search"><Icon icon="magnifying_glass" /><input type="search" enterkeyhint="search" placeholder="搜尋食物，例如 雞腿便當" aria-label="搜尋食物" value={query} onInput={(e) => setQuery(e.currentTarget.value)} /></div>
+      {failed && <div class="card center"><p>食物資料沒有載入成功</p><button class="btn soft" onClick={retry}>再試一次</button></div>}
+      {typed ? (
+        <div class="card list">
+          {!ready && !failed && <p class="soft-text">讀取食物資料中…</p>}
+          {guesses.length > 0 && <p class="soft-text">找不到「{typed}」，你是不是要找：</p>}
+          {[...hits, ...guesses].map((f) => (
+            <button class="row" key={f.id} onClick={() => pick(f)}><span class="row-text"><b>{f.name}</b><small>{portionText(f)}{f.source === 'COMMON' && ' · 估算值'}{f.source === 'USER' && ' · 我新增的'}</small><Warning food={f} /></span><Icon icon="plus" size={20} /></button>
+          ))}
+          {ready && !hits.length && !guesses.length && <p class="soft-text">找不到「{typed}」。可以自己新增，或只記熱量。</p>}
+        </div>
+      ) : recent.length > 0 && (
+        <>
+          <h2 class="label">最近吃過</h2>
+          <div class="card list">{recent.map((e) => (
+            <button class="row" key={e.id} aria-label={`再記一次 ${e.name}`} onClick={() => again(e)}><span class="row-text"><b>{e.name}</b><small>{e.grams ? `${fmt(e.grams)} g · ` : ''}{fmt(e.kcal)} 大卡</small></span><Icon icon="plus" size={20} /></button>
+          ))}</div>
+        </>
+      )}
+      <div class="row2">
+        <button class="btn soft" onClick={() => open('quick', { meal, day, name: typed })}>只記熱量</button>
+        <button class="btn soft" onClick={() => open('food', { meal, day, name: typed })}>新增食物</button>
+      </div>
+      <p class="soft-text small">食材資料來自食藥署食品營養成分資料庫；外食是估算值，實際會因店家而不同。</p>
+    </Page>
+  )
+}
+
+export function PortionSheet({ food, meal: firstMeal, day, grams: firstGrams }) {
+  const [meal, setMeal] = useState(firstMeal)
+  const [text, setText] = useState(String(Math.round((firstGrams ?? defaultGrams(food)) * 10) / 10))
+  const grams = number(text, 1, 5000)
+  const preview = grams && entryFor(food, grams, meal, day)
+  return (
+    <Sheet title={food.name} footer={<button class="btn" disabled={!grams} onClick={() => addEntry(preview) && close(true)}>記到{MEALS[meal]}</button>}>
+      <Warning food={food} />
+      <div class="grid" role="group" aria-label="份量" style={{ gridTemplateColumns: `repeat(${portionOptions(food).length}, 1fr)` }}>
+        {portionOptions(food).map(([label, g]) => <button class="pill" key={label} aria-pressed={grams === Math.round(g * 10) / 10} onClick={() => setText(String(Math.round(g * 10) / 10))}>{label}</button>)}
+      </div>
+      <Field label="份量" unit="g" inputMode="decimal" value={text} onInput={setText} error={text && !grams ? '請填 1～5000' : null} />
+      <MealPicker value={meal} onChange={setMeal} />
+      <Nutrition entry={preview} />
+    </Sheet>
+  )
+}
+const Nutrition = ({ entry }) => (
+  <div class="nutrition"><strong>{entry ? fmt(entry.kcal) : '—'}<small> 大卡</small></strong>
+    {[['protein', '蛋白質'], ['carb', '碳水'], ['fat', '脂肪']].map(([k, label]) => <span key={k}>{label}<b>{entry?.[k] == null ? '—' : `${(Math.round(entry[k] * 10) / 10)} g`}</b></span>)}</div>
+)
+
+export function QuickSheet({ meal: firstMeal, day, name: firstName }) {
+  const [meal, setMeal] = useState(firstMeal)
+  const [name, setName] = useState(firstName)
+  const [kcal, setKcal] = useState('')
+  const value = number(kcal, 1, 5000)
+  return (
+    <Sheet title="只記熱量" footer={<button class="btn" disabled={!value} onClick={() => addEntry(quickEntry(name, value, meal, day)) && close(true)}>記到{MEALS[meal]}</button>}>
+      <Field label="熱量" unit="大卡" inputMode="numeric" value={kcal} onInput={setKcal} error={kcal && !value ? '請填 1～5000' : null} />
+      <Field label="名稱（可以不填）" maxLength={40} value={name} onInput={setName} />
+      <MealPicker value={meal} onChange={setMeal} />
+    </Sheet>
+  )
+}
+
+/** 新增或修改自訂食物。填的是一份的量，存的時候換算成每 100 g。 */
+export function FoodSheet({ meal, day, name: firstName = '', food }) {
+  const per = (k) => (food?.[k] == null ? '' : String(Math.round(food[k] * (food.serving / 100) * 10) / 10))
+  const [form, setForm] = useState({ name: food?.name ?? firstName, grams: String(food?.serving ?? ''), kcal: per('kcal'), protein: per('protein'), carb: per('carb'), fat: per('fat') })
+  const field = (k) => ({ value: form[k], onInput: (v) => setForm({ ...form, [k]: v }) })
+  const grams = number(form.grams, 1, 5000)
+  const kcal = number(form.kcal, 0, 5000)
+  const macro = (k) => number(form[k], 0, 1000)
+  const badMacro = ['protein', 'carb', 'fat'].some((k) => form[k].trim() && macro(k) == null)
+  const save = () => {
+    const f = 100 / grams
+    const saved = { id: food?.id ?? `U${newId()}`, name: form.name.trim(), alias: '', category: '', source: 'USER', serving: grams, unit: '份', kcal: kcal * f }
+    for (const k of ['protein', 'carb', 'fat']) saved[k] = macro(k) == null ? null : macro(k) * f
+    try { set('foods', (list) => [saved, ...list.filter((x) => x.id !== saved.id)]) } catch { notice('手機空間不夠，沒有存進去'); return }
+    if (food) { close(); notice('改好了') } else swap('portion', { food: saved, meal, day })
+  }
+  return (
+    <Sheet title={food ? '修改食物' : '新增食物'} footer={<button class="btn" disabled={!form.name.trim() || !grams || kcal == null || badMacro} onClick={save}>{food ? '儲存' : '儲存並選份量'}</button>}>
+      <Field label="名稱" maxLength={40} {...field('name')} />
+      <p class="soft-text">照包裝上的營養標示，填「一份」的量。</p>
+      <div class="fields2"><Field label="一份" unit="g" inputMode="decimal" {...field('grams')} /><Field label="熱量" unit="大卡" inputMode="decimal" {...field('kcal')} /></div>
+      <div class="fields3"><Field label="蛋白質" unit="g" inputMode="decimal" {...field('protein')} /><Field label="碳水" unit="g" inputMode="decimal" {...field('carb')} /><Field label="脂肪" unit="g" inputMode="decimal" {...field('fat')} /></div>
+      <p class="soft-text small">蛋白質、碳水、脂肪可以不填。</p>
+    </Sheet>
+  )
+}
+
+export function EntrySheet({ entry }) {
+  const [meal, setMeal] = useState(entry.meal)
+  const [text, setText] = useState(String(Math.round((entry.grams ?? entry.kcal) * 10) / 10))
+  const value = number(text, 1, 5000)
+  const change = entry.grams ? { grams: value, meal } : { kcal: value, meal }
+  const save = () => { set('diary', (d) => d.map((e) => (e.id === entry.id ? rescale(e, change) : e))); close(); notice('改好了', () => set('diary', (d) => d.map((e) => (e.id === entry.id ? entry : e)))) }
+  return (
+    <Sheet title={entry.name} footer={<div class="row2"><button class="btn soft" onClick={() => { close(); removeEntry(entry) }}>刪除</button><button class="btn" disabled={!value} onClick={save}>儲存</button></div>}>
+      <Field label={entry.grams ? '份量' : '熱量'} unit={entry.grams ? 'g' : '大卡'} inputMode="decimal" value={text} onInput={setText} error={text && !value ? '請填 1～5000' : null} />
+      <MealPicker value={meal} onChange={setMeal} />
+      <Nutrition entry={value && rescale(entry, change)} />
+    </Sheet>
+  )
+}
+
+export function MyFoodsPage() {
+  useStore()
+  const foods = get('foods')
+  const remove = (food) => { set('foods', (l) => l.filter((f) => f.id !== food.id)); notice(`已刪除 ${food.name}`, () => set('foods', (l) => [food, ...l])) }
+  return (
+    <Page title="我新增的食物">
+      {foods.length ? <div class="card list">{foods.map((f) => (
+        <div class="row" key={f.id}><button class="row-text plain" onClick={() => open('food', { food: f })}><b>{f.name}</b><small>{portionText(f)}</small></button><button class="icon-btn" aria-label={`刪除 ${f.name}`} onClick={() => remove(f)}><Icon icon="trash" size={20} /></button></div>
+      ))}</div> : <p class="soft-text">還沒有。記一筆時找不到的食物，可以按「新增食物」自己加。</p>}
+      <p class="soft-text small">刪掉食物不會影響已經記好的紀錄。</p>
+    </Page>
+  )
+}

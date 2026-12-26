@@ -1,0 +1,309 @@
+// 好友功能的雲端存取，資料格式和 Android 版的 FriendsRepository、firebase/firestore.rules 一致。
+// 規則有欄位白名單：要新增欄位時，先改規則並發布，否則寫入會被拒。
+import { initializeApp } from 'firebase/app'
+import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, connectAuthEmulator, OAuthProvider, GoogleAuthProvider, onAuthStateChanged, signInWithCredential, signOut as authSignOut, deleteUser } from 'firebase/auth'
+import {
+  getFirestore, connectFirestoreEmulator, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, onSnapshot,
+  query, where, orderBy, limit, writeBatch, serverTimestamp, deleteField, arrayUnion,
+} from 'firebase/firestore'
+import { FIREBASE } from './config.js'
+import { epochDay, petLevel, streak, waterGoal, MAIN_MEALS, MASCOTS } from './domain.js'
+import { get, flag } from './store.js'
+
+const app = initializeApp(__EMULATOR__ ? { ...FIREBASE, apiKey: 'emulator' } : FIREBASE)
+const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] })
+const db = getFirestore(app)
+if (__EMULATOR__) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
+  connectFirestoreEmulator(db, '127.0.0.1', 8080)
+}
+
+export class FriendError extends Error {}
+const fail = (message) => { throw new FriendError(message) }
+/** 給使用者看的錯誤說明。 */
+export const explain = (e) => (e instanceof FriendError ? e.message
+  : e?.code === 'permission-denied' ? '沒有權限，可能已經不是好友了'
+    : /network|unavailable|offline/.test(e?.code ?? '') ? '網路好像不通，等一下再試' : '沒有成功，等一下再試')
+
+const users = (uid) => doc(db, 'users', uid)
+const me = () => auth.currentUser ?? fail('請先登入')
+const pairId = (a, b) => (a < b ? `${a}_${b}` : `${b}_${a}`)
+
+// ---- 畫面看的狀態 ----
+const EMPTY = { ready: false, uid: null, account: null, friends: [], incoming: [], outgoing: [], inbox: [], challenges: [], error: null }
+let state = EMPTY
+const watchers = new Set()
+const update = (patch) => { state = { ...state, ...patch }; watchers.forEach((f) => f(state)) }
+export const snapshot = () => state
+export function watch(f) { watchers.add(f); f(state); return () => watchers.delete(f) }
+
+let stops = []
+const friendStops = new Map()
+const stopAll = () => { [...stops, ...friendStops.values()].forEach((f) => f()); stops = []; friendStops.clear() }
+
+onAuthStateChanged(auth, (user) => {
+  stopAll()
+  flag.set('signedIn', user ? true : null)
+  state = EMPTY
+  update({ ready: true, uid: user?.uid ?? null })
+  if (user) listen(user)
+})
+
+function listen(user) {
+  const uid = user.uid
+  const onError = (e) => update({ error: explain(e) })
+  const watchQuery = (q, f) => stops.push(onSnapshot(q, f, onError))
+  stops.push(onSnapshot(users(uid), (s) => {
+    const before = state.account
+    update({ account: { name: user.displayName || '朋友', ...s.data({ serverTimestamps: 'estimate' }), uid }, error: null })
+    if (!before) publishSoon()
+  }, onError))
+
+  let links = []
+  const profiles = new Map()
+  const refresh = () => update({
+    friends: links.filter((l) => l.accepted).map((l) => ({ mascot: 'KAKA', petLevel: 1, ...profiles.get(l.uid), uid: l.uid, name: profiles.get(l.uid)?.name ?? l.name, linkId: l.id })),
+    incoming: links.filter((l) => !l.accepted && l.incoming),
+    outgoing: links.filter((l) => !l.accepted && !l.incoming),
+  })
+  watchQuery(query(collection(db, 'friendships'), where('members', 'array-contains', uid)), (s) => {
+    links = s.docs.map((d) => {
+      const f = d.data()
+      const other = f.members.find((m) => m !== uid)
+      return { id: d.id, uid: other, name: f.names?.[other] ?? '朋友', accepted: f.status === 'accepted', incoming: f.requester !== uid }
+    })
+    const accepted = new Set(links.filter((l) => l.accepted).map((l) => l.uid))
+    for (const [id, stop] of friendStops) if (!accepted.has(id)) { stop(); friendStops.delete(id); profiles.delete(id) }
+    for (const id of accepted) {
+      if (friendStops.has(id)) continue
+      // 剛解除好友時會先收到「沒有權限」，等好友清單更新就會消失。
+      friendStops.set(id, onSnapshot(users(id), (p) => { profiles.set(id, p.data()); refresh() }, () => { friendStops.delete(id) }))
+    }
+    refresh()
+  })
+  watchQuery(query(collection(db, 'users', uid, 'inbox'), orderBy('createdAt', 'desc'), limit(30)), (s) => {
+    const today = epochDay()
+    const hour = new Date().getHours()
+    update({
+      inbox: s.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }))
+        // 早安叫醒要到約好的早上 7 點才出現。
+        .filter((m) => m.type !== 'MORNING' || m.wakeDay == null || m.wakeDay < today || (m.wakeDay === today && hour >= 7)),
+    })
+  })
+  let known = ''
+  watchQuery(query(collection(db, 'challenges'), where('memberUids', 'array-contains', uid)), (s) => {
+    const challenges = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => b.startDay - a.startDay)
+    update({ challenges })
+    const ids = challenges.map((c) => c.id).sort().join()
+    if (ids !== known) { known = ids; publishSoon() }
+  })
+}
+
+// ---- 帳號 ----
+export async function signIn({ idToken, nonce }) {
+  const credential = __EMULATOR__ && !nonce
+    ? GoogleAuthProvider.credential(idToken)
+    : new OAuthProvider('google.com').credential({ idToken, rawNonce: nonce })
+  await signInWithCredential(auth, credential)
+  await ensureAccount()
+}
+export const signOut = () => authSignOut(auth)
+
+const CODE_CHARS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
+const newCode = () => {
+  let code = ''
+  while (code.length < 6) { const [b] = crypto.getRandomValues(new Uint8Array(1)); if (b < 248) code += CODE_CHARS[b % 31] }
+  return code
+}
+const validCode = (text) => { const c = text.toUpperCase().replace(/[\s-]/g, ''); return c.length === 6 && [...c].every((x) => CODE_CHARS.includes(x)) ? c : null }
+/** 從整段貼上的邀請訊息找出 6 碼代碼。 */
+export const findCode = (text) =>
+  validCode(text) ?? text.match(/[?&]add=([A-Za-z0-9]{6})/)?.[1]?.toUpperCase()
+  ?? [...text.matchAll(/(?<![A-Za-z0-9])[A-Za-z0-9]{3}[ -]?[A-Za-z0-9]{3}(?![A-Za-z0-9])/g)].map((m) => validCode(m[0])).filter(Boolean).at(-1) ?? null
+
+/** 第一次登入時建立公開資料與好友代碼。 */
+async function ensureAccount() {
+  const user = me()
+  const data = (await getDoc(users(user.uid))).data() ?? {}
+  const name = data.name ?? ((user.displayName || '朋友').slice(0, 20))
+  if (data.friendCode) return name
+  for (let i = 0; i < 5; i++) {
+    const code = newCode()
+    const ref = doc(db, 'friendCodes', code)
+    if ((await getDoc(ref)).exists()) continue
+    await setDoc(ref, { uid: user.uid, name })
+    await setDoc(users(user.uid), { name, friendCode: code }, { merge: true })
+    return name
+  }
+  return fail('好友代碼沒有產生成功，請再試一次')
+}
+
+export async function rename(text) {
+  const name = text.trim().slice(0, 20) || fail('名字不能空白')
+  const { uid } = me()
+  await setDoc(users(uid), { name }, { merge: true })
+  const code = state.account?.friendCode
+  if (code) await setDoc(doc(db, 'friendCodes', code), { uid, name })
+}
+
+// ---- 同步好友看得到的狀態 ----
+/**
+ * 同一個 Google 帳號也在用 Android 版時，手機 App 的紀錄才是完整的，網頁版不去蓋掉它。
+ * 網頁寫入時 updatedAt 與 webAt 會是同一個時間；updatedAt 比較新就表示是 App 寫的。
+ */
+export function appOwnsStatus(account) {
+  const at = account?.updatedAt?.toMillis?.()
+  if (!at || at <= (account.webAt?.toMillis?.() ?? 0)) return false
+  return Date.now() - at < 7 * 86_400_000
+}
+
+let timer
+export function publishSoon() { clearTimeout(timer); timer = setTimeout(() => publish().catch(() => {}), 1500) }
+
+async function publish() {
+  const { account, uid } = state
+  const profile = get('profile')
+  if (!uid || !account || !profile || appOwnsStatus(account)) return
+  const today = epochDay()
+  const diary = get('diary')
+  const days = new Set(diary.map((e) => e.day))
+  const waterDone = (get('water')[today] ?? 0) >= waterGoal(profile.weightKg)
+  const { mascot } = get('pet')
+  const status = account.paused ? { mascot } : {
+    mascot,
+    petLevel: petLevel(days.size).level,
+    streak: streak(days, today),
+    lastLoggedDay: days.size ? Math.max(...days) : deleteField(),
+    ...(waterDone ? { waterDoneDay: today } : {}),
+  }
+  const key = JSON.stringify([uid, account.paused, mascot, days.size, Math.max(0, ...days), waterDone, today])
+  if (flag.get('published') !== key) {
+    await setDoc(users(uid), { ...status, updatedAt: serverTimestamp(), webAt: serverTimestamp() }, { merge: true })
+    flag.set('published', key)
+  }
+  if (state.uid === uid) await syncChallenges(uid, days, waterDone, new Set(diary.filter((e) => e.day === today).map((e) => e.meal)), today)
+}
+
+async function syncChallenges(uid, loggedDays, waterDone, meals, today) {
+  for (const c of state.challenges) {
+    if (today < c.startDay || today >= c.startDay + c.days) continue
+    const mine = new Set(c.progress?.[uid] ?? [])
+    const done = c.type === 'LOG' ? [...loggedDays].filter((d) => d >= c.startDay && d < c.startDay + c.days)
+      : (c.type === 'WATER' && waterDone) || (c.type === 'MEALS' && MAIN_MEALS.every((m) => meals.has(m))) || (c.type === 'BREAKFAST' && meals.has('BREAKFAST')) ? [today] : []
+    const added = done.filter((d) => !mine.has(d))
+    if (added.length) await updateDoc(doc(db, 'challenges', c.id), { [`progress.${uid}`]: arrayUnion(...added) })
+  }
+}
+
+const SHARED = ['streak', 'lastLoggedDay', 'waterDoneDay', 'petLevel', 'mood', 'moodDay', 'meals', 'mealsDay', 'answer', 'answerDay', 'weekGoal', 'weekGoalDay', 'questsDay', 'badge', 'badgeDay', 'birthday']
+/** 暫停分享：清掉好友看得到的進度，只留名稱與夥伴。生日先收在手機裡，恢復時放回去。 */
+export async function setPaused(paused) {
+  const { uid } = me()
+  const birthday = state.account?.birthday
+  if (paused && birthday) flag.set(`birthday.${uid}`, birthday)
+  const kept = flag.get(`birthday.${uid}`)
+  await setDoc(users(uid), paused
+    ? { paused: true, ...Object.fromEntries(SHARED.map((k) => [k, deleteField()])) }
+    : { paused: false, ...(kept ? { birthday: kept } : {}) }, { merge: true })
+  if (!paused) flag.set(`birthday.${uid}`, null)
+  flag.set('published', null)
+  publishSoon()
+}
+
+// ---- 好友 ----
+export async function addFriend(text) {
+  const { uid } = me()
+  const code = findCode(text) ?? fail('代碼是 6 碼英數字，再確認一下')
+  const target = (await getDoc(doc(db, 'friendCodes', code))).data() ?? fail('找不到這個代碼')
+  if (target.uid === uid) fail('這是你自己的代碼')
+  const link = [...state.friends, ...state.incoming, ...state.outgoing].find((l) => l.uid === target.uid)
+  if (link) fail(state.friends.includes(link) ? '你們已經是好友了' : state.incoming.includes(link) ? `${target.name} 已經邀請你了，按「接受」就好` : '已經送過邀請了，等對方接受')
+  const name = await ensureAccount()
+  await setDoc(doc(db, 'friendships', pairId(uid, target.uid)), {
+    members: [uid, target.uid].sort(), requester: uid, status: 'pending', names: { [uid]: name, [target.uid]: target.name }, createdAt: serverTimestamp(),
+  })
+  return target.name
+}
+export const accept = (id) => updateDoc(doc(db, 'friendships', id), { status: 'accepted', since: serverTimestamp() })
+export const removeLink = (id) => deleteDoc(doc(db, 'friendships', id))
+
+const sentKey = (uid) => `sent.${uid}`
+/** 每種互動對同一個人一天限送一次。 */
+export const sentToday = (friendUid, type) => flag.get(sentKey(state.uid))?.[`${friendUid}/${type}`] === epochDay()
+export async function send(friendUid, type, extra = {}) {
+  const { uid } = me()
+  if (sentToday(friendUid, type)) fail('今天已經送過了，明天再來')
+  const fromName = state.account?.name ?? (await ensureAccount())
+  await addDoc(collection(db, 'users', friendUid, 'inbox'), {
+    from: uid, fromName, fromMascot: get('pet').mascot, type, createdAt: serverTimestamp(), read: false, ...extra,
+  })
+  const today = epochDay()
+  const log = Object.entries(flag.get(sentKey(uid)) ?? {}).filter(([, d]) => d === today)
+  flag.set(sentKey(uid), { ...Object.fromEntries(log), [`${friendUid}/${type}`]: today })
+  update({})
+}
+export async function markInboxRead() {
+  const { uid } = me()
+  const unread = state.inbox.filter((m) => !m.read)
+  if (!unread.length) return
+  const batch = writeBatch(db)
+  unread.forEach((m) => batch.update(doc(db, 'users', uid, 'inbox', m.id), { read: true }))
+  await batch.commit()
+}
+
+// ---- 聊天 ----
+export function watchMessages(friendUid, f, onError) {
+  const { uid } = me()
+  const q = query(collection(db, 'friendships', pairId(uid, friendUid), 'messages'), orderBy('createdAt', 'desc'), limit(50))
+  return onSnapshot(q, (s) => f(s.docs.map((d) => {
+    const m = d.data({ serverTimestamps: 'estimate' })
+    return { id: d.id, mine: m.from === uid, text: m.text, at: m.createdAt?.toDate() ?? new Date() }
+  }).reverse()), (e) => onError(explain(e)))
+}
+export async function sendMessage(friendUid, text) {
+  const { uid } = me()
+  const clean = text.trim().slice(0, 200)
+  if (clean) await addDoc(collection(db, 'friendships', pairId(uid, friendUid), 'messages'), { from: uid, text: clean, createdAt: serverTimestamp() })
+}
+export const deleteMessage = (friendUid, id) => deleteDoc(doc(db, 'friendships', pairId(me().uid, friendUid), 'messages', id))
+
+// ---- 挑戰 ----
+export async function createChallenge(type, days, friends) {
+  const { uid } = me()
+  if (!friends.length) fail('至少選一位好友')
+  const name = state.account?.name ?? (await ensureAccount())
+  const uids = [uid, ...friends.map((f) => f.uid)]
+  await addDoc(collection(db, 'challenges'), {
+    type, startDay: epochDay(), days, owner: uid, memberUids: uids,
+    names: { [uid]: name, ...Object.fromEntries(friends.map((f) => [f.uid, f.name])) },
+    progress: Object.fromEntries(uids.map((u) => [u, []])), note: '', createdAt: serverTimestamp(),
+  })
+}
+export const deleteChallenge = (id) => deleteDoc(doc(db, 'challenges', id))
+
+/** 刪除雲端上所有屬於我的好友資料，最後登出。中途失敗可以再按一次。 */
+export async function deleteCloudData() {
+  const user = me()
+  const { uid } = user
+  clearTimeout(timer)
+  const links = await getDocs(query(collection(db, 'friendships'), where('members', 'array-contains', uid)))
+  for (const f of links.docs) {
+    if (f.data().status === 'accepted') {
+      const mine = await getDocs(query(collection(f.ref, 'messages'), where('from', '==', uid)))
+      for (const m of mine.docs) await deleteDoc(m.ref)
+    }
+    await deleteDoc(f.ref)
+  }
+  const owned = await getDocs(query(collection(db, 'challenges'), where('owner', '==', uid), where('memberUids', 'array-contains', uid)))
+  for (const c of owned.docs) await deleteDoc(c.ref)
+  for (const m of (await getDocs(collection(db, 'users', uid, 'inbox'))).docs) await deleteDoc(m.ref)
+  const code = (await getDoc(users(uid))).data()?.friendCode
+  if (code) await deleteDoc(doc(db, 'friendCodes', code))
+  await deleteDoc(users(uid))
+  flag.set('published', null)
+  // 登入太久時 Firebase 不讓刪帳號本身；上面的資料已經刪完，登出就好。
+  await deleteUser(user).catch(() => {})
+  await signOut()
+}
+
+export const mascotOf = (key) => (key in MASCOTS ? key : 'KAKA')

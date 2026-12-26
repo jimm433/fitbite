@@ -1,0 +1,93 @@
+// 使用者的紀錄只存在這支手機的瀏覽器裡（localStorage），體重與熱量不會上傳。
+import { useEffect, useState } from 'preact/hooks'
+
+const PREFIX = 'fitbite.'
+const DEFAULTS = {
+  profile: null,
+  diet: { type: 'ANY', avoid: [], dislikes: [] },
+  diary: [],
+  water: {},
+  weights: {},
+  foods: [],
+  pet: { mascot: 'KAKA', pixel: true, days: [] },
+  settings: { theme: 'auto', installSeen: false },
+}
+export const BACKUP_KEYS = Object.keys(DEFAULTS)
+
+const cache = {}
+const listeners = new Set()
+
+function read(key) {
+  try {
+    const text = localStorage.getItem(PREFIX + key)
+    return text == null ? DEFAULTS[key] : JSON.parse(text)
+  } catch {
+    return DEFAULTS[key]
+  }
+}
+export const get = (key) => (key in cache ? cache[key] : (cache[key] = read(key)))
+
+/** [value] 可以是新值，或 (舊值) => 新值。存不進去（空間滿了）時丟出錯誤，不假裝成功。 */
+export function set(key, value) {
+  // 先重讀，別的分頁剛寫的才不會被蓋掉。
+  const next = typeof value === 'function' ? value(read(key)) : value
+  localStorage.setItem(PREFIX + key, JSON.stringify(next))
+  cache[key] = next
+  listeners.forEach((f) => f())
+}
+export function subscribe(f) { listeners.add(f); return () => listeners.delete(f) }
+
+/** 畫面用：任何資料變動就重畫。 */
+export function useStore() {
+  const [, tick] = useState(0)
+  useEffect(() => subscribe(() => tick((n) => n + 1)), [])
+  return get
+}
+window.addEventListener('storage', (e) => {
+  if (!e.key?.startsWith(PREFIX)) return
+  delete cache[e.key.slice(PREFIX.length)]
+  listeners.forEach((f) => f())
+})
+
+// ---- 本機的小標記（不進備份） ----
+export const flag = {
+  get: (key) => { try { return JSON.parse(localStorage.getItem(`${PREFIX}flag.${key}`)) } catch { return null } },
+  set: (key, value) => (value == null ? localStorage.removeItem(`${PREFIX}flag.${key}`) : localStorage.setItem(`${PREFIX}flag.${key}`, JSON.stringify(value))),
+}
+
+// ---- 備份 ----
+export const exportBackup = () =>
+  JSON.stringify({ app: 'fitbite-web', version: 1, savedAt: new Date().toISOString(), data: Object.fromEntries(BACKUP_KEYS.map((k) => [k, get(k)])) })
+
+const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v)
+const finite = (v) => typeof v === 'number' && Number.isFinite(v)
+/** 檢查備份檔內容，格式不對就整份不還原。 */
+export function parseBackup(text) {
+  let file
+  try { file = JSON.parse(text) } catch { throw new Error('這個檔案不是 FitBite 網頁版的備份') }
+  if (file?.app !== 'fitbite-web' || !isObject(file.data)) throw new Error('這個檔案不是 FitBite 網頁版的備份')
+  const d = file.data
+  const ok = (d.profile === null || (isObject(d.profile) && finite(d.profile.weightKg) && finite(d.profile.heightCm) && finite(d.profile.birthYear)))
+    && Array.isArray(d.diary) && d.diary.every((e) => finite(e?.day) && finite(e.kcal) && typeof e.name === 'string' && typeof e.meal === 'string')
+    && Array.isArray(d.foods) && d.foods.every((f) => finite(f?.kcal) && typeof f.name === 'string' && typeof f.id === 'string')
+    && isObject(d.water) && Object.values(d.water).every(finite)
+    && isObject(d.weights) && Object.values(d.weights).every(finite)
+    && isObject(d.diet) && Array.isArray(d.diet.avoid) && Array.isArray(d.diet.dislikes)
+    && isObject(d.pet) && Array.isArray(d.pet.days) && isObject(d.settings)
+  if (!ok) throw new Error('備份檔的內容不完整，沒有還原')
+  return d
+}
+export function restoreBackup(data) {
+  const before = Object.fromEntries(BACKUP_KEYS.map((k) => [k, get(k)]))
+  try {
+    BACKUP_KEYS.forEach((k) => set(k, data[k]))
+  } catch (e) {
+    BACKUP_KEYS.forEach((k) => set(k, before[k]))
+    throw e
+  }
+}
+export function eraseAll() {
+  Object.keys(localStorage).filter((k) => k.startsWith(PREFIX)).forEach((k) => localStorage.removeItem(k))
+  BACKUP_KEYS.forEach((k) => delete cache[k])
+  listeners.forEach((f) => f())
+}
