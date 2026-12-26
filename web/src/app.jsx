@@ -80,7 +80,7 @@ render(<App />, document.getElementById('app'))
 
 if (signIn) {
   goTab('friends')
-  if (signIn.error) setTimeout(() => notice(signIn.error))
+  if (signIn.error) notice(signIn.error)
   else {
     loadCloud().then(async (c) => {
       try { await c.signIn(signIn); dispatchEvent(new Event('fitbite-signed-in')); notice('登入好了') } catch (e) { notice(c.explain(e)) }

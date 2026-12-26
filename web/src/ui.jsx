@@ -36,12 +36,13 @@ addEventListener('popstate', (e) => {
 })
 
 // ---- 小提示 ----
-let notify = () => {}
+let pending = null
+let notify = (n) => { pending = n } // 畫面還沒準備好時先留著
 /** 下方的小提示；給 [undo] 就會有「復原」。 */
 export const notice = (text, undo) => notify({ text, undo, id: Math.random() })
 export function NoticeHost() {
   const [n, setN] = useState(null)
-  useEffect(() => { notify = setN }, [])
+  useEffect(() => { notify = setN; if (pending) { setN(pending); pending = null } }, [])
   useEffect(() => {
     if (!n) return
     const t = setTimeout(() => setN(null), n.undo ? 6000 : 3500)
