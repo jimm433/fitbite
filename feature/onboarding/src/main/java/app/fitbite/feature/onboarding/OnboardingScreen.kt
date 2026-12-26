@@ -176,10 +176,18 @@ fun OnboardingScreen(
                 SectionLabel("目標")
                 SegmentedSelector(
                     options = listOf(GoalType.LOSE to "減重", GoalType.MAINTAIN to "維持", GoalType.GAIN to "增重"),
-                    selected = if (state.weightGoalRestricted) GoalType.MAINTAIN else state.goalType,
+                    selected = if (state.weightGoalRestricted || state.isMinor) GoalType.MAINTAIN else state.goalType,
                     onSelect = { v -> onChange { it.copy(goalType = v) } },
-                    enabled = !state.weightGoalRestricted,
+                    enabled = !state.weightGoalRestricted && !state.isMinor,
                 )
+                val note = when {
+                    state.isMinor -> "未滿 18 歲還在長大，先不設定減重或增重。"
+                    state.alreadyLight -> "你現在的體重已經偏輕，建議選「維持」或「增重」。"
+                    else -> null
+                }
+                if (note != null) {
+                    Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 ToggleRow(
                     title = "我目前懷孕或哺乳中",
                     description = "只記錄飲食，不設定減重或增重目標",
@@ -262,9 +270,9 @@ fun OnboardingScreen(
                     onClick = onSave,
                     enabled = state.isValid,
                 )
-                if (!state.isValid) {
+                state.problem?.let { problem ->
                     Text(
-                        text = "填完出生年、身高與體重即可開始",
+                        text = problem,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp),

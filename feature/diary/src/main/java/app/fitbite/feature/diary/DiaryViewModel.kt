@@ -153,7 +153,7 @@ class DiaryViewModel(
     val topFoods: StateFlow<List<TopFoods.Item>> = combine(date, reportLength, diary.changes) { d, len, _ -> d to len }
         .mapLatest { (d, len) ->
             val end = d.toEpochDay()
-            TopFoods.of(diary.all(), end - (len - 1), end)
+            TopFoods.of(diary.between(end - (len - 1), end), end - (len - 1), end)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -164,7 +164,7 @@ class DiaryViewModel(
         .mapLatest { (d, len, settings) ->
             val goal = settings?.let { NutritionCalculator.dailyTarget(it.toUserProfile(Year.now().value)) } ?: return@mapLatest null
             val end = d.toEpochDay()
-            NutritionReport.of(diary.all(), end - (len - 1), end, goal, DayClock.today().toEpochDay())
+            NutritionReport.of(diary.between(end - (len - 1), end), end - (len - 1), end, goal, DayClock.today().toEpochDay())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -187,7 +187,7 @@ class DiaryViewModel(
     val spending: StateFlow<Spending.Summary?> = combine(date, reportLength, diary.changes, budget.daily) { d, len, _, b ->
         Triple(d.toEpochDay(), len, b)
     }
-        .mapLatest { (end, len, b) -> Spending.of(diary.all(), end - (len - 1), end, b) }
+        .mapLatest { (end, len, b) -> Spending.of(diary.between(end - (len - 1), end), end - (len - 1), end, b) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private suspend fun servingFoods(entries: List<DiaryEntry>): Map<String, Food> {

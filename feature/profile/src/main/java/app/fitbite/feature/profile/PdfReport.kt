@@ -43,7 +43,7 @@ internal object PdfReport {
     suspend fun shareIntent(context: Context, length: Int): Intent = withContext(Dispatchers.IO) {
         val end = DayClock.today().toEpochDay()
         val start = end - (length - 1)
-        val entries = DiaryRepository.getInstance(context).all().filter { it.epochDay in start..end }
+        val entries = DiaryRepository.getInstance(context).between(start, end)
         val byDay = entries.groupBy { it.epochDay }
         val weights = WeightRepository.getInstance(context).history(start).first().filter { it.epochDay <= end }.sortedBy { it.epochDay }
         val metrics = BodyMetricRepository.getInstance(context).history(start).first()

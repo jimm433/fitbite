@@ -3,6 +3,7 @@ package app.fitbite.feature.health
 import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
+import androidx.health.connect.client.aggregate.AggregateMetric
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.BodyFatRecord
@@ -16,6 +17,7 @@ import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
+import kotlinx.coroutines.CancellationException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.Period
@@ -45,11 +47,15 @@ sealed interface HealthState {
     /** 手機沒有 Health Connect（或版本太舊需要更新）。 */
     data object Unavailable : HealthState
     data object NeedsPermission : HealthState
+    /** 有授權但這次讀取失敗（服務忙碌或剛更新），再試一次通常就好。 */
+    data object Failed : HealthState
     data class Connected(val today: HealthToday) : HealthState
 }
 
 /** 讀取健康資料；寫入在 [HealthWriter]。Samsung Health 需在其設定中開啟與 Health Connect 同步。 */
 class HealthRepository(private val context: Context) {
+
+    private val stepsPermission = HealthPermission.getReadPermission(StepsRecord::class)
 
     val permissions: Set<String> = setOf(
         HealthPermission.getReadPermission(StepsRecord::class),
@@ -70,70 +76,98 @@ class HealthRepository(private val context: Context) {
 
     fun permissionContract() = PermissionController.createRequestPermissionResultContract()
 
-    suspend fun load(): HealthState {
+    /** 讀今天的資料；失敗時回傳 [HealthState.Failed]，不會丟例外。 */
+    suspend fun load(): HealthState = try {
+        read()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        HealthState.Failed
+    }
+
+    /** 寫回需要的權限還在不在。 */
+    suspend fun canWrite(): Boolean = optional {
+        HealthConnectClient.getSdkStatus(context) == HealthConnectClient.SDK_AVAILABLE &&
+            HealthConnectClient.getOrCreate(context).permissionController.getGrantedPermissions().containsAll(HealthWriter.permissions)
+    } ?: false
+
+    /** 其中一項讀不到時當成沒有，不要連步數都看不到。 */
+    private suspend fun <T> optional(block: suspend () -> T): T? = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
+    private suspend fun read(): HealthState {
         if (HealthConnectClient.getSdkStatus(context) != HealthConnectClient.SDK_AVAILABLE) {
             return HealthState.Unavailable
         }
         val client = HealthConnectClient.getOrCreate(context)
         val granted = client.permissionController.getGrantedPermissions()
-        if (!granted.containsAll(permissions)) return HealthState.NeedsPermission
+        // 步數是最基本的；熱量、體重沒授權就只是不顯示。
+        if (stepsPermission !in granted) return HealthState.NeedsPermission
 
         val zone = ZoneId.systemDefault()
         val start = LocalDate.now().atStartOfDay(zone).toInstant()
         val now = Instant.now()
         fun can(permission: String) = permission in granted
-        val totals = client.aggregate(
-            AggregateRequest(
-                metrics = buildSet {
-                    add(StepsRecord.COUNT_TOTAL)
-                    add(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL)
-                    if (can(HealthPermission.getReadPermission(ExerciseSessionRecord::class))) add(ExerciseSessionRecord.EXERCISE_DURATION_TOTAL)
-                    if (can(HealthPermission.getReadPermission(DistanceRecord::class))) add(DistanceRecord.DISTANCE_TOTAL)
-                    if (can(HealthPermission.getReadPermission(HeartRateRecord::class))) add(HeartRateRecord.BPM_AVG)
-                },
-                timeRangeFilter = TimeRangeFilter.between(start, now),
-            ),
-        )
-        val weightRecord = client.readRecords(
-            ReadRecordsRequest(
-                recordType = WeightRecord::class,
-                timeRangeFilter = TimeRangeFilter.between(now.minus(90, ChronoUnit.DAYS), now),
-                ascendingOrder = false,
-                pageSize = 1,
-            ),
-        ).records.firstOrNull()
+        val range = TimeRangeFilter.between(start, now)
+        val steps = client.aggregate(AggregateRequest(setOf(StepsRecord.COUNT_TOTAL), range))
+        val extraMetrics = buildSet<AggregateMetric<*>> {
+            if (can(HealthPermission.getReadPermission(ActiveCaloriesBurnedRecord::class))) add(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL)
+            if (can(HealthPermission.getReadPermission(ExerciseSessionRecord::class))) add(ExerciseSessionRecord.EXERCISE_DURATION_TOTAL)
+            if (can(HealthPermission.getReadPermission(DistanceRecord::class))) add(DistanceRecord.DISTANCE_TOTAL)
+            if (can(HealthPermission.getReadPermission(HeartRateRecord::class))) add(HeartRateRecord.BPM_AVG)
+        }
+        val totals = if (extraMetrics.isEmpty()) null else optional { client.aggregate(AggregateRequest(extraMetrics, range)) }
+        val weightRecord = if (!can(HealthPermission.getReadPermission(WeightRecord::class))) null else optional {
+            client.readRecords(
+                ReadRecordsRequest(
+                    recordType = WeightRecord::class,
+                    timeRangeFilter = TimeRangeFilter.between(now.minus(90, ChronoUnit.DAYS), now),
+                    ascendingOrder = false,
+                    pageSize = 1,
+                ),
+            ).records.firstOrNull()
+        }
         val weight = weightRecord?.weight?.inKilograms
         val weightDay = weightRecord?.time?.atZone(zone)?.toLocalDate()?.toEpochDay()
 
-        val bodyFat = if (!can(HealthPermission.getReadPermission(BodyFatRecord::class))) null else client.readRecords(
-            ReadRecordsRequest(
-                recordType = BodyFatRecord::class,
-                timeRangeFilter = TimeRangeFilter.between(now.minus(90, ChronoUnit.DAYS), now),
-                ascendingOrder = false,
-                pageSize = 1,
-            ),
-        ).records.firstOrNull()?.percentage?.value
+        val bodyFat = if (!can(HealthPermission.getReadPermission(BodyFatRecord::class))) null else optional {
+            client.readRecords(
+                ReadRecordsRequest(
+                    recordType = BodyFatRecord::class,
+                    timeRangeFilter = TimeRangeFilter.between(now.minus(90, ChronoUnit.DAYS), now),
+                    ascendingOrder = false,
+                    pageSize = 1,
+                ),
+            ).records.firstOrNull()?.percentage?.value
+        }
         // 從昨天傍晚 6 點算起，跨午夜的睡眠才完整。
-        val sleep = if (!can(HealthPermission.getReadPermission(SleepSessionRecord::class))) null else client.aggregate(
-            AggregateRequest(
-                metrics = setOf(SleepSessionRecord.SLEEP_DURATION_TOTAL),
-                timeRangeFilter = TimeRangeFilter.between(start.minus(6, ChronoUnit.HOURS), now),
-            ),
-        )[SleepSessionRecord.SLEEP_DURATION_TOTAL]
+        val sleep = if (!can(HealthPermission.getReadPermission(SleepSessionRecord::class))) null else optional {
+            client.aggregate(
+                AggregateRequest(
+                    metrics = setOf(SleepSessionRecord.SLEEP_DURATION_TOTAL),
+                    timeRangeFilter = TimeRangeFilter.between(start.minus(6, ChronoUnit.HOURS), now),
+                ),
+            )[SleepSessionRecord.SLEEP_DURATION_TOTAL]
+        }
 
         HealthSettings.getInstance(context).markRead()
         return HealthState.Connected(
             HealthToday(
-                steps = totals[StepsRecord.COUNT_TOTAL] ?: 0L,
-                activeKcal = totals[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories?.toInt() ?: 0,
+                steps = steps[StepsRecord.COUNT_TOTAL] ?: 0L,
+                activeKcal = totals?.get(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL)?.inKilocalories?.toInt() ?: 0,
                 latestWeightKg = weight,
                 latestWeightDay = weightDay,
                 bodyFatPercent = bodyFat,
                 sleepMinutes = sleep?.toMinutes()?.toInt()?.takeIf { it > 0 },
-                exerciseMinutes = totals[ExerciseSessionRecord.EXERCISE_DURATION_TOTAL]?.toMinutes()?.toInt()?.takeIf { it > 0 },
-                distanceKm = totals[DistanceRecord.DISTANCE_TOTAL]?.inKilometers?.takeIf { it > 0 },
-                averageBpm = totals[HeartRateRecord.BPM_AVG]?.toInt()?.takeIf { it > 0 },
-                canGrantMore = !granted.containsAll(optionalPermissions),
+                exerciseMinutes = totals?.get(ExerciseSessionRecord.EXERCISE_DURATION_TOTAL)?.toMinutes()?.toInt()?.takeIf { it > 0 },
+                distanceKm = totals?.get(DistanceRecord.DISTANCE_TOTAL)?.inKilometers?.takeIf { it > 0 },
+                averageBpm = totals?.get(HeartRateRecord.BPM_AVG)?.toInt()?.takeIf { it > 0 },
+                canGrantMore = !granted.containsAll(allPermissions),
             ),
         )
     }

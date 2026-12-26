@@ -88,47 +88,54 @@ class BoardWidget : GlanceAppWidget() {
                         .padding(16.dp)
                         .clickable(actionStartActivity(open)),
                 ) {
-                    Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            provider = data.mascotImage(),
-                            contentDescription = "${data.mascot.nameZh}正在${data.action.labelZh}",
-                            modifier = GlanceModifier.size(76.dp),
-                        )
-                        Spacer(GlanceModifier.width(10.dp))
-                        Column(modifier = GlanceModifier.defaultWeight()) {
-                            Soft(data.kcalLabel)
-                            Text(
-                                text = data.kcalNumber,
-                                style = TextStyle(color = WidgetInk, fontSize = 30.sp, fontWeight = FontWeight.Medium),
-                                maxLines = 1,
+                    // Glance 每一層最多放 10 個，超過的會直接不見，所以分成幾塊。
+                    Column(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
+                        Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Image(
+                                provider = data.mascotImage(),
+                                contentDescription = "${data.mascot.nameZh}正在${data.action.labelZh}",
+                                modifier = GlanceModifier.size(76.dp),
                             )
-                            Soft(data.message)
+                            Spacer(GlanceModifier.width(10.dp))
+                            Column(modifier = GlanceModifier.defaultWeight()) {
+                                Soft(data.kcalLabel)
+                                Text(
+                                    text = data.kcalNumber,
+                                    style = TextStyle(color = WidgetInk, fontSize = 30.sp, fontWeight = FontWeight.Medium),
+                                    maxLines = 1,
+                                )
+                                Soft(data.message, maxLines = 2)
+                            }
+                        }
+                        Column(modifier = GlanceModifier.fillMaxWidth()) {
+                            Spacer(GlanceModifier.height(10.dp))
+                            if (!data.privacy) {
+                                Bar(data.kcalProgress)
+                                Spacer(GlanceModifier.height(10.dp))
+                                Row(modifier = GlanceModifier.fillMaxWidth()) {
+                                    MacroCell("蛋白質", data.consumed.proteinG, data.targetProtein, GlanceModifier.defaultWeight())
+                                    MacroCell("碳水", data.consumed.carbG, data.targetCarb, GlanceModifier.defaultWeight())
+                                    MacroCell("脂肪", data.consumed.fatG, data.targetFat, GlanceModifier.defaultWeight())
+                                }
+                                Spacer(GlanceModifier.height(10.dp))
+                            }
+                        }
+                        Column(modifier = GlanceModifier.fillMaxWidth()) {
+                            Soft("喝水 %,d / %,d ml".format(data.waterMl, data.waterGoalMl))
+                            Spacer(GlanceModifier.height(4.dp))
+                            Bar((data.waterMl.toFloat() / data.waterGoalMl).coerceIn(0f, 1f))
+                            if (data.quests.isNotEmpty()) {
+                                Spacer(GlanceModifier.height(10.dp))
+                                Soft(DailyQuests.headline(data.quests))
+                                Text(
+                                    text = data.quests.joinToString("　") { (if (it.done) "✓ " else "○ ") + it.title },
+                                    style = TextStyle(color = WidgetInk, fontSize = 13.sp),
+                                    maxLines = 2,
+                                )
+                            }
                         }
                     }
-                    Spacer(GlanceModifier.height(10.dp))
-                    if (!data.privacy) {
-                        Bar(data.kcalProgress)
-                        Spacer(GlanceModifier.height(10.dp))
-                        Row(modifier = GlanceModifier.fillMaxWidth()) {
-                            MacroCell("蛋白質", data.consumed.proteinG, data.targetProtein, GlanceModifier.defaultWeight())
-                            MacroCell("碳水", data.consumed.carbG, data.targetCarb, GlanceModifier.defaultWeight())
-                            MacroCell("脂肪", data.consumed.fatG, data.targetFat, GlanceModifier.defaultWeight())
-                        }
-                        Spacer(GlanceModifier.height(10.dp))
-                    }
-                    Soft("喝水 %,d / %,d ml".format(data.waterMl, data.waterGoalMl))
-                    Spacer(GlanceModifier.height(4.dp))
-                    Bar((data.waterMl.toFloat() / data.waterGoalMl).coerceIn(0f, 1f))
-                    if (data.quests.isNotEmpty()) {
-                        Spacer(GlanceModifier.height(10.dp))
-                        Soft(DailyQuests.headline(data.quests))
-                        Text(
-                            text = data.quests.joinToString("　") { (if (it.done) "✓ " else "○ ") + it.title },
-                            style = TextStyle(color = WidgetInk, fontSize = 13.sp),
-                            maxLines = 2,
-                        )
-                    }
-                    Spacer(GlanceModifier.defaultWeight())
+                    Spacer(GlanceModifier.height(8.dp))
                     Row(modifier = GlanceModifier.fillMaxWidth()) {
                         Button("搜尋食物", true, actionStartActivity(search), GlanceModifier.defaultWeight())
                         Spacer(GlanceModifier.width(8.dp))
@@ -161,8 +168,8 @@ class BoardWidgetReceiver : GlanceAppWidgetReceiver() {
 }
 
 @Composable
-private fun Soft(text: String) {
-    Text(text = text, style = TextStyle(color = WidgetInkSoft, fontSize = 12.sp), maxLines = 1)
+private fun Soft(text: String, maxLines: Int = 1) {
+    Text(text = text, style = TextStyle(color = WidgetInkSoft, fontSize = 12.sp), maxLines = maxLines)
 }
 
 @Composable

@@ -37,6 +37,8 @@ import app.fitbite.core.model.Food
 import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.NutritionTarget
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
@@ -150,7 +152,7 @@ class DashboardViewModel(
     /** 今天和前 3 天吃過的食物，推薦時盡量不重複。 */
     private val recentIds = combine(clock.map { it.first }.distinctUntilChanged(), diary.changes) { day, _ -> day }
         .mapLatest { day ->
-            (day - 3..day).flatMap { d -> diary.entriesFor(d).first().mapNotNull { it.foodId } }.toSet()
+            diary.between(day - 3, day).mapNotNull { it.foodId }.toSet()
         }
 
     private val mealInputs = combine(
@@ -212,7 +214,7 @@ class DashboardViewModel(
         repository.profile.filterNotNull().map { Hydration.goalMl(it.weightKg) }.distinctUntilChanged(),
     ) { day, _, goal -> day to goal }
         .mapLatest { (day, goal) ->
-            val done = (day - 60..day).filter { water.mlFor(it).first() >= goal }.toSet()
+            val done = water.range(day - 60, day).first().filterValues { it >= goal }.keys
             Hydration.streak(done, day)
         }
 
@@ -224,7 +226,7 @@ class DashboardViewModel(
         weights.history(0),
         advice.state,
     ) { day, settings, _, history, handled ->
-        val byDay = (day - 14 until day).associateWith { diary.entriesFor(it).first() }.filterValues { it.isNotEmpty() }
+        val byDay = diary.between(day - 14, day - 1).groupBy { it.epochDay }
         val kcal = byDay.mapValues { (_, entries) -> entries.sumOf { it.kcal } }
         val year = Year.now().value
         val adjust = TargetAdjust.propose(settings, year, history.map { it.epochDay to it.kg }, kcal, day, handled.adjustDay)
@@ -262,7 +264,8 @@ class DashboardViewModel(
             hour = hour,
             waterGoalMl = Hydration.goalMl(settings.weightKg),
         )
-    }.combine(combine(mealInputs, todayMeals, todayPlan, ::Triple)) { state, (input, meals, planned) ->
+    }.combine(combine(mealInputs.orAfterWait(null), todayMeals, todayPlan, ::Triple)) { state, (input, meals, planned) ->
+        if (input == null) return@combine state
         val next = NextMeal.plan(
             candidates = input.candidates,
             remainingKcal = state.target.kcal - state.consumedKcal,
@@ -280,11 +283,11 @@ class DashboardViewModel(
             planned = planned.firstOrNull { it.slot.meal == next.meal && !it.done },
         )
     }.combine(todayWater) { state, ml -> state.copy(waterMl = ml) }
-        .combine(yesterday) { state, line -> state.copy(yesterdayLine = line) }
-        .combine(waterStreak) { state, days -> state.copy(waterStreak = days) }
+        .combine(yesterday.orAfterWait(null)) { state, line -> state.copy(yesterdayLine = line) }
+        .combine(waterStreak.orAfterWait(0)) { state, days -> state.copy(waterStreak = days) }
         .combine(todayMeals) { state, meals -> state.copy(entriesByMeal = meals) }
         .combine(bond) { state, (days, petted) -> state.copy(petDays = days, pettedToday = petted) }
-        .combine(healthAdvice) { state, (adjust, low) -> state.copy(adjust = adjust, lowIntakeKcal = low) }
+        .combine(healthAdvice.orAfterWait(null to null)) { state, (adjust, low) -> state.copy(adjust = adjust, lowIntakeKcal = low) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** 同意或略過目標調整；兩種都一週後才會再問。 */
@@ -361,3 +364,20 @@ class DashboardViewModel(
         }
     }
 }
+
+/**
+ * 等超過 [WAIT_MS] 還沒有資料就先給 [fallback]，讓首頁先出現；真的資料到了再補上。
+ * 例如剛安裝或更新食物資料時，要先花幾秒匯入。
+ */
+internal fun <T> Flow<T>.orAfterWait(fallback: T): Flow<T> = channelFlow {
+    val waiting = launch {
+        delay(WAIT_MS)
+        send(fallback)
+    }
+    collect {
+        waiting.cancel()
+        send(it)
+    }
+}
+
+private const val WAIT_MS = 300L

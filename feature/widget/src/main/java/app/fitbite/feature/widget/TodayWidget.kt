@@ -174,7 +174,11 @@ private fun Progress(progress: Float) {
 @Composable
 private fun Caption(data: WidgetData) {
     Text(
-        text = if (data.privacy) "今天記了 ${data.mealsLogged} 餐" else "${data.consumed.kcal} / ${data.targetKcal} 大卡",
+        text = when {
+            !data.hasProfile -> "點一下開始"
+            data.privacy -> "點一下看今天"
+            else -> "%,d / %,d 大卡".format(data.consumed.kcal, data.targetKcal)
+        },
         style = TextStyle(color = WidgetInkSoft, fontSize = 11.sp),
         maxLines = 1,
     )

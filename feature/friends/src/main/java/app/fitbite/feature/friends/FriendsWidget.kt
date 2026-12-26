@@ -151,30 +151,33 @@ class FriendsWidget : GlanceAppWidget() {
                         .padding(horizontal = 14.dp, vertical = 10.dp)
                         .clickable(actionStartActivity(open)),
                 ) {
-                    val base = if (wide && friends.isNotEmpty()) {
-                        "好友今天 · " + FriendSquad.of(friends, today).headline()
-                    } else {
-                        "好友今天"
-                    }
-                    val title = (app.fitbite.core.domain.FriendInteraction.holidayEmoji(today)?.let { "$it $base" } ?: base) +
-                        app.fitbite.core.domain.CareHint.widgetReceivedSuffix(receivedToday)
-                    Text(title, style = TextStyle(color = InkSoft, fontSize = 11.sp), maxLines = 1)
-                    if (showChallenge && challenge != null) {
-                        Text(
-                            challenge.widgetLine(today),
-                            style = TextStyle(color = Primary, fontSize = 11.sp, fontWeight = FontWeight.Medium),
-                            maxLines = 1,
-                        )
-                    }
-                    // 寬版：今天大家的心情。
-                    if (wide) {
-                        app.fitbite.core.domain.Mood.boardLine(friends, today)?.let {
-                            Text(it.removePrefix("今天大家的"), style = TextStyle(color = InkSoft, fontSize = 11.sp), maxLines = 1)
+                    // Glance 每一層最多放 10 個，超過的會直接不見，所以標題和名單各放一塊。
+                    Column(modifier = GlanceModifier.fillMaxWidth()) {
+                        val base = if (wide && friends.isNotEmpty()) {
+                            "好友今天 · " + FriendSquad.of(friends, today).headline()
+                        } else {
+                            "好友今天"
                         }
-                        if (signedIn) {
-                            app.fitbite.core.domain.DailyQuestion.widgetLine(
-                                friends.count { it.answerOn(today) != null }, friends.size, myAnswer != null,
-                            )?.let { Text(it, style = TextStyle(color = InkSoft, fontSize = 11.sp), maxLines = 1) }
+                        val title = (app.fitbite.core.domain.FriendInteraction.holidayEmoji(today)?.let { "$it $base" } ?: base) +
+                            app.fitbite.core.domain.CareHint.widgetReceivedSuffix(receivedToday)
+                        Text(title, style = TextStyle(color = InkSoft, fontSize = 11.sp), maxLines = 1)
+                        if (showChallenge && challenge != null) {
+                            Text(
+                                challenge.widgetLine(today),
+                                style = TextStyle(color = Primary, fontSize = 11.sp, fontWeight = FontWeight.Medium),
+                                maxLines = 1,
+                            )
+                        }
+                        // 寬版：今天大家的心情。
+                        if (wide) {
+                            app.fitbite.core.domain.Mood.boardLine(friends, today)?.let {
+                                Text(it.removePrefix("今天大家的"), style = TextStyle(color = InkSoft, fontSize = 11.sp), maxLines = 1)
+                            }
+                            if (signedIn) {
+                                app.fitbite.core.domain.DailyQuestion.widgetLine(
+                                    friends.count { it.answerOn(today) != null }, friends.size, myAnswer != null,
+                                )?.let { Text(it, style = TextStyle(color = InkSoft, fontSize = 11.sp), maxLines = 1) }
+                            }
                         }
                     }
                     Spacer(GlanceModifier.height(4.dp))
@@ -192,33 +195,35 @@ class FriendsWidget : GlanceAppWidget() {
                                     }
                                     .thenBy { it.loggedOn(today) },
                             )
-                            ordered.take(rows).forEach { f ->
-                                // 點某位好友直接打開跟對方的聊天。
-                                val openChat = Intent(open).putExtra(PendingChat.EXTRA_UID, f.uid)
-                                FriendRow(
-                                    f, today, showMood = wide, onClick = actionStartActivity(openChat), back = f.uid in welcomedBack,
-                                    challengeMark = app.fitbite.core.domain.ChallengeTogether.widgetMark(activeChallenges, f.uid, today),
-                                    careMark = app.fitbite.core.domain.CareHint.widgetMark(f, today, f.uid in hugged) +
-                                        app.fitbite.core.domain.CareHint.hungryMark(f, today, f.uid in ateWell) +
-                                        app.fitbite.core.domain.CareHint.happyMark(f, today, f.uid in happySent) +
-                                        app.fitbite.core.domain.CareHint.questsMark(f, today, meQuestsDone) +
-                                        app.fitbite.core.domain.DailyQuestion.widgetMark(f.answerOn(today), myAnswer) +
-                                        app.fitbite.core.domain.CareHint.answerMark(f.uid in toAnswer) +
-                                        app.fitbite.core.domain.CareHint.streakMark(
-                                            app.fitbite.core.domain.MutualCare.streak(
-                                                app.fitbite.core.data.InteractionDays.get(context, f.uid),
-                                                receivedDays[f.uid].orEmpty(),
-                                                today,
+                            Column(modifier = GlanceModifier.fillMaxWidth()) {
+                                ordered.take(rows).forEach { f ->
+                                    // 點某位好友直接打開跟對方的聊天。
+                                    val openChat = Intent(open).putExtra(PendingChat.EXTRA_UID, f.uid)
+                                    FriendRow(
+                                        f, today, showMood = wide, onClick = actionStartActivity(openChat), back = f.uid in welcomedBack,
+                                        challengeMark = app.fitbite.core.domain.ChallengeTogether.widgetMark(activeChallenges, f.uid, today),
+                                        careMark = app.fitbite.core.domain.CareHint.widgetMark(f, today, f.uid in hugged) +
+                                            app.fitbite.core.domain.CareHint.hungryMark(f, today, f.uid in ateWell) +
+                                            app.fitbite.core.domain.CareHint.happyMark(f, today, f.uid in happySent) +
+                                            app.fitbite.core.domain.CareHint.questsMark(f, today, meQuestsDone) +
+                                            app.fitbite.core.domain.DailyQuestion.widgetMark(f.answerOn(today), myAnswer) +
+                                            app.fitbite.core.domain.CareHint.answerMark(f.uid in toAnswer) +
+                                            app.fitbite.core.domain.CareHint.streakMark(
+                                                app.fitbite.core.domain.MutualCare.streak(
+                                                    app.fitbite.core.data.InteractionDays.get(context, f.uid),
+                                                    receivedDays[f.uid].orEmpty(),
+                                                    today,
+                                                ),
                                             ),
-                                        ),
-                                )
-                            }
-                            if (ordered.size > rows) {
-                                Text(
-                                    "還有 ${ordered.size - rows} 位",
-                                    style = TextStyle(color = InkSoft, fontSize = 11.sp),
-                                    maxLines = 1,
-                                )
+                                    )
+                                }
+                                if (ordered.size > rows) {
+                                    Text(
+                                        "還有 ${ordered.size - rows} 位",
+                                        style = TextStyle(color = InkSoft, fontSize = 11.sp),
+                                        maxLines = 1,
+                                    )
+                                }
                             }
                         }
                     }

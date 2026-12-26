@@ -157,6 +157,20 @@ class SecondaryScreensTest {
         }
     }
 
+    @Test
+    fun onboardingHints() {
+        val base = OnboardingUiState(heightCm = "162", weightKg = "45")
+        listOf("roc" to base.copy(birthYear = "85"), "light" to base.copy(birthYear = "1996")).forEach { (name, state) ->
+            captureRoboImage("${dir ?: "build/screens"}/onboarding-$name.png") {
+                FitBiteTheme(darkTheme = false) {
+                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                        OnboardingScreen(state, onChange = {}, onSave = {})
+                    }
+                }
+            }
+        }
+    }
+
     private fun shoot(
         name: String,
         waitFor: String?,
@@ -230,12 +244,14 @@ class SecondaryScreensTest {
     }
 
     @Composable
-    private fun Health() = Column(Modifier.padding(20.dp)) {
+    private fun Health() = Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         val data = HealthToday(
             steps = 6_240, activeKcal = 210, latestWeightKg = 62.4, latestWeightDay = today - 1, sleepMinutes = 430,
             exerciseMinutes = 35, distanceKm = 4.2, averageBpm = 72, canGrantMore = true,
         )
         HealthStatusCard(HealthState.Connected(data), lastReadMillis = null, emptyList(), onInstall = {}, onGrant = {}, onSaveWeight = { _, _ -> })
+        HealthStatusCard(HealthState.NeedsPermission, lastReadMillis = null, emptyList(), onInstall = {}, onGrant = {}, onSaveWeight = { _, _ -> }, stillMissing = true)
+        HealthStatusCard(HealthState.Failed, lastReadMillis = null, emptyList(), onInstall = {}, onGrant = {}, onSaveWeight = { _, _ -> })
     }
 
     private class Drawn(val size: DpSize, val views: android.widget.RemoteViews)
