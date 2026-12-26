@@ -1,19 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  健康資料不上 Google 雲端備份；換手機時可用 Smart Switch 等「裝置對裝置」直接搬移，
-  或用 App 內「我的 → 資料 → 備份到檔案」。API 金鑰等機密設定一律不搬。
+  cloud-backup：使用者自己打開「Google 雲端備份」才會送出（見 FitBiteBackupAgent），
+  而且手機要有螢幕鎖、備份會加密時才備份。身體照片與 App 鎖不上雲端。
+  device-transfer：換手機時用 Smart Switch 等「裝置對裝置」直接搬移。
+  API 金鑰等機密設定一律不搬。sharedpref 清單要和 BackupManager.PREF_FILES 一致。
 -->
 <data-extraction-rules>
-    <cloud-backup>
-        <exclude domain="root" />
-        <exclude domain="database" />
-        <exclude domain="sharedpref" />
-        <exclude domain="file" />
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <include domain="database" path="diary.db" />
+        <include domain="database" path="diary.db-wal" />
+        <include domain="database" path="foods.db" />
+        <include domain="database" path="foods.db-wal" />
+        <include domain="file" path="datastore/" />
+        <exclude domain="file" path="datastore/ai.preferences_pb" />
+        <include domain="sharedpref" path="friend_nicknames.xml" />
+        <include domain="sharedpref" path="pinned_friends.xml" />
+        <include domain="sharedpref" path="duo_days.xml" />
+        <include domain="sharedpref" path="social_stats.xml" />
+        <include domain="sharedpref" path="hidden_challenges.xml" />
+        <include domain="sharedpref" path="badge_progress.xml" />
+        <include domain="sharedpref" path="chat_read_state.xml" />
+        <include domain="sharedpref" path="interaction_days.xml" />
+        <include domain="sharedpref" path="friend_notes.xml" />
+        <include domain="sharedpref" path="friend_groups.xml" />
+        <include domain="sharedpref" path="friend_notify.xml" />
+        <include domain="sharedpref" path="muted_friends.xml" />
+        <include domain="sharedpref" path="pet_bond.xml" />
+        <include domain="sharedpref" path="advice.xml" />
+        <include domain="sharedpref" path="search_history.xml" />
+        <include domain="sharedpref" path="notification_rules.xml" />
+        <include domain="sharedpref" path="food_budget.xml" />
+        <include domain="sharedpref" path="routine.xml" />
+        <include domain="sharedpref" path="outfit.xml" />
+        <include domain="sharedpref" path="cloud_backup.xml" />
     </cloud-backup>
     <device-transfer>
         <include domain="database" path="." />
         <include domain="file" path="datastore/" />
         <include domain="file" path="body_photos/" />
         <exclude domain="file" path="datastore/ai.preferences_pb" />
+        <include domain="sharedpref" path="friend_nicknames.xml" />
+        <include domain="sharedpref" path="pinned_friends.xml" />
+        <include domain="sharedpref" path="duo_days.xml" />
+        <include domain="sharedpref" path="social_stats.xml" />
+        <include domain="sharedpref" path="hidden_challenges.xml" />
+        <include domain="sharedpref" path="badge_progress.xml" />
+        <include domain="sharedpref" path="chat_read_state.xml" />
+        <include domain="sharedpref" path="interaction_days.xml" />
+        <include domain="sharedpref" path="friend_notes.xml" />
+        <include domain="sharedpref" path="friend_groups.xml" />
+        <include domain="sharedpref" path="friend_notify.xml" />
+        <include domain="sharedpref" path="muted_friends.xml" />
+        <include domain="sharedpref" path="pet_bond.xml" />
+        <include domain="sharedpref" path="advice.xml" />
+        <include domain="sharedpref" path="search_history.xml" />
+        <include domain="sharedpref" path="notification_rules.xml" />
+        <include domain="sharedpref" path="food_budget.xml" />
+        <include domain="sharedpref" path="routine.xml" />
+        <include domain="sharedpref" path="outfit.xml" />
+        <include domain="sharedpref" path="cloud_backup.xml" />
     </device-transfer>
 </data-extraction-rules>

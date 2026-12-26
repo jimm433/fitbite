@@ -25,7 +25,7 @@ data class Recipe(
 object Recipes {
     val all: List<Recipe> = listOf(
         Recipe(
-            "地瓜蛋沙拉早餐", true, 330, 15, 11, 43, setOf(EGG),
+            "地瓜蛋沙拉早餐", true, 330, 15, 11, 43, setOf(EGG, MILK),
             listOf("地瓜" to "180 g", "雞蛋" to "1 顆", "小黃瓜" to "50 g", "無糖優格" to "50 g"),
             "地瓜蒸熟切塊，雞蛋水煮，加小黃瓜和優格拌勻。",
         ),

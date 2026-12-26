@@ -17,8 +17,14 @@ object DietCheck {
     /** 名稱裡有這些字但其實不含那種肉，比對前先拿掉。 */
     private val NOT_MEAT = listOf(
         "牛奶", "牛乳", "牛軋", "牛蒡", "牛番茄", "牛角", "牛油果", "牛肝菌", "牛舌餅",
-        "雞蛋", "鴨蛋", "鵝蛋", "羊奶", "羊乳", "魚腥草", "魚香", "太陽蛋",
+        "雞蛋", "鴨蛋", "鵝蛋", "羊奶", "羊乳", "魚腥草", "魚香", "太陽蛋", "鯛魚燒",
     )
+
+    /** 有「貝」「鮑」但不是貝類。 */
+    private val NOT_MOLLUSK = listOf("貝果", "貝殼麵", "杏鮑菇", "鮑魚菇")
+
+    /** 「牛肉片」「雞肉絲」不是豬肉；只寫「肉片」才當成豬肉。 */
+    private val OTHER_MEAT = Regex("[牛羊雞鴨鵝]絞?肉")
 
     /** 有「奶」「乳」但不是乳製品。 */
     private val NOT_MILK = listOf("豆奶", "椰奶", "燕麥奶", "杏仁奶", "腐乳", "乳酸菌粉")
@@ -72,11 +78,14 @@ object DietCheck {
         val vegetarian = "素食" in name || "素肉" in name || "素雞" in name || "素菜" in name || "素沙茶" in name
         val meatName = NOT_MEAT.fold(name) { acc, w -> acc.replace(w, " ") }
         val milkName = NOT_MILK.fold(name) { acc, w -> acc.replace(w, " ") }
+        val molluskName = NOT_MOLLUSK.fold(name) { acc, w -> acc.replace(w, " ") }
         val tags = mutableSetOf<FoodTag>()
         KEYWORDS.forEach { (tag, words) ->
             val text = when (tag) {
+                PORK -> OTHER_MEAT.replace(meatName, " ")
                 in MEAT_TAGS, FISH -> meatName
                 MILK -> milkName
+                MOLLUSK -> molluskName
                 else -> name
             }
             if (words.any { it in text }) tags += tag

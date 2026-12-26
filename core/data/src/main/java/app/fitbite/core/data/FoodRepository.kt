@@ -196,7 +196,7 @@ internal class FoodDatabaseHelper(private val context: Context) :
     companion object {
         const val ASSET_NAME = "foods_tfda.csv"
         const val COMMON_ASSET = "foods_common.csv"
-        const val DATA_VERSION = 4
+        const val DATA_VERSION = 5
     }
 }
 

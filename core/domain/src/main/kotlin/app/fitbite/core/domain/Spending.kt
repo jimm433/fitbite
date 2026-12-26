@@ -17,6 +17,15 @@ object Spending {
 
     fun ofDay(entries: List<DiaryEntry>): Int? = entries.mapNotNull { it.price }.takeIf { it.isNotEmpty() }?.sum()
 
+    /** 一餐花掉每日預算一半以上就算太貴；依每種食物最近一次記的價錢判斷，回傳食物 id。 */
+    fun tooExpensive(entries: List<DiaryEntry>, dailyBudget: Int?): Set<String> {
+        if (dailyBudget == null) return emptySet()
+        return entries.filter { it.foodId != null && it.price != null }
+            .groupBy { it.foodId!! }
+            .filterValues { list -> list.maxBy { it.createdAtMillis }.price!! > dailyBudget / 2 }
+            .keys
+    }
+
     fun of(entries: List<DiaryEntry>, fromDay: Long, toDay: Long, dailyBudget: Int?): Summary? {
         val priced = entries.filter { it.epochDay in fromDay..toDay && it.price != null }
         if (priced.isEmpty()) return null

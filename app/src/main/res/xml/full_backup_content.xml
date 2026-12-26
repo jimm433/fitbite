@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 以下用的備份清單，內容和 data_extraction_rules.xml 的 cloud-backup 相同。 -->
+<full-backup-content>
+    <include domain="database" path="diary.db" requireFlags="clientSideEncryption" />
+    <include domain="database" path="diary.db-wal" requireFlags="clientSideEncryption" />
+    <include domain="database" path="foods.db" requireFlags="clientSideEncryption" />
+    <include domain="database" path="foods.db-wal" requireFlags="clientSideEncryption" />
+    <include domain="file" path="datastore/" requireFlags="clientSideEncryption" />
+    <exclude domain="file" path="datastore/ai.preferences_pb" />
+    <include domain="sharedpref" path="friend_nicknames.xml" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="pinned_friends.xml" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="duo_days.xml" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="social_stats.xml" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="hidden_challenges.xml" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="badge_progress.xml" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="chat_read_state.xml" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="interaction_days.xml" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="friend_notes.xml" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="friend_groups.xml" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="friend_notify.xml" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="muted_friends.xml" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="pet_bond.xml" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="advice.xml" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="search_history.xml" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="notification_rules.xml" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="food_budget.xml" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="routine.xml" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="outfit.xml" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="cloud_backup.xml" requireFlags="clientSideEncryption" />
+</full-backup-content>

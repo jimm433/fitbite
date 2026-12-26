@@ -102,13 +102,15 @@ fun AddFoodSheet(
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
-                if (food.source == FoodSource.COMMON) {
-                    Text(
-                        text = "外食的份量和熱量是一般估算，各家店會有差異",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(
+                    text = when (food.source) {
+                        FoodSource.TFDA -> "資料來源：衛福部食藥署食品營養成分資料庫"
+                        FoodSource.COMMON -> "資料來源：App 內建的一般估算，各家店會有差異"
+                        FoodSource.USER -> "資料來源：你自己新增的"
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

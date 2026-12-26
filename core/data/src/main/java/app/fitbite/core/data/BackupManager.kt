@@ -1,6 +1,7 @@
 package app.fitbite.core.data
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -32,7 +33,7 @@ object BackupManager {
 
     private fun prefsDir(context: Context) = File(context.applicationInfo.dataDir, "shared_prefs")
 
-    class InvalidBackup : Exception("這不是 FitBite 的備份檔。")
+    class InvalidBackup : Exception("這不是 FitBite 的備份檔，或是用更新版的 App 備份的。")
 
     suspend fun export(context: Context, out: OutputStream) = withContext(Dispatchers.IO) {
         // 先把 WAL 寫回主檔，備份才完整。
@@ -84,12 +85,22 @@ object BackupManager {
                     }
                 }
             }
-            if (!valid || !File(pending, "databases/diary.db").isFile) throw InvalidBackup()
+            if (!valid || !usableDiary(File(pending, "databases/diary.db"))) throw InvalidBackup()
             File(pending, READY).createNewFile()
         } catch (e: Exception) {
             pending.deleteRecursively()
             throw if (e is InvalidBackup) e else InvalidBackup()
         }
+    }
+
+    /** 打得開、而且不是更新版 App 做的備份，才換得上去；否則 App 之後會打不開資料庫。 */
+    private fun usableDiary(file: File): Boolean = file.isFile && try {
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            db.version in 1..DiaryDatabaseHelper.VERSION &&
+                db.rawQuery("SELECT COUNT(*) FROM entry", null).use { it.moveToFirst() }
+        }
+    } catch (_: Exception) {
+        false
     }
 
     /** 在 Application.onCreate 最前面呼叫：有待還原的備份就換上。 */

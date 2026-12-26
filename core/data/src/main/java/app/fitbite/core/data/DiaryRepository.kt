@@ -49,9 +49,11 @@ interface DiaryRepository {
 }
 
 internal class DiaryDatabaseHelper private constructor(context: Context) :
-    SQLiteOpenHelper(context, "diary.db", null, 8) {
+    SQLiteOpenHelper(context, "diary.db", null, VERSION) {
 
     companion object {
+        const val VERSION = 8
+
         @Volatile
         private var instance: DiaryDatabaseHelper? = null
 
