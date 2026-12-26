@@ -74,8 +74,8 @@ export function toCsv({ diary, weights }) {
   const quote = (s) => `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replaceAll('"', '""')}"`
   const g = (v, n = 1) => (v == null ? '' : v.toFixed(n))
   return `\uFEFF${[
-    '類型,日期,餐別,名稱,克數,熱量(大卡),蛋白質(g),碳水(g),脂肪(g)',
-    ...[...diary].sort((a, b) => a.day - b.day).map((e) => ['飲食', date(e.day), MEALS[e.meal], quote(e.name), g(e.grams, 0), g(e.kcal, 0), g(e.protein), g(e.carb), g(e.fat)].join(',')),
-    ...Object.entries(weights).sort(([a], [b]) => a - b).map(([d, kg]) => `體重,${date(+d)},,"${kg} kg",,,,,`),
+    '類型,日期,餐別,名稱,克數,熱量(大卡),蛋白質(g),碳水(g),脂肪(g),糖(g),膳食纖維(g),鈉(mg),花費(元)',
+    ...[...diary].sort((a, b) => a.day - b.day).map((e) => ['飲食', date(e.day), MEALS[e.meal], quote(e.name), g(e.grams, 0), g(e.kcal, 0), g(e.protein), g(e.carb), g(e.fat), g(e.sugar), g(e.fiber), g(e.sodium, 0), e.price ?? ''].join(',')),
+    ...Object.entries(weights).sort(([a], [b]) => a - b).map(([d, kg]) => `體重,${date(+d)},,"${kg} kg",,,,,,,,,`),
   ].join('\n')}\n`
 }

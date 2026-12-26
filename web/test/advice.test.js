@@ -38,6 +38,6 @@ test('目標體重進度與小任務', () => {
 test('匯出：引號、公式開頭都處理好', () => {
   const csv = A.toCsv({ diary: [{ day: today, meal: 'LUNCH', name: '=1+1 "大"', kcal: 500 }], weights: { [today]: 62.4 } })
   assert.ok(csv.startsWith('\uFEFF類型'))
-  assert.ok(csv.includes(`飲食,2026-12-27,午餐,"'=1+1 ""大""",,500,,,`))
+  assert.ok(csv.includes(`飲食,2026-12-27,午餐,"'=1+1 ""大""",,500,,,,,,`))
   assert.ok(csv.includes('體重,2026-12-27,,"62.4 kg"'))
 })

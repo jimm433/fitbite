@@ -1,10 +1,10 @@
 import { useState } from 'preact/hooks'
-import { dailyTarget, dayToDate, MEALS, newId, totals, waterGoal } from './domain.js'
-import { report } from './plan.js'
+import { dailyTarget, dayToDate, MEALS, micros, newId, totals, waterGoal } from './domain.js'
+import { report, spending } from './plan.js'
 import { addEntries, removeEntry } from './record.jsx'
-import { get, useStore } from './store.js'
+import { get, set, useStore } from './store.js'
 import { longDate, mealIcon } from './today.jsx'
-import { Bar, fmt, Icon, open, Segments } from './ui.jsx'
+import { Bar, close, Field, fmt, Icon, notice, number, open, Segments, Sheet } from './ui.jsx'
 
 export function Diary({ day: today }) {
   useStore()
@@ -47,7 +47,47 @@ function Day({ today }) {
           </section>
         )
       })}</div>
+      {entries.length > 0 && <Micros entries={entries} />}
     </>
+  )
+}
+
+function Micros({ entries }) {
+  const m = micros(entries)
+  const show = (v, unit) => (v == null ? '—' : `${fmt(v)} ${unit}`)
+  return (
+    <div class="card">
+      <div class="micros"><span><small>膳食纖維</small><b>{show(m.fiber, 'g')}</b><small>建議 25 g 以上</small></span><span><small>鈉</small><b>{show(m.sodium, 'mg')}</b><small>建議 2,400 mg 內</small></span><span><small>糖</small><b>{show(m.sugar, 'g')}</b><small>含天然的糖</small></span></div>
+      {m.partial && <small>有些食物沒有這幾項資料，實際會再多一點</small>}
+    </div>
+  )
+}
+
+function Spending({ today, span }) {
+  const { budget } = get('settings')
+  const s = spending(get('diary'), { today, span, budget })
+  return (
+    <div class="card">
+      <div class="plan-day"><b>飲食花費</b><button class="chip" onClick={() => open('budget')}>{budget ? `預算 ${fmt(budget)} 元／天` : '設定每日預算'}</button></div>
+      {!s ? <p class="soft-text">記錄食物時填上花費，這裡就會幫你加總。已經記的，點那筆紀錄也能補填。</p> : <>
+        <b>今天花了 {fmt(s.today)} 元{budget > 0 && (s.today <= budget ? `，預算還有 ${fmt(budget - s.today)} 元` : `，比預算多 ${fmt(s.today - budget)} 元`)}</b>
+        {budget > 0 && <Bar value={s.today / budget} />}
+        <p class="soft-text">近 {span} 天共 {fmt(s.total)} 元，平均每天 {fmt(s.average)} 元（有記花費的 {s.days} 天）{s.over > 0 && `，${s.over} 天超過預算`}</p>
+        <small>{s.meals.map(([m, v]) => `${MEALS[m]} ${fmt(v)}`).join(' · ')}</small>
+      </>}
+    </div>
+  )
+}
+export function BudgetSheet() {
+  const { budget } = get('settings')
+  const [text, setText] = useState(String(budget ?? ''))
+  const value = number(text, 1, 100_000)
+  const save = (v) => { set('settings', (s) => ({ ...s, budget: v })); close(); notice(v ? '預算設好了' : '已取消預算') }
+  return (
+    <Sheet title="每日飲食預算" footer={<div class={budget ? 'row2' : undefined}>{budget && <button class="btn soft" onClick={() => save(null)}>不設預算</button>}<button class="btn" disabled={!value} onClick={() => save(Math.round(value))}>儲存</button></div>}>
+      <Field label="每天大約" unit="元" inputMode="numeric" placeholder="300" value={text} onInput={setText} error={text && !value ? '請填 1～100000' : null} />
+      <p class="soft-text">花掉一半以上預算的東西，下一餐就不會推薦。</p>
+    </Sheet>
   )
 }
 
@@ -82,6 +122,7 @@ function Report({ today }) {
         {r.tips.map((t) => <p class="soft-text" key={t}>{t}</p>)}
       </div>
       {r.water && <div class="card report-top"><span><small>每天喝水（有資料的日子平均）</small><strong>{fmt(r.water.average)} ml</strong></span><span class="right"><small>達標</small><strong>{r.water.goalDays} 天</strong></span></div>}
+      <Spending today={today} span={span} />
       {r.top.length > 0 && <div class="card"><p class="label">最常吃</p>{r.top.map(([name, times], i) => <div class="top-food" key={name}><span>{i + 1}. {name}</span><small>{times} 次</small></div>)}</div>}
     </>
   )
