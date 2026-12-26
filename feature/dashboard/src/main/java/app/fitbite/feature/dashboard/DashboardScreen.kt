@@ -100,7 +100,7 @@ fun DashboardRoute(
         DashboardScreen(
             state = it,
             healthState = healthState,
-            onConnectHealth = { permissionLauncher.launch(health.permissions) },
+            onConnectHealth = { permissionLauncher.launch(health.allPermissions) },
             onChooseMascot = viewModel::chooseMascot,
             onAddWater = viewModel::addWater,
             onMascotVisibleChange = viewModel::setMascotVisible,
@@ -533,6 +533,12 @@ private fun ActivityPanel(today: HealthToday) {
                 Metric(value = "${today.activeKcal}", label = "活動消耗 大卡")
                 today.latestWeightKg?.let { Metric(value = "%.1f".format(it), label = "最近體重 kg") }
             }
+            val more = listOfNotNull(
+                today.sleepMinutes?.let { "睡 ${it / 60} 小時 ${it % 60} 分" },
+                today.exerciseMinutes?.let { "運動 $it 分鐘" },
+                today.distanceKm?.let { "走了 %.1f 公里".format(it) },
+            )
+            if (more.isNotEmpty()) Text(text = more.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
             Text(
                 text = "活動消耗只供參考，不會加進每日熱量目標。",
                 style = MaterialTheme.typography.labelMedium,
@@ -560,7 +566,7 @@ private fun ConnectHealthPanel(onConnect: () -> Unit) {
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(text = "連接 Health Connect", style = MaterialTheme.typography.titleMedium)
             Text(
-                text = "顯示 Samsung Health 記錄的步數、活動消耗和體重。只讀取、不上傳。",
+                text = "顯示 Samsung Health 記錄的步數、睡眠、運動和體重。資料不會上傳。",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

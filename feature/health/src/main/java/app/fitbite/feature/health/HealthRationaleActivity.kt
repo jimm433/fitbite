@@ -35,8 +35,13 @@ class HealthRationaleActivity : ComponentActivity() {
                     ) {
                         Text("FitBite 如何使用健康資料", style = MaterialTheme.typography.headlineSmall)
                         Text(
-                            "FitBite 只會「讀取」Health Connect 裡今天的步數、活動消耗熱量，以及最近一次體重，" +
-                                "用來顯示在首頁。資料只在你的手機上使用，不會上傳，也不會寫入或修改任何健康資料。",
+                            "FitBite 讀取 Health Connect 裡今天的步數、距離、活動消耗、運動時間、心率、昨晚的睡眠，" +
+                                "以及最近一次體重與體脂，用來顯示在 App 裡。這些資料只在你的手機上使用，不會上傳。",
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        Text(
+                            "只有你打開「寫回 Health Connect」時，FitBite 才會把你在 App 裡記的飲食和喝水寫進去，" +
+                                "而且只會更新或刪除自己寫的資料。",
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         Text(
