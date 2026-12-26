@@ -114,7 +114,9 @@ class HealthWriter(private val context: Context) {
             }
             LocalDate.ofEpochDay(day).atTime(typical).atZone(zone).toInstant()
         }
-        return minOf(time, Instant.now().minusSeconds(60))
+        // 剛過午夜記的不能算到前一天，不然下次同步會刪不到、變成重複。
+        val dayStart = LocalDate.ofEpochDay(day).atStartOfDay(zone).toInstant()
+        return minOf(time, Instant.now().minusSeconds(60)).coerceAtLeast(dayStart)
     }
 
     private fun nutrition(entry: DiaryEntry, day: Long, zone: ZoneId): NutritionRecord {

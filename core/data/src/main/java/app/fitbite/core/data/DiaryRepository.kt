@@ -23,6 +23,9 @@ interface DiaryRepository {
     /** 全部紀錄（由舊到新），匯出用。 */
     suspend fun all(): List<DiaryEntry>
 
+    /** [fromEpochDay]～[toEpochDay] 的紀錄（由舊到新），一次查完。 */
+    suspend fun between(fromEpochDay: Long, toEpochDay: Long): List<DiaryEntry>
+
     /** 最近記錄過的資料庫食物（每種一筆，最新的那筆），手動輸入的熱量不算。 */
     fun recentFoods(limit: Int = 12): Flow<List<DiaryEntry>>
 
@@ -166,6 +169,13 @@ internal class SqliteDiaryRepository(private val helper: DiaryDatabaseHelper) : 
     override suspend fun all(): List<DiaryEntry> = withContext(Dispatchers.IO) {
         helper.readableDatabase.rawQuery("SELECT * FROM entry ORDER BY epoch_day, created_at", null)
             .use { c -> buildList { while (c.moveToNext()) add(c.toEntry()) } }
+    }
+
+    override suspend fun between(fromEpochDay: Long, toEpochDay: Long): List<DiaryEntry> = withContext(Dispatchers.IO) {
+        helper.readableDatabase.rawQuery(
+            "SELECT * FROM entry WHERE epoch_day BETWEEN ? AND ? ORDER BY epoch_day, created_at",
+            arrayOf(fromEpochDay.toString(), toEpochDay.toString()),
+        ).use { c -> buildList { while (c.moveToNext()) add(c.toEntry()) } }
     }
 
     override fun recentFoods(limit: Int): Flow<List<DiaryEntry>> = version

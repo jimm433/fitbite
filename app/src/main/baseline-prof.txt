@@ -1,0 +1,4 @@
+# 安裝時就先把 App 自己的程式編譯好，第一次打開和滑動才不會頓。
+# 函式庫（Compose、Navigation 等）各自帶有自己的清單，建置時會合在一起。
+Lapp/fitbite/**;
+HSPLapp/fitbite/**->**(**)**

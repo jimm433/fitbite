@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.fitbite.core.data.DietRepository
 import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.data.WeightRepository
+import app.fitbite.core.domain.Bmi
 import app.fitbite.core.domain.NutritionCalculator
 import app.fitbite.core.model.ActivityLevel
 import app.fitbite.core.model.DietPrefs
@@ -45,6 +46,33 @@ data class OnboardingUiState(
 
     val isValid: Boolean get() = birthYearValue != null && heightValue != null && weightValue != null
 
+    /** 未滿 18 歲只記錄，不設定減重或增重。 */
+    val isMinor: Boolean get() = birthYearValue?.let { currentYear - it < 18 } ?: false
+
+    /** 已經偏輕還選減重時提醒一下。 */
+    val alreadyLight: Boolean
+        get() {
+            val h = heightValue ?: return false
+            val w = weightValue ?: return false
+            return goalType == GoalType.LOSE && !weightGoalRestricted && !isMinor && w < Bmi.healthyRange(h).start
+        }
+
+    /** 還不能儲存的原因，寫出要改哪一格。 */
+    val problem: String?
+        get() {
+            val year = birthYear.toIntOrNull()
+            return when {
+                isValid -> null
+                // 很多人習慣填民國年；19、20 多半是西元年才打到一半。
+                birthYearValue == null && year != null && year in 10..(currentYear - 1911) && year !in 19..20 ->
+                    "出生年請填西元年，民國 $year 年是 ${year + 1911}"
+                birthYearValue == null && birthYear.length >= 4 -> "出生年請填 1920～$currentYear 之間的西元年"
+                heightValue == null && heightCm.length >= 3 -> "身高請填 100～250 公分"
+                weightValue == null && weightKg.length >= 2 -> "體重請填 25～300 公斤"
+                else -> "填好出生年、身高和體重就可以了"
+            }
+        }
+
     fun toSettings(): ProfileSettings? {
         if (!isValid) return null
         return ProfileSettings(
@@ -54,7 +82,7 @@ data class OnboardingUiState(
             weightKg = weightValue!!,
             activityLevel = activityLevel,
             goalType = goalType,
-            weightGoalRestricted = weightGoalRestricted || (currentYear - birthYearValue!!) < 18,
+            weightGoalRestricted = weightGoalRestricted || isMinor,
             // 換了目標或活動量，之前的微調就不適用了。
             kcalOffset = saved?.takeIf { it.goalType == goalType && it.activityLevel == activityLevel }?.kcalOffset ?: 0,
         )

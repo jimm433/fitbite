@@ -62,10 +62,24 @@ fun HealthSyncRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val settings = remember { HealthSettings.getInstance(context) }
     val sync by settings.state.collectAsState()
     var state by remember { mutableStateOf<HealthState?>(null) }
-    val reload: () -> Unit = { scope.launch { state = runCatching { repository.load() }.getOrNull() } }
-    val permissionLauncher = rememberLauncherForActivityResult(repository.permissionContract()) { reload() }
+    // 按過授權但還是沒拿到：系統拒絕兩次後就不再跳出畫面，要改去設定裡開。
+    var asked by remember { mutableStateOf(false) }
+    var writeDenied by remember { mutableStateOf(false) }
+    val reload: () -> Unit = {
+        scope.launch {
+            state = repository.load()
+            // 權限在別處被收回時，開關要跟著關，不要看起來還在同步。
+            if (settings.state.value.writeOn && !repository.canWrite()) settings.setWriteOn(false)
+        }
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(repository.permissionContract()) {
+        asked = true
+        reload()
+    }
     val writeLauncher = rememberLauncherForActivityResult(repository.permissionContract()) { granted ->
-        settings.setWriteOn(granted.containsAll(HealthWriter.permissions))
+        val ok = granted.containsAll(HealthWriter.permissions)
+        writeDenied = !ok
+        settings.setWriteOn(ok)
     }
     LifecycleResumeEffect(Unit) {
         reload()
@@ -89,6 +103,9 @@ fun HealthSyncRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 history = history,
                 onInstall = { openPlayStore(context) },
                 onGrant = { permissionLauncher.launch(repository.allPermissions) },
+                stillMissing = asked,
+                onOpenSettings = { openHealthConnect(context) },
+                onRetry = reload,
                 onSaveWeight = { day, kg ->
                     scope.launch {
                         val rounded = kotlin.math.round(kg * 10) / 10
@@ -110,6 +127,7 @@ fun HealthSyncRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
                             checked = sync.writeOn,
                             onCheckedChange = { on -> if (on) writeLauncher.launch(HealthWriter.permissions) else settings.setWriteOn(false) },
                         )
+                        if (writeDenied && !sync.writeOn) MissingPermission { openHealthConnect(context) }
                         if (sync.writeOn) {
                             Text(
                                 text = sync.lastWriteMillis?.let { "上次寫入：${it.asTime()}" } ?: "幾秒後就會開始寫入",
@@ -166,6 +184,10 @@ fun HealthStatusCard(
     onInstall: () -> Unit,
     onGrant: () -> Unit,
     onSaveWeight: (Long, Double) -> Unit,
+    /** 已經按過授權，但還有項目沒拿到。 */
+    stillMissing: Boolean = false,
+    onOpenSettings: () -> Unit = {},
+    onRetry: () -> Unit = {},
 ) {
     val heroShape = MaterialTheme.shapes.extraLarge
     Box(
@@ -194,6 +216,16 @@ fun HealthStatusCard(
                             text = "授權讀取",
                             onClick = onGrant,
                         )
+                        if (stillMissing) MissingPermission(onOpenSettings)
+                    }
+                    HealthState.Failed -> {
+                        Text("這次沒讀到資料", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "多半是 Health Connect 正在忙或剛更新，等一下再試一次。",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        PrimaryButton(text = "再試一次", onClick = onRetry)
                     }
                     is HealthState.Connected -> {
                         Text("已連接", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
@@ -216,9 +248,10 @@ fun HealthStatusCard(
                         }
                         if (s.today.canGrantMore) {
                             PillButton(
-                                text = "也顯示睡眠、運動、體脂",
+                                text = "顯示更多（睡眠、運動、體重）",
                                 onClick = onGrant,
                             )
+                            if (stillMissing) MissingPermission(onOpenSettings)
                         }
                         lastReadMillis?.let {
                             Text(
@@ -264,6 +297,15 @@ fun HealthStatusCard(
             }
         }
     }
+}
+
+@Composable
+private fun MissingPermission(onOpenSettings: () -> Unit) {
+    Text(
+        text = "還有權限沒打開。如果沒有跳出授權畫面，請到 Health Connect 的「應用程式權限」找到 FitBite 打開。",
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    PillButton(text = "Health Connect 設定", onClick = onOpenSettings)
 }
 
 private fun Long.asTime(): String =
