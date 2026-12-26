@@ -30,29 +30,32 @@ import androidx.compose.ui.unit.dp
 import app.fitbite.core.designsystem.component.PrimaryButton
 import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.designsystem.component.SegmentedSelector
+import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.domain.EatOutEstimator
 import app.fitbite.core.domain.EatOutEstimator.Mode
 import app.fitbite.core.domain.EatOutEstimator.SoupBase
 import app.fitbite.core.model.MealType
+import kotlin.math.roundToInt
 
-/** 火鍋／自助餐模式：用份數快速估算一整餐的熱量。 */
+/** 滷味、鹽酥雞、超商、火鍋等外食模式：用份數快速估算一整餐的熱量。 */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun EatOutSheet(
     initialMeal: MealType,
     onDismiss: () -> Unit,
-    onAdd: (name: String, kcal: Double, meal: MealType) -> Unit,
+    onAdd: (name: String, kcal: Double, meal: MealType, macros: DiaryMath.Macros) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var mode by rememberSaveable { mutableStateOf(Mode.HOTPOT) }
+    var mode by rememberSaveable { mutableStateOf(Mode.STORE) }
     var soup by rememberSaveable { mutableStateOf(SoupBase.CLEAR) }
-    // 兩種模式各自記份數，切換時不會互相清掉。
+    // 每種模式各自記份數，切換時不會互相清掉。
     var counts by rememberSaveable { mutableStateOf(mapOf<String, Int>()) }
     var meal by rememberSaveable { mutableStateOf(initialMeal) }
     val modeCounts = counts.filterKeys { it.startsWith("${mode.name}/") }
         .mapKeys { it.key.substringAfter('/') }
     val kcal = EatOutEstimator.kcal(mode, modeCounts, soup)
     val name = EatOutEstimator.name(mode, modeCounts, soup)
+    val macros = EatOutEstimator.macros(mode, modeCounts, soup)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -69,7 +72,11 @@ internal fun EatOutSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(text = "外食估算", style = MaterialTheme.typography.headlineSmall)
-            SegmentedSelector(Mode.entries.map { it to it.label }, mode, { mode = it })
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Mode.entries.forEach { m ->
+                    FilterChip(selected = mode == m, onClick = { mode = m }, label = { Text(m.label) })
+                }
+            }
 
             if (mode == Mode.HOTPOT) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -115,6 +122,10 @@ internal fun EatOutSheet(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(text = "約 $kcal 大卡", style = MaterialTheme.typography.headlineMedium)
                 Text(
+                    text = "蛋白質 ${macros.proteinG.roundToInt()} g · 碳水 ${macros.carbG.roundToInt()} g · 脂肪 ${macros.fatG.roundToInt()} g",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
                     text = "$name\n份量依一般店家估算。偶爾吃一頓沒關係，下一餐清淡一點就好。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -129,7 +140,7 @@ internal fun EatOutSheet(
             PrimaryButton(
                 text = "加入${meal.labelZh}",
                 enabled = kcal > 0,
-                onClick = { onAdd(name, kcal.toDouble(), meal) },
+                onClick = { onAdd(name, kcal.toDouble(), meal, macros) },
             )
         }
     }

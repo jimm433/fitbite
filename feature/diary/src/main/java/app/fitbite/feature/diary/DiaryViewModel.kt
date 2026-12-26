@@ -51,6 +51,7 @@ data class DiaryUiState(
             val grams = e.grams ?: return@mapNotNull null
             e.id to Portion.describe(food, grams)
         }.toMap()
+    val micros: DiaryMath.Micros get() = DiaryMath.micros(entries)
     val previousByMeal: Map<MealType, List<DiaryEntry>> get() = previousDay.groupBy { it.mealType }
     val byMeal: Map<MealType, List<DiaryEntry>> get() = entries.groupBy { it.mealType }
     val isToday: Boolean get() = date == LocalDate.now()
@@ -183,7 +184,7 @@ class DiaryViewModel(
         }
     }
 
-    fun quickAdd(name: String, kcal: Double, mealType: MealType) {
+    fun quickAdd(name: String, kcal: Double, mealType: MealType, macros: DiaryMath.Macros? = null, price: Int? = null) {
         viewModelScope.launch {
             diary.add(
                 DiaryMath.quickEntry(
@@ -192,6 +193,8 @@ class DiaryViewModel(
                     mealType = mealType,
                     epochDay = date.value.toEpochDay(),
                     nowMillis = System.currentTimeMillis(),
+                    macros = macros,
+                    price = price,
                 ),
             )
         }

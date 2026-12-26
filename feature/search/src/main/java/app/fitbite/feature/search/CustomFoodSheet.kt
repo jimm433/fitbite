@@ -51,6 +51,9 @@ fun CustomFoodSheet(
     var protein by rememberSaveable { mutableStateOf("") }
     var carb by rememberSaveable { mutableStateOf("") }
     var fat by rememberSaveable { mutableStateOf("") }
+    var sugar by rememberSaveable { mutableStateOf("") }
+    var fiber by rememberSaveable { mutableStateOf("") }
+    var sodium by rememberSaveable { mutableStateOf("") }
 
     val servingG = serving.toDoubleOrNull()?.takeIf { it > 0 && it <= 3000 }
     val kcalV = kcal.toDoubleOrNull()?.takeIf { it >= 0 && it <= 5000 }
@@ -117,6 +120,11 @@ fun CustomFoodSheet(
                 NumberInputBox("碳水", carb, { carb = it }, "g", "—", Modifier.weight(1f))
                 NumberInputBox("脂肪", fat, { fat = it }, "g", "—", Modifier.weight(1f))
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                NumberInputBox("糖", sugar, { sugar = it }, "g", "—", Modifier.weight(1f))
+                NumberInputBox("膳食纖維", fiber, { fiber = it }, "g", "—", Modifier.weight(1f))
+                NumberInputBox("鈉", sodium, { sodium = it }, "mg", "—", Modifier.weight(1f))
+            }
             PrimaryButton(
                 text = "儲存並記錄",
                 enabled = valid,
@@ -133,9 +141,9 @@ fun CustomFoodSheet(
                         proteinG = protein.toDoubleOrNull()?.times(per100),
                         fatG = fat.toDoubleOrNull()?.times(per100),
                         carbG = carb.toDoubleOrNull()?.times(per100),
-                        sugarG = null,
-                        fiberG = null,
-                        sodiumMg = null,
+                        sugarG = sugar.toDoubleOrNull()?.times(per100),
+                        fiberG = fiber.toDoubleOrNull()?.times(per100),
+                        sodiumMg = sodium.toDoubleOrNull()?.times(per100),
                         source = FoodSource.USER,
                     )
                     onSave(food, servingG)

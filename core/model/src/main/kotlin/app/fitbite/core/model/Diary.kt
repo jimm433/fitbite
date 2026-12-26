@@ -6,6 +6,7 @@ enum class MealType(val labelZh: String) {
     LUNCH("午餐"),
     DINNER("晚餐"),
     SNACK("點心"),
+    LATE_NIGHT("宵夜"),
 }
 
 /**
@@ -24,4 +25,9 @@ data class DiaryEntry(
     val carbG: Double?,
     val fatG: Double?,
     val createdAtMillis: Long,
+    val sugarG: Double? = null,
+    val fiberG: Double? = null,
+    val sodiumMg: Double? = null,
+    /** 花了多少錢（新台幣元），沒記就是 null。 */
+    val price: Int? = null,
 )
