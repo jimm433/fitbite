@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -79,7 +80,7 @@ internal fun NextMealCell(
                     onAdd = { onLog(top.picks, top.name) },
                 )
             }
-            if (plan.gentle) {
+            if (plan.gentle && planned == null) {
                 Text(
                     text = "今天已經吃得差不多了，這餐清淡一點就好，不用跳過。",
                     style = MaterialTheme.typography.bodyMedium,
@@ -105,7 +106,8 @@ internal fun NextMealCell(
                     Choices("便利商店", store - setOfNotNull(shown), onLog)
                 }
             }
-            FlowRow {
+            // 文字按鈕自己有左右留白，往左推才會和上面的字對齊。
+            FlowRow(modifier = Modifier.offset(x = (-12).dp)) {
                 if (planned == null || expanded) TextButton(onClick = onShuffle) { Text("換一批") }
                 TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "收起" else "更多選擇") }
                 TextButton(onClick = onOpenPlanner) { Text(if (planned == null) "排一週的三餐" else "看七日計畫") }

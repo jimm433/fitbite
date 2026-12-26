@@ -1,0 +1,124 @@
+package app.fitbite
+
+import android.app.Application
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import app.fitbite.core.data.DiaryRepository
+import app.fitbite.core.data.FoodRepository
+import app.fitbite.core.data.WeighIn
+import app.fitbite.core.data.WeightRepository
+import app.fitbite.core.designsystem.theme.FitBiteTheme
+import app.fitbite.core.domain.DiaryMath
+import app.fitbite.core.model.DayClock
+import app.fitbite.core.model.DiaryEntry
+import app.fitbite.core.model.MealType
+import app.fitbite.feature.profile.WeightRoute
+import app.fitbite.feature.search.SearchRoute
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** 用真的食物資料庫和日記走一遍：找食物、記錄、復原、再記一次。 */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], application = Application::class, qualifiers = "zh-rTW-w384dp-h832dp-xhdpi")
+class RecordFlowTest {
+
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val today = DayClock.today().toEpochDay()
+    private val diary get() = DiaryRepository.getInstance(rule.activity)
+    private val weights get() = WeightRepository.getInstance(rule.activity)
+
+    /** 資料庫是整個程式共用的，走完要清乾淨，才不會影響別的測試。 */
+    @After
+    fun clean() = background { wipe() }
+
+    @Test
+    fun searchAddUndoAndRepeat() {
+        background { wipe() }
+        show { SearchRoute(onBack = {}, initialMeal = MealType.LUNCH) }
+
+        rule.onNode(hasSetTextAction()).performTextInput("牛奶")
+        awaitText("鮮奶")
+        rule.onNodeWithText("鮮奶").performClick()
+        awaitText("加入午餐")
+        rule.onNodeWithText("加入午餐").performClick()
+        awaitText("已把 鮮奶 加入午餐")
+        assertEquals(listOf("鮮奶" to MealType.LUNCH), logged())
+
+        rule.onNodeWithText("復原").performClick()
+        rule.waitUntil("復原後應該沒有紀錄", 10_000) { logged().isEmpty() }
+    }
+
+    @Test
+    fun repeatRecentWithOneTap() {
+        background {
+            wipe()
+            val rice = FoodRepository.getInstance(rule.activity).search("滷肉飯").first()
+            diary.add(DiaryMath.entryFor(rice, 320.0, MealType.LUNCH, today - 1, 1))
+            diary.add(DiaryMath.quickEntry("珍珠奶茶", 450.0, MealType.SNACK, today - 1, 2))
+            diary.add(DiaryMath.quickEntry("", 300.0, MealType.SNACK, today - 1, 3))
+        }
+        show { SearchRoute(onBack = {}, initialMeal = MealType.DINNER) }
+        awaitText("珍珠奶茶")
+        rule.onNodeWithContentDescription("再記一次 珍珠奶茶").performClick()
+        rule.waitUntil("一按就記好", 10_000) { logged() == listOf("珍珠奶茶" to MealType.DINNER) }
+        // 沒取名的熱量不知道是什麼，不列在最近吃過。
+        assertEquals(0, rule.onAllNodesWithContentDescription("再記一次 ${DiaryMath.UNNAMED}").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun deletedWeightCanComeBack() {
+        background {
+            wipe()
+            weights.record(today - 1, 62.4)
+        }
+        show { WeightRoute(onBack = {}) }
+        awaitText("體重歷史")
+        rule.onNodeWithContentDescription("刪除這筆").performClick()
+        awaitText("復原")
+        assertEquals(emptyList<WeighIn>(), background { weights.history(0).first() })
+        rule.onNodeWithText("復原").performClick()
+        rule.waitUntil("體重要回來", 10_000) { background { weights.history(0).first() } == listOf(WeighIn(today - 1, 62.4)) }
+    }
+
+    private suspend fun wipe() {
+        diary.all().forEach { diary.delete(it.id) }
+        weights.history(0).first().forEach { weights.delete(it.epochDay) }
+    }
+
+    private fun logged(): List<Pair<String, MealType>> =
+        background { diary.entriesFor(today).first() }.map { e: DiaryEntry -> e.name to e.mealType }
+
+    private fun show(content: @androidx.compose.runtime.Composable () -> Unit) =
+        rule.setContent { FitBiteTheme(darkTheme = false) { Surface(Modifier.fillMaxSize(), content = content) } }
+
+    private fun awaitText(text: String) = rule.waitUntil("等不到「$text」", 15_000) {
+        rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private fun <T> background(block: suspend () -> T): T =
+        runBlocking { CoroutineScope(Dispatchers.IO).async { block() }.await() }
+}

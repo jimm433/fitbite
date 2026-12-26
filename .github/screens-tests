@@ -1,1 +1,1 @@
---tests *SheetScreensTest --tests *ScreensTest.record* --tests *ScreensTest.todayEmpty --tests *SecondaryScreensTest.secondary*
+--tests *RecordFlowTest --tests *SheetScreensTest.next*
