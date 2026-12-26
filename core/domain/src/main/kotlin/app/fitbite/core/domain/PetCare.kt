@@ -36,6 +36,20 @@ object PetCare {
         }
     }
 
+    /** 電子寵物機螢幕上的對話框，只放得下幾個字。 */
+    fun shortLine(needs: List<Need>, sleeping: Boolean = false): String = when {
+        sleeping -> "睡著了"
+        else -> when (needs.firstOrNull { !it.done }?.key) {
+            "meal" -> "肚子餓了"
+            "water" -> "口渴了"
+            "walk" -> "想散步"
+            else -> "好滿足"
+        }
+    }
+
+    /** 親密度換成幾顆心（滿分 4 顆），跟著升階走。 */
+    fun hearts(petDays: Int): Int = STAGES.count { petDays >= it.first } - 1
+
     /** 親密度：每天摸摸夥伴一次就加一天，不會因為中斷而減少。 */
     data class Bond(val stage: String, val days: Int, val nextAt: Int?) {
         val toNext: Int? get() = nextAt?.let { it - days }

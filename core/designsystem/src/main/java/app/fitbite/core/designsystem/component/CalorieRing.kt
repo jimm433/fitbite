@@ -59,7 +59,7 @@ fun CalorieRing(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(text = "${kotlin.math.abs(remaining)}", style = if (size < 180.dp) MaterialTheme.typography.displayMedium else MaterialTheme.typography.displayLarge)
+            Text(text = "%,d".format(kotlin.math.abs(remaining)), style = if (size < 180.dp) MaterialTheme.typography.displayMedium else MaterialTheme.typography.displayLarge)
             Text(
                 text = "大卡",
                 style = MaterialTheme.typography.labelMedium,

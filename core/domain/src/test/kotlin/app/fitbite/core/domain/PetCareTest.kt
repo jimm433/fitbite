@@ -25,6 +25,17 @@ class PetCareTest {
         assertTrue(PetCare.line("卡卡", none, 8).startsWith("早安"))
     }
 
+    @Test fun shortLine() {
+        val hungry = PetCare.needs(emptySet(), 0, 2000, null)
+        assertEquals("肚子餓了", PetCare.shortLine(hungry))
+        assertEquals("睡著了", PetCare.shortLine(hungry, sleeping = true))
+        assertEquals("好滿足", PetCare.shortLine(PetCare.needs(MealType.entries.toSet(), 2000, 2000, null)))
+    }
+
+    @Test fun hearts() {
+        assertEquals(listOf(0, 0, 1, 2, 3, 4), listOf(0, 2, 3, 10, 30, 365).map(PetCare::hearts))
+    }
+
     @Test fun bond() {
         assertEquals("剛認識", PetCare.bond(0).stage)
         assertEquals(1, PetCare.bond(2).toNext)

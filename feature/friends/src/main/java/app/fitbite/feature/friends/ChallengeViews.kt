@@ -102,7 +102,7 @@ internal fun ChallengeCard(
             }
             if (challenge.type == Challenge.Type.STEPS && !finished) {
                 Text(
-                    "走到 ${Challenge.STEPS_GOAL} 步會自動打勾（打開好友頁時讀一次步數）。需要先在「我的 → 健康資料同步」授權 Health Connect；步數本身不會分享。",
+                    "走到 ${Challenge.STEPS_GOAL} 步會自動打勾（打開好友頁時讀一次步數）。需要先在「我的 → 身體與目標」授權 Health Connect；步數本身不會分享。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

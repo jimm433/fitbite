@@ -2,31 +2,27 @@ package app.fitbite.feature.diary
 
 import app.fitbite.core.model.DayClock
 import app.fitbite.core.designsystem.component.cardShadow
-import app.fitbite.core.designsystem.component.EmojiBadge
-import app.fitbite.core.designsystem.component.PillButton
+import app.fitbite.core.designsystem.component.AddButton
+import app.fitbite.core.designsystem.component.FitIcons
+import app.fitbite.core.designsystem.component.GroupCard
+import app.fitbite.core.designsystem.component.IconRow
+import app.fitbite.core.designsystem.component.RowDivider
+import app.fitbite.core.designsystem.component.SegmentedSelector
 import app.fitbite.core.designsystem.component.heroBackground
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.alpha
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -58,7 +54,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.model.DiaryEntry
 import app.fitbite.core.model.MealType
@@ -70,25 +65,21 @@ import kotlin.math.roundToInt
 
 @Composable
 fun DiaryRoute(
-    onSearchFood: () -> Unit,
+    /** 打開「記一筆」，加到指定的餐別與日期。 */
+    onAddFood: (MealType, LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DiaryViewModel = viewModel(factory = DiaryViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    var quickAddMeal by rememberSaveable { mutableStateOf<MealType?>(null) }
-    var drinkMeal by rememberSaveable { mutableStateOf<MealType?>(null) }
-    var eatOutMeal by rememberSaveable { mutableStateOf<MealType?>(null) }
     var editing by remember { mutableStateOf<DiaryEntry?>(null) }
-    val templates by viewModel.templates.collectAsStateWithLifecycle()
     val topFoods by viewModel.topFoods.collectAsStateWithLifecycle()
     val nutrition by viewModel.nutrition.collectAsStateWithLifecycle()
     val habits by viewModel.habits.collectAsStateWithLifecycle()
     val spending by viewModel.spending.collectAsStateWithLifecycle()
     val budget by viewModel.dailyBudget.collectAsStateWithLifecycle()
     var savingTemplateFor by remember { mutableStateOf<MealType?>(null) }
-    var pickingTemplateFor by remember { mutableStateOf<MealType?>(null) }
 
     val deleteWithUndo: (DiaryEntry) -> Unit = { entry ->
         viewModel.delete(entry)
@@ -108,10 +99,7 @@ fun DiaryRoute(
                 state = s,
                 onPrevious = viewModel::previousDay,
                 onNext = viewModel::nextDay,
-                onSearchFood = onSearchFood,
-                onQuickAdd = { quickAddMeal = it },
-                onDrink = { drinkMeal = it },
-                onEatOut = { eatOutMeal = it },
+                onAddFood = { onAddFood(it, s.date) },
                 onDelete = deleteWithUndo,
                 onEdit = { editing = it },
                 onCopyPrevious = viewModel::copyFromPreviousDay,
@@ -123,9 +111,7 @@ fun DiaryRoute(
                 dailyBudget = budget,
                 onBudgetChange = viewModel::setDailyBudget,
                 onPickDate = viewModel::goTo,
-                hasTemplates = templates.isNotEmpty(),
                 onSaveTemplate = { savingTemplateFor = it },
-                onUseTemplate = { pickingTemplateFor = it },
             )
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
@@ -158,74 +144,24 @@ fun DiaryRoute(
             },
         )
     }
-
-    pickingTemplateFor?.let { meal ->
-        TemplatePickerSheet(
-            meal = meal,
-            templates = templates,
-            onDismiss = { pickingTemplateFor = null },
-            onPick = {
-                viewModel.useTemplate(it, meal)
-                pickingTemplateFor = null
-            },
-            onDelete = viewModel::deleteTemplate,
-        )
-    }
-
-    eatOutMeal?.let { meal ->
-        EatOutSheet(
-            initialMeal = meal,
-            onDismiss = { eatOutMeal = null },
-            onAdd = { name, kcal, mealType, macros ->
-                viewModel.quickAdd(name, kcal, mealType, macros)
-                eatOutMeal = null
-                scope.launch { snackbar.showSnackbar("已記錄 $name") }
-            },
-        )
-    }
-
-    drinkMeal?.let { meal ->
-        DrinkSheet(
-            initialMeal = meal,
-            onDismiss = { drinkMeal = null },
-            onAdd = { name, kcal, mealType ->
-                viewModel.quickAdd(name, kcal, mealType)
-                drinkMeal = null
-                scope.launch { snackbar.showSnackbar("已記錄 $name") }
-            },
-        )
-    }
-
-    quickAddMeal?.let { meal ->
-        QuickAddSheet(
-            initialMeal = meal,
-            onDismiss = { quickAddMeal = null },
-            onAdd = { name, kcal, mealType, price ->
-                viewModel.quickAdd(name, kcal, mealType, price = price)
-                quickAddMeal = null
-            },
-        )
-    }
 }
+
+/** 日記頁的兩個分頁。 */
+private enum class DiaryTab(val label: String) { DAY("每天"), REPORT("報表") }
 
 @Composable
 fun DiaryScreen(
     state: DiaryUiState,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
-    onSearchFood: () -> Unit,
-    onQuickAdd: (MealType) -> Unit,
+    onAddFood: (MealType) -> Unit,
     onDelete: (DiaryEntry) -> Unit,
     modifier: Modifier = Modifier,
     onEdit: (DiaryEntry) -> Unit = {},
     onCopyPrevious: (MealType) -> Unit = {},
     onReportLengthChange: (Int) -> Unit = {},
     onPickDate: (LocalDate) -> Unit = {},
-    hasTemplates: Boolean = false,
     onSaveTemplate: (MealType) -> Unit = {},
-    onUseTemplate: (MealType) -> Unit = {},
-    onDrink: (MealType) -> Unit = {},
-    onEatOut: (MealType) -> Unit = {},
     topFoods: List<app.fitbite.core.domain.TopFoods.Item> = emptyList(),
     nutrition: app.fitbite.core.domain.NutritionReport.Summary? = null,
     habits: app.fitbite.core.domain.HabitReport.Summary? = null,
@@ -233,42 +169,61 @@ fun DiaryScreen(
     dailyBudget: Int? = null,
     onBudgetChange: (Int?) -> Unit = {},
 ) {
+    var tab by rememberSaveable { mutableStateOf(DiaryTab.DAY) }
+    val week = state.week
+    val target = state.targetKcal
     androidx.compose.runtime.CompositionLocalProvider(LocalPortionLabels provides state.portionLabels) {
         LazyColumn(
             modifier = modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            item { DateHeader(state.date, state.isToday, onPrevious, onNext, onPickDate) }
-            item { SummaryPanel(state) }
-            item { MealStampsRow(state) }
-            if (state.entries.isNotEmpty()) item { MicrosRow(state.micros) }
-            MealType.entries.forEach { meal ->
-                item(key = meal.name) {
-                    MealSection(
-                        meal = meal,
-                        entries = state.byMeal[meal].orEmpty(),
-                        onSearchFood = onSearchFood.takeIf { state.isToday },
-                        onQuickAdd = { onQuickAdd(meal) },
-                        onDrink = { onDrink(meal) },
-                        onEatOut = { onEatOut(meal) },
-                        onDelete = onDelete,
-                        onEdit = onEdit,
-                        previous = state.previousByMeal[meal].orEmpty(),
-                        onCopyPrevious = { onCopyPrevious(meal) },
-                        onSaveTemplate = { onSaveTemplate(meal) },
-                        onUseTemplate = if (hasTemplates) ({ onUseTemplate(meal) }) else null,
+            item(key = "tabs") {
+                SegmentedSelector(
+                    options = DiaryTab.entries.map { it to it.label },
+                    selected = tab,
+                    onSelect = { tab = it },
+                )
+            }
+            item(key = "date") { DateHeader(state.date, state.isToday, onPrevious, onNext, onPickDate) }
+            when {
+                tab == DiaryTab.DAY -> {
+                    item(key = "summary") { SummaryPanel(state) }
+                    item(key = "meals") {
+                        GroupCard {
+                            Column(modifier = Modifier.padding(vertical = 6.dp)) {
+                                MealType.entries.forEachIndexed { i, meal ->
+                                    if (i > 0) RowDivider()
+                                    MealSection(
+                                        meal = meal,
+                                        entries = state.byMeal[meal].orEmpty(),
+                                        onAddFood = { onAddFood(meal) },
+                                        onDelete = onDelete,
+                                        onEdit = onEdit,
+                                        previous = state.previousByMeal[meal].orEmpty(),
+                                        onCopyPrevious = { onCopyPrevious(meal) },
+                                        onSaveTemplate = { onSaveTemplate(meal) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (state.entries.isNotEmpty()) item(key = "micros") { MicrosRow(state.micros) }
+                }
+                week == null || target == null -> item(key = "empty") {
+                    Text(
+                        "填好身體資料、記錄幾餐之後，這裡會有熱量、營養和花費的趨勢。",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            }
-            val week = state.week
-            val target = state.targetKcal
-            if (week != null && target != null) {
-                item { WeeklyPanel(week, target, onLengthChange = onReportLengthChange) }
-                nutrition?.let { n -> item { NutritionPanel(n, week.days.size) } }
-                item { SpendingPanel(spending, app.fitbite.core.domain.Spending.ofDay(state.entries), dailyBudget, week.days.size, onBudgetChange) }
-                if (habits != null && !habits.isEmpty) item { HabitsPanel(habits, week.days.size) }
-                if (topFoods.isNotEmpty()) item { TopFoodsPanel(topFoods, week.days.size) }
+                else -> {
+                    item { WeeklyPanel(week, target, onLengthChange = onReportLengthChange) }
+                    nutrition?.let { n -> item { NutritionPanel(n, week.days.size) } }
+                    item { SpendingPanel(spending, app.fitbite.core.domain.Spending.ofDay(state.entries), dailyBudget, week.days.size, onBudgetChange) }
+                    if (habits != null && !habits.isEmpty) item { HabitsPanel(habits, week.days.size) }
+                    if (topFoods.isNotEmpty()) item { TopFoodsPanel(topFoods, week.days.size) }
+                }
             }
         }
     }
@@ -308,7 +263,7 @@ private fun DateHeader(
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(text = "$title 的紀錄", style = MaterialTheme.typography.headlineLarge)
+            Text(text = title, style = MaterialTheme.typography.headlineMedium)
         }
         IconButton(onClick = onPrevious) {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "前一天")
@@ -331,57 +286,28 @@ private fun SummaryPanel(state: DiaryUiState) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Bottom,
     ) {
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
             Text("已攝取", style = MaterialTheme.typography.labelMedium, color = brand.onHero.copy(alpha = 0.7f))
-            Text(text = "${state.totals.kcal} 大卡", style = MaterialTheme.typography.headlineMedium, color = brand.onHero)
+            Text(text = "%,d 大卡".format(state.totals.kcal), style = MaterialTheme.typography.headlineMedium, color = brand.onHero)
             state.targetKcal?.let { target ->
                 val remaining = target - state.totals.kcal
                 Text(
-                    text = if (remaining >= 0) "目標 $target，還可以吃 $remaining" else "目標 $target，超過 ${-remaining}",
+                    text = if (remaining >= 0) "目標 %,d，還可以吃 %,d".format(target, remaining) else "目標 %,d，超過 %,d".format(target, -remaining),
                     style = MaterialTheme.typography.bodyMedium,
                     color = brand.onHero.copy(alpha = 0.75f),
                 )
             }
+            Text(
+                text = app.fitbite.core.domain.MealStamps.line(state.byMeal.keys, state.isToday),
+                style = MaterialTheme.typography.bodyMedium,
+                color = brand.onHero.copy(alpha = 0.75f),
+            )
         }
         Column(horizontalAlignment = Alignment.End) {
             MacroLine("蛋白質", state.totals.proteinG)
             MacroLine("碳水", state.totals.carbG)
             MacroLine("脂肪", state.totals.fatG)
         }
-    }
-}
-
-/** 三餐打卡：🍳🍱🍲 有記錄就點亮，下面一句鼓勵。 */
-@Composable
-private fun MealStampsRow(state: DiaryUiState) {
-    val brand = app.fitbite.core.designsystem.theme.LocalBrandPalette.current
-    val logged = state.byMeal.keys
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        app.fitbite.core.domain.MealStamps.MAIN.forEach { meal ->
-            val done = meal in logged
-            Text(
-                text = when (meal) {
-                    MealType.BREAKFAST -> "🍳"
-                    MealType.LUNCH -> "🍱"
-                    else -> "🍲"
-                },
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier
-                    .background(if (done) brand.highlight.copy(alpha = 0.5f) else brand.containerHigh, CircleShape)
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-                    .alpha(if (done) 1f else 0.45f),
-            )
-        }
-        Text(
-            text = app.fitbite.core.domain.MealStamps.line(logged, state.isToday),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 4.dp),
-        )
     }
 }
 
@@ -424,72 +350,41 @@ private fun MacroLine(label: String, grams: Int) {
     Text(
         text = "$label $grams g",
         style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = app.fitbite.core.designsystem.theme.LocalBrandPalette.current.onHero,
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** 一餐：標題列右邊只有一個「＋」，所有記錄方式都在「記一筆」頁。 */
 @Composable
 private fun MealSection(
     meal: MealType,
     entries: List<DiaryEntry>,
-    onSearchFood: (() -> Unit)?,
-    onQuickAdd: () -> Unit,
+    onAddFood: () -> Unit,
     onDelete: (DiaryEntry) -> Unit,
     onEdit: (DiaryEntry) -> Unit,
-    onDrink: () -> Unit = {},
-    onEatOut: () -> Unit = {},
     previous: List<DiaryEntry> = emptyList(),
     onCopyPrevious: () -> Unit = {},
     onSaveTemplate: () -> Unit = {},
-    onUseTemplate: (() -> Unit)? = null,
 ) {
-    Panel {
-        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                EmojiBadge(
-                    when (meal) {
-                        MealType.BREAKFAST -> "🍳"
-                        MealType.LUNCH -> "🍱"
-                        MealType.DINNER -> "🍲"
-                        MealType.SNACK -> "🍪"
-                        MealType.LATE_NIGHT -> "🌙"
-                    },
-                )
-                Text(
-                    text = meal.labelZh,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f).padding(start = 12.dp),
-                )
-                Text(
-                    text = "${entries.sumOf { it.kcal }.roundToInt()} 大卡",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+    Column {
+        IconRow(
+            icon = FitIcons.of(meal),
+            title = meal.labelZh,
+            subtitle = if (entries.isEmpty()) "還沒記" else "${entries.sumOf { it.kcal }.roundToInt()} 大卡",
+        ) {
+            AddButton("加到${meal.labelZh}", onAddFood, filled = entries.isEmpty() && meal in app.fitbite.core.domain.MealStamps.MAIN)
+        }
+        Column(modifier = Modifier.padding(start = 76.dp, end = 8.dp, bottom = if (entries.isEmpty()) 0.dp else 8.dp)) {
             entries.forEach { entry ->
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
                 EntryRow(entry, onDelete = { onDelete(entry) }, onClick = { onEdit(entry) })
             }
             if (entries.isEmpty() && previous.isNotEmpty()) {
-                TextButton(onClick = onCopyPrevious, modifier = Modifier.padding(top = 4.dp)) {
-                    Text("照前一天的（${previous.size} 項 · ${previous.sumOf { it.kcal }.roundToInt()} 大卡）")
+                TextButton(onClick = onCopyPrevious, contentPadding = PaddingValues(0.dp)) {
+                    Text("照前一天的，${previous.size} 項 ${previous.sumOf { it.kcal }.roundToInt()} 大卡")
                 }
             }
-            FlowRow(
-                modifier = Modifier.padding(top = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (onSearchFood != null) PillButton("＋ 搜尋食物", onSearchFood, filled = true)
-                PillButton("快速輸入熱量", onQuickAdd)
-                PillButton("手搖飲", onDrink)
-                PillButton("外食快選", onEatOut)
-                if (onUseTemplate != null) PillButton("加入常用組合", onUseTemplate)
-                if (entries.size >= 2) PillButton("存成常用組合", onSaveTemplate)
+            if (entries.size >= 2) {
+                TextButton(onClick = onSaveTemplate, contentPadding = PaddingValues(0.dp)) { Text("存成常用組合") }
             }
         }
     }

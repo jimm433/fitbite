@@ -30,13 +30,23 @@ class AppearanceRepository private constructor(private val dataStore: DataStore<
         dataStore.edit { it[key] = mode.name }
     }
 
-    private val styleKey = stringPreferencesKey("brand_style")
+    // 換成 v2：介面重做後，大家都先看到新的預設風格。
+    private val styleKey = stringPreferencesKey("brand_style_v2")
 
-    /** 介面風格名稱（BrandStyle 的 name）；沒設定時是 null，代表預設的奶油暖調。 */
+    /** 介面風格名稱（BrandStyle 的 name）；沒設定時是 null，代表預設風格。 */
     val brandStyle: Flow<String?> = dataStore.data.map { it[styleKey] }
 
     suspend fun setBrandStyle(name: String) {
         dataStore.edit { it[styleKey] = name }
+    }
+
+    private val pixelPetKey = booleanPreferencesKey("pixel_pet")
+
+    /** 首頁寵物機裡的夥伴：預設是像素小動物，關掉就是原本的毛絨樣子。 */
+    val pixelPet: Flow<Boolean> = dataStore.data.map { it[pixelPetKey] ?: true }
+
+    suspend fun setPixelPet(on: Boolean) {
+        dataStore.edit { it[pixelPetKey] = on }
     }
 
     private val widgetPrivacyKey = booleanPreferencesKey("widget_privacy")

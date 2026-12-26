@@ -60,6 +60,19 @@ android {
     buildFeatures {
         compose = true
     }
+
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                // 有設 SCREENS_DIR 時才輸出畫面截圖，平常只確認畫得出來。
+                System.getenv("SCREENS_DIR")?.let { dir ->
+                    it.systemProperty("roborazzi.test.record", "true")
+                    it.systemProperty("screens.dir", dir)
+                }
+            }
+        }
+    }
 }
 
 dependencies {
@@ -82,4 +95,10 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.compose.material.icons.core)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
 }

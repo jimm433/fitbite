@@ -1,5 +1,6 @@
 package app.fitbite.feature.friends
 
+import app.fitbite.core.designsystem.component.OnHero
 import app.fitbite.core.designsystem.component.cardShadow
 import app.fitbite.core.designsystem.component.PillButton
 import app.fitbite.core.designsystem.component.heroBackground
@@ -62,6 +63,9 @@ import app.fitbite.core.mascot.mascotPortrait
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.Image
 import androidx.compose.ui.Modifier
+import app.fitbite.core.designsystem.component.FitIcons
+import app.fitbite.core.designsystem.component.FitIcon
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -398,6 +402,7 @@ fun FriendsScreen(
     var groupFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var pickedSection by rememberSaveable { mutableStateOf<FriendsSection?>(null) }
     var sort by rememberSaveable { mutableStateOf(FriendSort.NAME) }
+    var together by rememberSaveable { mutableStateOf(false) }
     // 還沒選過時：有好友先看「今天」，沒好友先看「好友」去加人。
     val section = pickedSection ?: if (state.friends.isEmpty()) FriendsSection.FRIENDS else FriendsSection.TODAY
 
@@ -775,11 +780,24 @@ fun FriendsScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item { Text("好友", style = MaterialTheme.typography.headlineMedium) }
-        item { NotificationPermissionCard() }
+        item {
+            val unreadCount = state.inbox.count { !it.read }
+            SegmentedSelector(
+                listOf(
+                    FriendsSection.TODAY to if (unreadCount > 0) "今天（$unreadCount）" else "今天",
+                    FriendsSection.FRIENDS to "好友",
+                    FriendsSection.CHALLENGES to "挑戰",
+                ),
+                section,
+                { pickedSection = it },
+            )
+        }
+        // 有好友之後才問通知，一個人用時不打擾。
+        if (section == FriendsSection.TODAY && state.friends.isNotEmpty()) item { NotificationPermissionCard() }
         item {
             MyCard(
                 mutedNames = state.friends.filter { it.uid in muted }.associate { it.uid to it.name },
@@ -1107,18 +1125,6 @@ fun FriendsScreen(
                 }
             }
         }
-        item {
-            val unreadCount = state.inbox.count { !it.read }
-            SegmentedSelector(
-                listOf(
-                    FriendsSection.TODAY to if (unreadCount > 0) "今天（$unreadCount）" else "今天",
-                    FriendsSection.FRIENDS to "好友",
-                    FriendsSection.CHALLENGES to "挑戰",
-                ),
-                section,
-                { pickedSection = it },
-            )
-        }
         if (section == FriendsSection.TODAY && state.friends.isEmpty() && state.inbox.isEmpty()) {
             item {
                 FriendsEmptyCard(
@@ -1304,22 +1310,6 @@ fun FriendsScreen(
                 )
             }
         }
-        if (section == FriendsSection.FRIENDS) {
-            item { AddFriendCard(busy = busy, onAdd = onAdd, onError = onError) }
-        }
-        if (section == FriendsSection.FRIENDS && state.outgoing.isNotEmpty()) {
-            items(state.outgoing, key = { "out-${it.id}" }) { f ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "等待 ${f.otherName} 接受邀請",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = { onCancel(f) }, enabled = !busy) { Text("取消") }
-                }
-            }
-        }
         if (section == FriendsSection.CHALLENGES) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1394,11 +1384,6 @@ fun FriendsScreen(
                     )
                 }
             }
-            item {
-                OutlinedButton(onClick = onShareApp, modifier = Modifier.fillMaxWidth()) {
-                    Text("朋友還沒裝？直接把 App 傳給對方")
-                }
-            }
             if (state.friends.size >= 3) {
                 item {
                     // 排序選項多，用會換行的小膠囊，避免擠成一排看不清楚。
@@ -1409,101 +1394,109 @@ fun FriendsScreen(
                     }
                 }
             }
-            app.fitbite.core.domain.CareHint.line(state.friends, today)?.let { hint ->
+            // 一次對很多人做的事收在一起，要用再展開。
+            if (state.friends.size >= 2) {
                 item {
-                    // 點一下就把需要關心的好友排到最前面；也可以一次抱抱大家。
-                    val huggable = remember(state.friends, sentVersion) {
-                        app.fitbite.core.domain.CareHint.uids(state.friends, today)
-                            .filterNot { sentToday(it, FriendInteraction.HUG) }
-                    }
-                    Column {
-                        TextButton(onClick = { sort = FriendSort.CARE }) { Text(hint) }
-                        if (huggable.isNotEmpty()) {
-                            OutlinedButton(onClick = { onHugAll(huggable) }, enabled = !busy) {
-                                Text("一次抱抱 ${huggable.size} 位 🤗")
+                    TextButton(onClick = { together = !together }) { Text(if (together) "收起" else "一次跟大家互動") }
+                }
+            }
+            if (together) {
+                app.fitbite.core.domain.CareHint.line(state.friends, today)?.let { hint ->
+                    item {
+                        // 點一下就把需要關心的好友排到最前面；也可以一次抱抱大家。
+                        val huggable = remember(state.friends, sentVersion) {
+                            app.fitbite.core.domain.CareHint.uids(state.friends, today)
+                                .filterNot { sentToday(it, FriendInteraction.HUG) }
+                        }
+                        Column {
+                            TextButton(onClick = { sort = FriendSort.CARE }) { Text(hint) }
+                            if (huggable.isNotEmpty()) {
+                                OutlinedButton(onClick = { onHugAll(huggable) }, enabled = !busy) {
+                                    Text("一次抱抱 ${huggable.size} 位 🤗")
+                                }
+                            }
+                            // 說有壓力的好友不只一位：也能一次陪大家深呼吸。
+                            val breathable = remember(state.friends, sentVersion) {
+                                app.fitbite.core.domain.CareHint.stressedUids(state.friends, today)
+                                    .filterNot { sentToday(it, FriendInteraction.BREATHE) }
+                            }
+                            if (breathable.size >= 2) {
+                                OutlinedButton(onClick = { onGreetAll(breathable, FriendInteraction.BREATHE) }, enabled = !busy) {
+                                    Text("陪 ${breathable.size} 位一起深呼吸 🍃")
+                                }
                             }
                         }
-                        // 說有壓力的好友不只一位：也能一次陪大家深呼吸。
-                        val breathable = remember(state.friends, sentVersion) {
-                            app.fitbite.core.domain.CareHint.stressedUids(state.friends, today)
-                                .filterNot { sentToday(it, FriendInteraction.BREATHE) }
+                    }
+                }
+                // 兩位以上好友今天心情很棒：一次跟大家一起開心。
+                item {
+                    val happyable = remember(state.friends, sentVersion) {
+                        Mood.greatUids(state.friends, today).filterNot { sentToday(it, FriendInteraction.HAPPY_TOO) }
+                    }
+                    if (happyable.size >= 2) {
+                        OutlinedButton(onClick = { onHappyAll(happyable) }, enabled = !busy) {
+                            Text("跟心情很好的 ${happyable.size} 位一起開心 😄")
                         }
-                        if (breathable.size >= 2) {
-                            OutlinedButton(onClick = { onGreetAll(breathable, FriendInteraction.BREATHE) }, enabled = !busy) {
-                                Text("陪 ${breathable.size} 位一起深呼吸 🍃")
+                    }
+                    // 兩位以上好友說好餓：一次提醒大家好好吃一餐。
+                    val hungry = remember(state.friends, sentVersion) {
+                        Mood.hungryUids(state.friends, today).filterNot { sentToday(it, FriendInteraction.EAT_WELL) }
+                    }
+                    if (hungry.size >= 2) {
+                        OutlinedButton(onClick = { onEatWellAll(hungry) }, enabled = !busy) {
+                            Text("提醒說好餓的 ${hungry.size} 位好好吃一餐 🍚")
+                        }
+                    }
+                }
+                FriendInteraction.greetAllOf(java.time.LocalTime.now().hour, today)?.let { greet ->
+                    // 早上一次說早安、晚上一次說晚安（暫停分享的好友和今天說過的不算）。
+                    item {
+                        val greetable = remember(state.friends, sentVersion, greet) {
+                            state.friends.filter { !it.paused && !sentToday(it.uid, greet) }.map { it.uid }
+                        }
+                        if (greetable.size >= 2) {
+                            val emoji = when (greet) {
+                                FriendInteraction.GOODNIGHT -> "🌙"
+                                FriendInteraction.STRETCH -> "🙆"
+                                FriendInteraction.HAPPY_WEEKEND -> "🎉"
+                                FriendInteraction.FRUIT -> "🍎"
+                                FriendInteraction.SUNSHINE -> "🌤️"
+                                FriendInteraction.GOOD_THING -> "🌟"
+                                else -> "☀️"
+                            }
+                            OutlinedButton(onClick = { onGreetAll(greetable, greet) }, enabled = !busy) {
+                                Text(
+                                    if (greet == FriendInteraction.HAPPY_WEEKEND) "祝大家週末愉快 $emoji（${greetable.size} 位）"
+                                    else if (greet == FriendInteraction.FRUIT) "揪大家吃水果 $emoji（${greetable.size} 位）"
+                                    else if (greet == FriendInteraction.SUNSHINE) "揪大家午休曬太陽 $emoji（${greetable.size} 位）"
+                                    else if (greet == FriendInteraction.GOOD_THING) "邀大家分享今天的好事 $emoji（${greetable.size} 位）"
+                                    else "跟大家${greet.label.removePrefix("說")} $emoji（${greetable.size} 位）",
+                                )
                             }
                         }
                     }
                 }
-            }
-            // 兩位以上好友今天心情很棒：一次跟大家一起開心。
-            item {
-                val happyable = remember(state.friends, sentVersion) {
-                    Mood.greatUids(state.friends, today).filterNot { sentToday(it, FriendInteraction.HAPPY_TOO) }
-                }
-                if (happyable.size >= 2) {
-                    OutlinedButton(onClick = { onHappyAll(happyable) }, enabled = !busy) {
-                        Text("跟心情很好的 ${happyable.size} 位一起開心 😄")
+                FriendInteraction.extraGreetAllOf(java.time.LocalTime.now().hour, today)?.let { extra ->
+                    item {
+                        val reachable = remember(state.friends, sentVersion, extra) {
+                            state.friends.filter { !it.paused && !sentToday(it.uid, extra) }.map { it.uid }
+                        }
+                        if (reachable.size >= 2) {
+                            OutlinedButton(onClick = { onGreetAll(reachable, extra) }, enabled = !busy) {
+                                Text(FriendInteraction.extraGreetAllText(extra, reachable.size))
+                            }
+                        }
                     }
                 }
-                // 兩位以上好友說好餓：一次提醒大家好好吃一餐。
-                val hungry = remember(state.friends, sentVersion) {
-                    Mood.hungryUids(state.friends, today).filterNot { sentToday(it, FriendInteraction.EAT_WELL) }
-                }
-                if (hungry.size >= 2) {
-                    OutlinedButton(onClick = { onEatWellAll(hungry) }, enabled = !busy) {
-                        Text("提醒說好餓的 ${hungry.size} 位好好吃一餐 🍚")
-                    }
-                }
-            }
-            FriendInteraction.greetAllOf(java.time.LocalTime.now().hour, today)?.let { greet ->
-                // 早上一次說早安、晚上一次說晚安（暫停分享的好友和今天說過的不算）。
+                // 今天小任務都完成、我還沒拍拍手的好友，2 位以上可以一次拍拍手。
                 item {
-                    val greetable = remember(state.friends, sentVersion, greet) {
-                        state.friends.filter { !it.paused && !sentToday(it.uid, greet) }.map { it.uid }
+                    val clappable = remember(state.friends, sentVersion, today) {
+                        state.friends.filter { it.questsDoneOn(today) && !sentToday(it.uid, FriendInteraction.QUEST_CLAP) }.map { it.uid }
                     }
-                    if (greetable.size >= 2) {
-                        val emoji = when (greet) {
-                            FriendInteraction.GOODNIGHT -> "🌙"
-                            FriendInteraction.STRETCH -> "🙆"
-                            FriendInteraction.HAPPY_WEEKEND -> "🎉"
-                            FriendInteraction.FRUIT -> "🍎"
-                            FriendInteraction.SUNSHINE -> "🌤️"
-                            FriendInteraction.GOOD_THING -> "🌟"
-                            else -> "☀️"
+                    if (clappable.size >= 2) {
+                        OutlinedButton(onClick = { onGreetAll(clappable, FriendInteraction.QUEST_CLAP) }, enabled = !busy) {
+                            Text(FriendInteraction.extraGreetAllText(FriendInteraction.QUEST_CLAP, clappable.size))
                         }
-                        OutlinedButton(onClick = { onGreetAll(greetable, greet) }, enabled = !busy) {
-                            Text(
-                                if (greet == FriendInteraction.HAPPY_WEEKEND) "祝大家週末愉快 $emoji（${greetable.size} 位）"
-                                else if (greet == FriendInteraction.FRUIT) "揪大家吃水果 $emoji（${greetable.size} 位）"
-                                else if (greet == FriendInteraction.SUNSHINE) "揪大家午休曬太陽 $emoji（${greetable.size} 位）"
-                                else if (greet == FriendInteraction.GOOD_THING) "邀大家分享今天的好事 $emoji（${greetable.size} 位）"
-                                else "跟大家${greet.label.removePrefix("說")} $emoji（${greetable.size} 位）",
-                            )
-                        }
-                    }
-                }
-            }
-            FriendInteraction.extraGreetAllOf(java.time.LocalTime.now().hour, today)?.let { extra ->
-                item {
-                    val reachable = remember(state.friends, sentVersion, extra) {
-                        state.friends.filter { !it.paused && !sentToday(it.uid, extra) }.map { it.uid }
-                    }
-                    if (reachable.size >= 2) {
-                        OutlinedButton(onClick = { onGreetAll(reachable, extra) }, enabled = !busy) {
-                            Text(FriendInteraction.extraGreetAllText(extra, reachable.size))
-                        }
-                    }
-                }
-            }
-            // 今天小任務都完成、我還沒拍拍手的好友，2 位以上可以一次拍拍手。
-            item {
-                val clappable = remember(state.friends, sentVersion, today) {
-                    state.friends.filter { it.questsDoneOn(today) && !sentToday(it.uid, FriendInteraction.QUEST_CLAP) }.map { it.uid }
-                }
-                if (clappable.size >= 2) {
-                    OutlinedButton(onClick = { onGreetAll(clappable, FriendInteraction.QUEST_CLAP) }, enabled = !busy) {
-                        Text(FriendInteraction.extraGreetAllText(FriendInteraction.QUEST_CLAP, clappable.size))
                     }
                 }
             }
@@ -1631,6 +1624,27 @@ fun FriendsScreen(
                 )
             }
         }
+        if (section == FriendsSection.FRIENDS) {
+            item { AddFriendCard(busy = busy, onAdd = onAdd, onError = onError) }
+            item {
+                OutlinedButton(onClick = onShareApp, modifier = Modifier.fillMaxWidth()) {
+                    Text("朋友還沒裝？直接把 App 傳給對方")
+                }
+            }
+        }
+        if (section == FriendsSection.FRIENDS && state.outgoing.isNotEmpty()) {
+            items(state.outgoing, key = { "out-${it.id}" }) { f ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "等待 ${f.otherName} 接受邀請",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = { onCancel(f) }, enabled = !busy) { Text("取消") }
+                }
+            }
+        }
     }
 }
 
@@ -1665,6 +1679,8 @@ private fun MyCard(
     onUnmute: (String) -> Unit = {},
     nextAnniversary: String? = null,
 ) {
+    // 平常只佔一行，好友才是這頁的主角。
+    var expanded by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
@@ -1691,13 +1707,24 @@ private fun MyCard(
     // 設定視窗關掉時重新讀一次，讓「今天先安靜」的提示跟著更新。
     var snoozed by remember(notifySettings) { mutableStateOf(FriendNotifyPrefs.snoozedToday(ctx)) }
     FriendsPanel {
-        Column(modifier = Modifier.padding(20.dp)) {
+        Column(modifier = Modifier.padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(account?.name.orEmpty(), style = MaterialTheme.typography.titleMedium)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable(onClickLabel = if (expanded) "收起" else "展開") { expanded = !expanded },
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(account?.name.orEmpty(), style = MaterialTheme.typography.titleMedium)
+                        FitIcon(FitIcons.CaretDown, Modifier.size(16.dp).rotate(if (expanded) 180f else 0f))
+                    }
                     Text(
-                        "我的好友代碼",
-                        style = MaterialTheme.typography.bodySmall,
+                        when {
+                            account?.paused == true -> "暫停分享中"
+                            expanded -> "我的好友代碼"
+                            else -> "我的代碼、心情、本週小目標"
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -1721,6 +1748,7 @@ private fun MyCard(
                     }
                 }
             }
+            if (!expanded) return@Column
             val code = account?.code
             Text(
                 text = code?.chunked(3)?.joinToString(" ") ?: "產生中…",
@@ -2143,35 +2171,37 @@ private fun SquadCard(
             .cardShadow()
             .then(Modifier.heroBackground(MaterialTheme.shapes.large)),
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-            Text("今日好友小隊", style = MaterialTheme.typography.labelLarge, color = brand.onHero.copy(alpha = 0.7f))
-            Text(squad.headline(), style = MaterialTheme.typography.titleLarge, color = brand.onHero, modifier = Modifier.padding(top = 4.dp))
-            if (squad.sharing > 0) {
-                LinearProgressIndicator(
-                    progress = { squad.logged.toFloat() / squad.sharing },
-                    color = brand.heroRing,
-                    trackColor = brand.heroRingTrack,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
-                )
-                Text(
-                    squad.detailLine(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (pokeable > 0) {
-                FilledTonalButton(
-                    onClick = onPokeAll,
-                    enabled = !busy,
-                    modifier = Modifier.padding(top = 10.dp),
-                ) { Text("一鍵提醒還沒記錄的 $pokeable 位") }
-            }
-            if (waterable > 0) {
-                OutlinedButton(
-                    onClick = onWaterAll,
-                    enabled = !busy,
-                    modifier = Modifier.padding(top = 6.dp),
-                ) { Text("邀還沒喝夠水的 $waterable 位一起喝水") }
+        OnHero {
+            Column(modifier = Modifier.padding(18.dp)) {
+                Text("今日好友小隊", style = MaterialTheme.typography.labelLarge, color = brand.onHero.copy(alpha = 0.7f))
+                Text(squad.headline(), style = MaterialTheme.typography.titleLarge, color = brand.onHero, modifier = Modifier.padding(top = 4.dp))
+                if (squad.sharing > 0) {
+                    LinearProgressIndicator(
+                        progress = { squad.logged.toFloat() / squad.sharing },
+                        color = brand.heroRing,
+                        trackColor = brand.heroRingTrack,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                    )
+                    Text(
+                        squad.detailLine(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (pokeable > 0) {
+                    FilledTonalButton(
+                        onClick = onPokeAll,
+                        enabled = !busy,
+                        modifier = Modifier.padding(top = 10.dp),
+                    ) { Text("一鍵提醒還沒記錄的 $pokeable 位") }
+                }
+                if (waterable > 0) {
+                    OutlinedButton(
+                        onClick = onWaterAll,
+                        enabled = !busy,
+                        modifier = Modifier.padding(top = 6.dp),
+                    ) { Text("邀還沒喝夠水的 $waterable 位一起喝水") }
+                }
             }
         }
     }
@@ -2499,7 +2529,7 @@ private fun FriendsEmptyCard(title: String, body: String, action: MascotAction) 
         Spacer(Modifier.width(12.dp))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = brand.onHero)
-            Text(body, style = MaterialTheme.typography.bodySmall, color = brand.inkSoft)
+            Text(body, style = MaterialTheme.typography.bodySmall, color = brand.onHero.copy(alpha = 0.78f))
         }
     }
 }

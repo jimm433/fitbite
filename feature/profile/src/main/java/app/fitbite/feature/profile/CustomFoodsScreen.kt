@@ -66,7 +66,7 @@ fun CustomFoodsRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
             when {
                 items == null -> Unit
                 items.isEmpty() -> Text(
-                    text = "還沒有自訂食物。在搜尋頁找不到想要的食物時，可以照包裝上的營養標示新增。",
+                    text = "還沒有自訂食物。按「＋」找不到想要的食物時，可以照包裝上的營養標示新增。",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

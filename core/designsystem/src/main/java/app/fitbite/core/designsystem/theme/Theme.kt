@@ -53,7 +53,7 @@ private fun schemeOf(p: BrandPalette, dark: Boolean): ColorScheme {
 }
 
 /** 目前風格的品牌色，給漸層、進度環等 Material 色票沒有的地方用。 */
-val LocalBrandPalette = staticCompositionLocalOf { Palettes.WarmLight }
+val LocalBrandPalette = staticCompositionLocalOf { Palettes.BentoLight }
 
 private val FitBiteShapes = Shapes(
     extraSmall = RoundedCornerShape(10.dp),
@@ -80,7 +80,7 @@ val LocalMacroColors = staticCompositionLocalOf { MacroColors() }
 @Composable
 fun FitBiteTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    style: BrandStyle = BrandStyle.WARM,
+    style: BrandStyle = BrandStyle.BENTO,
     content: @Composable () -> Unit,
 ) {
     val palette = Palettes.of(style, darkTheme)
