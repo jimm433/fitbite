@@ -49,6 +49,33 @@ internal fun clipFrames(mascot: Mascot, action: MascotAction, exists: (String) -
     }
 }
 
+/** 依經過的時間決定現在該播第幾格。時間都是從開始播放起算的毫秒。 */
+internal class ClipClock(private val durations: List<Float>) {
+    private var index = 0
+    private var now = 0.0
+    private var until = durations[0].toDouble()
+
+    /** 離下一次換格還有多久。 */
+    val untilNextMs: Double get() = until - now
+
+    /** 走到 [time]，回傳該播的格；下一格還沒準備好就停在原地等。 */
+    fun advanceTo(time: Double, ready: (Int) -> Boolean): Int {
+        now = time
+        // App 剛從背景回來，從現在接著播，不要快轉。
+        if (now - until > 500) until = now
+        while (now >= until) {
+            val next = (index + 1) % durations.size
+            if (!ready(next)) {
+                until = now
+                break
+            }
+            index = next
+            until += durations[index]
+        }
+        return index
+    }
+}
+
 internal data class ClipKey(
     val mascot: Mascot,
     val action: MascotAction,

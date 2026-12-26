@@ -44,10 +44,10 @@ import kotlin.math.sin
 /** 比這個小（像素）就只用一半大小的圖。 */
 private const val SMALL_PX = 240
 
-private const val BREATH_MS = 2_600f
+private const val BREATH_MS = 2_600.0
 
 /** 停在原圖時呼吸起伏的更新間隔，約每秒 30 次。 */
-private const val BREATH_STEP_MS = 33f
+private const val BREATH_STEP_MS = 33.0
 
 /** 同時最多兩隻在準備畫格，好友頁一次出現很多隻時才不會搶走畫面。 */
 private val painting: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(2)
@@ -79,16 +79,20 @@ fun MascotAnimation(
     }
     var breath by remember { mutableFloatStateOf(0f) }
 
-    LaunchedEffect(mascot, action, outfit, pixelated, animate, small) {
-        val key = ClipKey(mascot, action, outfit, pixelated, small ?: return@LaunchedEffect)
-        val painter = withContext(painting) { ClipPainter(context, key) }
+    // 像素圖本來就很小，不用等量到大小才開始準備。
+    val half = if (pixelated) false else small
+    LaunchedEffect(mascot, action, outfit, pixelated, animate, half) {
+        val key = ClipKey(mascot, action, outfit, pixelated, half ?: return@LaunchedEffect)
+        val cached = cachedClip(key)
+        val painter = withContext(painting) {
+            ClipPainter(context, key).also { if (cached == null) cacheFirstFrame(key, it.draw(0)) }
+        }
         val frames = painter.frames
         val images = arrayOfNulls<ImageBitmap>(frames.size)
-        val cached = cachedClip(key)
         if (cached != null) {
             cached.forEachIndexed { i, bitmap -> images[i] = bitmap }
         } else {
-            images[0] = withContext(painting) { painter.draw(0) }.also { cacheFirstFrame(key, it) }
+            images[0] = painter.draw(0)
         }
         image = images[0]
         breath = 0f
@@ -103,27 +107,14 @@ fun MascotAnimation(
 
         // 很小的角色看不出呼吸；像素版要維持整數格；散步時身體本來就在動。
         val breathes = !pixelated && !key.small && action != MascotAction.WALK
-        var index = 0
-        val start = withInfiniteAnimationFrameNanos { it } / 1_000_000f
-        var now = 0f
-        var until = frames[0].durationMs
+        val clock = ClipClock(frames.map { it.durationMs })
+        val start = withInfiniteAnimationFrameNanos { it }
         while (true) {
-            val wait = if (breathes) minOf(BREATH_STEP_MS, until - now) else until - now
+            val wait = if (breathes) minOf(BREATH_STEP_MS, clock.untilNextMs) else clock.untilNextMs
             // 提早一點醒來，才趕得上該換的那一次畫面更新。
-            delay((wait - 8f).coerceAtLeast(0f).toLong())
-            now = withInfiniteAnimationFrameNanos { it } / 1_000_000f - start
-            // App 剛從背景回來，從現在接著播，不要快轉。
-            if (now - until > 500f) until = now
-            while (now >= until) {
-                val next = (index + 1) % frames.size
-                if (images[next] == null) {
-                    until = now
-                    break
-                }
-                index = next
-                until += frames[index].durationMs
-            }
-            image = images[index]
+            delay((wait - 8).coerceAtLeast(0.0).toLong())
+            val now = (withInfiniteAnimationFrameNanos { it } - start) / 1e6
+            image = images[clock.advanceTo(now) { images[it] != null }]
             if (breathes) breath = sin(now / BREATH_MS * 2 * PI).toFloat()
         }
     }
