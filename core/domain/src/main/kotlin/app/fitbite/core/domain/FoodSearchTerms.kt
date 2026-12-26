@@ -33,6 +33,10 @@ object FoodSearchTerms {
         listOf("空心菜", "蕹菜"),
         listOf("地瓜葉", "甘藷葉"),
         listOf("麥片", "燕麥"),
+        listOf("鹽酥雞", "鹹酥雞"),
+        listOf("珍奶", "珍珠奶茶"),
+        listOf("乳清", "高蛋白"),
+        listOf("抓餅", "蔥抓餅"),
     )
 
     private val LOOKUP: Map<String, List<String>> = buildMap {

@@ -58,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.fitbite.core.domain.DiaryMath
@@ -87,6 +88,11 @@ fun DiaryRoute(
     val budget by viewModel.dailyBudget.collectAsStateWithLifecycle()
     var savingTemplateFor by remember { mutableStateOf<MealType?>(null) }
 
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refreshToday()
+        onPauseOrDispose { }
+    }
+
     val deleteWithUndo: (DiaryEntry) -> Unit = { entry ->
         viewModel.delete(entry)
         scope.launch {
@@ -108,7 +114,14 @@ fun DiaryRoute(
                 onAddFood = { onAddFood(it, s.date) },
                 onDelete = deleteWithUndo,
                 onEdit = { editing = it },
-                onCopyPrevious = viewModel::copyFromPreviousDay,
+                onCopyPrevious = { meal ->
+                    viewModel.copyFromPreviousDay(meal) { ids ->
+                        scope.launch {
+                            val result = snackbar.showSnackbar("已加入${meal.labelZh}", actionLabel = "復原", duration = SnackbarDuration.Short)
+                            if (result == SnackbarResult.ActionPerformed) viewModel.undoAdd(ids)
+                        }
+                    }
+                },
                 onReportLengthChange = viewModel::setReportLength,
                 topFoods = topFoods,
                 nutrition = nutrition,

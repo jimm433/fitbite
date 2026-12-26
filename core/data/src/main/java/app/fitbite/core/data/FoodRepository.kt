@@ -5,6 +5,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import app.fitbite.core.domain.FoodRank
 import app.fitbite.core.domain.FoodSearchTerms
 import app.fitbite.core.domain.FuzzyFood
 import app.fitbite.core.model.Food
@@ -15,7 +16,8 @@ import kotlinx.coroutines.withContext
 
 /** 食物搜尋。資料來自 App 內建的食藥署資料與常見外食估算值，存在本機 SQLite，離線可用。 */
 interface FoodRepository {
-    suspend fun search(query: String, limit: Int = 50): List<Food>
+    /** [eatenIds] 是吃過的食物（最近的在前），同樣符合時排前面。 */
+    suspend fun search(query: String, limit: Int = 50, eatenIds: List<String> = emptyList()): List<Food>
 
     /** 打錯字時找最像的食物，一般搜尋沒有結果才用。 */
     suspend fun similar(query: String): List<Food> = emptyList()
@@ -202,7 +204,7 @@ internal class FoodDatabaseHelper(private val context: Context) :
 
 internal class SqliteFoodRepository(private val helper: FoodDatabaseHelper) : FoodRepository {
 
-    override suspend fun search(query: String, limit: Int): List<Food> = withContext(Dispatchers.IO) {
+    override suspend fun search(query: String, limit: Int, eatenIds: List<String>): List<Food> = withContext(Dispatchers.IO) {
         val q = FoodQuery.normalize(query)
         if (q.isEmpty()) return@withContext emptyList()
         // 空白分開的每個關鍵字都要符合；每個關鍵字可用任一同義詞比對。
@@ -216,29 +218,10 @@ internal class SqliteFoodRepository(private val helper: FoodDatabaseHelper) : Fo
         val whereArgs = terms.flatMap { variants ->
             variants.flatMap { v -> List(3) { "%${FoodQuery.escapeLike(v)}%" } }
         }
-        // 排序用第一個關鍵字（含同義詞的第一個，即原詞）：
-        // 名稱完全相同 > 名稱開頭相同 > 名稱包含 > 俗名或英文名包含；同級以名稱長度短者優先。
-        val first = terms.first().first()
-        val like = "%${FoodQuery.escapeLike(first)}%"
-        val prefix = "${FoodQuery.escapeLike(first)}%"
-        val sql = """
-            SELECT * FROM food
-            WHERE $where
-            ORDER BY
-                CASE
-                    WHEN name_zh = ? THEN 0
-                    WHEN name_zh LIKE ? ESCAPE '\' THEN 1
-                    WHEN name_zh LIKE ? ESCAPE '\' THEN 2
-                    ELSE 3
-                END,
-                CASE source WHEN 'USER' THEN 0 WHEN 'COMMON' THEN 1 ELSE 2 END,
-                length(name_zh)
-            LIMIT ?
-        """.trimIndent()
-        val args = whereArgs + listOf(q, prefix, like, limit.toString())
-        helper.readableDatabase.rawQuery(sql, args.toTypedArray()).use { c ->
+        val foods = helper.readableDatabase.rawQuery("SELECT * FROM food WHERE $where", whereArgs.toTypedArray()).use { c ->
             buildList { while (c.moveToNext()) add(c.toFood()) }
         }
+        FoodRank.sort(foods, q, eatenIds).take(limit)
     }
 
     override suspend fun similar(query: String): List<Food> = withContext(Dispatchers.IO) {
@@ -268,6 +251,8 @@ internal class SqliteFoodRepository(private val helper: FoodDatabaseHelper) : Fo
             put("fiber_g", saved.fiberG)
             put("sodium_mg", saved.sodiumMg)
             put("source", saved.source.name)
+            put("serving_g", saved.servingG)
+            put("serving_unit", saved.servingUnit)
         }
         helper.writableDatabase.insertOrThrow("food", null, values)
         saved

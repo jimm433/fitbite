@@ -42,7 +42,7 @@ private enum class Way(val label: String, val icon: Int) {
 fun QuickWays(
     meal: MealType,
     day: LocalDate,
-    onMessage: (String) -> Unit,
+    onMessage: (message: String, undo: (() -> Unit)?) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DiaryViewModel = viewModel(factory = DiaryViewModel.Factory),
 ) {
@@ -50,12 +50,13 @@ fun QuickWays(
     val templates by viewModel.templates.collectAsStateWithLifecycle()
     var open by rememberSaveable { mutableStateOf<Way?>(null) }
     val close = { open = null }
+    val added: (String, List<Long>) -> Unit = { message, ids -> onMessage(message) { viewModel.undoAdd(ids) } }
 
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Way.entries.forEach { way ->
             WayTile(way) {
                 if (way == Way.TEMPLATE && templates.isEmpty()) {
-                    onMessage("還沒有常用組合。在日記裡，一餐記了兩樣以上就能存成組合")
+                    onMessage("還沒有常用組合。在日記裡，一餐記了兩樣以上就能存成組合", null)
                 } else {
                     open = way
                 }
@@ -68,27 +69,24 @@ fun QuickWays(
             initialMeal = meal,
             onDismiss = close,
             onAdd = { name, kcal, mealType, macros ->
-                viewModel.quickAdd(name, kcal, mealType, macros, day = day)
+                viewModel.quickAdd(name, kcal, mealType, macros, day = day) { added("已記錄 $name", it) }
                 close()
-                onMessage("已記錄 $name")
             },
         )
         Way.DRINK -> DrinkSheet(
             initialMeal = meal,
             onDismiss = close,
             onAdd = { name, kcal, mealType ->
-                viewModel.quickAdd(name, kcal, mealType, day = day)
+                viewModel.quickAdd(name, kcal, mealType, day = day) { added("已記錄 $name", it) }
                 close()
-                onMessage("已記錄 $name")
             },
         )
         Way.KCAL -> QuickAddSheet(
             initialMeal = meal,
             onDismiss = close,
             onAdd = { name, kcal, mealType, price ->
-                viewModel.quickAdd(name, kcal, mealType, price = price, day = day)
+                viewModel.quickAdd(name, kcal, mealType, price = price, day = day) { added("已加入${mealType.labelZh}", it) }
                 close()
-                onMessage("已加入${mealType.labelZh}")
             },
         )
         Way.TEMPLATE -> TemplatePickerSheet(
@@ -96,11 +94,14 @@ fun QuickWays(
             templates = templates,
             onDismiss = close,
             onPick = {
-                viewModel.useTemplate(it, meal, day)
+                viewModel.useTemplate(it, meal, day) { ids -> added("已把「${it.name}」加入${meal.labelZh}", ids) }
                 close()
-                onMessage("已把「${it.name}」加入${meal.labelZh}")
             },
-            onDelete = viewModel::deleteTemplate,
+            onDelete = {
+                viewModel.deleteTemplate(it)
+                close()
+                onMessage("已刪除「${it.name}」") { viewModel.restoreTemplate(it) }
+            },
         )
         null -> Unit
     }

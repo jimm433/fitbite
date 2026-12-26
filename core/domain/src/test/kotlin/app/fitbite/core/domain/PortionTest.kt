@@ -28,6 +28,14 @@ class PortionTest {
         assertEquals("120 g", Portion.describe(raw, 120.0))
     }
 
+    @Test fun gramsInInputBox() {
+        assertEquals("200", Portion.input(200.0))
+        assertEquals("22.5", Portion.input(22.5))
+        assertEquals("133.3", Portion.input(400 / 3.0))
+        assertEquals(true, Portion.matches(Portion.Option("½ 顆", 27.55), 27.6))
+        assertEquals(false, Portion.matches(Portion.Option("½ 顆", 27.5), null))
+    }
+
     @Test fun describe() {
         assertEquals("1 碗（200 g）", Portion.describe(rice, 200.0))
         assertEquals("½ 碗（100 g）", Portion.describe(rice, 100.0))

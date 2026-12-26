@@ -1,0 +1,104 @@
+package app.fitbite
+
+import android.app.Application
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
+import app.fitbite.core.designsystem.component.ProvideWindowShape
+import app.fitbite.core.designsystem.theme.FitBiteTheme
+import app.fitbite.core.model.DayClock
+import app.fitbite.core.model.DiaryEntry
+import app.fitbite.core.model.Food
+import app.fitbite.core.model.FoodSource
+import app.fitbite.core.model.MealType
+import app.fitbite.feature.diary.EditEntrySheet
+import app.fitbite.feature.diary.QuickAddSheet
+import app.fitbite.feature.diary.QuickWays
+import app.fitbite.feature.search.AddFoodSheet
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** 從下面滑出來的填寫頁：螢幕矮、字體放大時，儲存按鈕一定要看得到。 */
+@OptIn(ExperimentalRoborazziApi::class)
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], application = Application::class, qualifiers = "zh-rTW-w384dp-h832dp-xhdpi")
+class SheetScreensTest {
+
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val rice = Food(
+        "C1", "滷肉飯（大碗）", "魯肉飯", "", "飯類", 220.0, 5.6, 8.8, 28.8, null, null, 340.0,
+        FoodSource.COMMON, servingG = 320.0, servingUnit = "碗",
+    )
+    private val egg = DiaryEntry(
+        id = 1, epochDay = DayClock.today().toEpochDay(), mealType = MealType.BREAKFAST, foodId = "C2", name = "茶葉蛋", grams = 27.5,
+        kcal = 37.4, proteinG = 3.5, carbG = 0.5, fatG = 2.4, createdAtMillis = 0, price = 13,
+    )
+
+    @Test
+    fun add() = sheet("sheet-add", "加入晚餐") { AddRice() }
+
+    @Test
+    @Config(qualifiers = "zh-rTW-w320dp-h480dp-xhdpi")
+    fun addOnSmallScreen() = sheet("sheet-add-small", "加入晚餐", fontScale = 1.5f) { AddRice() }
+
+    @Test
+    fun edit() = sheet("sheet-edit", "儲存", dark = true) {
+        EditEntrySheet(egg, onDismiss = {}, onSave = {}, onDelete = {}, food = rice.copy(id = "C2", servingG = 55.0, servingUnit = "顆"))
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rTW-w320dp-h480dp-xhdpi")
+    fun kcalOnSmallScreen() = sheet("sheet-kcal-small", "加入晚餐", fontScale = 1.5f) {
+        QuickAddSheet(MealType.DINNER, onDismiss = {}, onAdd = { _, _, _, _ -> })
+    }
+
+    @Test
+    fun drink() = sheet("sheet-drink", "加入點心", tap = "手搖飲") { Ways() }
+
+    @Test
+    fun eatOut() = sheet("sheet-eatout", "加入點心", tap = "外食快選") { Ways() }
+
+    @Composable
+    private fun Ways() = QuickWays(MealType.SNACK, DayClock.today(), onMessage = { _, _ -> })
+
+    @Composable
+    private fun AddRice() = AddFoodSheet(
+        food = rice, initialGrams = 320.0, initialMeal = MealType.DINNER, initialPrice = 45, onDismiss = {}, onAdd = { _, _, _ -> },
+        dietWarning = "含有豬肉", onFavoriteChange = { _, _ -> },
+    )
+
+    private fun sheet(name: String, button: String, tap: String? = null, dark: Boolean = false, fontScale: Float = 1f, content: @Composable () -> Unit) {
+        rule.setContent {
+            FitBiteTheme(darkTheme = dark) {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                    ProvideWindowShape {
+                        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content)
+                    }
+                }
+            }
+        }
+        if (tap != null) rule.onNodeWithText(tap).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(button).assertIsDisplayed()
+        captureScreenRoboImage("${System.getProperty("screens.dir") ?: "build/screens"}/$name.png")
+    }
+}

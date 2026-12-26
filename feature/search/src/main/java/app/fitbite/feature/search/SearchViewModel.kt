@@ -16,6 +16,7 @@ import app.fitbite.core.data.SearchHistoryStore
 import app.fitbite.core.domain.BarcodeFood
 import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.domain.FoodFilter
+import app.fitbite.core.model.DiaryEntry
 import app.fitbite.core.model.DietPrefs
 import app.fitbite.core.model.Food
 import app.fitbite.core.model.MealType
@@ -28,11 +29,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 
-data class RecentFood(val food: Food, val lastGrams: Double)
+data class RecentFood(val food: Food, val lastGrams: Double, val lastPrice: Int? = null, val lastAt: Long = 0)
 
 @OptIn(FlowPreview::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class SearchViewModel(
@@ -65,16 +67,24 @@ class SearchViewModel(
     /** 點了搜尋結果才記住關鍵字，避免打到一半的字也被存下來。 */
     fun onResultPicked() = historyStore.add(_query.value)
 
-    private data class Found(val foods: List<Food>, val similar: Boolean)
+    private data class Found(val query: String, val filters: Set<FoodFilter>, val foods: List<Food>, val similar: Boolean = false)
+
+    /** 吃過的食物（最近的在前），搜尋時排前面。 */
+    private val eatenIds = diary.recentFoods(200).map { list -> list.mapNotNull { it.foodId } }
 
     private val found = combine(_query.debounce(150), _filters) { q, f -> q to f }
         .mapLatest { (q, filters) ->
+            if (q.isBlank()) return@mapLatest Found(q, filters, emptyList())
             // 有篩選時多抓一些，篩完才不會太少。
-            val exact = repository.search(q, if (filters.isEmpty()) 50 else 400)
-            if (exact.isNotEmpty()) Found(FoodFilter.apply(exact, filters).take(50), false)
-            else Found(FoodFilter.apply(repository.similar(q), filters), true)
+            val exact = repository.search(q, if (filters.isEmpty()) 50 else 400, eatenIds.first())
+            if (exact.isNotEmpty()) Found(q, filters, FoodFilter.apply(exact, filters).take(50))
+            else Found(q, filters, FoodFilter.apply(repository.similar(q), filters), similar = true)
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Found(emptyList(), false))
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Found("", emptySet(), emptyList()))
+
+    /** 結果還沒跟上輸入框；這時候沒有結果不代表找不到。 */
+    val searching: StateFlow<Boolean> = combine(found, _query, _filters) { f, q, filters -> f.query != q || f.filters != filters }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     /** 目前結果是「打錯字猜的」而不是真的符合。 */
     val isSimilar: StateFlow<Boolean> = found.map { it.similar && it.foods.isNotEmpty() }
@@ -87,8 +97,12 @@ class SearchViewModel(
     val recent: StateFlow<List<RecentFood>> = diary.recentFoods()
         .mapLatest { entries ->
             val foods = repository.getByIds(entries.mapNotNull { it.foodId }).associateBy { it.id }
-            entries.mapNotNull { e -> foods[e.foodId]?.let { RecentFood(it, e.grams ?: 100.0) } }
+            entries.mapNotNull { e -> foods[e.foodId]?.let { RecentFood(it, e.grams ?: 100.0, e.price, e.createdAtMillis) } }
         }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** 最近手動記過的（外食估算、手搖飲、輸入熱量），可以直接再記一次。 */
+    val recentQuick: StateFlow<List<DiaryEntry>> = diary.recentQuick()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** 收藏的食物與常用份量，搜尋框空白時排在最近吃過前面。 */
@@ -136,10 +150,17 @@ class SearchViewModel(
         }
     }
 
-    /** 把食物以指定克數與餐別記到 [day]。 */
-    fun addToDiary(food: Food, grams: Double, mealType: MealType, price: Int? = null, day: LocalDate = DayClock.today()) {
+    /** 把食物以指定克數與餐別記到 [day]；記好後把紀錄 id 交給 [then]，用來復原。 */
+    fun addToDiary(
+        food: Food,
+        grams: Double,
+        mealType: MealType,
+        price: Int? = null,
+        day: LocalDate = DayClock.today(),
+        then: (Long) -> Unit = {},
+    ) {
         viewModelScope.launch {
-            diary.add(
+            val id = diary.add(
                 DiaryMath.entryFor(
                     food = food,
                     grams = grams,
@@ -148,7 +169,24 @@ class SearchViewModel(
                     nowMillis = System.currentTimeMillis(),
                 ).copy(price = price),
             )
+            then(id)
         }
+    }
+
+    /** 把手動記過的那筆再記一次。 */
+    fun repeatQuick(entry: DiaryEntry, mealType: MealType, day: LocalDate, then: (Long) -> Unit) {
+        viewModelScope.launch {
+            then(
+                diary.add(
+                    entry.copy(id = 0, epochDay = day.toEpochDay(), mealType = mealType, createdAtMillis = System.currentTimeMillis()),
+                ),
+            )
+        }
+    }
+
+    /** 復原剛剛加的那筆。 */
+    fun undoAdd(id: Long) {
+        viewModelScope.launch { diary.delete(id) }
     }
 
     companion object {
