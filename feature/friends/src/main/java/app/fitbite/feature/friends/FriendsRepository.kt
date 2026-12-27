@@ -1101,7 +1101,7 @@ class FriendsRepository private constructor(private val context: Context) {
         private const val BATCH = 500
 
         /** 即時通知的小程式（push/Code.js）。 */
-        private const val PUSH_URL = "%PUSH_URL%"
+        private const val PUSH_URL = "https://script.google.com/macros/s/AKfycbwBzjGxP24qnLJnqwxzX2EfCsiB_WKexIGcVSbAaTZ1GzWEIgEEAT9aX-HcFknE24q7/exec"
 
         private const val SENT_HISTORY_MILLIS = 14L * 86_400_000
         private const val SENT_HISTORY_MAX = 100

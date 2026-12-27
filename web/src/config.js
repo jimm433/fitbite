@@ -8,5 +8,5 @@ export const FIREBASE = {
 }
 export const GOOGLE_CLIENT_ID = '535874451450-g6r24k8c247ndqomuivmqcueq3ojhiqm.apps.googleusercontent.com'
 /** 即時通知的小程式（push/Code.js）。 */
-export const PUSH_URL = '%PUSH_URL%'
+export const PUSH_URL = 'https://script.google.com/macros/s/AKfycbwBzjGxP24qnLJnqwxzX2EfCsiB_WKexIGcVSbAaTZ1GzWEIgEEAT9aX-HcFknE24q7/exec'
 export const SITE = 'https://jimm433.github.io/fitbite/'
