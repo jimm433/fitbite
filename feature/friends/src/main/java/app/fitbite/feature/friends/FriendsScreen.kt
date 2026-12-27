@@ -177,7 +177,7 @@ fun FriendsRoute(
                 onAccept = viewModel::accept,
                 onDecline = { viewModel.remove(it, "已婉拒") },
                 onCancel = { viewModel.remove(it, "已取消邀請") },
-                onRemoveFriend = { viewModel.remove(it, "已移除好友") },
+                onRemoveFriend = viewModel::unfriend,
                 onSend = viewModel::send,
                 onShareCode = { shareCode(context, it) },
                 onShareApp = {
@@ -192,7 +192,12 @@ fun FriendsRoute(
                 onRename = viewModel::rename,
                 onSetBirthday = viewModel::setBirthday,
                 onSignOut = viewModel::signOut,
-                onDeleteCloud = viewModel::deleteCloudData,
+                onDeleteCloud = {
+                    // 刪除前先用同一個 Google 帳號確認身分。
+                    scope.launch {
+                        viewModel.webClientId?.let { googleIdToken(context, it, viewModel::showError) }?.let(viewModel::deleteCloudData)
+                    }
+                },
                 onInboxSeen = viewModel::markRead,
                 onDeleteInbox = viewModel::deleteInbox,
                 onCreateChallenge = viewModel::createChallenge,
@@ -201,6 +206,7 @@ fun FriendsRoute(
                 onSetPaused = viewModel::setPaused,
                 onError = viewModel::showError,
                 onDeleteChallenge = viewModel::deleteChallenge,
+                onLeaveChallenge = viewModel::leaveChallenge,
                 onPokeAll = viewModel::pokeAll,
                 onWaterAll = viewModel::waterAll,
                 onCheerAll = viewModel::cheerAll,
@@ -346,6 +352,7 @@ fun FriendsScreen(
     modifier: Modifier = Modifier,
     onCreateChallenge: (Challenge.Type, Int, List<FriendStatus>, String) -> Unit = { _, _, _, _ -> },
     onDeleteChallenge: (Challenge) -> Unit = {},
+    onLeaveChallenge: (Challenge) -> Unit = {},
     onThank: (InboxItem) -> Unit = {},
     onThankAll: (List<InboxItem>) -> Unit = {},
     onSetPaused: (Boolean) -> Unit = {},
@@ -769,7 +776,7 @@ fun FriendsScreen(
         AlertDialog(
             onDismissRequest = { removing = null },
             title = { Text("移除 ${f.otherName}？") },
-            text = { Text("移除後雙方都看不到彼此的狀態，之後可以再用代碼加回來。") },
+            text = { Text("移除後雙方都看不到彼此的狀態，聊天內容會永久刪除，你們互相發起的挑戰也會分開。之後可以再用代碼加回來。") },
             confirmButton = {
                 TextButton(onClick = {
                     onRemoveFriend(f)
@@ -1435,6 +1442,7 @@ fun FriendsScreen(
                     today,
                     state.account?.uid,
                     onDelete = { onDeleteChallenge(c) },
+                    onLeave = { onLeaveChallenge(c) },
                     remindable = remindable,
                     busy = busy,
                     onRemind = { uids -> if (c.type == Challenge.Type.WATER) onWaterAll(uids) else onPokeAll(uids) },
@@ -1655,7 +1663,7 @@ private fun MyCard(
         AlertDialog(
             onDismissRequest = { deleting = false },
             title = { Text("刪除雲端好友資料？") },
-            text = { Text("好友關係、你傳的留言、收到的互動和你發起的挑戰都會永久刪除，並且登出。手機裡的飲食紀錄不受影響。") },
+            text = { Text("好友關係、聊天、收到的互動、你發起的挑戰和登入帳號都會永久刪除。手機裡的飲食紀錄不受影響。按下後要先用同一個 Google 帳號登入，確認是你本人。") },
             confirmButton = {
                 TextButton(onClick = { deleting = false; onDeleteCloud() }) {
                     Text("永久刪除", color = MaterialTheme.colorScheme.error)

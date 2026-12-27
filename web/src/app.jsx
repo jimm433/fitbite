@@ -92,7 +92,7 @@ if (signIn) {
   if (signIn.error) notice(signIn.error)
   else {
     loadCloud().then(async (c) => {
-      try { await c.signIn(signIn); dispatchEvent(new Event('fitbite-signed-in')); notice('登入好了') } catch (e) { notice(c.explain(e)) }
+      try { const confirmed = await c.signIn(signIn); dispatchEvent(new Event('fitbite-signed-in')); if (confirmed) open('account'); notice(confirmed ? '確認好了，請再按一次「刪除好友帳號」' : '登入好了') } catch (e) { notice(c.explain(e)) }
     }, () => notice('網路好像不通，等一下再登入'))
   }
 }

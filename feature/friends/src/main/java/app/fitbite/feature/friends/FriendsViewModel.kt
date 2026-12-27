@@ -153,7 +153,7 @@ class FriendsViewModel(
 
     fun signOut() = repo.signOut()
 
-    fun deleteCloudData() = run("雲端的好友資料已刪除") { repo.deleteCloudData() }
+    fun deleteCloudData(idToken: String) = run("雲端的好友資料已刪除") { repo.deleteCloudData(idToken) }
 
     fun addFriend(code: String) = runMsg { "已送出邀請給 ${repo.sendRequest(code)}" }
 
@@ -161,8 +161,10 @@ class FriendsViewModel(
 
     fun remove(f: Friendship, done: String) = run(done) { repo.remove(f.id) }
 
+    fun unfriend(f: Friendship) = run("已移除好友") { repo.unfriend(f.otherUid) }
+
     fun setPaused(paused: Boolean) =
-        run(if (paused) "已暫停分享，好友只看得到你的名稱和夥伴" else "已恢復分享") { repo.setPaused(paused) }
+        run(if (paused) "已暫停分享，好友只看得到你的名稱和夥伴，挑戰也不會打勾" else "已恢復分享") { repo.setPaused(paused) }
 
     fun setWeekGoal(goal: app.fitbite.core.domain.WeekGoal?) =
         run(if (goal == null) "已清除這週的小目標" else "這週的小目標：${goal.text}") {
@@ -302,6 +304,8 @@ class FriendsViewModel(
         run("挑戰開始了！${type.label} $days 天") { repo.createChallenge(type, days, friends, note) }
 
     fun deleteChallenge(c: Challenge) = run("已刪除挑戰") { repo.deleteChallenge(c.id) }
+
+    fun leaveChallenge(c: Challenge) = run("已退出挑戰") { repo.leaveChallenge(c.id) }
 
     fun thank(item: InboxItem) = run(
         if (FriendInteraction.mirrorLabel(item.type) != null) "已回送給 ${item.fromName}" else "已回謝 ${item.fromName}",
