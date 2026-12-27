@@ -1,4 +1,4 @@
-// 記一筆：搜尋、最近吃過、只記熱量、自訂食物，以及改份量。
+// 記一筆：搜尋、最近吃過、輸入熱量、自訂食物，以及改份量。
 import { useState } from 'preact/hooks'
 import { barcodeId } from './barcode.js'
 import { amountText, brandOf, byPortion, MEALS, conflicts, defaultGrams, defaultMeal, entryFor, epochDay, newId, NUTRIENT_FIELDS, nutrientTexts, parseNutrients, portionOptions, portionText, quickEntry, rescale, routineHour, searchFoods, similarFoods } from './domain.js'
@@ -51,7 +51,7 @@ export function RecordPage({ meal: firstMeal, day = epochDay() }) {
           {[...hits, ...guesses].map((f) => (
             <button class="row" key={f.id} onClick={() => pick(f)}><span class="row-text"><b>{f.name}</b><small>{portionText(f)}{f.source === 'COMMON' && ' · 估算值'}{f.source === 'USER' && ' · 我新增的'}</small><Warning food={f} /></span><Icon icon="plus" size={20} /></button>
           ))}
-          {ready && !hits.length && !guesses.length && <p class="soft-text">找不到「{typed}」。可以自己新增，或只記熱量。</p>}
+          {ready && !hits.length && !guesses.length && <p class="soft-text">找不到「{typed}」。可以自己新增，或自己輸入熱量。</p>}
         </div>
       ) : <>
         <QuickWays meal={meal} day={day} />
@@ -63,7 +63,7 @@ export function RecordPage({ meal: firstMeal, day = epochDay() }) {
         </>}
       </>}
       <div class={typed ? 'row2' : undefined}>
-        {typed && <button class="btn soft" onClick={() => open('quick', { meal, day, name: typed })}>只記熱量</button>}
+        {typed && <button class="btn soft" onClick={() => open('quick', { meal, day, name: typed })}>自己輸入熱量</button>}
         <button class="btn soft" onClick={() => open('food', { meal, day, name: typed })}>新增食物</button>
       </div>
       <p class="soft-text small">超商、速食店的品項用店家公布的熱量，食材來自食藥署食品營養成分資料庫；其他外食是估算值，實際會因店家而不同。</p>
@@ -107,7 +107,7 @@ function NutrientFields({ texts, onChange }) {
   const [all, setAll] = useState(NUTRIENT_FIELDS.slice(3).some(([k]) => texts[k]))
   return (
     <>
-      <p class="label">營養素（可以不填，沒填的當作不知道）</p>
+      <p class="soft-text">營養素（可以不填，沒填的當作不知道）</p>
       <div class="fields3">{NUTRIENT_FIELDS.slice(0, all ? 6 : 3).map(([k, label, unit, max]) => (
         <Field key={k} label={label} unit={unit} inputMode="decimal" value={texts[k]} onInput={(v) => onChange({ ...texts, [k]: v })} error={texts[k].trim() && number(texts[k], 0, max) == null ? `0～${max}` : null} />
       ))}</div>
@@ -125,7 +125,7 @@ export function QuickSheet({ meal: firstMeal, day, name: firstName }) {
   const nutrients = parseNutrients(texts)
   const value = number(kcal, 1, 5000)
   return (
-    <Sheet title="只記熱量" footer={<button class="btn" disabled={!value || !nutrients || (!!price && !toPrice(price))} onClick={() => addEntry(withPrice(quickEntry(name, value, meal, day, nutrients), price)) && close(true)}>記到{MEALS[meal]}</button>}>
+    <Sheet title="輸入熱量" footer={<button class="btn" disabled={!value || !nutrients || (!!price && !toPrice(price))} onClick={() => addEntry(withPrice(quickEntry(name, value, meal, day, nutrients), price)) && close(true)}>記到{MEALS[meal]}</button>}>
       <Field label="熱量" unit="大卡" inputMode="numeric" value={kcal} onInput={setKcal} error={kcal && !value ? '請填 1～5000' : null} />
       <NutrientFields texts={texts} onChange={setTexts} />
       <Field label="名稱（可以不填）" maxLength={40} value={name} onInput={setName} />
