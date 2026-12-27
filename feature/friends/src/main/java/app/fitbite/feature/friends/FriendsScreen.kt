@@ -739,6 +739,7 @@ fun FriendsScreen(
                         groupDetails = false
                         onLeaveGroup(group)
                     },
+                    myMascot = pet?.mascot ?: app.fitbite.core.model.Mascot.KAKA,
                 )
             }
         }

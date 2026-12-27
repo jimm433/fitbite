@@ -214,6 +214,7 @@ fun GroupDetails(
     onAdd: (FriendStatus) -> Unit,
     onLeave: () -> Unit,
     modifier: Modifier = Modifier,
+    myMascot: Mascot = Mascot.KAKA,
 ) {
     var name by rememberSaveable(group.name) { mutableStateOf(group.name) }
     var leaving by remember { mutableStateOf(false) }
@@ -248,7 +249,7 @@ fun GroupDetails(
             Column(Modifier.padding(vertical = 4.dp)) {
                 group.members.forEachIndexed { i, uid ->
                     if (i > 0) PersonDivider()
-                    MemberRow(group.memberName(uid, friends, myUid), mascotOf(friends.firstOrNull { it.uid == uid }?.mascot))
+                    MemberRow(group.memberName(uid, friends, myUid), if (uid == myUid) myMascot else mascotOf(friends.firstOrNull { it.uid == uid }?.mascot))
                 }
             }
         }
