@@ -102,6 +102,8 @@ function plain(fields) {
 
 /** 在編輯器按「執行」用：第一次會跳出授權畫面，也確認權限真的能用。 */
 function check() {
+  // 授權時若漏勾項目，這裡會再跳一次要求補勾。
+  ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL)
   const store = UrlFetchApp.fetch(`${STORE}${DOCS}/friendships?pageSize=1`, auth()).getResponseCode()
   const fcm = UrlFetchApp.fetch(FCM, { ...auth(), method: 'post', contentType: 'application/json', payload: JSON.stringify({ validate_only: true, message: { topic: 'check', data: { a: '1' } } }) })
   console.log(`Firestore ${store}，FCM ${fcm.getResponseCode()} ${fcm.getResponseCode() === 200 ? '' : fcm.getContentText().slice(0, 300)}`)
