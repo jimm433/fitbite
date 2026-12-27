@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -16,7 +15,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -37,17 +35,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.PI
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 /** 比這個小（像素）就只用一半大小的圖。 */
 private const val SMALL_PX = 240
-
-private const val BREATH_MS = 2_600.0
-
-/** 停在原圖時呼吸起伏的更新間隔，約每秒 30 次。 */
-private const val BREATH_STEP_MS = 33.0
 
 /** 同時最多兩隻在準備畫格，好友頁一次出現很多隻時才不會搶走畫面。 */
 private val painting: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(2)
@@ -77,7 +68,6 @@ fun MascotAnimation(
         val ready = listOf(false, true).firstNotNullOfOrNull { cachedFirstFrame(ClipKey(mascot, action, outfit, pixelated, it)) }
         mutableStateOf(ready)
     }
-    var breath by remember { mutableFloatStateOf(0f) }
 
     // 像素圖本來就很小，不用等量到大小才開始準備。
     val half = if (pixelated) false else small
@@ -95,7 +85,6 @@ fun MascotAnimation(
             images[0] = painter.draw(0)
         }
         image = images[0]
-        breath = 0f
         if (!animate) return@LaunchedEffect
         if (cached == null) {
             // 一邊播一邊準備後面的畫格。
@@ -105,17 +94,13 @@ fun MascotAnimation(
             }
         }
 
-        // 很小的角色看不出呼吸；像素版要維持整數格；散步時身體本來就在動。
-        val breathes = !pixelated && !key.small && action != MascotAction.WALK
-        val clock = ClipClock(frames.map { it.durationMs })
+        val clock = ClipClock(frames.map { it.durationMs.toFloat() })
         val start = withInfiniteAnimationFrameNanos { it }
         while (true) {
-            val wait = if (breathes) minOf(BREATH_STEP_MS, clock.untilNextMs) else clock.untilNextMs
             // 提早一點醒來，才趕得上該換的那一次畫面更新。
-            delay((wait - 8).coerceAtLeast(0.0).toLong())
+            delay((clock.untilNextMs - 8).coerceAtLeast(0.0).toLong())
             val now = (withInfiniteAnimationFrameNanos { it } - start) / 1e6
             image = images[clock.advanceTo(now) { images[it] != null }]
-            if (breathes) breath = sin(now / BREATH_MS * 2 * PI).toFloat()
         }
     }
 
@@ -131,11 +116,8 @@ fun MascotAnimation(
                 }
             }
             .onSizeChanged { small = maxOf(it.width, it.height) <= SMALL_PX }
-            .graphicsLayer {
-                transformOrigin = TransformOrigin(0.5f, 0.95f)
-                scaleY = 1f + 0.012f * breath
-                scaleX = 1f - 0.006f * breath
-            }
+            // 自成一層，換格時不用連背景一起重畫。
+            .graphicsLayer {}
             .drawBehind {
                 val bitmap = image
                 if (bitmap != null) {
