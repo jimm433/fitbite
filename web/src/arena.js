@@ -1,6 +1,6 @@
 // 對戰畫面的動畫：背景、角色、招式特效、大招特寫都畫在同一張畫布上。
 // 每一格只由「演到第幾毫秒」決定，和 Android 版的 ArenaArt.kt 用同一套算式。
-import { FIGHTERS } from './battle.js'
+import { FIGHTERS, FINAL } from './battle.js'
 
 /** 每個屬性三種顏色：亮、主色、深。 */
 export const COLORS = {
@@ -298,11 +298,11 @@ function stamp(g, pet, frame, size, at, alpha, white) {
   g.drawImage(img, frame * n, top, n, n, ...at)
   if (white) { g.globalAlpha = white; g.drawImage(mask, frame * n, top, n, n, ...at) }
 }
-/** 絕招卡上的角色特寫：放招那張圖，翻成朝右。 */
-export function castStyle(pet) {
+/** 絕招卡上的角色特寫，每種絕招用不同的動作，翻成朝右。 */
+export function castStyle(pet, ult = 0) {
   const n = SIZES.cut[1]
   const cols = n * (DRAWN.includes(pet) ? 17 : 6)
-  return { backgroundImage: `url(${sheetUrl(pet)})`, '--cols': cols, '--rows': SHEET, '--x': frameOf(pet, 'cast', 2) * n }
+  return { backgroundImage: `url(${sheetUrl(pet)})`, '--cols': cols, '--rows': SHEET, '--y': ult === 2 && DRAWN.includes(pet) ? 24 : 9, '--x': frameOf(pet, ...(ult === 1 ? [DRAWN.includes(pet) ? 'win' : 'help', 0] : ult === 2 ? ['attack', 0] : ['cast', 2])) * n }
 }
 /** 對戰海報上的像素夥伴：背景圖的樣式，寬度是 [width] 的一格。 */
 export function posterStyle(pet, width) {
@@ -545,7 +545,7 @@ export function drawArena(g, w, h, ms, scene, calm) {
       const kind = event.move === 1 || ult ? f.element : 'NONE'
       if (ult && !calm) { g.globalAlpha = 0.5 * clamp((at - CUT) / 200) * clamp(1 - after / 500); g.fillStyle = '#05040F'; g.fillRect(-40, -40, w + 80, h + 80) }
       pixels((q) => {
-        FX[kind](q, COLORS[kind], from, to, to.s * (ult ? 1.7 : 1), clamp((at - start) / (time.hit - start)), u, ult ? 2 : 1)
+        FX[kind](q, COLORS[kind], from, to, to.s * (event.ult === FINAL ? 2.3 : ult ? 1.7 : 1), clamp((at - start) / (time.hit - start)), u, ult ? 2 : 1)
         if (hit && event.match > 1) for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU; const r = to.s * (0.5 + 0.7 * out(u)); line(q, [[to.x + Math.cos(a) * r, to.y + Math.sin(a) * r], [to.x + Math.cos(a) * r * 1.25, to.y + Math.sin(a) * r * 1.25]], 3, '#FFFFFF', 1 - u) }
       })
       if (hit && after < 130 && !calm) { g.globalAlpha = (ult ? 0.85 : event.move === 1 ? 0.35 : 0.15) * (1 - after / 130); g.fillStyle = '#fff'; g.fillRect(-40, -40, w + 80, h + 80) }
@@ -555,7 +555,7 @@ export function drawArena(g, w, h, ms, scene, calm) {
   if (event?.type === 'item') pixels((q) => helpFx(q, event.item, spot.me, spot.me.s, clamp(at / 800)))
   if (event && at >= time.hit) number(g, event, spot, other, after)
   g.restore()
-  if (ult && at < CUT + 120 && !calm) cutIn(g, w, h, at, c, scene[event.who].pet, FIGHTERS[scene[event.who].pet], event.who)
+  if (ult && at < CUT + 120 && !calm) cutIn(g, w, h, at, c, scene[event.who].pet, event)
   g.globalAlpha = 1
 }
 
@@ -586,8 +586,9 @@ function number(g, event, spot, other, after) {
   }
 }
 /** 絕招特寫：斜斜的色帶、速度線、角色滑進來。 */
-function cutIn(g, w, h, at, size, pet, f, who) {
-  const c = COLORS[f.element]
+function cutIn(g, w, h, at, size, pet, { who, ult, name }) {
+  // 必殺技是金色的。
+  const c = ult === FINAL ? ['#FFFFFF', '#FFC81E', '#D86A00'] : COLORS[FIGHTERS[pet].element]
   const open = out(clamp(at / 180)) * (1 - clamp((at - 900) / 200) ** 2)
   if (open <= 0) return
   g.save()
@@ -633,6 +634,6 @@ function cutIn(g, w, h, at, size, pet, f, who) {
   stamp(g, pet, frameOf(pet, 'cast', at < 320 ? 1 : 2), 'cut', [-s / 2, -s / 2, s, s], 1, 0)
   g.restore()
   const t = out(clamp((at - 120) / 200))
-  text(g, f.moves[3], w * (dir > 0 ? 0.68 : 0.32) + dir * (1 - t) * w * 0.6, mid + tall * 0.3, Math.min(w * 0.44 / f.moves[3].length * 1.12, 46), '#FFFFFF', t, '#1A1030')
+  text(g, name, w * (dir > 0 ? 0.68 : 0.32) + dir * (1 - t) * w * 0.6, mid + tall * 0.3, Math.min(w * 0.44 / name.length * 1.12, 46), '#FFFFFF', t, '#1A1030')
   g.restore()
 }

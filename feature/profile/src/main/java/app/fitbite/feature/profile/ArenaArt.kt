@@ -634,7 +634,7 @@ internal class ArenaPainter(private val images: Map<Int, ImageBitmap>, private v
                 if (after >= 0 && act.used.heal > 0) popup("+${act.used.heal}", mySpot, HealGreen, 30f, after)
             }
         }
-        if (ult && move != null && at < CUT + 120 && !calm) cutIn(w, h, c, at, if (move.byMe) state.me.pet else state.foe.pet, move.byMe)
+        if (ult && move != null && at < CUT + 120 && !calm) cutIn(w, h, c, at, if (move.byMe) state.me.pet else state.foe.pet, move)
     }
 
     /** 一隻：姿勢、位移、受傷閃白、身上的狀態。 */
@@ -783,7 +783,7 @@ internal class ArenaPainter(private val images: Map<Int, ImageBitmap>, private v
             val element = f.element.takeIf { move.move == Battle.ELEMENTAL || ult }
             if (ult && !calm) drawRect(Night, Offset(-40f, -40f), whole, 0.5f * clamp((at - CUT) / 200) * clamp(1 - after / 500))
             pixels(w, h, c) {
-                effect(element, from, to, to.s * if (ult) 1.7f else 1f, clamp((at - start) / (act.hit - start)), u, if (ult) 2 else 1)
+                effect(element, from, to, to.s * if (move.ult == Battle.Ult.FINAL) 2.3f else if (ult) 1.7f else 1f, clamp((at - start) / (act.hit - start)), u, if (ult) 2 else 1)
                 if (after >= 0 && move.match > 1) for (i in 0 until 16) {
                     val a = i / 16f * TAU
                     val r = to.s * (0.5f + 0.7f * ease(u))
@@ -835,9 +835,10 @@ internal class ArenaPainter(private val images: Map<Int, ImageBitmap>, private v
     }
 
     /** 絕招特寫：階梯狀的斜色帶、速度線、角色滑進來。 */
-    private fun DrawScope.cutIn(w: Float, h: Float, c: Float, at: Float, pet: Mascot, mine: Boolean) {
-        val f = Battle.fighter(pet)
-        val tones = tones(f.element)
+    private fun DrawScope.cutIn(w: Float, h: Float, c: Float, at: Float, pet: Mascot, move: Battle.Move) {
+        val mine = move.byMe
+        // 必殺技是金色的。
+        val tones = if (move.ult == Battle.Ult.FINAL) FinalTones else tones(Battle.fighter(pet).element)
         val open = ease(clamp(at / 180)) * (1 - clamp((at - 900) / 200).pow(2))
         if (open <= 0) return
         drawRect(Night, Offset.Zero, Size(w, h), 0.72f * open)
@@ -886,11 +887,12 @@ internal class ArenaPainter(private val images: Map<Int, ImageBitmap>, private v
             scale(-dir.toFloat(), 1f, Offset.Zero)
         }) { stamp(pet, battleFrame(pet, BattlePose.CAST, if (at < 320) 1 else 2), PixelSize.CUT, -s / 2, -s / 2, c, 1f) }
         val q = ease(clamp((at - 120) / 200))
-        val name = f.moves[Battle.ULTIMATE]
+        val name = move.name
         val x = w * (if (mine) 0.68f else 0.32f) + dir * (1 - q) * w * 0.6f
         text(name, x, mid + tall * 0.3f, minOf(w * 0.44f / name.length * 1.12f, 46f), Color.White, q)
     }
 }
 
+private val FinalTones = Tones(Color.White, Color(0xFFFFC81E), Color(0xFFD86A00))
 internal val Gold = Color(0xFFFFD83D)
 private val HealGreen = Color(0xFF8DF08A)

@@ -96,4 +96,12 @@ class RewardsTest {
         assertEquals(Mascot.CAT, s.fighterOr(Mascot.CAT))
         assertEquals(Mascot.MOCHI, s.copy(hatched = true).fighterOr(Mascot.CAT))
     }
+
+    @Test
+    fun ultNeedsTheLevel() {
+        val s = Rewards.State(day).equip(Mascot.CAT, Battle.Ult.FINAL)
+        assertEquals(Battle.Ult.BLAST, s.ultOf(Mascot.CAT, 5))
+        assertEquals(Battle.Ult.FINAL, s.ultOf(Mascot.CAT, 6))
+        assertEquals(Battle.Ult.BLAST, s.ultOf(Mascot.BEAR, 10))
+    }
 }

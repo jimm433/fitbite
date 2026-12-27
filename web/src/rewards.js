@@ -1,6 +1,6 @@
 // 小任務點數與對戰進度。規則和 Android 版的 Rewards.kt 一致，兩邊要一起改。
 // 只看小任務有沒有做到，不看吃多少、也不看體重。拿到的點數不會收回，只用來換遊戲裡的東西。
-import { BOSS_POINTS, GEAR, isBoss, ITEMS, myStats, WIN_POINTS } from './battle.js'
+import { BOSS_POINTS, GEAR, isBoss, ITEMS, myStats, ULTS, WIN_POINTS } from './battle.js'
 
 export const PER_QUEST = 10
 export const FULL_DAY = 40
@@ -9,7 +9,7 @@ export const LOOK_BACK_DAYS = 6
 export const BAG_MAX = 9
 const ALL = 'all'
 
-const GAME = { bonus: 0, spent: 0, items: {}, gear: [], worn: null, stage: 0, wonDay: 0, won: 0, claimed: [] }
+const GAME = { bonus: 0, spent: 0, items: {}, gear: [], worn: null, stage: 0, wonDay: 0, won: 0, claimed: [], ults: {} }
 /** 第一次用：以前全部完成的日子補點數。 */
 export const startRewards = (today, questDays) => ({ start: today, past: questDays.filter((d) => d < today).length, earned: {}, ...GAME })
 /** 舊版是換自己訂的獎勵；現在改成遊戲道具，換掉的點數都還回來。 */
@@ -53,6 +53,9 @@ export function buyGear(s, gear) {
   const { price } = GEAR[gear]
   return price > pointsOf(s) || s.gear.includes(gear) ? s : { ...s, spent: s.spent + price, gear: [...s.gear, gear], worn: gear }
 }
+/** 帶哪個絕招；等級不夠就先用第一個。 */
+export const ultOf = (s, pet, level) => { const i = s.ults[pet] ?? 0; return ULTS[i]?.level <= level ? i : 0 }
+export const equip = (s, pet, i) => ({ ...s, ults: { ...s.ults, [pet]: i } })
 export const wear = (s, gear) => (gear === null || s.gear.includes(gear) ? { ...s, worn: gear } : s)
 export const spendItem = (s, item) => (s.items[item] > 0 ? { ...s, items: { ...s.items, [item]: s.items[item] - 1 } } : s)
 

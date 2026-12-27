@@ -97,11 +97,14 @@ fun BattleRoute(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val today = DayClock.today().toEpochDay()
+    val level = rememberPetLevel() ?: 1
     Box(modifier.fillMaxSize()) {
         BattleScreen(
             state = state,
             mascot = preference.mascot,
             today = today,
+            level = level,
+            onEquip = { pet, ult -> store.update { it.equip(pet, ult) } },
             rivals = rivals,
             onBack = onBack,
             onFight = {
@@ -129,6 +132,8 @@ fun BattleScreen(
     state: Rewards.State,
     mascot: Mascot,
     today: Long,
+    level: Int = 1,
+    onEquip: (Mascot, Battle.Ult) -> Unit = { _, _ -> },
     rivals: List<Battle.Rival> = emptyList(),
     onBack: () -> Unit = {},
     onFight: () -> Unit = {},
@@ -159,6 +164,11 @@ fun BattleScreen(
                     Hint("喝水達標每多一天，體力加 3。記錄三餐的小任務每完成 5 件，攻擊加 1。每隻夥伴共用。")
                     Moves(me)
                 }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionLabel("帶哪個絕招")
+                UltDeck(me, state.ultOf(me, level), level) { onEquip(me, it) }
+                Hint("夥伴等級看你記錄了幾天，和吃多少沒有關係。")
             }
             GroupCard {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -321,7 +331,7 @@ private fun Moves(pet: Mascot) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
             ) {
-                val own = i == Battle.ELEMENTAL || i == Battle.ULTIMATE
+                val own = i == Battle.ELEMENTAL
                 Box(
                     Modifier.size(36.dp).background(if (own) tones(f.element).deep else MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center,
@@ -332,8 +342,7 @@ private fun Moves(pet: Mascot) {
                         when (i) {
                             Battle.BASIC -> "一般攻擊，多回復 1 格能量"
                             Battle.ELEMENTAL -> "${f.element.nameZh}屬性攻擊"
-                            Battle.HELP -> f.trait.text
-                            else -> "威力最大的${f.element.nameZh}屬性絕招"
+                            else -> f.trait.text
                         },
                     )
                 }

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { canItem, canUse, ELEMENTS, FIGHTERS, matchup, stageFoe, startBattle, takeTurn, TRAITS, useItem } from '../src/battle.js'
+import { canItem, canUse, ELEMENTS, FIGHTERS, matchup, stageFoe, startBattle, takeTurn, TRAITS, ULTS, useItem } from '../src/battle.js'
 import { play } from './battle.sample.mjs'
 
 const me = (pet, hp = 200, atk = 30) => ({ pet, hp, atk })
@@ -12,7 +12,7 @@ test('五個屬性剛好繞一圈', () => {
   for (let i = 0; i < 5; i++) { seen.push(e); assert.equal(matchup(e, ELEMENTS[e].beats), 1.4); assert.equal(matchup(ELEMENTS[e].beats, e), 0.75); e = ELEMENTS[e].beats }
   assert.equal(e, 'FIRE')
   assert.equal(new Set(seen).size, 5)
-  for (const f of Object.values(FIGHTERS)) assert.ok(ELEMENTS[f.element] && TRAITS[f.trait] && f.moves.length === 4)
+  for (const f of Object.values(FIGHTERS)) assert.ok(ELEMENTS[f.element] && TRAITS[f.trait] && f.moves.length === 3 && f.ults.length === ULTS.length)
 })
 test('能量不夠不能出招，絕招要滿', () => {
   const b = startBattle(me('KAKA'), me('BEAR'), 1)
@@ -40,6 +40,18 @@ test('護盾只擋下一次攻擊', () => {
   const hit = events.find((e) => e.who === 'foe')
   assert.ok(hit.damage < 40)
   assert.equal(b.me.guard, hit.move === 2 && hit.damage === 0)
+})
+test('必殺技一場一次，快攻穿過防護，補血的回復一半', () => {
+  const fight = (ult) => {
+    const b = startBattle({ ...me('CAT'), ult }, me('PENGUIN', 900, 1), 5)
+    return takeTurn({ ...b, me: { ...b.me, energy: 5, hp: 50 }, foe: { ...b.foe, guard: true } }, 3)
+  }
+  assert.equal(fight(3)[0].me.ult, 0)
+  assert.equal(fight(3)[1][0].name, '萬雷貓王')
+  const drain = fight(1)[1][0]
+  assert.equal(drain.heal, Math.floor(drain.damage / 2))
+  assert.equal(fight(2)[1][0].after.foe.guard, true)
+  assert.ok(fight(2)[1][0].damage > fight(0)[1][0].damage)
 })
 test('關主每 5 關一次，第 100 關以後不再變強', () => {
   assert.equal(stageFoe(5).boss, true)
