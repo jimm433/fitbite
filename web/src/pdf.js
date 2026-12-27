@@ -1,5 +1,6 @@
 // 飲食與體重報告（PDF）。文字先畫在畫布上再放進 PDF，中文不必另外帶字型，也不用套件。
 import { dailyTarget, dayToDate, MEALS, totals } from './domain.js'
+import { METRICS } from './metrics.js'
 import { report } from './plan.js'
 
 const [W, H, M] = [595, 842, 48]
@@ -30,7 +31,7 @@ export function imagesToPdf(pages) {
 }
 
 /** 沒有紀錄時回傳 null。 */
-export async function buildReport({ diary, weights, water, profile, waterGoal, today, span }) {
+export async function buildReport({ diary, weights, metrics = {}, water, profile, waterGoal, today, span }) {
   const target = dailyTarget(profile)
   const r = report(diary, { today, span, target, water, waterGoal })
   if (!r) return null
@@ -74,6 +75,10 @@ export async function buildReport({ diary, weights, water, profile, waterGoal, t
   if (r.water) await text(`有記喝水的日子平均 ${r.water.average} ml，達標 ${r.water.goalDays} 天`, 11)
   const kgs = Object.entries(weights).map(([d, kg]) => [+d, kg]).filter(([d]) => d >= from && d <= today).sort(([a], [b]) => a - b)
   if (kgs.length > 1) { const diff = kgs.at(-1)[1] - kgs[0][1]; await text(`體重 ${kgs[0][1].toFixed(1)} kg → ${kgs.at(-1)[1].toFixed(1)} kg（${diff > 0 ? '+' : ''}${diff.toFixed(1)} kg）`, 11) }
+  for (const [k, { label, unit }] of Object.entries(METRICS)) {
+    const list = Object.entries(metrics[k] ?? {}).filter(([d]) => +d >= from && +d <= today).sort(([a], [b]) => a - b)
+    if (list.length) await text(`${label} ${list[0][1]} → ${list.at(-1)[1]} ${unit}`, 11)
+  }
 
   await heading('每日熱量')
   if (span > 31) await text('每根是 7 天的平均', 9, SOFT)

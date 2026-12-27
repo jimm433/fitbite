@@ -156,7 +156,7 @@ const result = await build({
   plugins: [themePlugin],
   entryPoints: { app: 'src/app.jsx', style: 'src/style.css' },
   absWorkingDir: new URL('.', import.meta.url).pathname,
-  outdir: 'dist', bundle: true, format: 'esm', splitting: true, minify: true, metafile: true,
+  outdir: 'dist', bundle: true, loader: { '.wasm': 'file' }, assetNames: '[name]-[hash]', format: 'esm', splitting: true, minify: true, metafile: true,
   entryNames: '[name]-[hash]', chunkNames: 'chunk-[hash]', target: ['safari15.4'],
   jsx: 'automatic', jsxImportSource: 'preact', legalComments: 'none',
   define: {
@@ -171,7 +171,8 @@ const html = (await readFile(new URL('./index.html', import.meta.url), 'utf8'))
   .replace('%EMULATOR%', EMULATOR ? 'http://127.0.0.1:9099 http://127.0.0.1:8080' : '')
 await writeFile(new URL('index.html', OUT), html)
 
-const shell = ['./', ...outputs, foodFile, 'manifest.webmanifest', 'icon-180.png', 'icon-192.png']
+// 條碼辨識要用到才下載。
+const shell = ['./', ...outputs.filter((f) => !f.endsWith('.wasm')), foodFile, 'manifest.webmanifest', 'icon-180.png', 'icon-192.png']
 const sw = (await readFile(new URL('./src/sw.js', import.meta.url), 'utf8')).replace('__SHELL__', JSON.stringify(shell))
 await writeFile(new URL('sw.js', OUT), sw.replace('__VERSION__', JSON.stringify(hash(html + sw))))
 for (const [f, o] of Object.entries(result.metafile.outputs)) if (o.bytes > 1000) console.log(f, `${Math.round(o.bytes / 1024)} KB`)

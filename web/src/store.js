@@ -1,6 +1,6 @@
 // 使用者的紀錄只存在這支手機的瀏覽器裡（localStorage），體重與熱量不會上傳。
 import { useEffect, useState } from 'preact/hooks'
-import { ACTIVITY, GOALS, MASCOTS, MEALS } from './domain.js'
+import { ACTIVITY, clock, GOALS, MASCOTS, MEALS } from './domain.js'
 
 const PREFIX = 'fitbite.'
 const DEFAULTS = {
@@ -17,6 +17,8 @@ const DEFAULTS = {
   // sent、friends 給徽章用；sentDay、now 給今天的小任務用。
   social: { sent: 0, friends: 0, sentDay: null, now: 0 },
   goalWeight: null,
+  metrics: {},
+  routine: { startHour: 0, trips: [] },
   quests: [],
   advice: {},
   pet: { mascot: 'KAKA', pixel: true, days: [], outfit: null, hidden: false },
@@ -46,6 +48,11 @@ export function set(key, value) {
   listeners.forEach((f) => f())
 }
 export function subscribe(f) { listeners.add(f); return () => listeners.delete(f) }
+
+// 作息要最先套用，後面重畫時「今天」才會是對的。
+const applyRoutine = () => { Object.assign(clock, get('routine')) }
+applyRoutine()
+subscribe(applyRoutine)
 
 /** 畫面用：任何資料變動就重畫。 */
 export function useStore() {
@@ -85,6 +92,8 @@ export function parseBackup(text) {
     && Array.isArray(d.foods) && d.foods.every((f) => finite(f?.kcal) && typeof f.name === 'string' && typeof f.id === 'string')
     // 舊備份沒有常用組合、飲食計畫和互動次數。
     && (d.goalWeight == null || (finite(d.goalWeight.start) && finite(d.goalWeight.goal)))
+    && (d.metrics === undefined || (isObject(d.metrics) && Object.values(d.metrics).every((m) => isObject(m) && Object.values(m).every(finite))))
+    && (d.routine === undefined || (finite(d.routine?.startHour) && d.routine.startHour >= 0 && d.routine.startHour < 24 && Array.isArray(d.routine.trips) && d.routine.trips.every((t) => Array.isArray(t) && t.length === 2 && t.every(finite))))
     && (d.quests === undefined || (Array.isArray(d.quests) && d.quests.every(finite)))
     && (d.advice === undefined || isObject(d.advice))
     && (d.social === undefined || (finite(d.social?.sent) && finite(d.social.friends)))

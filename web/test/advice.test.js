@@ -36,7 +36,8 @@ test('目標體重進度與小任務', () => {
   assert.equal(A.questHeadline(A.quests({ entries: [{ meal: 'BREAKFAST' }], waterDone: true, hasFriends: false })), '今天的小任務 2 / 3')
 })
 test('匯出：引號、公式開頭都處理好', () => {
-  const csv = A.toCsv({ diary: [{ day: today, meal: 'LUNCH', name: '=1+1 "大"', kcal: 500 }, { day: today, meal: 'LUNCH', foodId: 'BP1', grams: 100, name: '漢堡', kcal: 300 }], weights: { [today]: 62.4 } })
+  const csv = A.toCsv({ diary: [{ day: today, meal: 'LUNCH', name: '=1+1 "大"', kcal: 500 }, { day: today, meal: 'LUNCH', foodId: 'BP1', grams: 100, name: '漢堡', kcal: 300 }], weights: { [today]: 62.4 }, metrics: { WAIST: { [today]: 78 } } })
+  assert.ok(csv.includes('腰圍,2026-12-27,,"78 cm"'))
   assert.ok(csv.startsWith('\uFEFF類型'))
   assert.ok(csv.includes(`飲食,2026-12-27,午餐,"'=1+1 ""大""",,500,,,,,,`))
   assert.ok(csv.includes('"漢堡",,300,'))

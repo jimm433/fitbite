@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { epochDay, isWeekend, MASCOTS, MEALS, petBond, petLevel } from './domain.js'
+import { epochDay, isWeekend, routineHour, MASCOTS, MEALS, petBond, petLevel } from './domain.js'
 import { FIREBASE, SITE } from './config.js'
 import { INTERACTIONS } from './interactions.js'
 import { InstallSteps, isInAppBrowser, isInstalled, isIos } from './install.jsx'
@@ -196,7 +196,7 @@ export function FriendPage({ uid }) {
   const [busy, send] = useSend()
   const [, run] = useAction(explain)
   const day = epochDay()
-  const hour = new Date().getHours()
+  const hour = routineHour()
   const f = state?.friends.find((x) => x.uid === uid)
   if (!f) return <Page title="好友"><p class="soft-text">{state?.ready ? '你們現在不是好友。' : '載入中…'}</p></Page>
   const tile = (label, value) => <span><small>{label}</small><b>{value}</b></span>
@@ -220,7 +220,7 @@ export function SnackSheet({ friend }) {
 }
 export function RecommendSheet({ friend }) {
   const [busy, send] = useSend()
-  const foods = [...new Map([...get('diary')].sort((a, b) => b.at - a.at).filter((e) => e.foodId && !e.foodId.startsWith('U')).map((e) => [e.foodId, e.name]))].slice(0, 12)
+  const foods = [...new Map([...get('diary')].sort((a, b) => b.at - a.at).filter((e) => e.foodId && !/^(U|B\d)/.test(e.foodId)).map((e) => [e.foodId, e.name]))].slice(0, 12)
   return (
     <Sheet title={`推薦食物給 ${friend.name}`}>
       {foods.length ? <><p class="soft-text">從你最近吃過的選一樣，只會送出名稱。</p><Grid cols={2} label="食物" options={foods.map(([id, name]) => [id, name, busy])} selected={() => false} onPick={(id) => send(friend, 'RECOMMEND', { food: foods.find(([k]) => k === id)[1].slice(0, 100), foodId: id }).then((ok) => ok && close())} /></>

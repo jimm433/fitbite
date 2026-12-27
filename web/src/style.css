@@ -139,3 +139,7 @@ section > .label { margin: 4px 4px 6px; }
 .quest-list i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--soft); } .quest-list .done i { border: 0; background: radial-gradient(var(--on-primary) 0 3px, var(--primary) 4px); }
 .micros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .micros span { display: grid; align-content: start; } .micros b { font-size: 17px; }
 .photos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .photo { display: grid; gap: 4px; min-width: 0; } .photo img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 16px; background: var(--high); } .photo-full img { width: 100%; max-height: 60vh; object-fit: contain; border-radius: 16px; }
+
+.scan { position: relative; aspect-ratio: 4 / 3; border-radius: 24px; overflow: hidden; background: #000; } .scan video { width: 100%; height: 100%; object-fit: cover; } .scan i { position: absolute; inset: 28% 10%; border: 3px solid #fff; border-radius: 16px; box-shadow: 0 0 0 999px #0006; }
+.cover { position: fixed; z-index: 40; inset: 0; background: var(--bg); }
+.lock { min-height: 100dvh; align-content: center; } .lock .field { width: min(100%, 220px); } .lock .box input { text-align: center; letter-spacing: 8px; }

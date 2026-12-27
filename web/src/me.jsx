@@ -1,5 +1,6 @@
 import { useRef, useState } from 'preact/hooks'
-import { ACTIVITY, dailyTarget, dayToDate, DIETS, effectiveGoal, epochDay, GOALS, HATS, isRestricted, losingTooFast, MAIN_MEALS, MASCOTS, MOVES, outfitOf, parseDislikes, petBond, petLevel, petMessage, petMood, PROPS, SCARVES, streak, strokeLine, totals, waterGoal } from './domain.js'
+import { BodyMetrics, LineChart, shortDate } from './body.jsx'
+import { ACTIVITY, currentTrip, dailyTarget, dayToDate, DIETS, effectiveGoal, epochDay, GOALS, HATS, isRestricted, losingTooFast, MAIN_MEALS, MASCOTS, MOVES, outfitOf, parseDislikes, petBond, petLevel, petMessage, petMood, PROPS, routineHour, SCARVES, streak, strokeLine, totals, waterGoal } from './domain.js'
 import { goalProgress, healthyRange, toCsv } from './advice.js'
 import { badges } from './badges.js'
 import { FOOD_TAGS } from './fooddata.js'
@@ -10,6 +11,8 @@ import { Bar, close, Field, fmt, Grid, Icon, notice, number, open, Page, Row, Se
 import { petOnce } from './today.jsx'
 import { buildReport } from './pdf.js'
 import { clearPhotos } from './photos.js'
+import { lockOn } from './lock.jsx'
+import { tripEnd } from './routine.jsx'
 
 export function Me() {
   useStore()
@@ -22,14 +25,15 @@ export function Me() {
         <button class="cell pet-row" onClick={() => open('pet')}><MascotHead mascot={mascot} size={72} /><span><b>{MASCOTS[mascot]}</b><small>照顧、裝扮、換夥伴</small></span><Icon icon="caret_right" size={18} /></button>
         <div class="cell three"><span><small>體重</small><b>{p.weightKg} kg</b></span><span><small>每日目標</small><b>{fmt(dailyTarget(p).kcal)} 大卡</b></span><span><small>方向</small><b>{GOALS[effectiveGoal(p)]}</b></span></div>
         <div class="cell list">
-          <Row icon="scales" title="體重" text="記體重、看變化" onClick={() => open('weight')} />
+          <Row icon="scales" title="體重" text="體重、體脂率、腰圍" onClick={() => open('weight')} />
           <Row icon="camera" title="身體照片" text="只存在這支手機" onClick={() => open('photos')} />
           <Row icon="target" title="身體資料與目標" text="活動量、目標、每日熱量" onClick={() => open('goal')} />
           <Row icon="calendar_dots" title="飲食計畫" text="七日計畫、採購、冰箱" onClick={() => open('planner')} />
+          <Row icon="sun_horizon" title="作息與旅行" text={currentTrip() ? `旅行中，到 ${tripEnd(currentTrip())} 為止` : '夜班換日時間、旅行模式'} onClick={() => open('routine')} />
           <Row icon="orange" title="飲食偏好" text="吃素、過敏、不喜歡的" onClick={() => open('diet')} />
           <Row icon="medal" title="成就徽章" text="持續記錄和關心朋友就會解鎖" onClick={() => open('badges')} />
           <Row icon="tag" title="我新增的食物" text="修改或刪除" onClick={() => open('myfoods')} />
-          <Row icon="gear_six" title="設定" text="主題、備份、加到主畫面" onClick={() => open('settings')} />
+          <Row icon="gear_six" title="設定" text="主題、App 鎖、備份" onClick={() => open('settings')} />
         </div>
       </div>
     </main>
@@ -84,7 +88,7 @@ function ProfileFields({ form, patch }) {
 const TargetPreview = ({ profile }) => {
   if (!profile) return <p class="soft-text center">填完出生年、身高與體重，就會算出每日目標</p>
   const t = dailyTarget(profile)
-  return <div class="target"><span><small>每日目標</small><strong>{fmt(t.kcal)} 大卡</strong></span><small>蛋白質 {t.protein} g · 碳水 {t.carb} g · 脂肪 {t.fat} g</small></div>
+  return <div class="target"><span><small>每日目標</small><strong>{fmt(t.kcal)} 大卡</strong></span><small>蛋白質 {t.protein} g · 碳水 {t.carb} g · 脂肪 {t.fat} g</small>{currentTrip() && <small>旅行中，先用維持體重的熱量。</small>}</div>
 }
 const saveProfile = (profile) => {
   const changed = get('profile')?.weightKg !== profile.weightKg
@@ -155,7 +159,7 @@ function GoalWeightCard({ profile }) {
   if (goal && !editing) {
     const p = goalProgress(goal, profile.weightKg)
     const eta = new Date(Date.now() + p.weeks * 7 * 86_400_000).getMonth() + 1
-    const mine = effectiveGoal(profile)
+    const mine = profile.goal
     return (
       <div class="card">
         <p class="label">目標體重</p>
@@ -197,19 +201,16 @@ export function WeightPage() {
     notice('記好了', () => { set('weights', before); set('profile', profile) })
   }
   const recent = history.slice(-30)
-  const lo = Math.min(...recent.map(([, v]) => v)) - 0.5
-  const hi = Math.max(...recent.map(([, v]) => v)) + 0.5
-  const span = Math.max(1, (recent.at(-1)?.[0] ?? 0) - (recent[0]?.[0] ?? 0))
-  const points = recent.map(([d, v]) => [6 + ((d - recent[0][0]) / span) * 288, 94 - ((v - lo) / (hi - lo)) * 88])
-  const date = (d) => dayToDate(d).toLocaleDateString('zh-TW', { month: 'numeric', day: 'numeric' })
   return (
     <Page title="體重">
       <div class="card"><Field label="今天的體重" unit="kg" inputMode="decimal" placeholder={latest ? String(latest[1]) : ''} value={text} onInput={setText} error={text && !kg ? '請填 25～300' : null} /><button class="btn" disabled={!kg} onClick={save}>記下來</button></div>
       {fast && <p class="card hero-card">這幾週每週大約掉 {fast.toFixed(1)} kg，有點快。慢慢來比較好，記得吃夠；不舒服的話請找醫師或營養師聊聊。</p>}
       {!isRestricted(get('profile')) && <GoalWeightCard profile={get('profile')} />}
-      {recent.length > 1 && <div class="card"><svg class="line" viewBox="0 0 300 100" role="img" aria-label={`體重從 ${recent[0][1]} 到 ${latest[1]} 公斤`}><polyline points={points.map((p) => p.join()).join(' ')} fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /><circle cx={points.at(-1)[0]} cy={points.at(-1)[1]} r="4" fill="currentColor" /></svg><div class="chart-labels"><span>{date(recent[0][0])}　{recent[0][1]} kg</span><span>{date(latest[0])}　{latest[1]} kg</span></div></div>}
-      <div class="card list">{[...history].reverse().slice(0, 30).map(([d, v]) => <div class="row static" key={d}><span class="row-text"><b>{v} kg</b><small>{date(d)}</small></span><button class="icon-btn" aria-label={`刪除 ${date(d)} 的體重`} onClick={() => { const before = get('weights'); const { [d]: _, ...rest } = before; set('weights', rest); notice('已刪除', () => set('weights', before)) }}><Icon icon="trash" size={20} /></button></div>)}</div>
-      <p class="soft-text small">體重只存在這支手機，不會給好友看到。</p>
+      {recent.length > 1 && <div class="card"><LineChart history={recent} label="體重" unit="kg" /></div>}
+      <div class="card list">{[...history].reverse().slice(0, 30).map(([d, v]) => <div class="row static" key={d}><span class="row-text"><b>{v} kg</b><small>{shortDate(d)}</small></span><button class="icon-btn" aria-label={`刪除 ${shortDate(d)} 的體重`} onClick={() => { const before = get('weights'); const { [d]: _, ...rest } = before; set('weights', rest); notice('已刪除', () => set('weights', before)) }}><Icon icon="trash" size={20} /></button></div>)}</div>
+      <h2 class="label">體脂與腰圍</h2>
+      <BodyMetrics />
+      <p class="soft-text small">這些數字只存在這支手機，不會給好友看到。</p>
     </Page>
   )
 }
@@ -225,7 +226,7 @@ export function PetPage() {
   const pet = get('pet')
   const name = MASCOTS[pet.mascot]
   const day = epochDay()
-  const hour = new Date().getHours()
+  const hour = routineHour()
   const profile = get('profile')
   const diary = get('diary')
   const today = diary.filter((e) => e.day === day)
@@ -327,11 +328,12 @@ export async function share(name, content, type) {
 export function SettingsPage() {
   useStore()
   const file = useRef()
+  const [, redraw] = useState(0)
   const { style, theme, dark } = useTheme()
   const change = (x) => set('settings', (s) => ({ ...s, ...x }))
   const stamp = new Date().toLocaleDateString('sv')
   const backup = () => share(`FitBite備份-${stamp}.json`, exportBackup(), 'application/json')
-  const csv = () => share(`FitBite紀錄-${stamp}.csv`, toCsv({ diary: get('diary'), weights: get('weights') }), 'text/csv')
+  const csv = () => share(`FitBite紀錄-${stamp}.csv`, toCsv({ diary: get('diary'), weights: get('weights'), metrics: get('metrics') }), 'text/csv')
   const restore = async (e) => {
     const [f] = e.currentTarget.files
     e.currentTarget.value = ''
@@ -346,6 +348,7 @@ export function SettingsPage() {
       <h3>主題</h3>
       <div class="themes" role="group" aria-label="主題">{STYLES.map(([k, label]) => <button key={k} aria-pressed={style === k} onClick={() => change({ style: k })}><MiniHome p={THEMES[k][dark ? 'dark' : 'light']} />{label}</button>)}</div>
       <Segments label="深淺色" options={[['auto', '跟著手機'], ['light', '淺色'], ['dark', '深色']]} value={theme} onChange={(t) => change({ theme: t })} />
+      <div class="card"><Toggle title="App 鎖" text="打開時要輸入密碼或用 Face ID" checked={lockOn()} onChange={(on) => { if (on) open('lock'); else { flag.set('lock', null); notice('App 鎖關掉了') }; redraw((n) => n + 1) }} /></div>
       <div class="card list">
         <Row icon="folder_simple" title="備份" text="把紀錄存成檔案，換手機時用" onClick={backup} />
         <Row icon="arrows_down_up" title="還原備份" text="從備份檔讀回來" onClick={() => file.current.click()} />
@@ -372,7 +375,7 @@ export function PdfSheet() {
     setBusy(true)
     try {
       const profile = get('profile')
-      const blob = await buildReport({ diary: get('diary'), weights: get('weights'), water: get('water'), profile, waterGoal: waterGoal(profile.weightKg), today, span })
+      const blob = await buildReport({ diary: get('diary'), weights: get('weights'), metrics: get('metrics'), water: get('water'), profile, waterGoal: waterGoal(profile.weightKg), today, span })
       if (blob) setFile(blob); else notice('這段時間還沒有紀錄')
     } catch { notice('報告沒有做成功，請再試一次') }
     setBusy(false)
