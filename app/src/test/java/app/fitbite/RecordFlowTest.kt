@@ -213,7 +213,7 @@ class RecordFlowTest {
             awaitText("測試高蛋白")
             rule.onNodeWithText("測試高蛋白").performClick()
             awaitText("修改")
-            rule.onNodeWithText("修改").performClick()
+            rule.onNodeWithText("修改").performScrollTo().performClick()
             awaitText("修改自訂食物")
             // 測試環境裡彈出視窗拿不到焦點，直接改輸入框的內容。
             rule.onNode(hasSetTextAction() and hasText("120")).performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("150")) }
