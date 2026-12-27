@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -143,8 +144,12 @@ internal fun arenaSpots(w: Float, h: Float, boss: Boolean, density: Float): Aren
     val fits = PixelSize.BIG.cells * c <= minOf(w * 0.64f, h * 0.6f)
     val usual = if (fits) PixelSize.BIG else PixelSize.SMALL
     val boosted = if (fits) PixelSize.CUT else PixelSize.BIG
+    // 頭上要留位置放體力和下一招；寬螢幕的標題在中間，可以放得比較高。
+    val room = h * 0.79f - if (w < 600) 128 else 96
+    val rival = listOf(PixelSize.CUT, PixelSize.BIG, PixelSize.SMALL).dropWhile { it != if (boss) boosted else usual }
+        .firstOrNull { it.cells * c * 0.76f <= room } ?: PixelSize.SMALL
     val far = minOf(w * 0.25f, PixelSize.BIG.cells * c)
-    return ArenaSpots(c, Spot(w / 2 - far, h * 0.86f, usual, c), Spot(w / 2 + far, h * 0.79f, if (boss) boosted else usual, c))
+    return ArenaSpots(c, Spot(w / 2 - far, h * 0.86f, usual, c), Spot(w / 2 + far, h * 0.79f, rival, c))
 }
 
 private fun poly(x: Float, y: Float, r: Float, n: Int, turn: Float, rough: Float = 0f, seed: Int = 0) = List(n) { i ->
@@ -824,7 +829,8 @@ internal class ArenaPainter(private val images: Map<Int, ImageBitmap>, private v
         }) {
             val at = Offset(-layout.size.width / 2f, -layout.size.height / 2f)
             drawText(layout, Color(0xFF120D26), at, clamp(alpha), drawStyle = Stroke(size * 0.22f, join = StrokeJoin.Round))
-            drawText(layout, color, at, clamp(alpha))
+            // 上一行的描邊會留在同一份排版裡，要明講填滿。
+            drawText(layout, color, at, clamp(alpha), drawStyle = Fill)
         }
     }
 

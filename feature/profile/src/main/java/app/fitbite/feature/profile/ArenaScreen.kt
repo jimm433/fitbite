@@ -13,6 +13,7 @@ import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -382,13 +383,13 @@ fun ArenaScreen(
                         val ready = !fight.busy && battle.canItem && mine.isNotEmpty()
                         Box(
                             Modifier.size(48.dp).background(if (bag) Gold else Color.Transparent)
-                                .clickable(enabled = ready, role = Role.Button) { bag = !bag }
+                                .clickable(remember { MutableInteractionSource() }, indication = null, enabled = ready, role = Role.Button) { bag = !bag }
                                 .alpha(if (ready) 1f else 0.4f).semantics { contentDescription = if (bag) "收起道具" else "道具" },
                             contentAlignment = Alignment.Center,
                         ) { Pixel(PixelIcon.BAG, size = 36.dp) }
                     }
                     if (!hideLife) {
-                        val top = if (short) 128.dp else 152.dp
+                        val top = if (maxWidth >= 600.dp) 96.dp else if (short) 128.dp else 152.dp
                         Column(
                             Modifier.align(Alignment.BottomEnd)
                                 .padding(
@@ -422,7 +423,7 @@ fun ArenaScreen(
                             modifier = Modifier.fillMaxWidth().padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
                         )
                         key(bag) {
-                            Hand(fight.busy, Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp), unit) {
+                            Hand(fight.busy, Modifier.align(Alignment.BottomCenter).padding(bottom = 30.dp), unit) {
                                 if (bag) {
                                     mine.forEachIndexed { i, item ->
                                         BattleCard(unit, i - (mine.size - 1) / 2f, lands.getValue(Element.GRASS), PixelIcon.valueOf(item.name), item.nameZh, item.short, count = rewards.items[item]) {

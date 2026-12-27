@@ -404,6 +404,9 @@ export function arenaSpots(w, h, boss, k = 1) {
   // 放不下就用小一號的圖；關主比平常大一號。
   const fits = SIZES.big[1] * c <= Math.min(w * 0.64, h * 0.6)
   const size = { me: fits ? 'big' : 'small', foe: fits ? (boss ? 'cut' : 'big') : boss ? 'big' : 'small' }
+  // 頭上要留位置放體力和下一招；寬螢幕的標題在中間，可以放得比較高。
+  const room = h * 0.79 - (w < 600 ? 128 : 96)
+  while (size.foe !== 'small' && SIZES[size.foe][1] * c * 0.76 > room) size.foe = size.foe === 'cut' ? 'big' : 'small'
   const far = Math.min(w * 0.25, SIZES.big[1] * c)
   return {
     c, size,
