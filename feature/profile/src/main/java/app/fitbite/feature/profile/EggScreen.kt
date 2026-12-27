@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.data.RewardStore
 import app.fitbite.core.designsystem.component.BackHeader
@@ -51,8 +52,9 @@ fun EggRoute(onBack: () -> Unit) {
     val context = LocalContext.current
     val store = remember { RewardStore.getInstance(context) }
     val scope = rememberCoroutineScope()
+    val state by store.state.collectAsStateWithLifecycle()
     EggScreen(
-        hatched = store.state.value.hatched,
+        hatched = state.hatched,
         onBack = onBack,
         onHatched = { store.update { it.copy(hatched = true) } },
         onTake = {
