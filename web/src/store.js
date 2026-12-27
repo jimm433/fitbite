@@ -20,7 +20,7 @@ const DEFAULTS = {
   quests: [],
   advice: {},
   pet: { mascot: 'KAKA', pixel: true, days: [], outfit: null, hidden: false },
-  settings: { theme: 'auto', style: 'BENTO', installSeen: false },
+  settings: { theme: 'auto', style: 'BENTO', installSeen: false, budget: null },
 }
 export const BACKUP_KEYS = Object.keys(DEFAULTS)
 

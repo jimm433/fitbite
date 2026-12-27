@@ -28,12 +28,12 @@ function parseCsv(text) {
   return body.map((r) => Object.fromEntries(header.map((h, i) => [h, r[i] ?? ''])))
 }
 
-/** 每列：id, 名稱, 俗名, 英文, 分類, 每 100 g 熱量, 蛋白質, 碳水, 脂肪, 一份幾克, 單位, 成分。0 是食藥署、1 是常見外食、2 是品牌品項。 */
+/** 每列：id, 名稱, 俗名, 英文, 分類, 每 100 g 熱量, 蛋白質, 碳水, 脂肪, 糖, 纖維, 鈉, 一份幾克, 單位, 成分。0 是食藥署、1 是常見外食、2 是品牌品項。 */
 async function foods() {
   const num = (t, f = 1) => (t === '' || Number.isNaN(+t) ? null : Math.round(+t * f * 1000) / 1000)
   const tagKey = Object.fromEntries(Object.entries(FOOD_TAGS).map(([k, [token]]) => [token, k]))
   const tfda = parseCsv(await read('app/src/main/assets/foods_tfda.csv')).filter((r) => r.kcal !== '')
-    .map((r) => [r.id, r.name_zh, r.alias, r.name_en, r.category, num(r.kcal), num(r.protein_g), num(r.carb_g), num(r.fat_g)])
+    .map((r) => [r.id, r.name_zh, r.alias, r.name_en, r.category, num(r.kcal), num(r.protein_g), num(r.carb_g), num(r.fat_g), num(r.sugar_g), num(r.fiber_g), num(r.sodium_mg)])
   const servings = async (file) => parseCsv(await read(`app/src/main/assets/${file}`))
     // 店家沒公布重量的品項（id 是 BP 開頭），一份當成 100 g 換算。
     .map((r) => (r.id.startsWith('BP') ? { ...r, serving_g: '100' } : r))
@@ -41,7 +41,7 @@ async function foods() {
     .map((r) => {
       const f = 100 / +r.serving_g
       const tags = r.tags.split(';').filter(Boolean).map((t) => tagKey[t.trim()] ?? (() => { throw new Error(`不認得的成分：${t}`) })())
-      return [r.id, r.name_zh, r.alias, '', r.category, num(r.kcal, f), num(r.protein_g, f), num(r.carb_g, f), num(r.fat_g, f), +r.serving_g, r.unit, tags]
+      return [r.id, r.name_zh, r.alias, '', r.category, num(r.kcal, f), num(r.protein_g, f), num(r.carb_g, f), num(r.fat_g, f), num(r.sugar_g, f), num(r.fiber_g ?? '', f), num(r.sodium_mg, f), +r.serving_g, r.unit, tags]
     })
   const common = await servings('foods_common.csv')
   const brand = await servings('foods_brand.csv')

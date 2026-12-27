@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'preact/hooks'
 import { get, useStore } from './store.js'
 
-const row = (source) => ([id, name, alias, en, category, kcal, protein, carb, fat, serving, unit, tags]) =>
-  ({ id, name, alias, en, category, kcal, protein, carb, fat, serving, unit, tags, source })
+const row = (source) => ([id, name, alias, en, category, kcal, protein, carb, fat, sugar, fiber, sodium, serving, unit, tags]) =>
+  ({ id, name, alias, en, category, kcal, protein, carb, fat, sugar, fiber, sodium, serving, unit, tags, source })
 
 let builtIn = []
 let loading = null

@@ -6,7 +6,9 @@ import { Mascot } from './mascot.jsx'
 import { get, set, useStore } from './store.js'
 import { Bar, fmt, goTab, Icon, notice, open, useTheme } from './ui.jsx'
 import { InstallBanner } from './install.jsx'
+import { tooExpensive } from './plan.js'
 import { eatPlanned } from './plan.jsx'
+import { addEntries } from './record.jsx'
 
 export const longDate = (day) => dayToDate(day).toLocaleDateString('zh-TW', { month: 'long', day: 'numeric', weekday: 'long' })
 const MEAL_ICONS = { BREAKFAST: 'egg_crack', LUNCH: 'bowl_food', DINNER: 'bowl_steam', SNACK: 'cookie', LATE_NIGHT: 'moon' }
@@ -218,9 +220,11 @@ function NextMeal({ day, hour, entries, left, sum, target, diary, boxed }) {
   const plan = nextMeal({
     foods, remaining: left, proteinGap: gap, hour, day, shift, diet,
     logged: new Set(entries.map((e) => e.meal)),
+    tooExpensive: tooExpensive(diary, get('settings').budget),
     recent: new Set(diary.filter((e) => e.day > day - 3 && e.foodId).map((e) => e.foodId)),
   })
   const [top] = [...plan.meals, ...plan.items]
+  const buy = (c) => addEntries([c.food, c.side].map((f) => entryFor(f, f.serving, meal, day)), `已把${c.label}記到${MEALS[meal]}`)
   const meal = plan.meal ?? 'SNACK'
   const planned = get('plan').find((s) => s.day === day && s.meal === plan.meal && !s.done)
   const eat = (p) => {
@@ -243,6 +247,9 @@ function NextMeal({ day, hour, entries, left, sum, target, diary, boxed }) {
       {more && <>
         <p class="soft-text">{plan.light ? '現在' : MEALS[plan.meal]}大約 {plan.budget} 大卡{gap > 10 && !plan.light && `，蛋白質今天還差 ${gap} g`}。</p>
         {choices('外食可以點', plan.meals)}{choices('自己準備', plan.items)}
+        {plan.stores.length > 0 && <><h3>便利商店</h3>{plan.stores.map((c) => (
+          <div class="next-pick" key={c.label}><span><b>{c.label}</b><small class="soft-text">{fmt(c.kcal)} 大卡 · 蛋白質 {c.protein} g</small></span><button class="add quiet" aria-label={`吃了${c.label}，記下來`} onClick={() => buy(c)}><Icon icon="plus" size={20} /></button></div>
+        ))}</>}
       </>}
       {(diet.type !== 'ANY' || diet.avoid.length > 0) && <p class="soft-text small">已依你的偏好挑選。成分是從資料與名稱推測的，過敏的人請再確認。</p>}
       <div class="links">{top && (!planned || more) && <button onClick={() => setShift(shift + 1)}>換一批</button>}<button onClick={() => setMore(!more)}>{more ? '收起' : '更多選擇'}</button><button onClick={() => open('planner')}>{planned ? '看七日計畫' : '排一週的三餐'}</button></div>

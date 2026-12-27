@@ -86,6 +86,28 @@ export const cookable = (recipes, pantry, diet, limit = 3) => recipes.filter((r)
   .filter(({ recipe, missing }) => missing.length * 2 <= recipe.ingredients.length)
   .sort((a, b) => a.missing.length - b.missing.length).slice(0, limit)
 
+// ---- 花費 ----
+/** 一餐花掉每日預算一半以上就算太貴，不再推薦；看每種食物最近一次記的價錢。 */
+export function tooExpensive(diary, budget) {
+  const last = new Map()
+  if (budget) for (const e of diary) if (e.foodId && e.price && (last.get(e.foodId)?.at ?? 0) <= e.at) last.set(e.foodId, e)
+  return new Set([...last.values()].filter((e) => e.price > Math.trunc(budget / 2)).map((e) => e.foodId))
+}
+/** 只算有填價錢的紀錄。平均是有記花費的日子平均。沒有就回傳 null。 */
+export function spending(diary, { today, span, budget }) {
+  const priced = diary.filter((e) => e.price && e.day > today - span && e.day <= today)
+  if (!priced.length) return null
+  const days = new Map()
+  for (const e of priced) days.set(e.day, (days.get(e.day) ?? 0) + e.price)
+  const all = [...days.values()]
+  const total = all.reduce((s, v) => s + v, 0)
+  return {
+    total, days: days.size, average: Math.round(total / days.size), today: days.get(today) ?? 0,
+    over: budget ? all.filter((v) => v > budget).length : 0,
+    meals: Object.keys(MEALS).map((meal) => [meal, priced.filter((e) => e.meal === meal).reduce((s, e) => s + e.price, 0)]).filter(([, v]) => v > 0),
+  }
+}
+
 // ---- 報表 ----
 const LOW = 0.85
 const HIGH = 1.05

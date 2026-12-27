@@ -62,7 +62,7 @@ export const CUP_ML = 250
 export const waterGoal = (weightKg) => clamp(round((weightKg * 30) / 50) * 50, 1500, 4000)
 
 // ---- 紀錄 ----
-const NUTRIENTS = ['kcal', 'protein', 'carb', 'fat']
+const NUTRIENTS = ['kcal', 'protein', 'carb', 'fat', 'sugar', 'fiber', 'sodium']
 const scale = (v, f) => (v == null ? null : v * f)
 
 export function entryFor(food, grams, meal, day) {
@@ -84,6 +84,11 @@ export function rescale(entry, { grams, kcal, meal }) {
 export function totals(entries) {
   const sum = (k) => round(entries.reduce((s, e) => s + (e[k] ?? 0), 0))
   return { kcal: sum('kcal'), protein: sum('protein'), carb: sum('carb'), fat: sum('fat') }
+}
+/** 糖、膳食纖維、鈉。不是每種食物都有資料：都沒有時是 null，只有部分有時 partial 是 true。 */
+export function micros(entries) {
+  const of = (k) => { const known = entries.filter((e) => e[k] != null); return known.length ? round(known.reduce((s, e) => s + e[k], 0)) : null }
+  return { fiber: of('fiber'), sodium: of('sodium'), sugar: of('sugar'), partial: entries.some((e) => e.fiber == null || e.sodium == null || e.sugar == null) }
 }
 let counter = 0
 export const newId = () => `${Date.now().toString(36)}${(counter++ % 1296).toString(36)}${Math.random().toString(36).slice(2, 6)}`
@@ -285,10 +290,25 @@ function rotated(list, keep, seed, id) {
 }
 const onePerKind = (list) => list.filter((x, i) => list.findIndex((y) => y.food.category === x.food.category) === i)
 
+const STORE_EXTRAS = ['無糖豆漿', '鮮奶', '低脂鮮奶', '美式咖啡', '拿鐵', '香蕉', '蘋果', '芭樂', '小番茄']
+/** 便利商店組合：一樣主食配一樣小東西，合計落在這餐預算 6～10 成，蛋白質多的優先。 */
+export function storeCombos(foods, budget, seed) {
+  const items = foods.filter((f) => f.source === 'COMMON' && f.serving && (f.category === '超商' || (['水果', '飲料'].includes(f.category) && STORE_EXTRAS.includes(f.name))))
+    .map((food) => ({ food, kcal: round((food.kcal * food.serving) / 100), protein: round(((food.protein ?? 0) * food.serving) / 100) }))
+  const id = (x) => x.food.id
+  const best = items.filter((m) => m.food.category === '超商' && m.kcal >= 180).flatMap((m) => {
+    const sides = items.filter((s) => s.kcal >= 1 && s.kcal <= 170 && id(s) !== id(m) && m.kcal + s.kcal >= round(budget * 0.6) && m.kcal + s.kcal <= budget)
+    const [side] = rotated(sides.sort((a, b) => b.protein - a.protein), 4, seed, id)
+    return side ? [{ food: m.food, side: side.food, label: `${m.food.name}＋${side.food.name}`, kcal: m.kcal + side.kcal, protein: m.protein + side.protein }] : []
+  }).sort((a, b) => b.protein / b.kcal - a.protein / a.kcal)
+  const list = rotated(best, 10, seed, id)
+  return list.filter((x, i) => list.findIndex((y) => y.side.id === x.side.id) === i).slice(0, 2)
+}
+
 /** 依今天剩下的熱量推薦下一餐。過敏原與飲食型態衝突的一律不推薦。 */
-export function nextMeal({ foods, remaining, proteinGap, hour, logged, diet, recent = new Set(), day, shift = 0 }) {
+export function nextMeal({ foods, remaining, proteinGap, hour, logged, diet, recent = new Set(), tooExpensive = new Set(), day, shift = 0 }) {
   const usable = (list) => {
-    const ok = list.filter((f) => !conflicts(f, diet).length)
+    const ok = list.filter((f) => !tooExpensive.has(f.id) && !conflicts(f, diet).length)
     const fresh = ok.filter((f) => !recent.has(f.id))
     return fresh.length ? fresh : ok
   }
@@ -320,6 +340,7 @@ export function nextMeal({ foods, remaining, proteinGap, hour, logged, diet, rec
     meal: ahead[0] ?? null, light, budget, gentle: !light && share < MIN_MEAL_KCAL,
     meals: onePerKind(rotated(meals, 24, seed, id)).slice(0, 3),
     items: onePerKind(rotated(items, 8, seed, id)).slice(0, 3),
+    stores: light ? [] : storeCombos(usable(foods.filter((f) => f.source === 'COMMON')), budget, seed),
   }
 }
 
