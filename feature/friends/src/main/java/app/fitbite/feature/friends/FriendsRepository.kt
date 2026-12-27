@@ -27,8 +27,14 @@ import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -124,6 +130,10 @@ class FriendsRepository private constructor(private val context: Context) {
     private val auth: FirebaseAuth? get() = if (available) FirebaseAuth.getInstance() else null
     private val db: FirebaseFirestore? get() = if (available) FirebaseFirestore.getInstance() else null
     private val sentLog = context.getSharedPreferences("friends_sent", Context.MODE_PRIVATE)
+
+    /** 兩週內從這支手機送出的互動，依登入的帳號分開存。 */
+    private val sentHistoryPrefs = context.getSharedPreferences("friends_sent_history", Context.MODE_PRIVATE)
+    private val sentHistoryVersion = MutableStateFlow(0)
     /** 暫停分享期間，生日先收在手機裡（uid → 月-日），恢復分享時再放回去。 */
     private val hiddenBirthday = context.getSharedPreferences("hidden_birthday", Context.MODE_PRIVATE)
 
@@ -170,6 +180,7 @@ class FriendsRepository private constructor(private val context: Context) {
         me.get().await().getString("friendCode")?.let { store.collection("friendCodes").document(it).delete().await() }
         me.delete().await()
         hiddenBirthday.edit().remove(u.uid).apply()
+        sentHistoryPrefs.edit().remove(u.uid).apply()
         u.delete().await()
         auth?.signOut()
     }
@@ -568,8 +579,34 @@ class FriendsRepository private constructor(private val context: Context) {
             ) + extra,
         ).await()
         sentLog.edit().putLong("$friendUid/${type.name}", LocalDate.now().toEpochDay()).apply()
+        addSentHistory(u.uid, SentItem(friendUid, type, System.currentTimeMillis(), extra["food"] as? String, extra["snack"] as? String))
         SocialStats.recordSent(context, type.name)
         app.fitbite.core.data.InteractionDays.record(context, friendUid, LocalDate.now().toEpochDay())
+    }
+
+    val sentHistory: Flow<List<SentItem>> = user.combine(sentHistoryVersion) { u, _ -> u?.let { readSentHistory(it.uid) }.orEmpty() }
+
+    private fun readSentHistory(myUid: String): List<SentItem> {
+        val saved = JSONArray(sentHistoryPrefs.getString(myUid, null) ?: return emptyList())
+        return (0 until saved.length()).mapNotNull { i ->
+            val o = saved.getJSONObject(i)
+            val type = FriendInteraction.entries.firstOrNull { it.name == o.getString("type") } ?: return@mapNotNull null
+            SentItem(
+                o.getString("to"), type, o.getLong("at"),
+                food = o.optString("food").ifEmpty { null },
+                snack = o.optString("snack").ifEmpty { null },
+            )
+        }
+    }
+
+    private fun addSentHistory(myUid: String, item: SentItem) {
+        val kept = readSentHistory(myUid).filter { it.atMillis > item.atMillis - SENT_HISTORY_MILLIS }.takeLast(SENT_HISTORY_MAX - 1)
+        val json = JSONArray()
+        (kept + item).forEach {
+            json.put(JSONObject().put("to", it.toUid).put("type", it.type.name).put("at", it.atMillis).put("food", it.food).put("snack", it.snack))
+        }
+        sentHistoryPrefs.edit().putString(myUid, json.toString()).apply()
+        sentHistoryVersion.value++
     }
 
     suspend fun markRead(ids: List<String>) {
@@ -680,14 +717,33 @@ class FriendsRepository private constructor(private val context: Context) {
             db!!.collection("friendships").document(id).collection("messages")
                 .orderBy("createdAt", Query.Direction.DESCENDING).limit(50),
         ) { docs ->
-            docs.map { d ->
-                ChatMessage(
-                    id = d.id,
-                    mine = d.getString("from") == u.uid,
-                    text = d.getString("text").orEmpty(),
-                    createdAtMillis = d.getTimestamp("createdAt")?.toDate()?.time ?: System.currentTimeMillis(),
-                )
-            }.reversed()
+            docs.map { it.toChatMessage(u.uid) }.reversed()
+        }
+    }
+
+    private fun DocumentSnapshot.toChatMessage(myUid: String) = ChatMessage(
+        id = id,
+        mine = getString("from") == myUid,
+        text = getString("text").orEmpty(),
+        createdAtMillis = getTimestamp("createdAt")?.toDate()?.time ?: System.currentTimeMillis(),
+    )
+
+    /** 每位好友的最後一則留言，好友清單和未讀數字用。 */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val lastMessages: Flow<Map<String, ChatMessage>> = user.flatMapLatest { u ->
+        if (u == null) return@flatMapLatest flowOf(emptyMap())
+        friendships.map { list -> list.filter { it.accepted }.map { it.otherUid }.toSet() }.distinctUntilChanged().flatMapLatest { uids ->
+            if (uids.isEmpty()) return@flatMapLatest flowOf(emptyMap())
+            combine(
+                uids.map { uid ->
+                    queryFlow(
+                        db!!.collection("friendships").document(friendshipId(u.uid, uid)).collection("messages")
+                            .orderBy("createdAt", Query.Direction.DESCENDING).limit(1),
+                    ) { docs -> docs.firstOrNull()?.toChatMessage(u.uid)?.let { uid to it } }
+                        // 有一位讀不到時，其他人的照樣顯示。
+                        .onStart { emit(null) }
+                },
+            ) { it.filterNotNull().toMap() }
         }
     }
 
@@ -836,6 +892,9 @@ class FriendsRepository private constructor(private val context: Context) {
     companion object {
         /** Firestore 一批最多幾個寫入。 */
         private const val BATCH = 500
+
+        private const val SENT_HISTORY_MILLIS = 14L * 86_400_000
+        private const val SENT_HISTORY_MAX = 100
 
         @Volatile private var instance: FriendsRepository? = null
 

@@ -221,7 +221,7 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                         )
                     }
                     subPage(PET_ROUTE) { PetRoute(onBack = back) }
-                    tabPage(TopLevelDestination.FRIENDS.route) { FriendsRoute() }
+                    tabPage(TopLevelDestination.FRIENDS.route) { FriendsRoute(onOpenPet = { navController.navigate(PET_ROUTE) }) }
                     tabPage(TopLevelDestination.ME.route) {
                         ProfileRoute(
                             onOpenSection = { navController.navigate(sectionRoute(it)) },

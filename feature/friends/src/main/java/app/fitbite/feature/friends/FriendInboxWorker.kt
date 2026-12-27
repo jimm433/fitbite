@@ -79,9 +79,6 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
                 emptyList()
             }
             if (messages.isNotEmpty()) {
-                messages.filter { it.fromUid.isNotEmpty() }.forEach {
-                    ChatReadState.markIncoming(applicationContext, it.fromUid, it.message.createdAtMillis)
-                }
                 val audible = messages.filter { it.fromUid !in muted }
                 if (audible.isNotEmpty()) notifyMessages(applicationContext, audible.map { it.copy(fromName = nick.display(it.fromUid, it.fromName)) })
                 prefs.edit().putLong(KEY_LAST_MSG, messages.maxOf { it.message.createdAtMillis }).apply()

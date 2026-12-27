@@ -2,14 +2,11 @@ package app.fitbite.feature.friends
 
 import app.fitbite.core.designsystem.component.LinkRow
 import app.fitbite.core.designsystem.component.GroupCard
+import app.fitbite.core.designsystem.component.RowDivider
 import java.time.LocalTime
 import app.fitbite.core.domain.FriendActions
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.DropdownMenu
 import app.fitbite.core.designsystem.component.ChipGroup
-import app.fitbite.core.designsystem.component.TwoColumnWidth
 import app.fitbite.core.designsystem.component.SingleColumnWidth
-import app.fitbite.core.designsystem.component.LocalWindowShape
 import app.fitbite.core.designsystem.component.centered
 import app.fitbite.core.designsystem.component.EvenGrid
 import app.fitbite.core.designsystem.component.LocalBarInset
@@ -24,10 +21,6 @@ import app.fitbite.core.designsystem.component.PillButton
 import app.fitbite.core.designsystem.component.heroBackground
 import android.content.Context
 import android.content.Intent
-import android.text.format.DateUtils
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,19 +28,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -65,13 +52,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import app.fitbite.core.mascot.mascotPortrait
-import androidx.compose.ui.res.painterResource
-import androidx.compose.foundation.Image
 import androidx.compose.ui.Modifier
 import app.fitbite.core.designsystem.component.FitIcons
 import app.fitbite.core.designsystem.component.FitIcon
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -84,7 +67,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.fitbite.core.data.DuoDays
 import app.fitbite.core.data.HiddenChallenges
-import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.data.FriendNicknames
 import app.fitbite.core.data.PinnedFriends
 import app.fitbite.core.data.SocialStats
@@ -98,33 +80,27 @@ import app.fitbite.core.domain.DuoStreak
 import app.fitbite.core.domain.FriendDays
 import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.domain.FriendNickname
-import app.fitbite.core.domain.FriendSort
 import app.fitbite.core.domain.FriendFeed
 import app.fitbite.core.domain.FriendSquad
 import app.fitbite.core.domain.Mood
 import app.fitbite.core.domain.PetFriend
 import app.fitbite.core.domain.PetSnack
 import app.fitbite.core.domain.InteractionStreak
-import app.fitbite.core.domain.ReceivedWeek
 import app.fitbite.core.domain.MealShare
 import app.fitbite.core.domain.StreakRanking
-import app.fitbite.core.domain.WeeklyWarmth
 import app.fitbite.core.domain.FriendStatus
-import app.fitbite.core.mascot.MascotAnimation
 import app.fitbite.core.model.DiaryEntry
-import app.fitbite.core.model.Mascot
-import app.fitbite.core.model.MascotAction
 import android.util.Log
 import androidx.credentials.exceptions.GetCredentialException
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 @Composable
 fun FriendsRoute(
     modifier: Modifier = Modifier,
+    onOpenPet: () -> Unit = {},
     viewModel: FriendsViewModel = viewModel(factory = FriendsViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -202,7 +178,6 @@ fun FriendsRoute(
                 onDeleteInbox = viewModel::deleteInbox,
                 onCreateChallenge = viewModel::createChallenge,
                 onThank = viewModel::thank,
-                onThankAll = viewModel::thankAll,
                 onSetPaused = viewModel::setPaused,
                 onError = viewModel::showError,
                 onDeleteChallenge = viewModel::deleteChallenge,
@@ -215,7 +190,6 @@ fun FriendsRoute(
                 onGreetAll = viewModel::greetAll,
                 onLikeAllAnswers = viewModel::likeAllAnswers,
                 onAskAllAnswers = viewModel::askAllAnswers,
-                onLikeAllMeals = viewModel::likeAllMeals,
                 onSetMood = viewModel::setMood,
                 onSetWeekGoal = viewModel::setWeekGoal,
                 onShareMeals = viewModel::shareMeals,
@@ -227,6 +201,8 @@ fun FriendsRoute(
                 onSetNickname = viewModel::setNickname,
                 onSaveFood = viewModel::saveRecommendedFood,
                 onAnswerQuestion = viewModel::answerQuestion,
+                onOpenPet = onOpenPet,
+                notice = { NoticeHost(snackbar) },
             )
         }
         NoticeHost(snackbar)
@@ -330,6 +306,7 @@ private fun CenterMessage(pet: PetFriend?, title: String, body: String) {
     }
 }
 
+/** 好友分頁：一個清單，點誰就打開跟誰的對話；其他的收在右上角和「大家的今天」。 */
 @Composable
 fun FriendsScreen(
     state: FriendsUiState,
@@ -354,7 +331,6 @@ fun FriendsScreen(
     onDeleteChallenge: (Challenge) -> Unit = {},
     onLeaveChallenge: (Challenge) -> Unit = {},
     onThank: (InboxItem) -> Unit = {},
-    onThankAll: (List<InboxItem>) -> Unit = {},
     onSetPaused: (Boolean) -> Unit = {},
     onError: (String) -> Unit = {},
     onShareApp: () -> Unit = {},
@@ -366,7 +342,6 @@ fun FriendsScreen(
     onGreetAll: (List<String>, FriendInteraction) -> Unit = { _, _ -> },
     onLikeAllAnswers: (List<String>) -> Unit = {},
     onAskAllAnswers: (List<String>) -> Unit = {},
-    onLikeAllMeals: (List<String>) -> Unit = {},
     onSetMood: (Mood?) -> Unit = {},
     onSetWeekGoal: (app.fitbite.core.domain.WeekGoal?) -> Unit = {},
     onShareMeals: () -> Unit = {},
@@ -379,27 +354,28 @@ fun FriendsScreen(
     onAnswerQuestion: (String) -> Unit = {},
     onSetNickname: (String, String?) -> Unit = { _, _ -> },
     pet: PetFriend? = null,
-    /** 一開始停在哪個區塊；null 是有好友先看「今天」，沒好友先看「好友」去加人。 */
-    startIn: FriendsSection? = null,
+    onOpenPet: () -> Unit = {},
+    /** 疊在對話頁上的小提示；對話頁會蓋住後面畫面上的。 */
+    notice: @Composable () -> Unit = {},
 ) {
     val today = LocalDate.now().toEpochDay()
     val hour = LocalTime.now().hour
+    val appContext = LocalContext.current.applicationContext
+    var settings by rememberSaveable { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var everyone by rememberSaveable { mutableStateOf(false) }
+    // 打開哪位好友的對話、資料。
+    var talkWith by rememberSaveable { mutableStateOf<String?>(null) }
+    var detailOf by rememberSaveable { mutableStateOf<String?>(null) }
+    // 打開哪個挑戰；結束的挑戰另外列在一頁。
+    var openedChallenge by rememberSaveable { mutableStateOf<String?>(null) }
+    var pastChallenges by rememberSaveable { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     var settingBirthday by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<Friendship?>(null) }
     var creatingChallenge by remember { mutableStateOf(false) }
     var challengeWith by remember { mutableStateOf<String?>(null) }
     var challengeGroup by remember { mutableStateOf<Set<String>?>(null) }
-    var chatWith by remember { mutableStateOf<FriendStatus?>(null) }
-    // 從留言通知點進來：好友清單載入後直接打開那位的聊天。
-    val pendingChat by PendingChat.uid.collectAsStateWithLifecycle()
-    LaunchedEffect(pendingChat, state.friends) {
-        val uid = pendingChat ?: return@LaunchedEffect
-        state.friends.firstOrNull { it.uid == uid }?.let {
-            chatWith = it
-            PendingChat.uid.value = null
-        }
-    }
     var recommendTo by remember { mutableStateOf<FriendStatus?>(null) }
     var snackTo by remember { mutableStateOf<FriendStatus?>(null) }
     var memoriesOf by remember { mutableStateOf<FriendStatus?>(null) }
@@ -409,11 +385,33 @@ fun FriendsScreen(
     var grouping by remember { mutableStateOf<FriendStatus?>(null) }
     var groupVersion by remember { mutableStateOf(0) }
     var groupFilter by rememberSaveable { mutableStateOf<String?>(null) }
-    var pickedSection by rememberSaveable { mutableStateOf(startIn) }
-    var openedFriend by rememberSaveable { mutableStateOf<String?>(null) }
-    var sort by rememberSaveable { mutableStateOf(FriendSort.NAME) }
-    var together by rememberSaveable { mutableStateOf(false) }
-    val section = pickedSection ?: if (state.friends.isEmpty()) FriendsSection.FRIENDS else FriendsSection.TODAY
+    var pinned by remember { mutableStateOf(PinnedFriends.get(appContext)) }
+    var muted by remember { mutableStateOf(app.fitbite.core.data.MutedFriends.get(appContext)) }
+    val groups = remember(groupVersion) { app.fitbite.core.data.FriendGroupStore.all(appContext) }
+    val groupOptions = app.fitbite.core.domain.FriendGroups.filterOptions(groups)
+    val activeGroup = groupFilter?.takeIf { it in groupOptions }
+    // 從通知點進來：好友清單載入後直接打開那位的對話。
+    val pendingChat by PendingChat.uid.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingChat, state.friends) {
+        val uid = pendingChat ?: return@LaunchedEffect
+        if (state.friends.any { it.uid == uid }) {
+            detailOf = null
+            talkWith = uid
+            PendingChat.uid.value = null
+        }
+    }
+    // 看過聊天時 readVersion 會變，未讀數字跟著更新。
+    val readVersion by ChatReadState.version.collectAsStateWithLifecycle()
+    val unread = remember(state.friends, state.inbox, state.lastMessages, readVersion) {
+        val now = System.currentTimeMillis()
+        state.friends.associate { f ->
+            val chat = FriendTimeline.isUnread(state.lastMessages[f.uid], ChatReadState.readAt(appContext, f.uid), now)
+            f.uid to state.inbox.count { it.fromUid == f.uid && !it.read } + (if (chat) 1 else 0)
+        }
+    }
+    val news = remember(state.friends, state.inbox, state.lastMessages, state.sent) {
+        state.friends.associate { it.uid to FriendTimeline.latest(it.uid, state.lastMessages[it.uid], state.inbox, state.sent) }
+    }
 
     nicknaming?.let { f ->
         val ctx = LocalContext.current
@@ -497,78 +495,7 @@ fun FriendsScreen(
                 listOfNotNull(
                     app.fitbite.core.domain.DailyQuests.bothDoneLine(today in SocialStats.questCompleteDays(ctx), f, today),
                     app.fitbite.core.domain.FriendMemories.topReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.habitsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.warmUpsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.coolDownsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.goodLucksReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.yearThanksReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.wellDonesReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.newWeeksReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.veggiesReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.eveningWalksReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.brunchesReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.mealPrepsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.slowEatsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.cooksReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.stairsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.tryNewReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.picnicsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.warmSoupsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.teaBreaksReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.bedtimeStretchesReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.waterBottlesReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.eyeRestsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.groceriesReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.restDaysReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.bentosReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.posturesReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.songsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.familyCallsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.lunchNapsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.sunsetsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.journalsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.freshAirsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.tidyUpsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.hobbiesReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.plantCaresReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.praisesReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.readPagesReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.stargazesReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.funniesReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.recipesReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.thinkingOfYouReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.smilesReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.puzzlesReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.weatherTalksReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.colorTalksReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.scentTalksReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.breakfastTalksReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.discoveriesReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.animalTalksReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.smallWinsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.seasonsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.lifeTipsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.childhoodsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.hometownsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.quotesSharedReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.kindActsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.comfortItemsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.placesReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.gratefulsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.dreamsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.photosReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.lookForwardsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.learnNewReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.showRecsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.weekendPlansReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.sceneriesReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
                     app.fitbite.core.domain.FriendMemories.kindsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.topReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                    app.fitbite.core.domain.FriendMemories.clapsReceived(state.inbox.filter { it.fromUid == f.uid }.map { it.type }),
-                ) +
-                app.fitbite.core.domain.FriendMemories.recentReceived(
-                    state.inbox.filter { it.fromUid == f.uid }.sortedByDescending { it.createdAtMillis }.map { it.receivedDay() to it.text },
-                    today,
                 )
         }
         val calendar = remember(duo, today) { app.fitbite.core.domain.DuoCalendar.weeks(duo, today) }
@@ -591,7 +518,8 @@ fun FriendsScreen(
             },
             onChat = {
                 memoriesOf = null
-                chatWith = f
+                detailOf = null
+                talkWith = f.uid
             },
         )
     }
@@ -620,33 +548,6 @@ fun FriendsScreen(
         )
     }
 
-    chatWith?.let { f ->
-        ChatSheet(friendUid = f.uid, friendName = f.name, onDismiss = { chatWith = null }, onError = onError, friend = f,
-            lastInteraction = InteractionStreak.lastDay(
-                app.fitbite.core.data.InteractionDays.get(LocalContext.current, f.uid),
-                state.inbox.filter { it.fromUid == f.uid }.map { it.receivedDay() }.toSet(),
-            ),
-            myWeekGoal = state.account?.let {
-                app.fitbite.core.domain.WeekGoal.current(it.weekGoal, it.weekGoalDay, java.time.LocalDate.now().toEpochDay())
-            },
-            challenges = state.challenges,
-            myAnswer = state.account?.answerOn(java.time.LocalDate.now().toEpochDay()),
-            myMood = state.account?.takeIf { !it.paused }?.let { Mood.today(it.mood, it.moodDay, java.time.LocalDate.now().toEpochDay()) },
-            myMeals = state.account?.takeIf { it.mealsDay == java.time.LocalDate.now().toEpochDay() && !it.paused }?.meals.orEmpty(),
-            receivedToday = state.inbox.filter { it.fromUid == f.uid && it.receivedDay() == java.time.LocalDate.now().toEpochDay() }.map { it.type },
-            mutualDays = app.fitbite.core.domain.MutualCare.days(
-                app.fitbite.core.data.InteractionDays.get(LocalContext.current, f.uid),
-                state.inbox.filter { it.fromUid == f.uid && it.type != FriendInteraction.THANKS }.map { it.receivedDay() }.toSet(),
-                java.time.LocalDate.now().toEpochDay(),
-            ),
-            mutualStreak = app.fitbite.core.domain.MutualCare.streak(
-                app.fitbite.core.data.InteractionDays.get(LocalContext.current, f.uid),
-                state.inbox.filter { it.fromUid == f.uid && it.type != FriendInteraction.THANKS }.map { it.receivedDay() }.toSet(),
-                java.time.LocalDate.now().toEpochDay(),
-            ),
-        )
-    }
-
     if (creatingChallenge) {
         CreateChallengeDialog(
             friends = state.friends,
@@ -662,14 +563,6 @@ fun FriendsScreen(
         )
     }
 
-    val appContext = LocalContext.current.applicationContext
-    var pinned by remember { mutableStateOf(PinnedFriends.get(appContext)) }
-    var muted by remember { mutableStateOf(app.fitbite.core.data.MutedFriends.get(appContext)) }
-    val groups = remember(groupVersion) { app.fitbite.core.data.FriendGroupStore.all(appContext) }
-    val groupOptions = app.fitbite.core.domain.FriendGroups.filterOptions(groups)
-    val activeGroup = groupFilter?.takeIf { it in groupOptions }
-    // 關掉聊天或好友狀態更新時重新看一次有沒有新留言。
-    val unreadChats = remember(chatWith, state.friends) { ChatReadState.unreadUids(appContext) }
     LaunchedEffect(state.friends.size, today) {
         SocialStats.recordFriendCount(appContext, state.friends.size)
         SocialStats.recordFriendshipDays(appContext, app.fitbite.core.domain.FriendDays.longest(state.friends.map { it.friendSinceDay }, today))
@@ -710,17 +603,6 @@ fun FriendsScreen(
             )
         }
     }
-    val weeklyBuddy = remember(state.friends, state.inbox, today, sentVersion) {
-        val received = state.inbox.groupBy({ it.fromUid }, { it.receivedDay() })
-        app.fitbite.core.domain.WeeklyBuddy.line(
-            state.friends.associate {
-                it.name to app.fitbite.core.domain.WeeklyBuddy.daysWithin(
-                    app.fitbite.core.data.InteractionDays.get(appContext, it.uid) + received[it.uid].orEmpty(),
-                    today,
-                )
-            },
-        )
-    }
     val duoWeeks = remember(state.friends, today, duoVersion) {
         state.friends.associate { it.uid to DuoStreak.week(DuoDays.get(appContext, it.uid), today) }
     }
@@ -746,11 +628,18 @@ fun FriendsScreen(
     LaunchedEffect(state.challenges) {
         SocialStats.recordChallengesFinished(appContext, state.challenges.filter { it.isFinished(today) }.map { it.id })
     }
-    // 切到「今天」看得到收到的互動時才算已讀。
-    LaunchedEffect(state.inbox, section) {
-        if (section != FriendsSection.TODAY) return@LaunchedEffect
-        delay(2_000)
-        onInboxSeen(state.inbox)
+    // 打開對話就算看過；已經不是好友的人送來的不會出現在任何對話裡，直接算看過。
+    LaunchedEffect(state.inbox, state.friendshipByUid, talkWith) {
+        if (state.friendshipByUid.isEmpty()) return@LaunchedEffect
+        val seen = state.inbox.filter { !it.read && (it.fromUid == talkWith || it.fromUid !in state.friendshipByUid) }
+        if (seen.isNotEmpty()) onInboxSeen(seen)
+    }
+    // 跟好友互相揪了同一種好習慣：記下這一天（徽章「好習慣默契」用）。
+    LaunchedEffect(state.inbox, sentVersion, today) {
+        val habits = app.fitbite.core.domain.WeeklyRecap.HABIT_TYPES
+        if (state.inbox.any { it.type in habits && it.receivedOn(today) && sentToday(it.fromUid, it.type) }) {
+            SocialStats.recordHabitTogether(appContext, today)
+        }
     }
 
     if (settingBirthday) {
@@ -781,25 +670,60 @@ fun FriendsScreen(
                 TextButton(onClick = {
                     onRemoveFriend(f)
                     removing = null
+                    detailOf = null
+                    talkWith = null
                 }) { Text("移除") }
             },
             dismissButton = { TextButton(onClick = { removing = null }) { Text("取消") } },
         )
     }
 
-    // 點好友卡打開的專屬頁面。按了會另外開視窗的功能，先把這頁收起來。
-    openedFriend?.let { uid -> state.friends.firstOrNull { it.uid == uid } }?.let { friend ->
-        fun leaveTo(next: () -> Unit): () -> Unit = {
-            openedFriend = null
-            next()
+    talkWith?.let { uid -> state.friends.firstOrNull { it.uid == uid } }?.let { friend ->
+        val suggestions = remember(friend, today, hour, state.challenges, lastInteractions) {
+            FriendActions.forCard(
+                friend, today, hour,
+                milestone = FriendSquad.milestoneOf(friend, today) != null,
+                challengePending = app.fitbite.core.domain.ChallengeTogether.friendPending(state.challenges, friend.uid, today),
+                longTime = InteractionStreak.wantsHello(lastInteractions[friend.uid], today),
+            )
         }
+        FriendTalkSheet(
+            friend = friend,
+            today = today,
+            hour = hour,
+            inbox = state.inbox,
+            sent = state.sent,
+            busy = busy,
+            // sentVersion 變動時重新讀取「今天送過了沒」。
+            sentToday = remember(sentVersion, friend.uid) { { type -> sentToday(friend.uid, type) } },
+            suggestions = suggestions,
+            onError = onError,
+            notice = notice,
+            actions = FriendTalkActions(
+                onBack = { talkWith = null },
+                onDetails = { detailOf = friend.uid },
+                onSend = { onSend(friend, it) },
+                onReply = onThank,
+                onSaveFood = onSaveFood,
+                onDeleteInbox = onDeleteInbox,
+                onSnack = { snackTo = friend },
+                onRecommend = { recommendTo = friend },
+                onChallenge = {
+                    challengeWith = friend.uid
+                    creatingChallenge = true
+                },
+                onMorningCall = { onMorningCall(friend) },
+            ),
+        )
+    }
+
+    detailOf?.let { uid -> state.friends.firstOrNull { it.uid == uid } }?.let { friend ->
         val myGoal = state.account?.let { app.fitbite.core.domain.WeekGoal.current(it.weekGoal, it.weekGoalDay, today) }
-        FriendsSheet(onDismiss = { openedFriend = null }) {
+        FriendsSheet(onDismiss = { detailOf = null }) {
             FriendProfile(
                 friend = friend,
                 today = today,
                 busy = busy,
-                unreadChat = friend.uid in unreadChats,
                 duoStreak = duoStreaks[friend.uid] ?: 0,
                 news = listOfNotNull(
                     Mood.sameLine(state.account?.takeIf { !it.paused }?.let { Mood.today(it.mood, it.moodDay, today) }, friend.moodOn(today)),
@@ -809,44 +733,32 @@ fun FriendsScreen(
                     DuoStreak.weekLine(duoWeeks[friend.uid].orEmpty()),
                     app.fitbite.core.domain.ChallengeTogether.cardLine(state.challenges, friend.uid, today).takeIf { !friend.paused },
                 ),
-                hour = hour,
-                // sentVersion 變動時重新讀取「今天送過了沒」。
-                sentToday = remember(sentVersion, friend.uid) { { type -> sentToday(friend.uid, type) } },
                 myWeekGoal = myGoal,
                 note = remember(friend.uid, noteVersion) { app.fitbite.core.data.FriendNotes.get(appContext, friend.uid) },
                 group = groups[friend.uid],
                 pinned = friend.uid in pinned,
                 muted = friend.uid in muted,
                 actions = FriendProfileActions(
-                    onChat = leaveTo { chatWith = friend },
-                    onMemories = leaveTo { memoriesOf = friend },
-                    onSnack = leaveTo { snackTo = friend },
-                    onSend = { onSend(friend, it) },
-                    onMorningCall = { onMorningCall(friend) },
-                    onChallenge = leaveTo {
-                        challengeWith = friend.uid
-                        creatingChallenge = true
-                    },
-                    onRecommend = leaveTo { recommendTo = friend },
+                    onMemories = { memoriesOf = friend },
                     onJoinGoal = { goal ->
                         onSetWeekGoal(goal)
                         if (!sentToday(friend.uid, FriendInteraction.GOAL_CHEER)) onSend(friend, FriendInteraction.GOAL_CHEER)
                     },
-                    onNickname = leaveTo { nicknaming = friend },
-                    onNote = leaveTo { noting = friend },
-                    onGroup = leaveTo { grouping = friend },
+                    onNickname = { nicknaming = friend },
+                    onNote = { noting = friend },
+                    onGroup = { grouping = friend },
                     onTogglePin = { pinned = PinnedFriends.toggle(appContext, friend.uid) },
                     onToggleMute = { muted = app.fitbite.core.data.MutedFriends.toggle(appContext, friend.uid) },
-                    onRemove = leaveTo { state.friendshipByUid[friend.uid]?.let { removing = it } },
+                    onRemove = { state.friendshipByUid[friend.uid]?.let { removing = it } },
                 ),
             )
         }
     }
 
-    // 選了分組就只對那一組做。
+    // 選了分組就只看那一組，一次互動也只送給那一組。
     val shown = app.fitbite.core.domain.FriendGroups.filter(state.friends, groups, activeGroup)
     val groupName = activeGroup?.takeIf { it != app.fitbite.core.domain.FriendGroups.ALL }
-    if (together) {
+    if (everyone) {
         // 今天送過的、暫停分享的不算。
         fun reachable(type: FriendInteraction, wanted: (FriendStatus) -> Boolean = { true }) =
             shown.filter { !it.paused && wanted(it) && !sentToday(it.uid, type) }.map { it.uid }
@@ -864,462 +776,20 @@ fun FriendsScreen(
                     onHugAll,
                 ),
                 TogetherAction(FriendActions.Action.CHALLENGE, "一起挑戰", shown.filter { !it.paused }.map { it.uid }) {
-                    together = false
+                    everyone = false
                     challengeGroup = groupName?.let { _ -> it.toSet() }
                     creatingChallenge = true
                 },
             )
         }
-        FriendsSheet(onDismiss = { together = false }) {
-            TogetherActions(groupName, actions, busy = busy)
-        }
-    }
-
-    // 送出邀請後捲回最上面，馬上看得到「等待接受」。
-    val listState = rememberLazyListState()
-    var invited by remember { mutableStateOf(state.outgoing.size) }
-    LaunchedEffect(state.outgoing.size) {
-        if (state.outgoing.size > invited) listState.animateScrollToItem(0)
-        invited = state.outgoing.size
-    }
-
-    val window = LocalWindowShape.current
-    LazyColumn(
-        state = listState,
-        modifier = modifier.centered(if (window.wide && section == FriendsSection.FRIENDS) TwoColumnWidth else SingleColumnWidth),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp + LocalBarInset.current),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        item { Text("好友", style = MaterialTheme.typography.headlineMedium) }
-        item {
-            val unreadCount = state.inbox.count { !it.read }
-            SegmentedSelector(
-                listOf(
-                    FriendsSection.TODAY to if (unreadCount > 0) "今天（$unreadCount）" else "今天",
-                    FriendsSection.FRIENDS to "好友",
-                    FriendsSection.CHALLENGES to "挑戰",
-                ),
-                section,
-                { pickedSection = it },
-            )
-        }
-        // 邀請不管在哪個分頁都放最上面，才不會漏看。
-        if (state.incoming.isNotEmpty() || state.outgoing.isNotEmpty()) {
-            item(key = "invites") { InvitesCard(state.incoming, state.outgoing, busy, onAccept, onDecline, onCancel) }
-        }
-        // 有好友之後才問通知，一個人用時不打擾。
-        if (section == FriendsSection.TODAY && state.friends.isNotEmpty()) item { NotificationPermissionCard() }
-        item {
-            MyCard(
-                mutedNames = state.friends.filter { it.uid in muted }.associate { it.uid to it.name },
-                onUnmute = { uid -> muted = app.fitbite.core.data.MutedFriends.toggle(appContext, uid) },
-                account = state.account,
-                onShare = onShareCode,
-                onRename = { renaming = true },
-                onBirthday = { settingBirthday = true },
-                onSignOut = onSignOut,
-                onDeleteCloud = onDeleteCloud,
-                onSetPaused = onSetPaused,
-                today = today,
-                busy = busy,
-                onSetMood = onSetMood,
-                onSetWeekGoal = onSetWeekGoal,
-                onShareMeals = onShareMeals,
-                onUnshareMeals = onUnshareMeals,
-                holidayLine = FriendInteraction.seasonalWishOn(today)?.let { h ->
-                    FriendInteraction.holidayReceivedLine(h, state.inbox.count { it.type == h && it.receivedOn(today) })
-                },
-                birthdayWishes = state.inbox.count { it.type == FriendInteraction.BIRTHDAY && it.receivedOn(today) },
-                friendGoalCounts = remember(state.friends, today) {
-                    app.fitbite.core.domain.WeekGoal.counts(state.friends.map { it.weekGoalOn(today) })
-                },
-                goalCheerers = state.inbox
-                    .filter { it.type == FriendInteraction.GOAL_CHEER && it.receivedDay() >= app.fitbite.core.domain.WeekGoal.weekStart(today) }
-                    .map { it.fromUid }
-                    .toSet().size,
-                snacksToday = state.inbox.filter { it.type == FriendInteraction.SNACK && it.receivedOn(today) }.map { it.snack },
-                likesLine = listOfNotNull(
-                    app.fitbite.core.domain.CareHint.likesLine(
-                        state.inbox.count { (it.type == FriendInteraction.MEAL_LIKE || it.type == FriendInteraction.ANSWER_LIKE) && it.receivedOn(today) },
-                    ),
-                    app.fitbite.core.domain.CareHint.happyLine(
-                        state.inbox.filter { it.type == FriendInteraction.HAPPY_TOO && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.invitesLine(
-                        state.inbox.filter { (it.type == FriendInteraction.LUNCH || it.type == FriendInteraction.DINNER) && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                        state.inbox.filter { it.type == FriendInteraction.WEEKEND_WALK && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.stretchLine(
-                        state.inbox.filter { it.type == FriendInteraction.STRETCH && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.pendingLine(
-                        state.inbox
-                            .filter { (FriendFeed.inviteLine(it.type) != null || it.type == FriendInteraction.STRETCH) && it.receivedOn(today) }
-                            .filterNot { sentToday(it.fromUid, it.type) || sentToday(it.fromUid, FriendInteraction.THANKS) }
-                            .map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.phoneDownLine(
-                        state.inbox.filter { it.type == FriendInteraction.PHONE_DOWN && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.habitWeekLine(
-                        SocialStats.habitInvitesBetween(appContext, app.fitbite.core.domain.CareHint.weekStart(today), today),
-                    ),
-                    FriendInteraction.holidayEveLine(today),
-                    app.fitbite.core.domain.CareHint.yearEndLine(today, SocialStats.interactionsSent(appContext), SocialStats.receivedTotal(appContext)),
-                    app.fitbite.core.domain.CareHint.clapLine(
-                        state.inbox.filter { it.type == FriendInteraction.QUEST_CLAP && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.newWeekLine(
-                        state.inbox.filter { it.type == FriendInteraction.NEW_WEEK && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.wellDoneLine(
-                        state.inbox.filter { it.type == FriendInteraction.WELL_DONE && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.mealPrepLine(
-                        state.inbox.filter { it.type == FriendInteraction.MEAL_PREP && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.slowEatLine(
-                        state.inbox.filter { it.type == FriendInteraction.SLOW_EAT && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.cookLine(
-                        state.inbox.filter { it.type == FriendInteraction.COOK && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.stairsLine(
-                        state.inbox.filter { it.type == FriendInteraction.STAIRS && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.tryNewLine(
-                        state.inbox.filter { it.type == FriendInteraction.TRY_NEW && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.picnicLine(
-                        state.inbox.filter { it.type == FriendInteraction.PICNIC && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.warmSoupLine(
-                        state.inbox.filter { it.type == FriendInteraction.WARM_SOUP && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.teaBreakLine(
-                        state.inbox.filter { it.type == FriendInteraction.TEA_BREAK && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.bedtimeStretchLine(
-                        state.inbox.filter { it.type == FriendInteraction.BEDTIME_STRETCH && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.waterBottleLine(
-                        state.inbox.filter { it.type == FriendInteraction.WATER_BOTTLE && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.eyeRestLine(
-                        state.inbox.filter { it.type == FriendInteraction.EYE_REST && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.groceryLine(
-                        state.inbox.filter { it.type == FriendInteraction.GROCERY && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.restDayLine(
-                        state.inbox.filter { it.type == FriendInteraction.REST_DAY && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.bentoLine(
-                        state.inbox.filter { it.type == FriendInteraction.BENTO && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.postureLine(
-                        state.inbox.filter { it.type == FriendInteraction.POSTURE && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.songLine(
-                        state.inbox.filter { it.type == FriendInteraction.SONG && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.callFamilyLine(
-                        state.inbox.filter { it.type == FriendInteraction.CALL_FAMILY && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.lunchNapLine(
-                        state.inbox.filter { it.type == FriendInteraction.LUNCH_NAP && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.sunsetLine(
-                        state.inbox.filter { it.type == FriendInteraction.SUNSET && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.journalLine(
-                        state.inbox.filter { it.type == FriendInteraction.JOURNAL && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.freshAirLine(
-                        state.inbox.filter { it.type == FriendInteraction.FRESH_AIR && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.tidyUpLine(
-                        state.inbox.filter { it.type == FriendInteraction.TIDY_UP && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.hobbyLine(
-                        state.inbox.filter { it.type == FriendInteraction.HOBBY && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.plantCareLine(
-                        state.inbox.filter { it.type == FriendInteraction.PLANT_CARE && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.praiseLine(
-                        state.inbox.filter { it.type == FriendInteraction.PRAISE && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.readPagesLine(
-                        state.inbox.filter { it.type == FriendInteraction.READ_PAGES && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.stargazeLine(
-                        state.inbox.filter { it.type == FriendInteraction.STARGAZE && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.funnyLine(
-                        state.inbox.filter { it.type == FriendInteraction.FUNNY && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.recipeLine(
-                        state.inbox.filter { it.type == FriendInteraction.RECIPE && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.thinkingOfYouLine(
-                        state.inbox.filter { it.type == FriendInteraction.THINKING_OF_YOU && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.smileLine(
-                        state.inbox.filter { it.type == FriendInteraction.SEND_SMILE && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.puzzleLine(
-                        state.inbox.filter { it.type == FriendInteraction.PUZZLE && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.weatherTalkLine(
-                        state.inbox.filter { it.type == FriendInteraction.WEATHER_TALK && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.colorTalkLine(
-                        state.inbox.filter { it.type == FriendInteraction.COLOR_TALK && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.scentTalkLine(
-                        state.inbox.filter { it.type == FriendInteraction.SCENT_TALK && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.breakfastTalkLine(
-                        state.inbox.filter { it.type == FriendInteraction.BREAKFAST_TALK && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.discoveryLine(
-                        state.inbox.filter { it.type == FriendInteraction.DISCOVERY && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.animalTalkLine(
-                        state.inbox.filter { it.type == FriendInteraction.ANIMAL_TALK && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.smallWinLine(
-                        state.inbox.filter { it.type == FriendInteraction.SMALL_WIN && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.seasonLine(
-                        state.inbox.filter { it.type == FriendInteraction.SEASON && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.lifeTipLine(
-                        state.inbox.filter { it.type == FriendInteraction.LIFE_TIP && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.childhoodLine(
-                        state.inbox.filter { it.type == FriendInteraction.CHILDHOOD && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.hometownLine(
-                        state.inbox.filter { it.type == FriendInteraction.HOMETOWN && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.shareQuoteLine(
-                        state.inbox.filter { it.type == FriendInteraction.SHARE_QUOTE && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.kindActLine(
-                        state.inbox.filter { it.type == FriendInteraction.KIND_ACT && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.comfortItemLine(
-                        state.inbox.filter { it.type == FriendInteraction.COMFORT_ITEM && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.placeLine(
-                        state.inbox.filter { it.type == FriendInteraction.DREAM_PLACE && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.gratefulLine(
-                        state.inbox.filter { it.type == FriendInteraction.GRATEFUL && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.dreamLine(
-                        state.inbox.filter { it.type == FriendInteraction.DREAM && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.photoLine(
-                        state.inbox.filter { it.type == FriendInteraction.SHARE_PHOTO && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.lookForwardLine(
-                        state.inbox.filter { it.type == FriendInteraction.LOOK_FORWARD && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.learnNewLine(
-                        state.inbox.filter { it.type == FriendInteraction.LEARN_NEW && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.showRecLine(
-                        state.inbox.filter { it.type == FriendInteraction.SHOW_REC && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.weekendPlanLine(
-                        state.inbox.filter { it.type == FriendInteraction.WEEKEND_PLAN && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.sceneryLine(
-                        state.inbox.filter { it.type == FriendInteraction.SCENERY && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.brunchLine(
-                        state.inbox.filter { it.type == FriendInteraction.BRUNCH && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.eveningWalkLine(
-                        state.inbox.filter { it.type == FriendInteraction.EVENING_WALK && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.veggieLine(
-                        state.inbox.filter { it.type == FriendInteraction.VEGGIE && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.goodLuckLine(
-                        state.inbox.filter { it.type == FriendInteraction.GOOD_LUCK && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.coolDownLine(
-                        state.inbox.filter { it.type == FriendInteraction.COOL_DOWN && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.warmUpLine(
-                        state.inbox.filter { it.type == FriendInteraction.WARM_UP && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.goodThingLine(
-                        state.inbox.filter { it.type == FriendInteraction.GOOD_THING && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.sunshineLine(
-                        state.inbox.filter { it.type == FriendInteraction.SUNSHINE && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.breatheLine(
-                        state.inbox.filter { it.type == FriendInteraction.BREATHE && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.fruitLine(
-                        state.inbox.filter { it.type == FriendInteraction.FRUIT && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.weekendLine(
-                        state.inbox.filter { it.type == FriendInteraction.HAPPY_WEEKEND && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                    ),
-                    app.fitbite.core.domain.CareHint.eatWellLine(
-                        state.inbox.filter { it.type == FriendInteraction.EAT_WELL && it.receivedOn(today) }.map { it.fromUid }.distinct().size,
-                        state.account?.takeIf { !it.paused }?.let { Mood.today(it.mood, it.moodDay, today) },
-                    ),
-                    remember(state.friends, state.inbox, today) {
-                        app.fitbite.core.domain.MutualCare.myCardLine(
-                            state.friends.count { f ->
-                                app.fitbite.core.domain.MutualCare.streak(
-                                    app.fitbite.core.data.InteractionDays.get(appContext, f.uid),
-                                    state.inbox.filter { it.fromUid == f.uid && it.type != FriendInteraction.THANKS }.map { it.receivedDay() }.toSet(),
-                                    today,
-                                ) >= 3
-                            },
-                        )
-                    },
-                    remember(state.friends, state.inbox, today) {
-                        app.fitbite.core.domain.MutualCare.topFriendLine(
-                            state.friends.map { f ->
-                                f.name to app.fitbite.core.domain.MutualCare.days(
-                                    app.fitbite.core.data.InteractionDays.get(appContext, f.uid),
-                                    state.inbox.filter { it.fromUid == f.uid && it.type != FriendInteraction.THANKS }.map { it.receivedDay() }.toSet(),
-                                    today,
-                                )
-                            },
-                        )
-                    },
-                ).joinToString("\n").ifEmpty { null },
-                hugsLine = app.fitbite.core.domain.CareHint.receivedLine(
-                    state.inbox.count { it.type == FriendInteraction.HUG && it.receivedOn(today) },
-                    state.account?.takeIf { !it.paused }?.let { Mood.today(it.mood, it.moodDay, today) },
-                ),
-                receivedWeek = ReceivedWeek.line(state.inbox.filter { it.receivedWithin(today, 7) }.map { it.type }),
-                weeklyBuddy = weeklyBuddy,
-                topSender = remember(state.inbox, today) {
-                    val nick = app.fitbite.core.data.FriendNicknames.getInstance(appContext)
-                    ReceivedWeek.topSender(
-                        state.inbox.filter { it.receivedWithin(today, 7) && it.type != FriendInteraction.THANKS }
-                            .map { nick.display(it.fromUid, it.fromName) },
-                    )
-                },
-                nextAnniversary = remember(state.friends, today) {
-                    app.fitbite.core.domain.FriendDays.nextLine(state.friends, today)
-                },
-                careToday = remember(today, sentVersion) {
-                    app.fitbite.core.domain.CareToday.line(app.fitbite.core.data.SocialStats.sentBetween(appContext, today, today))
-                },
-            )
-        }
-        if (section == FriendsSection.TODAY && state.friends.isEmpty() && state.inbox.isEmpty()) {
-            item {
-                FriendsEmptyCard(
-                    title = "這裡還很安靜",
-                    body = "加好友之後，這裡會出現大家今天的動態、今日一問和收到的互動。",
-                    action = MascotAction.WAVE,
-                )
-            }
-        }
-        if (section == FriendsSection.TODAY && state.friends.isNotEmpty()) {
-            item {
+        FriendsSheet(onDismiss = { everyone = false }) {
+            Column(
+                Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Text("大家的今天", style = MaterialTheme.typography.headlineSmall)
                 val squad = remember(state.friends, today) { FriendSquad.of(state.friends, today) }
-                val pokeable = remember(sentVersion, squad) {
-                    squad.notLoggedUids.filterNot { sentToday(it, FriendInteraction.POKE) }
-                }
-                val waterable = remember(sentVersion, squad) {
-                    squad.notWaterUids.filterNot { sentToday(it, FriendInteraction.WATER) }
-                }
-                SquadCard(
-                    squad,
-                    busy = busy,
-                    pokeable = pokeable.size,
-                    onPokeAll = { onPokeAll(pokeable) },
-                    waterable = waterable.size,
-                    onWaterAll = { onWaterAll(waterable) },
-                )
-            }
-            item {
-                val ranking = remember(state.account, state.friends, today) {
-                    StreakRanking.of(state.account?.asStatus(), state.friends, today)
-                }
-                RankingCard(ranking)
-            }
-            item {
-                val myMood = state.account?.takeIf { !it.paused }?.let { Mood.today(it.mood, it.moodDay, today) }
-                val myAnswer = state.account?.answerOn(today)
-                val myWaterDone = state.account?.waterDoneOn(today) == true
-                val iLoggedToday = state.account?.asStatus()?.loggedOn(today) ?: true
-                val welcomedBack = remember(state.friends, today) { app.fitbite.core.data.WelcomeBackDays.today(appContext, today) }
-                val myGoal = state.account?.takeIf { !it.paused }?.let { app.fitbite.core.domain.WeekGoal.current(it.weekGoal, it.weekGoalDay, today) }
-                val feed = remember(state.friends, today, duoStreaks, myMood, myAnswer, myWaterDone, interactionStreaks, lastInteractions, iLoggedToday, welcomedBack, myGoal, state.challenges, sentVersion, state.inbox) {
-                    FriendFeed.today(state.friends, today, duoStreaks, myMood, myAnswer, myWaterDone, interactionStreaks, lastInteractions, iLoggedToday, welcomedBack, myGoal, challenges = state.challenges,
-                        hugged = state.friends.filter { sentToday(it.uid, FriendInteraction.HUG) }.map { it.uid }.toSet(),
-                        myMeals = state.account?.takeIf { it.mealsDay == today && !it.paused }?.meals.orEmpty(),
-                        mutualStreaksToKeep = state.friends.mapNotNull { f ->
-                            val sent = app.fitbite.core.data.InteractionDays.get(appContext, f.uid)
-                            if (today in sent) return@mapNotNull null
-                            val streak = app.fitbite.core.domain.MutualCare.streak(
-                                sent,
-                                state.inbox.filter { it.fromUid == f.uid && it.type != FriendInteraction.THANKS }.map { it.receivedDay() }.toSet(),
-                                today,
-                            )
-                            if (streak > 0) f.uid to streak else null
-                        }.toMap(),
-                        mutualStreaksToday = state.friends.mapNotNull { f ->
-                            val sent = app.fitbite.core.data.InteractionDays.get(appContext, f.uid)
-                            val received = state.inbox.filter { it.fromUid == f.uid && it.type != FriendInteraction.THANKS }.map { it.receivedDay() }.toSet()
-                            if (today !in sent || today !in received) return@mapNotNull null
-                            f.uid to app.fitbite.core.domain.MutualCare.streak(sent, received, today)
-                        }.toMap(),
-                        weekendWishesToReturn = state.inbox
-                            .filter { it.type == FriendInteraction.HAPPY_WEEKEND && it.receivedOn(today) }
-                            .map { it.fromUid }
-                            .filterNot { sentToday(it, FriendInteraction.HAPPY_WEEKEND) }
-                            .toSet(),
-                        stretchesToAnswer = state.inbox
-                            .filter { it.type == FriendInteraction.STRETCH && it.receivedOn(today) }
-                            .map { it.fromUid }
-                            .filterNot { sentToday(it, FriendInteraction.STRETCH) || sentToday(it, FriendInteraction.THANKS) }
-                            .toSet(),
-                        invitesToAnswer = state.inbox
-                            .filter { FriendFeed.inviteLine(it.type) != null && it.receivedOn(today) }
-                            .filterNot { sentToday(it.fromUid, it.type) || sentToday(it.fromUid, FriendInteraction.THANKS) }
-                            .associate { it.fromUid to it.type },
-                        habitsTogether = state.inbox
-                            .filter { it.type in app.fitbite.core.domain.WeeklyRecap.HABIT_TYPES && it.receivedOn(today) }
-                            .filter { sentToday(it.fromUid, it.type) }
-                            .associate { it.fromUid to it.type })
-                }
-                // 跟好友互相揪了同一種好習慣：記下這一天（徽章「好習慣默契」用）。
-                LaunchedEffect(feed, today) {
-                    if (feed.any { it.text.startsWith(FriendFeed.HABIT_TOGETHER_PREFIX) }) {
-                        SocialStats.recordHabitTogether(appContext, today)
-                    }
-                }
-                if (feed.isNotEmpty()) {
-                    FeedCard(feed) { uid -> chatWith = state.friends.firstOrNull { it.uid == uid } }
-                }
-                // 好幾位好友今天分享了餐點：一次幫大家按讚。
-                val mealLikable = remember(state.friends, sentVersion, today) {
-                    app.fitbite.core.domain.MealShare.likable(state.friends, today) { sentToday(it, FriendInteraction.MEAL_LIKE) }
-                }
-                if (mealLikable.size >= 2) {
-                    TextButton(onClick = { onLikeAllMeals(mealLikable) }, enabled = !busy) {
-                        Text("幫今天分享餐點的 ${mealLikable.size} 位按讚 👍")
-                    }
-                }
-            }
-            item {
+                SquadCard(squad)
                 QuestionCard(
                     today = today,
                     myAnswer = state.account?.answerOn(today),
@@ -1332,242 +802,195 @@ fun FriendsScreen(
                     askedToday = { sentToday(it, FriendInteraction.ASK_ANSWER) },
                     onAskAll = onAskAllAnswers,
                 )
+                TogetherActions(groupName, actions, busy = busy)
+                RankingCard(remember(state.account, state.friends, today) { StreakRanking.of(state.account?.asStatus(), state.friends, today) })
             }
         }
-        if (section == FriendsSection.TODAY && (state.friends.isNotEmpty() || state.inbox.isNotEmpty())) {
-            item {
-                val warmth = remember(state.inbox, sentVersion, today) {
-                    WeeklyWarmth.line(
-                        WeeklyWarmth.of(
-                            received = state.inbox.map { WeeklyWarmth.Received(it.fromName, it.createdAtMillis) },
-                            sent = SocialStats.sentBetween(appContext, today - 6, today),
-                            nowMillis = System.currentTimeMillis(),
-                            limit = 30,
-                        ),
-                    )
-                }
-                warmth?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 4.dp),
+    }
+
+    val visibleChallenges = state.challenges.filter { it.endDay >= today - 7 && it.id !in hiddenChallenges }
+    val (finished, active) = visibleChallenges.partition { it.isFinished(today) }
+    LaunchedEffect(finished.isEmpty()) { if (finished.isEmpty()) pastChallenges = false }
+    val openChallenges = if (pastChallenges) finished else active.filter { it.id == openedChallenge }
+    if (openChallenges.isNotEmpty()) {
+        FriendsSheet(onDismiss = { openedChallenge = null; pastChallenges = false }) {
+            Column(
+                Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Text(if (pastChallenges) "結束的挑戰" else "一起挑戰", style = MaterialTheme.typography.headlineSmall)
+                openChallenges.forEach { c ->
+                    val reminderType = if (c.type == Challenge.Type.WATER) FriendInteraction.WATER else FriendInteraction.POKE
+                    val remindable = remember(c, sentVersion, state.friendshipByUid) {
+                        c.pendingToday(today, state.account?.uid).map { it.uid }
+                            .filter { it in state.friendshipByUid && !sentToday(it, reminderType) }
+                    }
+                    val highFivable = remember(c, sentVersion, state.friendshipByUid) {
+                        c.highFiveTargets(today, state.account?.uid, state.friendshipByUid.keys)
+                            .filterNot { sentToday(it, FriendInteraction.HIGH_FIVE) }
+                    }
+                    ChallengeCard(
+                        c,
+                        today,
+                        state.account?.uid,
+                        onDelete = { onDeleteChallenge(c) },
+                        onLeave = { onLeaveChallenge(c) },
+                        remindable = remindable,
+                        busy = busy,
+                        onRemind = { uids -> if (c.type == Challenge.Type.WATER) onWaterAll(uids) else onPokeAll(uids) },
+                        highFivable = highFivable,
+                        onHighFive = onHighFiveAll,
+                        onAgain = run {
+                            val again = state.friends.filter { f -> c.members.any { it.uid == f.uid } }
+                            if (again.isEmpty()) null else ({ onCreateChallenge(c.type, c.days, again, c.note) })
+                        },
+                        onHide = {
+                            hiddenChallenges = HiddenChallenges.hide(appContext, c.id, state.challenges.map { it.id })
+                        },
                     )
                 }
             }
         }
-        val unread = state.inbox.filter { !it.read }
-        if (section == FriendsSection.TODAY && state.inbox.isNotEmpty()) {
+    }
+
+    if (settings) {
+        MySettingsSheet(
+            account = state.account,
+            today = today,
+            busy = busy,
+            friendGoalCounts = remember(state.friends, today) {
+                app.fitbite.core.domain.WeekGoal.counts(state.friends.map { it.weekGoalOn(today) })
+            },
+            mutedNames = state.friends.filter { it.uid in muted }.associate { it.uid to it.name },
+            onUnmute = { uid -> muted = app.fitbite.core.data.MutedFriends.toggle(appContext, uid) },
+            onDismiss = { settings = false },
+            onRename = { renaming = true },
+            onBirthday = { settingBirthday = true },
+            onSetPaused = onSetPaused,
+            onSignOut = onSignOut,
+            onDeleteCloud = onDeleteCloud,
+            onSetMood = onSetMood,
+            onSetWeekGoal = onSetWeekGoal,
+            onShareMeals = onShareMeals,
+            onUnshareMeals = onUnshareMeals,
+            notice = notice,
+        )
+    }
+    if (adding) {
+        FriendsSheet(onDismiss = { adding = false }) {
+            Column(
+                Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Text("加好友", style = MaterialTheme.typography.headlineSmall)
+                AddFriendCards(
+                    state.account?.code, busy, onShareCode, onShareApp, onError,
+                    // 收起來才看得到「等對方接受」和小提示。
+                    onAdd = {
+                        adding = false
+                        onAdd(it)
+                    },
+                )
+            }
+        }
+    }
+
+    // 送出邀請後捲回最上面，馬上看得到「等對方接受」。
+    val listState = rememberLazyListState()
+    var invited by remember { mutableStateOf(state.outgoing.size) }
+    LaunchedEffect(state.outgoing.size) {
+        if (state.outgoing.size > invited) listState.animateScrollToItem(0)
+        invited = state.outgoing.size
+    }
+
+    // 置頂和有新消息的在前面，接著是最近有往來的。
+    val people = shown.sortedWith(
+        compareByDescending<FriendStatus> { it.uid in pinned }
+            .thenByDescending { (unread[it.uid] ?: 0) > 0 }
+            .thenByDescending { news[it.uid]?.atMillis ?: 0L }
+            .thenBy { it.name },
+    )
+    LazyColumn(
+        state = listState,
+        modifier = modifier.centered(SingleColumnWidth),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp + LocalBarInset.current),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("好友", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+                IconButton(onClick = { adding = true }) { FitIcon(FitIcons.UserPlus, description = "加好友") }
+                IconButton(onClick = { settings = true }) { FitIcon(FitIcons.GearSix, description = "我的好友設定") }
+            }
+        }
+        if (state.incoming.isNotEmpty()) {
+            item(key = "invites") { InvitesCard(state.incoming, busy, onAccept, onDecline) }
+        }
+        // 有好友之後才問通知，一個人用時不打擾。
+        if (state.friends.isNotEmpty()) item { NotificationPermissionCard() }
+        if (groupOptions.isNotEmpty()) {
             item {
-                // 還沒回的互動（每位好友每種回覆只算一次）：可以一次全部回。
-                val toReply = remember(state.inbox, state.friendshipByUid, sentVersion) {
-                    groupInbox(state.inbox).take(10).map { it.first() }
-                        .filter { it.type != FriendInteraction.THANKS && it.fromUid in state.friendshipByUid }
-                        .filterNot { i ->
-                            val reply = if (FriendInteraction.mirrorLabel(i.type) != null) i.type else FriendInteraction.THANKS
-                            sentToday(i.fromUid, reply)
+                SegmentedSelector(groupOptions.map { it to it }, activeGroup ?: app.fitbite.core.domain.FriendGroups.ALL, { groupFilter = it })
+            }
+        }
+        if (people.isNotEmpty() || state.outgoing.isNotEmpty() || pet != null) {
+            item(key = "people") {
+                GroupCard {
+                    Column(Modifier.padding(vertical = 4.dp)) {
+                        val rows: List<@Composable () -> Unit> = buildList {
+                            state.outgoing.forEach { f -> add { OutgoingRow(f, busy) { onCancel(f) } } }
+                            people.forEach { f -> add { FriendRow(f, today, news[f.uid], unread[f.uid] ?: 0) { talkWith = f.uid } } }
+                            // 預設好友：自己的夥伴，不算進好友人數。
+                            if (pet != null) add { PetRow(pet, onOpenPet) }
                         }
-                        .distinctBy { i -> i.fromUid to (if (FriendInteraction.mirrorLabel(i.type) != null) i.type else FriendInteraction.THANKS) }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    SectionLabel(
-                        if (unread.isEmpty()) "收到的互動" else "收到的互動（${unread.size} 則新的）",
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (toReply.size >= 2) {
-                        TextButton(onClick = { onThankAll(toReply) }, enabled = !busy) { Text("全部回覆（${toReply.size}）") }
+                        rows.forEachIndexed { i, row ->
+                            if (i > 0) PersonDivider()
+                            row()
+                        }
                     }
-                }
-            }
-            items(groupInbox(state.inbox).take(10), key = { "inbox-${it.first().id}" }) { group ->
-                val item = group.first().copy(read = group.all { it.read })
-                val replyType = if (FriendInteraction.mirrorLabel(item.type) != null) item.type else FriendInteraction.THANKS
-                val thanked = remember(sentVersion, item.fromUid, replyType) { sentToday(item.fromUid, replyType) }
-                val canThank = item.type != FriendInteraction.THANKS &&
-                    item.fromUid in state.friendshipByUid && !thanked
-                InboxRow(
-                    item,
-                    count = group.size,
-                    onDelete = { group.forEach(onDeleteInbox) },
-                    onThank = if (canThank && !busy) ({ onThank(item) }) else null,
-                    onSaveFood = if (item.type == FriendInteraction.RECOMMEND && FriendInteraction.canFavorite(item.foodId)) {
-                        { onSaveFood(item) }
-                    } else {
-                        null
-                    },
-                    // 邀你分享好事：直接打開聊天，說說今天的小確幸。
-                    onChat = if (app.fitbite.core.domain.FriendFeed.opensChat(item.type)) {
-                        state.friends.firstOrNull { it.uid == item.fromUid }?.let { f -> { chatWith = f } }
-                    } else {
-                        null
-                    },
-                )
-            }
-        }
-        if (section == FriendsSection.CHALLENGES) {
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    SectionLabel("一起挑戰", modifier = Modifier.weight(1f))
-                    if (state.friends.isNotEmpty()) {
-                        PillButton("發起挑戰", { creatingChallenge = true }, enabled = !busy)
-                    }
-                }
-            }
-            val visible = state.challenges.filter { it.endDay >= today - 7 && it.id !in hiddenChallenges }
-            if (visible.isEmpty()) {
-                item {
-                    Text(
-                        if (state.friends.isEmpty()) {
-                            "先加好友，就能約大家一起連續記錄、喝水、吃三餐或走路。"
-                        } else {
-                            "約好友一起連續記錄 7 天，或一起每天喝水達標。"
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            items(visible, key = { "c-${it.id}" }) { c ->
-                val reminderType = if (c.type == Challenge.Type.WATER) FriendInteraction.WATER else FriendInteraction.POKE
-                val remindable = remember(c, sentVersion, state.friendshipByUid) {
-                    c.pendingToday(today, state.account?.uid).map { it.uid }
-                        .filter { it in state.friendshipByUid && !sentToday(it, reminderType) }
-                }
-                val highFivable = remember(c, sentVersion, state.friendshipByUid) {
-                    c.highFiveTargets(today, state.account?.uid, state.friendshipByUid.keys)
-                        .filterNot { sentToday(it, FriendInteraction.HIGH_FIVE) }
-                }
-                ChallengeCard(
-                    c,
-                    today,
-                    state.account?.uid,
-                    onDelete = { onDeleteChallenge(c) },
-                    onLeave = { onLeaveChallenge(c) },
-                    remindable = remindable,
-                    busy = busy,
-                    onRemind = { uids -> if (c.type == Challenge.Type.WATER) onWaterAll(uids) else onPokeAll(uids) },
-                    highFivable = highFivable,
-                    onHighFive = onHighFiveAll,
-                    onAgain = run {
-                        val again = state.friends.filter { f -> c.members.any { it.uid == f.uid } }
-                        if (again.isEmpty()) null else ({ onCreateChallenge(c.type, c.days, again, c.note) })
-                    },
-                    onHide = {
-                        hiddenChallenges = HiddenChallenges.hide(appContext, c.id, state.challenges.map { it.id })
-                    },
-                )
-            }
-        }
-        if (section == FriendsSection.FRIENDS) {
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    SectionLabel(
-                        when {
-                            state.friends.isNotEmpty() -> "我的好友（${state.friends.size}）"
-                            pet != null -> "我的好友"
-                            else -> "還沒有好友"
-                        },
-                        Modifier.weight(1f),
-                    )
-                    if (state.friends.size >= 3) SortMenu(sort) { sort = it }
-                }
-            }
-            if (groupOptions.isNotEmpty()) {
-                item {
-                    SegmentedSelector(groupOptions.map { it to it }, activeGroup ?: app.fitbite.core.domain.FriendGroups.ALL, { groupFilter = it })
-                }
-            }
-            // 預設好友：自己的夥伴固定排第一，不算進好友人數。
-            if (pet != null) item(key = "pet") { PetFriendCard(pet) }
-            if (state.friends.isEmpty()) {
-                item {
-                    FriendsEmptyCard(
-                        title = "找個朋友一起記錄吧",
-                        body = "把你的代碼分享給朋友，或輸入朋友的代碼。朋友也要先安裝 FitBite 並用 Google 登入。",
-                        action = MascotAction.CHEER,
-                    )
-                }
-            }
-            app.fitbite.core.domain.FriendGroups.todayLine(shown, today, activeGroup)?.let { line ->
-                item {
-                    Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Mood.boardLine(shown, today)?.let { line ->
-                item {
-                    if (Mood.boardHasCare(shown, today)) {
-                        // 有人累了：點一下把需要關心的排到前面。
-                        TextButton(onClick = { sort = FriendSort.CARE }) { Text("$line（看看誰需要關心）") }
-                    } else {
-                        Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-            // 寬螢幕一排放兩位好友。
-            val perRow = if (window.wide) 2 else 1
-            items(
-                sort.apply(shown, today, pinned, lastInteractions, state.challenges).chunked(perRow),
-                key = { row -> "f-${row.first().uid}" },
-            ) { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    row.forEach { friend ->
-                        FriendCard(
-                            modifier = Modifier.weight(1f),
-                            friend = friend,
-                            today = today,
-                            busy = busy,
-                            sentVersion = sentVersion,
-                            sentToday = sentToday,
-                            onSend = { onSend(friend, it) },
-                            onOpen = { openedFriend = friend.uid },
-                            onChat = { chatWith = friend },
-                            unreadChat = friend.uid in unreadChats,
-                            lastInteraction = lastInteractions[friend.uid],
-                            myMeals = state.account?.takeIf { it.mealsDay == today && !it.paused }?.meals.orEmpty(),
-                            milestone = FriendSquad.milestoneOf(friend, today),
-                            challengeLine = app.fitbite.core.domain.ChallengeTogether.cardLine(state.challenges, friend.uid, today),
-                            challengePending = app.fitbite.core.domain.ChallengeTogether.friendPending(state.challenges, friend.uid, today),
-                            group = groups[friend.uid],
-                            pinned = friend.uid in pinned,
-                            muted = friend.uid in muted,
-                        )
-                    }
-                    if (row.size < perRow) Spacer(Modifier.weight(1f))
                 }
             }
         }
-        if (section == FriendsSection.FRIENDS) {
-            // 對很多人一起做的事只留一個入口，點開再選。
-            if (shown.size >= 2) {
-                item {
-                    GroupCard {
-                        LinkRow(
-                            FitIcons.UsersThree,
-                            if (groupName == null) "一次跟大家互動" else "一次跟「$groupName」互動",
-                            "打招呼、提醒、加油",
-                        ) { together = true }
-                    }
+        if (state.friends.isEmpty()) {
+            item { SectionLabel("找朋友一起") }
+            item { AddFriendCards(state.account?.code, busy, onShareCode, onShareApp, onError, onAdd) }
+        } else {
+            item {
+                GroupCard {
+                    LinkRow(FitIcons.UsersThree, "大家的今天", FriendSquad.of(state.friends, today).headline()) { everyone = true }
                 }
             }
-            item { AddFriendCard(busy = busy, onAdd = onAdd, onError = onError) }
+            item { SectionLabel("一起挑戰") }
             item {
-                TextButton(onClick = onShareApp, modifier = Modifier.fillMaxWidth()) {
-                    Text("朋友還沒裝？直接把 App 傳給對方")
+                GroupCard {
+                    Column(Modifier.padding(vertical = 4.dp)) {
+                        active.forEach { c ->
+                            LinkRow(
+                                FitIcons.Trophy,
+                                "${c.type.label} ${c.days} 天",
+                                "${c.dayLabel(today)} · 今天 ${c.doneTodayCount(today)} / ${c.members.size} 人完成",
+                            ) { openedChallenge = c.id }
+                            RowDivider()
+                        }
+                        LinkRow(FitIcons.Plus, "約朋友一起挑戰", "一起連續記錄、喝水或好好吃三餐") { creatingChallenge = true }
+                        if (finished.isNotEmpty()) {
+                            RowDivider()
+                            LinkRow(FitIcons.Medal, "結束的挑戰", "看看成果，或再約一次") { pastChallenges = true }
+                        }
+                    }
                 }
             }
         }
     }
 }
 
-/** 好友邀請：別人想加你的在前面，接著是你送出、還在等對方的。 */
+/** 別人想加你的好友邀請，放在最上面才不會漏看。 */
 @Composable
 private fun InvitesCard(
     incoming: List<Friendship>,
-    outgoing: List<Friendship>,
     busy: Boolean,
     onAccept: (Friendship) -> Unit,
     onDecline: (Friendship) -> Unit,
-    onCancel: (Friendship) -> Unit,
 ) {
     val shape = MaterialTheme.shapes.large
     Box(Modifier.fillMaxWidth().cardShadow(shape).heroBackground(shape)) {
@@ -1576,22 +999,9 @@ private fun InvitesCard(
                 SectionLabel("好友邀請")
                 incoming.forEach { f ->
                     Text("${f.otherName} 想加你好友", style = MaterialTheme.typography.titleMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PillButton("接受", { onAccept(f) }, filled = true, enabled = !busy)
+                    EvenGrid(maxColumns = 2) {
                         PillButton("婉拒", { onDecline(f) }, enabled = !busy)
-                    }
-                }
-                outgoing.forEach { f ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(f.otherName, style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                "已送出，等對方接受",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        PillButton("取消邀請", { onCancel(f) }, enabled = !busy)
+                        PillButton("接受", { onAccept(f) }, filled = true, enabled = !busy)
                     }
                 }
             }
@@ -1599,64 +1009,48 @@ private fun InvitesCard(
     }
 }
 
+/** 右上角齒輪打開的頁面：今天想分享的事，和帳號設定。 */
 @Composable
-private fun MyCard(
+private fun MySettingsSheet(
     account: MyAccount?,
-    onShare: (String) -> Unit,
+    today: Long,
+    busy: Boolean,
+    friendGoalCounts: Map<app.fitbite.core.domain.WeekGoal, Int>,
+    mutedNames: Map<String, String>,
+    onUnmute: (String) -> Unit,
+    onDismiss: () -> Unit,
     onRename: () -> Unit,
-    onBirthday: () -> Unit = {},
+    onBirthday: () -> Unit,
+    onSetPaused: (Boolean) -> Unit,
     onSignOut: () -> Unit,
     onDeleteCloud: () -> Unit,
-    onSetPaused: (Boolean) -> Unit,
-    today: Long = 0,
-    busy: Boolean = false,
-    onSetMood: (Mood?) -> Unit = {},
-    onSetWeekGoal: (app.fitbite.core.domain.WeekGoal?) -> Unit = {},
-    onShareMeals: () -> Unit = {},
-    onUnshareMeals: () -> Unit = {},
-    birthdayWishes: Int = 0,
-    holidayLine: String? = null,
-    goalCheerers: Int = 0,
-    friendGoalCounts: Map<app.fitbite.core.domain.WeekGoal, Int> = emptyMap(),
-    snacksToday: List<String?> = emptyList(),
-    hugsLine: String? = null,
-    likesLine: String? = null,
-    receivedWeek: String? = null,
-    topSender: String? = null,
-    weeklyBuddy: String? = null,
-    careToday: String? = null,
-    mutedNames: Map<String, String> = emptyMap(),
-    onUnmute: (String) -> Unit = {},
-    nextAnniversary: String? = null,
+    onSetMood: (Mood?) -> Unit,
+    onSetWeekGoal: (app.fitbite.core.domain.WeekGoal?) -> Unit,
+    onShareMeals: () -> Unit,
+    onUnshareMeals: () -> Unit,
+    notice: @Composable () -> Unit,
 ) {
-    // 平常只佔一行，好友才是這頁的主角。
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    var menu by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var notifySettings by remember { mutableStateOf(false) }
-    val ctx = LocalContext.current
-    // 用自己選的夥伴；在設定裡隱藏夥伴時就不出現。
-    val myPet by remember { MascotRepository.getInstance(ctx).preference }
-        .collectAsStateWithLifecycle(initialValue = null)
-    if (menu) {
-        fun leaveTo(next: () -> Unit): () -> Unit = {
-            menu = false
-            next()
-        }
-        FriendsSheet(onDismiss = { menu = false }) {
-            MyFriendSettings(
-                account = account,
-                busy = busy,
-                onRename = leaveTo(onRename),
-                onBirthday = leaveTo(onBirthday),
-                onNotify = leaveTo { notifySettings = true },
-                onHelp = leaveTo { help = true },
-                onSetPaused = onSetPaused,
-                onSignOut = leaveTo(onSignOut),
-                onDeleteCloud = leaveTo { deleting = true },
-            )
-        }
+    FriendsSheet(onDismiss = onDismiss, notice = notice) {
+        MyFriendSettings(
+            account = account,
+            busy = busy,
+            onRename = onRename,
+            onBirthday = onBirthday,
+            onNotify = { notifySettings = true },
+            onHelp = { help = true },
+            onSetPaused = onSetPaused,
+            onSignOut = {
+                onDismiss()
+                onSignOut()
+            },
+            onDeleteCloud = { deleting = true },
+            sharing = {
+                if (account != null) MySharing(account, today, busy, friendGoalCounts, onSetMood, onSetWeekGoal, onShareMeals, onUnshareMeals)
+            },
+        )
     }
     if (help) FriendsHelpDialog(onDismiss = { help = false })
     if (deleting) {
@@ -1665,7 +1059,7 @@ private fun MyCard(
             title = { Text("刪除雲端好友資料？") },
             text = { Text("好友關係、聊天、收到的互動、你發起的挑戰和登入帳號都會永久刪除。手機裡的飲食紀錄不受影響。按下後要先用同一個 Google 帳號登入，確認是你本人。") },
             confirmButton = {
-                TextButton(onClick = { deleting = false; onDeleteCloud() }) {
+                TextButton(onClick = { deleting = false; onDismiss(); onDeleteCloud() }) {
                     Text("永久刪除", color = MaterialTheme.colorScheme.error)
                 }
             },
@@ -1673,353 +1067,136 @@ private fun MyCard(
         )
     }
     if (notifySettings) FriendNotifyDialog(onDismiss = { notifySettings = false }, mutedNames = mutedNames, onUnmute = onUnmute)
-    // 設定視窗關掉時重新讀一次，讓「今天先安靜」的提示跟著更新。
-    var snoozed by remember(notifySettings) { mutableStateOf(FriendNotifyPrefs.snoozedToday(ctx)) }
-    FriendsPanel {
-        Column(modifier = Modifier.padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable(onClickLabel = if (expanded) "收起" else "展開") { expanded = !expanded },
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(account?.name.orEmpty(), style = MaterialTheme.typography.titleMedium)
-                        FitIcon(FitIcons.CaretDown, Modifier.size(16.dp).rotate(if (expanded) 180f else 0f))
-                    }
-                    Text(
-                        when {
-                            account?.paused == true -> "暫停分享中"
-                            expanded -> "我的好友代碼"
-                            else -> "我的代碼、心情、本週小目標"
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                IconButton(onClick = { menu = true }) { FitIcon(FitIcons.GearSix, description = "我的好友設定") }
-            }
-            if (!expanded) return@Column
-            val code = account?.code
+}
+
+/** 自己決定要不要讓好友看到的事：心情、這週的小目標、今天吃了什麼。 */
+@Composable
+private fun MySharing(
+    account: MyAccount,
+    today: Long,
+    busy: Boolean,
+    friendGoalCounts: Map<app.fitbite.core.domain.WeekGoal, Int>,
+    onSetMood: (Mood?) -> Unit,
+    onSetWeekGoal: (app.fitbite.core.domain.WeekGoal?) -> Unit,
+    onShareMeals: () -> Unit,
+    onUnshareMeals: () -> Unit,
+) {
+    GroupCard {
+        Column(Modifier.padding(16.dp)) {
+            val current = Mood.today(account.mood, account.moodDay, today)
             Text(
-                text = code?.chunked(3)?.joinToString(" ") ?: "產生中…",
-                style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold),
-                modifier = Modifier.padding(vertical = 8.dp),
+                if (current == null) "今天心情如何？分享給好友" else "今天的心情：${current.emoji} ${current.label}",
+                style = MaterialTheme.typography.bodyMedium,
             )
-            if (account != null && Birthday.isToday(account.birthday, today)) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
-                    myPet?.takeIf { it.visible }?.let { MascotAnimation(it.mascot, MascotAction.REWARD, modifier = Modifier.size(40.dp)) }
-                    Text(
-                        Birthday.myLine(birthdayWishes),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
-                }
+            ChipGroup(
+                options = Mood.entries.map { it to "${it.emoji} ${it.label}" },
+                selected = setOfNotNull(current),
+                onToggle = { onSetMood(if (it == current) null else it) },
+                modifier = Modifier.padding(top = 8.dp),
+                enabled = { !busy },
+            )
+            val goal = app.fitbite.core.domain.WeekGoal.current(account.weekGoal, account.weekGoalDay, today)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 12.dp))
+            Text(
+                if (goal == null) "這週想培養什麼小習慣？選一個讓好友幫你加油" else "這週的小目標：${goal.text}",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (friendGoalCounts.isNotEmpty()) {
+                Text("數字是這週也選了這個的好友人數", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            holidayLine?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(bottom = 8.dp),
-                )
-            }
-            hugsLine?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp))
-            }
-            likesLine?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp))
-            }
-            PetSnack.receivedLine(snacksToday)?.let {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
-                    myPet?.takeIf { it.visible }?.let { MascotAnimation(it.mascot, MascotAction.FRUIT, modifier = Modifier.size(40.dp)) }
-                    Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp))
-                }
-            }
-            if (snoozed) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
-                    Text(
-                        "🔕 今天先安靜中，好友通知明天恢復",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = { FriendNotifyPrefs.setSnoozedToday(ctx, false); snoozed = false }) { Text("現在恢復") }
-                }
-            }
-            listOfNotNull(careToday, receivedWeek, topSender, weeklyBuddy, nextAnniversary).forEach {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 8.dp),
-                )
-            }
-            if (account?.paused == true) {
-                Text(
-                    "暫停分享中：好友只看得到你的名稱和夥伴",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 8.dp),
-                )
-            }
-            if (code != null) {
-                var showQr by remember { mutableStateOf(false) }
-                if (showQr) MyQrDialog(code, onDismiss = { showQr = false })
-                EvenGrid(maxColumns = 2) {
-                    PillButton("分享代碼", { onShare(code) }, filled = true)
-                    PillButton("顯示 QR code", { showQr = true })
-                }
-            }
-            if (account != null && !account.paused) {
-                val current = Mood.today(account.mood, account.moodDay, today)
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 12.dp))
-                Text(
-                    if (current == null) "今天心情如何？分享給好友" else "今天的心情：${current.emoji} ${current.label}",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                ChipGroup(
-                    options = Mood.entries.map { it to "${it.emoji} ${it.label}" },
-                    selected = setOfNotNull(current),
-                    onToggle = { onSetMood(if (it == current) null else it) },
-                    modifier = Modifier.padding(top = 8.dp),
-                    enabled = { !busy },
-                )
-                val goal = app.fitbite.core.domain.WeekGoal.current(account.weekGoal, account.weekGoalDay, today)
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 12.dp))
-                Text(
-                    if (goal == null) "這週想培養什麼小習慣？選一個讓好友幫你加油" else "這週的小目標：${goal.text}",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                if (friendGoalCounts.isNotEmpty()) {
-                    Text("數字是這週也選了這個的好友人數", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (goal != null) {
-                    app.fitbite.core.domain.WeekGoal.cheersLine(goalCheerers)?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                    }
-                }
-                ChipGroup(
-                    options = app.fitbite.core.domain.WeekGoal.entries.map { it to app.fitbite.core.domain.WeekGoal.chipLabel(it, friendGoalCounts[it] ?: 0) },
-                    selected = setOfNotNull(goal),
-                    onToggle = { onSetWeekGoal(if (it == goal) null else it) },
-                    modifier = Modifier.padding(top = 8.dp),
-                    enabled = { !busy },
-                )
-                val sharedMeals = if (account.mealsDay == today) account.meals else emptyList()
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 12.dp))
-                Text(
-                    if (sharedMeals.isEmpty()) "想讓好友看看你今天吃什麼嗎？只會分享餐點名稱，不含熱量。"
-                    else MealShare.summary(sharedMeals),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 8.dp),
-                ) {
-                    PillButton(if (sharedMeals.isEmpty()) "分享今天的餐點" else "更新分享", onShareMeals, enabled = !busy)
-                    if (sharedMeals.isNotEmpty()) {
-                        TextButton(onClick = onUnshareMeals, enabled = !busy) { Text("取消分享") }
-                    }
+            ChipGroup(
+                options = app.fitbite.core.domain.WeekGoal.entries.map { it to app.fitbite.core.domain.WeekGoal.chipLabel(it, friendGoalCounts[it] ?: 0) },
+                selected = setOfNotNull(goal),
+                onToggle = { onSetWeekGoal(if (it == goal) null else it) },
+                modifier = Modifier.padding(top = 8.dp),
+                enabled = { !busy },
+            )
+            val sharedMeals = if (account.mealsDay == today) account.meals else emptyList()
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 12.dp))
+            Text(
+                if (sharedMeals.isEmpty()) "想讓好友看看你今天吃什麼嗎？只會分享餐點名稱，不含熱量。"
+                else MealShare.summary(sharedMeals),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(top = 8.dp),
+            ) {
+                PillButton(if (sharedMeals.isEmpty()) "分享今天的餐點" else "更新分享", onShareMeals, enabled = !busy)
+                if (sharedMeals.isNotEmpty()) {
+                    TextButton(onClick = onUnshareMeals, enabled = !busy) { Text("取消分享") }
                 }
             }
         }
     }
 }
 
+/** 兩張卡：把我的代碼給朋友，或輸入朋友給的代碼。 */
 @Composable
-private fun AddFriendCard(busy: Boolean, onAdd: (String) -> Unit, onError: (String) -> Unit = {}) {
-    var code by rememberSaveable { mutableStateOf("") }
+fun AddFriendCards(
+    myCode: String?,
+    busy: Boolean,
+    onShare: (String) -> Unit,
+    onShareApp: () -> Unit,
+    onError: (String) -> Unit,
+    onAdd: (String) -> Unit,
+) {
+    var typed by rememberSaveable { mutableStateOf("") }
     val scanner = rememberLauncherForActivityResult(ScanContract()) { result ->
         val contents = result.contents ?: return@rememberLauncherForActivityResult
         val scanned = FriendCode.fromQr(contents)
         if (scanned == null) onError("這不是 FitBite 的好友 QR code") else onAdd(scanned)
     }
-    FriendsPanel {
-        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("加好友", style = MaterialTheme.typography.titleMedium)
-            TextBox(
-                value = code,
-                // 直接貼上朋友傳來的整段邀請訊息也可以，會自動抓出代碼。
-                onValueChange = { input ->
-                    code = if (input.length > 8) FriendCode.extract(input) ?: input.uppercase().take(8) else input.uppercase()
-                },
-                placeholder = "輸入或貼上朋友的代碼",
-            )
-            PrimaryButton(
-                text = "送出邀請",
-                enabled = !busy && code.isNotBlank(),
-                onClick = {
-                    onAdd(code)
-                    code = ""
-                },
-            )
-            TextButton(
-                onClick = { scanner.launch(friendScanOptions()) },
-                enabled = !busy,
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text("掃描朋友的 QR code") }
-        }
-    }
-}
-
-@Composable
-private fun FriendCard(
-    friend: FriendStatus,
-    today: Long,
-    busy: Boolean,
-    sentVersion: Int,
-    sentToday: (String, FriendInteraction) -> Boolean,
-    onSend: (FriendInteraction) -> Unit,
-    onOpen: () -> Unit,
-    modifier: Modifier = Modifier,
-    onChat: () -> Unit = {},
-    unreadChat: Boolean = false,
-    myMeals: List<String> = emptyList(),
-    lastInteraction: Long? = null,
-    milestone: Int? = null,
-    pinned: Boolean = false,
-    group: String? = null,
-    muted: Boolean = false,
-    challengeLine: String? = null,
-    challengePending: Boolean = false,
-) {
-    val mascot = Mascot.entries.firstOrNull { it.name == friend.mascot } ?: Mascot.KAKA
-    val action = remember(friend, today) { app.fitbite.core.domain.FriendPetAction.of(friend, today, java.time.LocalTime.now().hour) }
-    FriendsPanel(modifier) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.clickable(onClickLabel = "看 ${friend.name} 的頁面", onClick = onOpen),
-            ) {
-                MascotAnimation(mascot, action, modifier = Modifier.size(56.dp))
-                Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text(
-                        friend.name + (group?.let { " · $it" } ?: "") + (if (pinned) " · 置頂" else "") + if (muted) " · 靜音" else "",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        "${mascot.nameZh} Lv.${friend.petLevel}" + friend.seenSuffix(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    challengeLine?.takeIf { !friend.paused }?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                    }
-                }
-                PillButton(if (unreadChat) "有新留言" else "聊天", onChat, filled = unreadChat)
-                FitIcon(FitIcons.CaretRight, Modifier.padding(start = 10.dp).size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Text(
-                friend.summary(today),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-            Birthday.friendLine(friend.name, friend.birthday, today)?.let {
+    var showQr by remember { mutableStateOf(false) }
+    if (showQr && myCode != null) MyQrDialog(myCode, onDismiss = { showQr = false })
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        FriendsPanel {
+            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("把我的代碼給朋友", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = if (Birthday.isToday(friend.birthday, today)) FontWeight.Medium else null,
-                    modifier = Modifier.padding(top = 2.dp),
+                    myCode?.chunked(3)?.joinToString(" ") ?: "產生中…",
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
                 )
-            }
-            val meals = friend.mealsOn(today)
-            if (meals.isNotEmpty()) {
-                Text(
-                    MealShare.summary(meals),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-                MealShare.commonLine(MealShare.common(myMeals, meals))?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
-            }
-            val days = FriendDays.daysTogether(friend.friendSinceDay, today)
-            // 平常的天數在好友頁面裡，值得慶祝的那天才出現在卡片上。
-            if (FriendDays.isAnniversary(days)) {
-                Text(
-                    FriendDays.label(days).orEmpty(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-            if (milestone != null) {
-                Text(
-                    "🎉 今天達成連續 $milestone 天！送個擊掌慶祝吧",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-            // 卡片上只放現在最適合的一兩個，其他的在好友的專屬頁面裡。
-            val types = FriendActions.forCard(
-                friend, today, LocalTime.now().hour,
-                milestone = milestone != null,
-                challengePending = challengePending,
-                longTime = InteractionStreak.wantsHello(lastInteraction, today),
-            )
-            EvenGrid(maxColumns = FriendActions.CARD_LIMIT, modifier = Modifier.padding(top = 12.dp)) {
-                types.forEachIndexed { i, type ->
-                    // sentVersion 變動時重新讀取「今天送過了沒」。
-                    val sent = remember(sentVersion, type, friend.uid) { sentToday(friend.uid, type) }
-                    PillButton(
-                        text = if (sent) "${type.label} ✓" else type.label,
-                        onClick = { onSend(type) },
-                        enabled = !busy && !sent,
-                        filled = i == 0 && !sent,
-                    )
+                PrimaryButton(text = "傳給朋友", enabled = myCode != null, onClick = { myCode?.let(onShare) })
+                EvenGrid(maxColumns = 2) {
+                    PillButton("顯示 QR code", { showQr = true }, enabled = myCode != null)
+                    PillButton("傳 App 安裝檔", onShareApp)
                 }
             }
         }
-    }
-}
-
-/** 好友清單的排序：平常只看得到現在的選項，點了才列出全部。 */
-@Composable
-private fun SortMenu(sort: FriendSort, onPick: (FriendSort) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        TextButton(onClick = { open = true }) {
-            FitIcon(FitIcons.ArrowsDownUp, Modifier.padding(end = 6.dp).size(16.dp))
-            Text(sort.label)
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            FriendSort.entries.forEach {
-                DropdownMenuItem(
-                    text = { Text(it.label, fontWeight = if (it == sort) FontWeight.SemiBold else null) },
-                    onClick = {
-                        open = false
-                        onPick(it)
+        FriendsPanel {
+            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("朋友給我代碼", style = MaterialTheme.typography.titleMedium)
+                TextBox(
+                    value = typed,
+                    // 直接貼上朋友傳來的整段邀請訊息也可以，會自動抓出代碼。
+                    onValueChange = { input ->
+                        typed = if (input.length > 8) FriendCode.extract(input) ?: input.uppercase().take(8) else input.uppercase()
                     },
+                    placeholder = "輸入代碼，或貼上整段訊息",
                 )
+                EvenGrid(maxColumns = 2) {
+                    PillButton("掃描 QR code", { scanner.launch(friendScanOptions()) }, enabled = !busy)
+                    PillButton(
+                        "送出邀請",
+                        {
+                            onAdd(typed)
+                            typed = ""
+                        },
+                        filled = true,
+                        enabled = !busy && typed.isNotBlank(),
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun SquadCard(
-    squad: FriendSquad,
-    busy: Boolean,
-    pokeable: Int,
-    onPokeAll: () -> Unit,
-    waterable: Int = 0,
-    onWaterAll: () -> Unit = {},
-) {
+private fun SquadCard(squad: FriendSquad) {
     val brand = app.fitbite.core.designsystem.theme.LocalBrandPalette.current
     Box(
         modifier = Modifier
@@ -2039,59 +1216,6 @@ private fun SquadCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                // 一次只放一個按鈕：先提醒記錄，都記了才邀喝水。
-                val nudge = when {
-                    pokeable > 0 -> "提醒還沒記錄的 $pokeable 位" to onPokeAll
-                    waterable > 0 -> "邀 $waterable 位一起喝水" to onWaterAll
-                    else -> null
-                }
-                nudge?.let { (text, onClick) ->
-                    PillButton(text, onClick, Modifier.padding(top = 14.dp).fillMaxWidth(), filled = true, enabled = !busy)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FeedCard(feed: List<FriendFeed.Item>, onOpen: (String) -> Unit = {}) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    val shown = if (expanded) feed else feed.take(6)
-    FriendsPanel {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text("好友今天的動態", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("點一則就能跟他聊聊", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            shown.forEach { item ->
-                val mascot = Mascot.entries.firstOrNull { it.name == item.mascot } ?: Mascot.KAKA
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onOpen(item.uid) }
-                        .padding(top = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Image(
-                        painter = painterResource(mascotPortrait(mascot)),
-                        contentDescription = null,
-                        modifier = Modifier.size(28.dp),
-                    )
-                    Text(
-                        item.name,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(start = 8.dp, end = 6.dp),
-                    )
-                    Text(
-                        item.text,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (item.highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-            if (feed.size > 6) {
-                TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "收起" else "看全部 ${feed.size} 則") }
             }
         }
     }
@@ -2143,50 +1267,6 @@ private fun RankMark(entry: StreakRanking.Entry) {
             entry.streak <= 0 -> Text("–", color = MaterialTheme.colorScheme.onSurfaceVariant)
             entry.rank <= 3 -> Text(listOf("🥇", "🥈", "🥉")[entry.rank - 1])
             else -> Text("${entry.rank}", style = MaterialTheme.typography.titleMedium)
-        }
-    }
-}
-
-@Composable
-private fun InboxRow(
-    item: InboxItem,
-    count: Int = 1,
-    onDelete: () -> Unit,
-    onThank: (() -> Unit)? = null,
-    onSaveFood: (() -> Unit)? = null,
-    onChat: (() -> Unit)? = null,
-) {
-    val thankLabel = FriendInteraction.mirrorLabel(item.type) ?: "回謝"
-    FriendsPanel {
-        Row(
-            modifier = Modifier.padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (!item.read) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small),
-                )
-            }
-            Column(modifier = Modifier.weight(1f).padding(start = if (item.read) 0.dp else 10.dp)) {
-                Text(if (count > 1) "${item.text} ×$count" else item.text, style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    DateUtils.getRelativeTimeSpanString(item.createdAtMillis).toString(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (onSaveFood != null) {
-                TextButton(onClick = onSaveFood) { Text("收藏") }
-            }
-            if (onChat != null) {
-                TextButton(onClick = onChat) { Text("聊聊") }
-            }
-            if (onThank != null) {
-                TextButton(onClick = onThank) { Text(thankLabel) }
-            }
-            IconButton(onClick = onDelete) { Icon(Icons.Filled.Close, contentDescription = "刪除") }
         }
     }
 }
@@ -2281,23 +1361,6 @@ internal fun FriendsPanel(modifier: Modifier = Modifier, content: @Composable ()
     )
 }
 
-/** 好友分頁的三個區塊。 */
-enum class FriendsSection { TODAY, FRIENDS, CHALLENGES }
-
-/** 同一位好友連續送的同一種互動合成一則（推薦食物各自保留）。 */
-internal fun groupInbox(items: List<InboxItem>): List<List<InboxItem>> {
-    val groups = mutableListOf<MutableList<InboxItem>>()
-    items.forEach { item ->
-        val last = groups.lastOrNull()?.first()
-        if (last != null && last.fromUid == item.fromUid && last.type == item.type && item.type != FriendInteraction.RECOMMEND) {
-            groups.last().add(item)
-        } else {
-            groups.add(mutableListOf(item))
-        }
-    }
-    return groups
-}
-
 @Composable
 private fun BirthdayDialog(current: String?, onDismiss: () -> Unit, onSave: (String) -> Boolean, onSaved: () -> Unit) {
     val start = Birthday.parse(current)?.let { "${it.monthValue}/${it.dayOfMonth}" }.orEmpty()
@@ -2334,28 +1397,3 @@ private fun InboxItem.receivedOn(today: Long): Boolean = receivedDay() == today
 
 internal fun InboxItem.receivedDay(): Long =
     java.time.Instant.ofEpochMilli(createdAtMillis).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay()
-
-/** 最近 [days] 天內（含今天）收到的。 */
-private fun InboxItem.receivedWithin(today: Long, days: Int): Boolean = receivedDay() in (today - days + 1)..today
-
-/** 好友頁的空狀態：卡卡打招呼＋一段說明，用品牌漸層卡。 */
-@Composable
-private fun FriendsEmptyCard(title: String, body: String, action: MascotAction) {
-    val brand = app.fitbite.core.designsystem.theme.LocalBrandPalette.current
-    val shape = MaterialTheme.shapes.extraLarge
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .cardShadow(shape)
-            .heroBackground(shape)
-            .padding(16.dp),
-    ) {
-        MascotAnimation(Mascot.KAKA, action, modifier = Modifier.size(84.dp))
-        Spacer(Modifier.width(12.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = brand.onHero)
-            Text(body, style = MaterialTheme.typography.bodySmall, color = brand.onHero.copy(alpha = 0.78f))
-        }
-    }
-}

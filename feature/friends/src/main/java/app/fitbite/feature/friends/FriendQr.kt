@@ -55,7 +55,7 @@ internal fun MyQrDialog(code: String, onDismiss: () -> Unit) {
                     QrImage(matrix, Modifier.size(220.dp))
                 }
                 Text(
-                    "朋友在「好友」分頁點「掃描朋友的 QR code」就能送出邀請。代碼：${code.chunked(3).joinToString(" ")}",
+                    "朋友在「好友」分頁點右上角的加好友，再點「掃描 QR code」就能送出邀請。代碼：${code.chunked(3).joinToString(" ")}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }

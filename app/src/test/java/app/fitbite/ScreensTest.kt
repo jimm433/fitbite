@@ -13,7 +13,13 @@ import app.fitbite.feature.dashboard.Wardrobe
 import org.robolectric.RuntimeEnvironment
 import app.fitbite.feature.friends.TogetherActions
 import app.fitbite.feature.friends.TogetherAction
-import app.fitbite.feature.friends.FriendsSection
+import app.fitbite.feature.friends.AddFriendCards
+import app.fitbite.feature.friends.ChatMessage
+import app.fitbite.feature.friends.FriendTalk
+import app.fitbite.feature.friends.FriendTalkActions
+import app.fitbite.feature.friends.FriendTimeline
+import app.fitbite.feature.friends.InboxItem
+import app.fitbite.feature.friends.SentItem
 import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.domain.FriendActions
 import androidx.compose.ui.Alignment
@@ -162,7 +168,9 @@ class ScreensTest {
         }
         shoot("$size-diary") { WithBar("diary") { DiaryScreen(diary, onPrevious = {}, onNext = {}, onAddFood = {}, onDelete = {}) } }
         shoot("$size-friends") { WithBar("friends") { Friends(waiting) } }
-        shoot("$size-friend-list") { WithBar("friends") { Friends(several, FriendsSection.FRIENDS) } }
+        shoot("$size-friend-list") { WithBar("friends") { Friends(several) } }
+        shoot("$size-talk") { Talk() }
+        shoot("$size-talk-panel", dark = true) { Talk(panel = true) }
         shoot("$size-together", dark = true) { Together() }
         shoot("$size-me") { WithBar("me") { Profile(ProfileSection.HUB) } }
         shoot("$size-record") { Record(emptyList()) }
@@ -210,10 +218,13 @@ class ScreensTest {
         shoot("large-me", fontScale = 1.5f) { Profile(ProfileSection.HUB) }
         shoot("large-settings", fontScale = 1.5f) { Profile(ProfileSection.SETTINGS) }
         shoot("large-friends", fontScale = 1.5f) { Friends(waiting) }
-        shoot("large-friend-list", fontScale = 1.5f) { Friends(several, FriendsSection.FRIENDS) }
-        shoot("large-friend", fontScale = 1.5f) { FriendProfile(several.friends.first(), today.toEpochDay(), FriendProfileActions(), Modifier.padding(top = 20.dp), hour = 22) }
+        shoot("large-friend-list", fontScale = 1.5f) { Friends(several) }
+        shoot("large-friend", fontScale = 1.5f) { FriendProfile(several.friends.first(), today.toEpochDay(), FriendProfileActions(), Modifier.padding(top = 20.dp)) }
+        shoot("large-talk", fontScale = 1.5f) { Talk() }
+        shoot("large-talk-panel", fontScale = 1.5f) { Talk(panel = true) }
+        shoot("large-add-friend", fontScale = 1.5f) { AddFriend() }
         shoot("large-together", fontScale = 1.5f) { Together() }
-        shoot("narrow-friend-list") { Friends(several, FriendsSection.FRIENDS) }
+        shoot("narrow-friend-list") { Friends(several) }
         shoot("large-segments", fontScale = 1.5f) { Segments() }
         shoot("narrow-segments") { Segments() }
     }
@@ -278,6 +289,9 @@ class ScreensTest {
                 FriendStatus("c", "阿哲", "SHIBA", 3, 0, day - 2, null, friendSinceDay = day - 5),
                 FriendStatus("d", "陳宥蒝", "PENGUIN", 8, 21, day, day, paused = true, friendSinceDay = day - 90),
             ),
+            inbox = inbox,
+            sent = sent,
+            lastMessages = mapOf("a" to messages.last()),
         )
     }
 
@@ -285,9 +299,65 @@ class ScreensTest {
     fun friendList() = BrandStyle.entries.forEach { style ->
         listOf(false, true).forEach { dark ->
             shoot("friend-list-${style.name.lowercase()}" + if (dark) "-dark" else "", dark, style) {
-                WithBar("friends") { Friends(several, FriendsSection.FRIENDS) }
+                WithBar("friends") { Friends(several) }
             }
         }
+    }
+
+    private val now = System.currentTimeMillis()
+    private val inbox = listOf(
+        InboxItem("i1", "a", "林廷叡", "KAKA", FriendInteraction.RECOMMEND, now - 26 * HOUR, read = true, food = "雞腿便當", foodId = "C1"),
+        InboxItem("i2", "a", "林廷叡", "KAKA", FriendInteraction.CHEER, now - 2 * HOUR, read = false),
+        InboxItem("i3", "b", "小安", "CAT", FriendInteraction.WATER, now - 5 * HOUR, read = true),
+    )
+    private val sent = listOf(
+        SentItem("a", FriendInteraction.THANKS, now - 25 * HOUR),
+        SentItem("c", FriendInteraction.POKE, now - 3 * HOUR),
+    )
+    private val messages = listOf(
+        ChatMessage("m1", true, "那間便當真的好吃", now - 24 * HOUR),
+        ChatMessage("m2", false, "對吧！他們的滷蛋一定要加，下次一起去吃，我請你喝豆漿", now - 23 * HOUR),
+        ChatMessage("m3", true, "好啊，禮拜六？", now - HOUR),
+        ChatMessage("m4", false, "可以！", now - HOUR / 2),
+    )
+
+    @Composable
+    private fun Talk(panel: Boolean = false, empty: Boolean = false) {
+        val friend = several.friends.first()
+        FriendTalk(
+            friend = friend,
+            today = today.toEpochDay(),
+            hour = 14,
+            items = if (empty) emptyList() else FriendTimeline.of(friend.uid, messages, inbox, sent, now),
+            text = "",
+            onText = {},
+            actions = FriendTalkActions(),
+            suggestions = listOf(FriendInteraction.WATER, FriendInteraction.HIGH_FIVE),
+            sentToday = { it == FriendInteraction.HUG },
+            startWithPanel = panel,
+        )
+    }
+
+    /** 和好友的對話：四個主題、深淺色，互動面板打開和收起來。 */
+    @Test
+    fun friendTalk() {
+        BrandStyle.entries.forEach { style ->
+            listOf(false, true).forEach { dark ->
+                val name = style.name.lowercase() + if (dark) "-dark" else ""
+                shoot("talk-$name", dark, style) { Talk() }
+                shoot("talk-panel-$name", dark, style) { Talk(panel = true) }
+            }
+        }
+        shoot("talk-empty") { Talk(empty = true) }
+    }
+
+    @Composable
+    private fun AddFriend() = Column(Modifier.padding(20.dp)) { AddFriendCards("ABC123", false, {}, {}, {}, {}) }
+
+    @Test
+    fun addFriend() {
+        shoot("add-friend") { AddFriend() }
+        shoot("add-friend-dark", dark = true) { AddFriend() }
     }
 
     @Composable
@@ -335,8 +405,6 @@ class ScreensTest {
                     Modifier.padding(top = 20.dp),
                     news = listOf("今天吃了：蛋餅、雞腿便當", "這 7 天一起記錄 ●●○●●○● 5/7"),
                     duoStreak = 3,
-                    hour = 14,
-                    sentToday = { it == FriendInteraction.HUG },
                     pinned = true,
                 )
             }
@@ -349,8 +417,7 @@ class ScreensTest {
     }
 
     @Composable
-    private fun Friends(state: FriendsUiState, section: FriendsSection? = null) = FriendsScreen(
-        startIn = section,
+    private fun Friends(state: FriendsUiState) = FriendsScreen(
         state = state, busy = false, sentVersion = 0, sentToday = { _, _ -> false },
         onAdd = {}, onAccept = {}, onDecline = {}, onCancel = {}, onRemoveFriend = {}, onSend = { _, _ -> },
         onShareCode = {}, onRename = {}, onSignOut = {}, onDeleteCloud = {}, onInboxSeen = {}, onDeleteInbox = {},
@@ -495,6 +562,7 @@ class ScreensTest {
     private val diary = DiaryUiState(today, entries, DiaryMath.totals(entries), targetKcal = 1_850)
 
     private companion object {
+        const val HOUR = 3_600_000L
         fun food(id: String, name: String, unit: String, g: Double, per100: Double) = Food(
             id, name, "", "", "外食", per100, 8.0, 4.0, 12.0, 1.0, 1.0, 300.0,
             app.fitbite.core.model.FoodSource.COMMON, servingG = g, servingUnit = unit,

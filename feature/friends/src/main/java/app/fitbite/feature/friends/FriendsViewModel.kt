@@ -42,6 +42,9 @@ data class FriendsUiState(
     val friendshipByUid: Map<String, Friendship> = emptyMap(),
     val inbox: List<InboxItem> = emptyList(),
     val challenges: List<Challenge> = emptyList(),
+    /** 每位好友的最後一則留言。 */
+    val lastMessages: Map<String, ChatMessage> = emptyMap(),
+    val sent: List<SentItem> = emptyList(),
 )
 
 internal const val SIGNED_IN_MESSAGE = "登入完成"
@@ -88,7 +91,9 @@ class FriendsViewModel(
             inbox = inbox,
             challenges = challenges,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FriendsUiState(loading = available))
+    }.combine(repo.lastMessages) { state, last -> state.copy(lastMessages = last) }
+        .combine(repo.sentHistory) { state, sent -> state.copy(sent = sent) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FriendsUiState(loading = available))
 
     fun sentToday(uid: String, type: FriendInteraction) = repo.sentToday(uid, type)
 
@@ -240,16 +245,6 @@ class FriendsViewModel(
         }
     }
 
-    /** 一次幫今天分享餐點的好友按讚（今天按過的跳過）。 */
-    fun likeAllMeals(uids: List<String>) {
-        val targets = uids.filterNot { repo.sentToday(it, FriendInteraction.MEAL_LIKE) }
-        if (targets.isEmpty()) return
-        run("已幫 ${targets.size} 位好友的餐點按讚 👍") {
-            targets.forEach { repo.send(it, FriendInteraction.MEAL_LIKE) }
-            _sentVersion.value++
-        }
-    }
-
     /** 今日一問：一次幫大家的回答按讚（今天按過的跳過）。 */
     fun likeAllAnswers(uids: List<String>) {
         val targets = uids.filterNot { repo.sentToday(it, FriendInteraction.ANSWER_LIKE) }
@@ -313,15 +308,6 @@ class FriendsViewModel(
         // 晚安、擊掌、打招呼、節日祝福：回送同一種。
         val type = if (FriendInteraction.mirrorLabel(item.type) != null) item.type else FriendInteraction.THANKS
         repo.send(item.fromUid, type)
-        _sentVersion.value++
-    }
-
-    /** 一次回覆多則互動：晚安、擊掌這類回送同一種，其他回謝。 */
-    fun thankAll(items: List<InboxItem>) = run("已回覆 ${items.size} 則互動") {
-        items.forEach { item ->
-            val type = if (FriendInteraction.mirrorLabel(item.type) != null) item.type else FriendInteraction.THANKS
-            repo.send(item.fromUid, type)
-        }
         _sentVersion.value++
     }
 

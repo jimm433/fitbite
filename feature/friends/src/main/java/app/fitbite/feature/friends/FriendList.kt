@@ -1,0 +1,161 @@
+package app.fitbite.feature.friends
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Badge
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.fitbite.core.designsystem.component.PillButton
+import app.fitbite.core.domain.FriendStatus
+import app.fitbite.core.domain.PetFriend
+import app.fitbite.core.mascot.mascotPortrait
+import app.fitbite.core.model.Mascot
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+private val LoggedGreen = Color(0xFF2E9E5B)
+private val Clock = DateTimeFormatter.ofPattern("HH:mm")
+private val MonthDay = DateTimeFormatter.ofPattern("M/d")
+
+internal fun mascotOf(key: String?): Mascot = Mascot.entries.firstOrNull { it.name == key } ?: Mascot.KAKA
+
+private fun localTime(millis: Long) = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault())
+
+/** 幾點幾分。 */
+internal fun clockTime(millis: Long): String = localTime(millis).format(Clock)
+
+/** 今天寫幾點，之前寫日期。 */
+private fun shortTime(millis: Long): String =
+    localTime(millis).let { if (it.toLocalDate() == LocalDate.now()) it.format(Clock) else it.format(MonthDay) }
+
+/** 圓形頭像；[done] 是今天記錄了，右下角有綠色勾勾。 */
+@Composable
+internal fun FriendAvatar(mascot: Mascot, modifier: Modifier = Modifier, size: Dp = 52.dp, done: Boolean = false) {
+    Box(modifier.size(size)) {
+        Image(
+            painterResource(mascotPortrait(mascot)),
+            contentDescription = null,
+            modifier = Modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainer),
+        )
+        if (done) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(18.dp)
+                    .background(LoggedGreen, CircleShape)
+                    .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Filled.Check, contentDescription = "今天記錄了", modifier = Modifier.size(11.dp), tint = Color.White)
+            }
+        }
+    }
+}
+
+/** 清單裡的一個人：頭像、名字、一行字，右邊放時間或按鈕。 */
+@Composable
+private fun PersonRow(
+    mascot: Mascot,
+    name: String,
+    line: String,
+    onClick: (() -> Unit)?,
+    done: Boolean = false,
+    strong: Boolean = false,
+    trailing: @Composable () -> Unit = {},
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .heightIn(min = 76.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        FriendAvatar(mascot, done = done)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                line,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (strong) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = if (strong) FontWeight.SemiBold else null,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        trailing()
+    }
+}
+
+/** 一位好友；有新的留言或互動時字會變粗，右邊有數字。 */
+@Composable
+internal fun FriendRow(friend: FriendStatus, today: Long, news: FriendNews?, unread: Int, onClick: () -> Unit) {
+    val recent = news?.takeIf { unread > 0 || FriendTimeline.isRecent(it, System.currentTimeMillis()) }
+    PersonRow(
+        mascot = mascotOf(friend.mascot),
+        name = friend.name,
+        line = recent?.text ?: friend.summary(today),
+        onClick = onClick,
+        done = !friend.paused && friend.loggedOn(today),
+        strong = unread > 0,
+    ) {
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            recent?.let {
+                Text(shortTime(it.atMillis), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (unread > 0) {
+                Badge { Text("$unread", style = MaterialTheme.typography.labelMedium) }
+            }
+        }
+    }
+}
+
+/** 每個人預設都有一位好友：自己的夥伴。 */
+@Composable
+internal fun PetRow(pet: PetFriend, onClick: () -> Unit) {
+    PersonRow(pet.mascot, pet.mascot.nameZh, pet.line, onClick) {
+        Text("你的夥伴", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** 自己送出、還在等對方接受的邀請。 */
+@Composable
+internal fun OutgoingRow(friendship: Friendship, busy: Boolean, onCancel: () -> Unit) {
+    PersonRow(Mascot.KAKA, friendship.otherName, "邀請送出了，等對方接受", onClick = null) {
+        PillButton("取消", onCancel, enabled = !busy)
+    }
+}
+
+/** 對齊名字開頭的細線。 */
+@Composable
+internal fun PersonDivider() {
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(start = 80.dp, end = 16.dp))
+}

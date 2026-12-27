@@ -272,11 +272,18 @@ export function FriendPage({ uid }) {
       <div class="chat">{items.map((x, i) => (
         <div key={x.key} class="chat-item">
           {(i === 0 || items[i - 1].at.toDateString() !== x.at.toDateString()) && <p class="chat-day">{dayLabel(x.at)}</p>}
-          <Bubble {...{ x, f, busy, send }} />
+          <Bubble {...{ x, f, busy, send, canReply: canReply(x, items, f) }} />
         </div>
       ))}<span ref={end} /></div>
     </Page>
   )
+}
+const replyType = (type) => (MIRROR[type] ? type : 'THANKS')
+/** 兩天內收到、還沒回過的可以直接回；同一種回覆只留最新的那一則有按鈕。 */
+function canReply(x, items, f) {
+  if (!x.got || x.got.type === 'THANKS' || Date.now() - x.at >= 2 * 86_400_000) return false
+  const reply = replyType(x.got.type)
+  return !cloud.sentToday(f.uid, reply) && !items.some((o) => o.at > x.at && (o.sent?.type === reply || (o.got && o.got.type !== 'THANKS' && replyType(o.got.type) === reply)))
 }
 function dayLabel(d) {
   const ago = epochDay(new Date()) - epochDay(d)
@@ -284,14 +291,12 @@ function dayLabel(d) {
 }
 const clockTime = (d) => d.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false })
 
-function Bubble({ x, f, busy, send }) {
+function Bubble({ x, f, busy, send, canReply }) {
   const [working, run] = useAction(explain)
   const { message, got, sent } = x
   const mine = !!sent || !!message?.mine
   const sticker = message && parseSticker(message.text)
-  // 今天收到、還沒回過的，可以直接回。
-  const reply = got && (MIRROR[got.type] ? got.type : 'THANKS')
-  const canReply = got && got.type !== 'THANKS' && x.at.toDateString() === new Date().toDateString() && !cloud.sentToday(f.uid, reply)
+  const reply = got && replyType(got.type)
   return (
     <div class={mine ? 'msg mine' : 'msg'}>
       {sticker ? <img class="sticker" src={poseUrl(sticker.mascot, STICKERS[sticker.action][1])} width="112" height="112" alt={`貼圖：${sticker.label}`} />
