@@ -1,5 +1,6 @@
 import { useRef, useState } from 'preact/hooks'
 import { ACTIVITY, dailyTarget, dayToDate, DIETS, effectiveGoal, epochDay, GOALS, HATS, isRestricted, losingTooFast, MAIN_MEALS, MASCOTS, MOVES, outfitOf, parseDislikes, petBond, petLevel, petMessage, petMood, PROPS, SCARVES, streak, strokeLine, totals, waterGoal } from './domain.js'
+import { goalProgress, healthyRange, toCsv } from './advice.js'
 import { badges } from './badges.js'
 import { FOOD_TAGS } from './fooddata.js'
 import { InstallSteps, isInstalled } from './install.jsx'
@@ -34,7 +35,7 @@ export function Me() {
 
 export function BadgesPage() {
   useStore()
-  const list = badges({ diary: get('diary'), weights: get('weights'), social: get('social') })
+  const list = badges({ diary: get('diary'), weights: get('weights'), social: get('social'), quests: get('quests') })
   const unlocked = list.filter((b) => b.unlocked).length
   return (
     <Page title="成就徽章">
@@ -56,7 +57,9 @@ function useProfileForm(p) {
   const birthYear = number(form.birthYear, year - 110, year - 10)
   const heightCm = number(form.heightCm, 100, 230)
   const weightKg = number(form.weightKg, 25, 300)
-  const profile = birthYear && Number.isInteger(birthYear) && heightCm && weightKg ? { ...form, birthYear, heightCm, weightKg } : null
+  const profile = birthYear && Number.isInteger(birthYear) && heightCm && weightKg
+    // 換了目標或活動量，之前的微調就不算了。
+    ? { ...form, birthYear, heightCm, weightKg, kcalOffset: p?.goal === form.goal && p.activity === form.activity ? p.kcalOffset ?? 0 : 0 } : null
   return { form, patch: (x) => setForm({ ...form, ...x }), profile }
 }
 function ProfileFields({ form, patch }) {
@@ -140,6 +143,38 @@ export function DietPage() {
   )
 }
 
+/** 目標體重：只接受健康範圍內的目標。 */
+function GoalWeightCard({ profile }) {
+  const goal = get('goalWeight')
+  const [editing, setEditing] = useState(false)
+  const [text, setText] = useState('')
+  const [lo, hi] = healthyRange(profile.heightCm)
+  if (goal && !editing) {
+    const p = goalProgress(goal, profile.weightKg)
+    const eta = new Date(Date.now() + p.weeks * 7 * 86_400_000).getMonth() + 1
+    const mine = effectiveGoal(profile)
+    return (
+      <div class="card">
+        <p class="label">目標體重</p>
+        <b>{goal.start.toFixed(1)} kg → {goal.goal.toFixed(1)} kg</b><Bar value={p.fraction} />
+        <p class="soft-text">{p.reached ? '達成目標了！接下來維持住就好。' : `還差 ${p.left.toFixed(1)} kg。照每週約 0.5 kg 的健康速度，大約 ${p.weeks} 週（${eta} 月左右）。不用急，穩穩來比較不會復胖。`}</p>
+        {mine !== p.suggested && <><p>你的每日熱量目標現在是「{GOALS[mine]}」，跟這個目標體重方向不一樣。</p><button class="btn soft" onClick={() => { set('profile', { ...profile, goal: p.suggested, kcalOffset: 0 }); notice(`每日目標改成${GOALS[p.suggested]}了`, () => set('profile', profile)) }}>每日目標改成「{GOALS[p.suggested]}」</button></>}
+        <div class="row2"><button class="btn soft" onClick={() => { set('goalWeight', null); notice('已清除目標體重', () => set('goalWeight', goal)) }}>清除</button><button class="btn soft" onClick={() => { setText(goal.goal.toFixed(1)); setEditing(true) }}>修改</button></div>
+      </div>
+    )
+  }
+  const kg = number(text, 25, 300)
+  const range = `${Math.ceil(lo)}～${Math.floor(hi)} kg`
+  const ok = kg && kg >= lo && kg <= hi
+  return (
+    <div class="card">
+      <Field label="目標體重" unit="kg" inputMode="decimal" value={text} onInput={setText} error={text && !ok ? (kg && kg < lo ? `低於你身高的健康範圍，建議 ${range}` : `請設在健康範圍 ${range}`) : null} />
+      {(!text || ok) && <small>健康範圍約 {range}。</small>}
+      <button class="btn soft" disabled={!ok} onClick={() => { set('goalWeight', { start: profile.weightKg, goal: kg }); setEditing(false); notice('目標設好了') }}>設定目標</button>
+    </div>
+  )
+}
+
 export function WeightPage() {
   useStore()
   const today = epochDay()
@@ -168,6 +203,7 @@ export function WeightPage() {
     <Page title="體重">
       <div class="card"><Field label="今天的體重" unit="kg" inputMode="decimal" placeholder={latest ? String(latest[1]) : ''} value={text} onInput={setText} error={text && !kg ? '請填 25～300' : null} /><button class="btn" disabled={!kg} onClick={save}>記下來</button></div>
       {fast && <p class="card hero-card">這幾週每週大約掉 {fast.toFixed(1)} kg，有點快。慢慢來比較好，記得吃夠；不舒服的話請找醫師或營養師聊聊。</p>}
+      {!isRestricted(get('profile')) && <GoalWeightCard profile={get('profile')} />}
       {recent.length > 1 && <div class="card"><svg class="line" viewBox="0 0 300 100" role="img" aria-label={`體重從 ${recent[0][1]} 到 ${latest[1]} 公斤`}><polyline points={points.map((p) => p.join()).join(' ')} fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /><circle cx={points.at(-1)[0]} cy={points.at(-1)[1]} r="4" fill="currentColor" /></svg><div class="chart-labels"><span>{date(recent[0][0])}　{recent[0][1]} kg</span><span>{date(latest[0])}　{latest[1]} kg</span></div></div>}
       <div class="card list">{[...history].reverse().slice(0, 30).map(([d, v]) => <div class="row static" key={d}><span class="row-text"><b>{v} kg</b><small>{date(d)}</small></span><button class="icon-btn" aria-label={`刪除 ${date(d)} 的體重`} onClick={() => { const before = get('weights'); const { [d]: _, ...rest } = before; set('weights', rest); notice('已刪除', () => set('weights', before)) }}><Icon icon="trash" size={20} /></button></div>)}</div>
       <p class="soft-text small">體重只存在這支手機，不會給好友看到。</p>
@@ -279,9 +315,8 @@ export function SettingsPage() {
   const file = useRef()
   const { style, theme, dark } = useTheme()
   const change = (x) => set('settings', (s) => ({ ...s, ...x }))
-  const backup = async () => {
-    const name = `FitBite備份-${new Date().toLocaleDateString('sv')}.json`
-    const f = new File([exportBackup()], name, { type: 'application/json' })
+  const share = async (name, text, type) => {
+    const f = new File([text], name, { type })
     if (navigator.canShare?.({ files: [f] })) {
       try { await navigator.share({ files: [f] }); return } catch (e) { if (e.name === 'AbortError') return }
     }
@@ -289,6 +324,9 @@ export function SettingsPage() {
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 60_000)
   }
+  const stamp = new Date().toLocaleDateString('sv')
+  const backup = () => share(`FitBite備份-${stamp}.json`, exportBackup(), 'application/json')
+  const csv = () => share(`FitBite紀錄-${stamp}.csv`, toCsv({ diary: get('diary'), weights: get('weights') }), 'text/csv')
   const restore = async (e) => {
     const [f] = e.currentTarget.files
     e.currentTarget.value = ''
@@ -306,6 +344,7 @@ export function SettingsPage() {
       <div class="card list">
         <Row icon="folder_simple" title="備份" text="把紀錄存成檔案，換手機時用" onClick={backup} />
         <Row icon="arrows_down_up" title="還原備份" text="從備份檔讀回來" onClick={() => file.current.click()} />
+        <Row icon="chart_bar" title="匯出紀錄" text="飲食和體重存成 Excel 能開的檔案" onClick={csv} />
         {!isInstalled && <Row icon="house" title="加到主畫面" text="像 App 一樣打開" onClick={() => open('install')} />}
       </div>
       <input ref={file} type="file" accept="application/json,.json" hidden onChange={restore} />
