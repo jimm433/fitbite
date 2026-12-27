@@ -101,6 +101,7 @@ import app.fitbite.feature.profile.DietRoute
 import app.fitbite.feature.profile.NotificationSettingsRoute
 import app.fitbite.feature.profile.ProfileRoute
 import app.fitbite.feature.profile.ProfileSection
+import app.fitbite.feature.profile.RewardsRoute
 import app.fitbite.feature.profile.RoutineRoute
 import app.fitbite.feature.profile.WeightRoute
 import app.fitbite.feature.search.CustomFoodSheet
@@ -113,6 +114,7 @@ private const val WEIGHT_ROUTE = "me/weight"
 private const val HEALTH_SYNC_ROUTE = "me/health"
 private const val CUSTOM_FOODS_ROUTE = "me/foods"
 private const val BADGES_ROUTE = "me/badges"
+private const val REWARDS_ROUTE = "me/rewards"
 private const val DIET_ROUTE = "me/diet"
 private const val NOTIFY_ROUTE = "me/notify"
 private const val PLANNER_ROUTE = "me/planner"
@@ -194,7 +196,7 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                             onOpenHealth = { navController.navigate(HEALTH_SYNC_ROUTE) },
                             onOpenPlanner = { navController.navigate(PLANNER_ROUTE) },
                             newsSlot = { FriendVisitBanner(onOpen = { openTab(TopLevelDestination.FRIENDS) }) },
-                            bottomSlot = { DailyQuestsCard() },
+                            bottomSlot = { DailyQuestsCard(onOpenRewards = { navController.navigate(REWARDS_ROUTE) }) },
                         )
                     }
                     tabPage(TopLevelDestination.DIARY.route) {
@@ -228,6 +230,7 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                             onOpenPet = { navController.navigate(PET_ROUTE) },
                             onOpenPlanner = { navController.navigate(PLANNER_ROUTE) },
                             onOpenBadges = { navController.navigate(BADGES_ROUTE) },
+                            onOpenRewards = { navController.navigate(REWARDS_ROUTE) },
                         )
                     }
                     ProfileSection.entries.filter { it != ProfileSection.HUB }.forEach { section ->
@@ -263,6 +266,9 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                     }
                     subPage(BADGES_ROUTE, maxWidth = TwoColumnWidth) {
                         BadgesRoute(onBack = back)
+                    }
+                    subPage(REWARDS_ROUTE) {
+                        RewardsRoute(onBack = back)
                     }
                     subPage(CUSTOM_FOODS_ROUTE) {
                         CustomFoodsRoute(

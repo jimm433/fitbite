@@ -28,5 +28,6 @@
     <include domain="sharedpref" path="routine.xml" requireFlags="clientSideEncryption" />
     <include domain="sharedpref" path="outfit.xml" requireFlags="clientSideEncryption" />
     <include domain="sharedpref" path="hidden_birthday.xml" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="rewards.xml" requireFlags="clientSideEncryption" />
     <include domain="sharedpref" path="cloud_backup.xml" requireFlags="clientSideEncryption" />
 </full-backup-content>

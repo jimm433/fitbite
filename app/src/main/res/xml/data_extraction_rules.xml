@@ -34,6 +34,7 @@
         <include domain="sharedpref" path="routine.xml" />
         <include domain="sharedpref" path="outfit.xml" />
         <include domain="sharedpref" path="hidden_birthday.xml" />
+        <include domain="sharedpref" path="rewards.xml" />
         <include domain="sharedpref" path="cloud_backup.xml" />
     </cloud-backup>
     <device-transfer>
@@ -62,6 +63,7 @@
         <include domain="sharedpref" path="routine.xml" />
         <include domain="sharedpref" path="outfit.xml" />
         <include domain="sharedpref" path="hidden_birthday.xml" />
+        <include domain="sharedpref" path="rewards.xml" />
         <include domain="sharedpref" path="cloud_backup.xml" />
     </device-transfer>
 </data-extraction-rules>

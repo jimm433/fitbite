@@ -28,6 +28,9 @@ import app.fitbite.core.model.Food
 import app.fitbite.core.model.FoodSource
 import app.fitbite.core.model.MealType
 import app.fitbite.core.model.NutritionTarget
+import app.fitbite.core.data.RewardStore
+import app.fitbite.core.domain.Rewards
+import app.fitbite.feature.profile.RewardsRoute
 import app.fitbite.feature.dashboard.DashboardScreen
 import app.fitbite.feature.dashboard.DashboardUiState
 import app.fitbite.feature.diary.EditEntrySheet
@@ -115,6 +118,12 @@ class SheetScreensTest {
     fun eatOutOnSmallScreen() = sheet("sheet-eatout-small", "加入點心", tap = "外食快選", fontScale = 1.5f, awaitText = "雙蔬鮪魚飯糰") { Ways() }
 
     /** 店家沒公布重量的品項只能選幾份，不顯示公克。 */
+    @Test
+    fun reward() {
+        RewardStore.getInstance(rule.activity).update { Rewards.State(it.startDay) }
+        sheet("sheet-reward", "儲存", tap = "自己寫一個") { RewardsRoute(onBack = {}) }
+    }
+
     @Test
     fun addByPortion() = sheet("sheet-add-portion", "加入晚餐") {
         AddFoodSheet(

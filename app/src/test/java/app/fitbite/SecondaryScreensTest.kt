@@ -65,6 +65,12 @@ import app.fitbite.feature.health.HealthToday
 import app.fitbite.feature.onboarding.OnboardingScreen
 import app.fitbite.feature.onboarding.OnboardingUiState
 import app.fitbite.feature.planner.PlannerRoute
+import app.fitbite.core.data.DiaryRepository
+import app.fitbite.core.data.RewardStore
+import app.fitbite.core.domain.Rewards
+import app.fitbite.feature.profile.RewardsRoute
+import app.fitbite.feature.friends.DailyQuestsCard
+import org.junit.Assert.assertEquals
 import app.fitbite.feature.profile.BadgesRoute
 import app.fitbite.feature.profile.DietRoute
 import app.fitbite.feature.profile.NotificationSettingsRoute
@@ -130,6 +136,10 @@ class SecondaryScreensTest {
                 shoot("pantry-$suffix", waitFor = "重新排", tap = "冰箱", then = "豆腐") { PlannerRoute(onBack = {}) }
                 shoot("weight-$suffix", waitFor = "體重歷史") { WeightRoute(onBack = {}) }
                 shoot("badges-$suffix", waitFor = "第一口") { BadgesRoute(onBack = {}) }
+                shoot("rewards-$suffix", waitFor = "看一場電影") { RewardsRoute(onBack = {}) }
+                shoot("quests-$suffix", waitFor = "400 點", tap = "今天的小任務 2 / 3", then = "記錄早餐") {
+                    Column(Modifier.padding(20.dp)) { DailyQuestsCard() }
+                }
                 shoot("diet-$suffix", waitFor = "飲食型態") { DietRoute(onBack = {}) }
                 shoot("notify-$suffix", waitFor = "安靜時段") { NotificationSettingsRoute(onBack = {}) }
                 shoot("routine-$suffix", waitFor = "旅行模式") { RoutineRoute(onBack = {}) }
@@ -212,6 +222,21 @@ class SecondaryScreensTest {
             val weights = WeightRepository.getInstance(context)
             listOf(28 to 64.1, 21 to 63.6, 14 to 63.4, 7 to 62.7, 0 to 62.4).forEach { (ago, kg) -> weights.record(today - ago, kg) }
             GoalWeightRepository.getInstance(context).set(goalKg = 58.0, startKg = 64.1)
+            val diary = DiaryRepository.getInstance(context)
+            listOf(MealType.BREAKFAST to "蛋餅", MealType.LUNCH to "雞腿便當").forEach { (meal, name) ->
+                diary.add(
+                    DiaryEntry(
+                        id = 0, epochDay = today, mealType = meal, foodId = null, name = name, grams = 300.0,
+                        kcal = 500.0, proteinG = 20.0, carbG = 60.0, fatG = 15.0, createdAtMillis = 0,
+                    ),
+                )
+            }
+            val rewards = RewardStore.getInstance(context)
+            rewards.update {
+                Rewards.State(today, pastDays = 12).save(null, "泡個熱水澡", 100).redeem(1, today - 3).remove(1)
+                    .save(null, "看一場電影", 300).save(null, "去按摩", 1_000)
+            }
+            assertEquals(rewards.state.value, RewardStore.decode(RewardStore.encode(rewards.state.value)))
             val planner = PlannerRepository.getInstance(context)
             planner.replacePlan(today, today + 6, WeekPlanner.plan(today, 1_850, WeekPlanner.Style.COOK, emptyList(), DietPrefs(), 7, 7))
             planner.addShopping(listOf(ShoppingList.Line("雞蛋", "1 盒"), ShoppingList.Line("菠菜", "1 把"), ShoppingList.Line("鮭魚切片", "2 片")))
