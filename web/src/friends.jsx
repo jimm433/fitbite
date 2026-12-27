@@ -432,7 +432,17 @@ function Composer({ chat, f, busy, send, onError }) {
   const [sending, run] = useAction(explain)
   const day = epochDay()
   const hour = routineHour()
-  const say = (t) => run(() => cloud.sendMessage(chat, t)).then((ok) => { if (ok) { onError(null); if (t === text) setText('') } })
+  const box = useRef(null)
+  const say = (t) => run(() => cloud.sendMessage(chat, t)).then((ok) => { if (ok) onError(null); return ok })
+  // 先清空輸入框，鍵盤留著可以接著打；沒送出去再把字放回來。
+  const submit = (e) => {
+    e.preventDefault()
+    const t = text
+    if (!t.trim() || sending) return
+    setText('')
+    box.current?.focus()
+    say(t).then((ok) => { if (!ok) setText((now) => now || t) })
+  }
   const groups = [...(f ? actionGroups(day, hour) : []), ['貼圖', null]]
   const types = groups.find(([name]) => name === panel)?.[1]
   const hints = !f ? [] : suggestions(f, day, hour).filter((t) => !cloud.sentToday(f.uid, t))
@@ -445,10 +455,10 @@ function Composer({ chat, f, busy, send, onError }) {
           : <div class="stickers">{Object.entries(STICKERS).map(([k, [name, pose]]) => <button key={k} disabled={sending} aria-label={`傳貼圖：${name}`} onClick={() => { say(`〔貼圖:${k}:${pet}〕`); setPanel(null) }}><img src={poseUrl(pet, pose)} width="64" height="64" alt="" /></button>)}</div>}
       </div>
         : !text && hints.length > 0 && <div class="row2">{hints.map((t) => <button class="chip" key={t} disabled={busy} onClick={() => send(f, t)}>{labelOf(t)}</button>)}</div>}
-      <form class="chat-box" onSubmit={(e) => { e.preventDefault(); if (text.trim()) say(text) }}>
+      <form class="chat-box" onSubmit={submit}>
         <button type="button" class="icon-btn" aria-label={panel ? (f ? '收起互動和貼圖' : '收起貼圖') : f ? '互動和貼圖' : '貼圖'} aria-expanded={!!panel} onClick={() => setPanel(panel ? null : groups[0][0])}><Icon icon={panel ? 'caret_down' : 'smiley'} size={26} /></button>
-        <input aria-label="訊息" placeholder="說點什麼" maxLength={200} value={text} onFocus={() => setPanel(null)} onInput={(e) => setText(e.currentTarget.value)} />
-        <button class="send" aria-label="送出" disabled={sending || !text.trim()}><Icon icon="paper_plane_right" size={22} /></button>
+        <input ref={box} enterkeyhint="send" aria-label="訊息" placeholder="說點什麼" maxLength={200} value={text} onFocus={() => setPanel(null)} onInput={(e) => setText(e.currentTarget.value)} />
+        <button class="send" aria-label="送出" onMouseDown={(e) => e.preventDefault()} disabled={sending || !text.trim()}><Icon icon="paper_plane_right" size={22} /></button>
       </form>
     </>
   )
