@@ -15,6 +15,10 @@ import app.fitbite.feature.friends.TogetherActions
 import app.fitbite.feature.friends.TogetherAction
 import app.fitbite.feature.friends.AddFriendCards
 import app.fitbite.feature.friends.ChatMessage
+import app.fitbite.feature.friends.FriendGroup
+import app.fitbite.feature.friends.GroupDetails
+import app.fitbite.feature.friends.GroupTalk
+import app.fitbite.feature.friends.NewGroup
 import app.fitbite.feature.friends.FriendTalk
 import app.fitbite.feature.friends.FriendTalkActions
 import app.fitbite.feature.friends.FriendTimeline
@@ -225,6 +229,7 @@ class ScreensTest {
         shoot("large-friend", fontScale = 1.5f) { FriendProfile(several.friends.first(), today.toEpochDay(), FriendProfileActions(), Modifier.padding(top = 20.dp)) }
         shoot("large-talk", fontScale = 1.5f) { Talk() }
         shoot("large-talk-panel", fontScale = 1.5f) { Talk(panel = true) }
+        shoot("large-group-talk", fontScale = 1.5f) { Group() }
         shoot("large-add-friend", fontScale = 1.5f) { AddFriend() }
         shoot("large-together", fontScale = 1.5f) { Together() }
         shoot("narrow-friend-list") { Friends(several) }
@@ -294,7 +299,8 @@ class ScreensTest {
             ),
             inbox = inbox,
             sent = sent,
-            lastMessages = mapOf("a" to messages.last()),
+            lastMessages = mapOf("a" to messages.last(), group.id to groupMessages.last()),
+            groups = listOf(group),
         )
     }
 
@@ -338,6 +344,7 @@ class ScreensTest {
             suggestions = listOf(FriendInteraction.WATER, FriendInteraction.HIGH_FIVE),
             sentToday = { it == FriendInteraction.HUG },
             startWithPanel = panel,
+            readAtMillis = now - HOUR / 2,
             spark = if (empty) null else Spark(5, sentToday = !panel, gotToday = true),
         )
     }
@@ -353,6 +360,31 @@ class ScreensTest {
             }
         }
         shoot("talk-empty") { Talk(empty = true) }
+    }
+
+    private val group = FriendGroup("g:1", "吃貨小隊", listOf("me", "a", "b", "z"), mapOf("me" to "柚子", "a" to "林廷叡", "b" to "小安", "z" to "雅婷"))
+    private val groupMessages = listOf(
+        ChatMessage("n1", true, "禮拜六要不要一起吃火鍋？", now - 5 * HOUR, "me"),
+        ChatMessage("n2", false, "好啊！我知道一家湯頭很清爽的", now - 4 * HOUR, "a"),
+        ChatMessage("n3", false, "我也要", now - 3 * HOUR, "z"),
+        ChatMessage("n4", true, "那就約六點", now - 2 * HOUR, "me"),
+        ChatMessage("n5", false, "收到", now - HOUR, "b"),
+    )
+
+    @Composable
+    private fun Group() = GroupTalk(
+        group, several.friends, "me", groupMessages, mapOf("a" to now, "z" to now - 3 * HOUR),
+        text = "", onText = {}, onBack = {}, onDetails = {}, onSay = {}, onUnsend = {},
+    )
+
+    /** 群組聊天、建立群組、群組設定。 */
+    @Test
+    fun friendGroups() {
+        BrandStyle.entries.forEach { style ->
+            listOf(false, true).forEach { dark -> shoot("group-talk-${style.name.lowercase()}" + if (dark) "-dark" else "", dark, style) { Group() } }
+        }
+        shoot("group-new") { NewGroup(several.friends, false, { _, _ -> }, Modifier.padding(top = 20.dp)) }
+        shoot("group-details-dark", dark = true) { GroupDetails(group, several.friends, "me", false, {}, {}, {}, Modifier.padding(top = 20.dp)) }
     }
 
     @Composable

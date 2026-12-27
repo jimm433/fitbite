@@ -2,7 +2,7 @@ import { render } from 'preact'
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks'
 import { defaultMeal, epochDay, routineHour } from './domain.js'
 import { BudgetSheet, Diary } from './diary.jsx'
-import { AccountPage, AddFriendPage, ChallengeSheet, ChallengesPage, cloudReady, FriendDetailPage, FriendPage, Friends, loadCloud, RecommendSheet, SnackSheet, unreadCount } from './friends.jsx'
+import { AccountPage, AddFriendPage, ChallengeSheet, ChallengesPage, cloudReady, FriendDetailPage, FriendPage, Friends, GroupDetailPage, GroupPage, loadCloud, NewGroupPage, RecommendSheet, SnackSheet, unreadCount } from './friends.jsx'
 import { InstallPage } from './install.jsx'
 import { LockScreen, LockSheet, useLock } from './lock.jsx'
 import { PhotoSheet, PhotosPage } from './photos.jsx'
@@ -22,7 +22,7 @@ const VIEWS = {
   scan: ScanPage, routine: RoutinePage, lock: LockSheet,
   photos: PhotosPage, photo: PhotoSheet, pdf: PdfSheet, budget: BudgetSheet, badges: BadgesPage, planner: PlannerPage, slot: SlotSheet, recipe: RecipeSheet, expiry: ExpirySheet, drink: DrinkSheet, eatout: EatOutSheet, templates: TemplatesSheet, saveTemplate: SaveTemplateSheet,
   goal: GoalPage, diet: DietPage, weight: WeightPage, pet: PetPage, wardrobe: WardrobeSheet, settings: SettingsPage, install: InstallPage,
-  friend: FriendPage, frienddetail: FriendDetailPage, addfriend: AddFriendPage, challenges: ChallengesPage, snack: SnackSheet, recommend: RecommendSheet, challenge: ChallengeSheet, account: AccountPage,
+  friend: FriendPage, group: GroupPage, groupdetail: GroupDetailPage, newgroup: NewGroupPage, frienddetail: FriendDetailPage, addfriend: AddFriendPage, challenges: ChallengesPage, snack: SnackSheet, recommend: RecommendSheet, challenge: ChallengeSheet, account: AccountPage,
   confirm: ConfirmSheet,
 }
 const TABS = [['today', '今天', 'house'], ['diary', '日記', 'notebook'], null, ['friends', '好友', 'users'], ['me', '我的', 'user']]

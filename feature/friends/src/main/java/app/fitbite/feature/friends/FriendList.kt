@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Badge
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import app.fitbite.core.designsystem.component.FitIcon
 import app.fitbite.core.designsystem.component.FitIcons
 import app.fitbite.core.designsystem.component.PillButton
+import app.fitbite.core.designsystem.theme.LocalBrandPalette
+import app.fitbite.core.domain.ChatSticker
 import app.fitbite.core.domain.FriendStatus
 import app.fitbite.core.domain.PetFriend
 import app.fitbite.core.domain.Spark
@@ -108,9 +111,10 @@ internal fun NameWithSpark(name: String, spark: Spark?) {
 /** 清單裡的一個人：頭像、名字、一行字，右邊放時間或按鈕。 */
 @Composable
 private fun PersonRow(
-    mascot: Mascot,
+    /** null 是群組。 */
+    mascot: Mascot?,
     name: String,
-    line: String,
+    line: String?,
     onClick: (() -> Unit)?,
     done: Boolean = false,
     strong: Boolean = false,
@@ -126,17 +130,19 @@ private fun PersonRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        FriendAvatar(mascot, done = done)
+        if (mascot != null) FriendAvatar(mascot, done = done) else GroupAvatar()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             NameWithSpark(name, spark)
-            Text(
-                line,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (strong) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = if (strong) FontWeight.SemiBold else null,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (line != null) {
+                Text(
+                    line,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (strong) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = if (strong) FontWeight.SemiBold else null,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         trailing()
     }
@@ -179,6 +185,47 @@ internal fun PetRow(pet: PetFriend, onClick: () -> Unit) {
 internal fun OutgoingRow(friendship: Friendship, busy: Boolean, onCancel: () -> Unit) {
     PersonRow(Mascot.KAKA, friendship.otherName, "邀請送出了，等對方接受", onClick = null) {
         PillButton("取消", onCancel, enabled = !busy)
+    }
+}
+
+/** 群組的圓形圖示。 */
+@Composable
+internal fun GroupAvatar(modifier: Modifier = Modifier, size: Dp = 52.dp) {
+    val brand = LocalBrandPalette.current
+    Box(modifier.size(size).background(brand.badge, CircleShape), contentAlignment = Alignment.Center) {
+        FitIcon(FitIcons.UsersThree, Modifier.size(size * 0.54f), tint = brand.onBadge)
+    }
+}
+
+/** 一個群組；最後一則留言前面寫是誰說的。 */
+@Composable
+internal fun GroupRow(group: FriendGroup, last: ChatMessage?, senderName: String, unread: Boolean, onClick: () -> Unit) {
+    PersonRow(
+        mascot = null,
+        name = "${group.name}（${group.members.size}）",
+        line = last?.let { "$senderName：${ChatSticker.preview(it.text)}" } ?: "還沒有人說話",
+        onClick = onClick,
+        strong = unread,
+    ) {
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            last?.let {
+                Text(shortTime(it.createdAtMillis), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (unread) Badge(containerColor = UnreadRed, contentColor = Color.White) { Text("新", style = MaterialTheme.typography.labelMedium) }
+        }
+    }
+}
+
+/** 群組裡的一個人。 */
+@Composable
+internal fun MemberRow(name: String, mascot: Mascot, trailing: @Composable () -> Unit = {}) =
+    PersonRow(mascot, name, line = null, onClick = null, trailing = trailing)
+
+/** 可以勾選的好友。 */
+@Composable
+internal fun PickRow(friend: FriendStatus, picked: Boolean, enabled: Boolean, onToggle: () -> Unit) {
+    PersonRow(mascotOf(friend.mascot), friend.name, line = null, onClick = if (enabled) onToggle else null) {
+        Checkbox(checked = picked, onCheckedChange = { onToggle() }, enabled = enabled)
     }
 }
 

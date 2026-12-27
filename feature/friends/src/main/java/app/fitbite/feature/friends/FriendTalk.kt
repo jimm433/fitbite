@@ -57,7 +57,10 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.data.SocialStats
 import app.fitbite.core.designsystem.component.EvenGrid
@@ -98,7 +101,6 @@ class FriendTalkActions(
 )
 
 /** 打開和一位好友的對話：讀留言、送留言。[notice] 是疊在上面的小提示。 */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun FriendTalkSheet(
     friend: FriendStatus,
@@ -123,7 +125,14 @@ internal fun FriendTalkSheet(
     // 留言送出去了才清空輸入框，失敗時字還在。
     var text by rememberSaveable(friend.uid) { mutableStateOf("") }
 
+    val reads by remember(friend.uid) { repo.reads(friend.uid) }.collectAsStateWithLifecycle(initialValue = emptyMap())
+    val latestFromFriend = listOfNotNull(
+        messages?.lastOrNull { !it.mine }?.createdAtMillis,
+        inbox.filter { it.fromUid == friend.uid }.maxOfOrNull { it.createdAtMillis },
+    ).maxOrNull()
+
     LaunchedEffect(friend.uid, messages?.lastOrNull()?.id) { ChatReadState.markRead(context, friend.uid) }
+    MarkSeen(friend.uid, latestFromFriend)
 
     fun say(body: String) {
         if (sending || body.isBlank()) return
@@ -144,8 +153,57 @@ internal fun FriendTalkSheet(
         }
     }
 
+    TalkSheet(actions.onBack, notice) {
+        FriendTalk(
+            friend = friend,
+            today = today,
+            hour = hour,
+            items = messages?.let { list ->
+                remember(list, inbox, sent, sentToday) {
+                    FriendTimeline.of(friend.uid, list, inbox, sent, System.currentTimeMillis(), sentToday)
+                }
+            },
+            text = text,
+            onText = { text = it },
+            actions = FriendTalkActions(
+                onBack = actions.onBack,
+                onDetails = actions.onDetails,
+                onSay = ::say,
+                onSend = actions.onSend,
+                onReply = actions.onReply,
+                onSaveFood = actions.onSaveFood,
+                onUnsend = { m ->
+                    scope.launch {
+                        try {
+                            repo.unsendMessage(friend.uid, m.id)
+                        } catch (_: Exception) {
+                            onError("收回失敗，請稍後再試")
+                        }
+                    }
+                },
+                onDeleteInbox = actions.onDeleteInbox,
+                onSnack = actions.onSnack,
+                onRecommend = actions.onRecommend,
+                onChallenge = actions.onChallenge,
+                onMorningCall = actions.onMorningCall,
+            ),
+            suggestions = suggestions,
+            myMascot = myPet?.mascot ?: Mascot.KAKA,
+            busy = busy,
+            sending = sending,
+            sentToday = sentToday,
+            spark = spark,
+            readAtMillis = reads[friend.uid] ?: 0L,
+        )
+    }
+}
+
+/** 蓋滿畫面的對話頁。 */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun TalkSheet(onBack: () -> Unit, notice: @Composable () -> Unit, content: @Composable () -> Unit) {
     ModalBottomSheet(
-        onDismissRequest = actions.onBack,
+        onDismissRequest = onBack,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.background,
         shape = RectangleShape,
@@ -154,48 +212,22 @@ internal fun FriendTalkSheet(
         sheetGesturesEnabled = false,
     ) {
         Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
-            FriendTalk(
-                friend = friend,
-                today = today,
-                hour = hour,
-                items = messages?.let { list ->
-                    remember(list, inbox, sent, sentToday) {
-                        FriendTimeline.of(friend.uid, list, inbox, sent, System.currentTimeMillis(), sentToday)
-                    }
-                },
-                text = text,
-                onText = { text = it },
-                actions = FriendTalkActions(
-                    onBack = actions.onBack,
-                    onDetails = actions.onDetails,
-                    onSay = ::say,
-                    onSend = actions.onSend,
-                    onReply = actions.onReply,
-                    onSaveFood = actions.onSaveFood,
-                    onUnsend = { m ->
-                        scope.launch {
-                            try {
-                                repo.unsendMessage(friend.uid, m.id)
-                            } catch (_: Exception) {
-                                onError("收回失敗，請稍後再試")
-                            }
-                        }
-                    },
-                    onDeleteInbox = actions.onDeleteInbox,
-                    onSnack = actions.onSnack,
-                    onRecommend = actions.onRecommend,
-                    onChallenge = actions.onChallenge,
-                    onMorningCall = actions.onMorningCall,
-                ),
-                suggestions = suggestions,
-                myMascot = myPet?.mascot ?: Mascot.KAKA,
-                busy = busy,
-                sending = sending,
-                sentToday = sentToday,
-                spark = spark,
-            )
+            content()
             // 小提示放在輸入列上面。
             CompositionLocalProvider(LocalBarInset provides 128.dp) { notice() }
+        }
+    }
+}
+
+/** 畫面真的開著時，才讓對方看到「已讀」；[atMillis] 是對方最後一則的時間。 */
+@Composable
+internal fun MarkSeen(chatId: String, atMillis: Long?) {
+    val context = LocalContext.current
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(chatId, atMillis, owner) {
+        if (atMillis == null) return@LaunchedEffect
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            FriendsRepository.getInstance(context).markSeen(chatId, atMillis)
         }
     }
 }
@@ -218,20 +250,50 @@ fun FriendTalk(
     sentToday: (FriendInteraction) -> Boolean = { false },
     startWithPanel: Boolean = false,
     spark: Spark? = null,
+    /** 對方看到什麼時候；0 是還沒看過。 */
+    readAtMillis: Long = 0L,
 ) {
     val mascot = mascotOf(friend.mascot)
+    TalkFrame(
+        items = items,
+        header = { TalkHeader(friend, mascot, today, spark, actions) },
+        emptyMascot = mascot,
+        emptyText = "還沒說過話，先打個招呼吧",
+        onUnsend = actions.onUnsend,
+        onDeleteInbox = actions.onDeleteInbox,
+        modifier = modifier,
+        bubble = { item, onLongPress ->
+            TalkBubble(item, mascot, myMascot, busy, actions, readText = if (readAtMillis >= item.atMillis) "已讀" else null, onLongPress = onLongPress)
+        },
+        composer = { Composer(friend, today, hour, text, onText, actions, suggestions, myMascot, busy, sending, sentToday, startWithPanel) },
+    )
+}
+
+/** 對話頁的骨架：上面是誰、中間照時間排、下面輸入列。 */
+@Composable
+internal fun TalkFrame(
+    items: List<TalkItem>?,
+    header: @Composable () -> Unit,
+    emptyMascot: Mascot,
+    emptyText: String,
+    onUnsend: (ChatMessage) -> Unit,
+    onDeleteInbox: (InboxItem) -> Unit,
+    modifier: Modifier = Modifier,
+    bubble: @Composable (TalkItem, () -> Unit) -> Unit,
+    composer: @Composable () -> Unit,
+) {
     var removing by remember { mutableStateOf<TalkItem?>(null) }
     removing?.let { item ->
         val said = item as? TalkItem.Said
         AlertDialog(
             onDismissRequest = { removing = null },
             title = { Text(if (said != null) "收回這則留言？" else "刪除這則互動？") },
-            text = { Text(if (said != null) "會從你們兩人的對話裡刪掉。" else "只會從你的對話裡刪掉，不能復原。") },
+            text = { Text(if (said != null) "會從大家的對話裡刪掉。" else "只會從你的對話裡刪掉，不能復原。") },
             confirmButton = {
                 TextButton(onClick = {
                     removing = null
-                    if (said != null) actions.onUnsend(said.message)
-                    if (item is TalkItem.Got) actions.onDeleteInbox(item.item)
+                    if (said != null) onUnsend(said.message)
+                    if (item is TalkItem.Got) onDeleteInbox(item.item)
                 }) { Text(if (said != null) "收回" else "刪除") }
             },
             dismissButton = { TextButton(onClick = { removing = null }) { Text("取消") } },
@@ -239,7 +301,7 @@ fun FriendTalk(
     }
 
     Column(modifier.fillMaxSize()) {
-        TalkHeader(friend, mascot, today, spark, actions)
+        header()
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (items != null && items.isEmpty()) {
                 Column(
@@ -247,8 +309,8 @@ fun FriendTalk(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Image(painterResource(mascotPortrait(mascot)), contentDescription = null, modifier = Modifier.size(112.dp))
-                    Text("還沒說過話，先打個招呼吧", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Image(painterResource(mascotPortrait(emptyMascot)), contentDescription = null, modifier = Modifier.size(112.dp))
+                    Text(emptyText, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             val newestFirst = remember(items) { items.orEmpty().asReversed() }
@@ -272,13 +334,13 @@ fun FriendTalk(
                                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp),
                             )
                         }
-                        TalkBubble(item, mascot, myMascot, busy, actions) { removing = item }
+                        bubble(item) { removing = item }
                     }
                 }
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Composer(friend, today, hour, text, onText, actions, suggestions, myMascot, busy, sending, sentToday, startWithPanel)
+        composer()
     }
 }
 
@@ -330,7 +392,17 @@ private fun dayLabel(millis: Long): String {
 /** 一則留言或互動：對方的靠左、自己的靠右；互動前面有夥伴的頭像。 */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TalkBubble(item: TalkItem, mascot: Mascot, myMascot: Mascot, busy: Boolean, actions: FriendTalkActions, onLongPress: () -> Unit) {
+internal fun TalkBubble(
+    item: TalkItem,
+    mascot: Mascot,
+    myMascot: Mascot,
+    busy: Boolean,
+    actions: FriendTalkActions,
+    readText: String?,
+    onLongPress: () -> Unit,
+    /** 群組裡才寫是誰說的。 */
+    senderName: String? = null,
+) {
     val colors = MaterialTheme.colorScheme
     val said = (item as? TalkItem.Said)?.message
     val got = item as? TalkItem.Got
@@ -347,6 +419,12 @@ private fun TalkBubble(item: TalkItem, mascot: Mascot, myMascot: Mascot, busy: B
         horizontalAlignment = if (mine) Alignment.End else Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        if (senderName != null && !mine) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FriendAvatar(mascot, size = 28.dp)
+                Text(senderName, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
         if (sticker != null) {
             MascotAnimation(
                 sticker.mascot,
@@ -400,7 +478,7 @@ private fun TalkBubble(item: TalkItem, mascot: Mascot, myMascot: Mascot, busy: B
             }
         }
         Text(
-            clockTime(item.atMillis),
+            listOfNotNull(readText.takeIf { mine }, clockTime(item.atMillis)).joinToString(" · "),
             style = MaterialTheme.typography.labelSmall,
             color = colors.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 4.dp),
@@ -426,10 +504,10 @@ private fun ReplyChip(text: String, enabled: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** 下面的輸入列：平常只有打字和一兩個建議，笑臉打開才是全部互動和貼圖。 */
+/** 下面的輸入列：平常只有打字和一兩個建議，笑臉打開才是全部互動和貼圖。群組（[friend] 是 null）只有貼圖。 */
 @Composable
-private fun Composer(
-    friend: FriendStatus,
+internal fun Composer(
+    friend: FriendStatus?,
     today: Long,
     hour: Int,
     text: String,
@@ -446,12 +524,12 @@ private fun Composer(
     val focus = LocalFocusManager.current
     var panel by rememberSaveable { mutableStateOf(startWithPanel) }
     // null 是貼圖。
-    var group by rememberSaveable { mutableStateOf<FriendActions.Group?>(FriendActions.Group.CHEER) }
+    var group by rememberSaveable { mutableStateOf<FriendActions.Group?>(FriendActions.Group.CHEER.takeIf { friend != null }) }
     Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (panel) {
-            SegmentedSelector(FriendActions.Group.entries.map<FriendActions.Group, Pair<FriendActions.Group?, String>> { it to it.label } + (null to "貼圖"), group, { group = it })
+            if (friend != null) SegmentedSelector(FriendActions.Group.entries.map<FriendActions.Group, Pair<FriendActions.Group?, String>> { it to it.label } + (null to "貼圖"), group, { group = it })
             val picked = group
-            if (picked != null) {
+            if (picked != null && friend != null) {
                 InteractionTiles(picked, friend, today, hour, actions, busy, sentToday) { panel = false }
             } else {
                 EvenGrid(maxColumns = 4) {
@@ -486,7 +564,7 @@ private fun Composer(
                     panel = !panel
                     if (panel) focus.clearFocus()
                 },
-            ) { FitIcon(if (panel) FitIcons.CaretDown else FitIcons.Smiley, description = if (panel) "收起互動和貼圖" else "互動和貼圖") }
+            ) { FitIcon(if (panel) FitIcons.CaretDown else FitIcons.Smiley, description = (if (panel) "收起" else "") + if (friend != null) "互動和貼圖" else "貼圖") }
             BasicTextField(
                 value = text,
                 onValueChange = { onText(it.take(200)) },

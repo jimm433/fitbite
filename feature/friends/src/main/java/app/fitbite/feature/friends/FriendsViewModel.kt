@@ -45,6 +45,7 @@ data class FriendsUiState(
     /** 每位好友的最後一則留言。 */
     val lastMessages: Map<String, ChatMessage> = emptyMap(),
     val sent: List<SentItem> = emptyList(),
+    val groups: List<FriendGroup> = emptyList(),
 )
 
 internal const val SIGNED_IN_MESSAGE = "登入完成"
@@ -93,6 +94,7 @@ class FriendsViewModel(
         )
     }.combine(repo.lastMessages) { state, last -> state.copy(lastMessages = last) }
         .combine(repo.sentHistory) { state, sent -> state.copy(sent = sent) }
+        .combine(repo.groups) { state, groups -> state.copy(groups = groups) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FriendsUiState(loading = available))
 
     fun sentToday(uid: String, type: FriendInteraction) = repo.sentToday(uid, type)
@@ -301,6 +303,22 @@ class FriendsViewModel(
     fun deleteChallenge(c: Challenge) = run("已刪除挑戰") { repo.deleteChallenge(c.id) }
 
     fun leaveChallenge(c: Challenge) = run("已退出挑戰") { repo.leaveChallenge(c.id) }
+
+    /** 建好後把聊天代號交給 [onDone] 打開。群組裡大家看得到名字，所以用對方自己取的名稱，不用暱稱。 */
+    fun createGroup(name: String, friends: List<FriendStatus>, onDone: (String) -> Unit) = runMsg {
+        onDone(repo.createGroup(name, friends.map { it.uid to publicName(it) }))
+        "群組建好了"
+    }
+
+    fun renameGroup(group: FriendGroup, name: String) = run("已更新群組名稱") { repo.renameGroup(group.id, name) }
+
+    fun addToGroup(group: FriendGroup, friend: FriendStatus) =
+        run("${friend.name} 加入群組了") { repo.addToGroup(group.id, friend.uid, publicName(friend)) }
+
+    fun leaveGroup(group: FriendGroup) = run("已退出群組") { repo.leaveGroup(group.id) }
+
+    private suspend fun publicName(friend: FriendStatus): String =
+        repo.friendStatuses.first().firstOrNull { it.uid == friend.uid }?.name ?: "朋友"
 
     fun thank(item: InboxItem) = run(
         if (FriendInteraction.mirrorLabel(item.type) != null) "已回送給 ${item.fromName}" else "已回謝 ${item.fromName}",
