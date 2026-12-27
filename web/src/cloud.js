@@ -6,7 +6,7 @@ import {
   getFirestore, connectFirestoreEmulator, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, onSnapshot,
   query, where, orderBy, limit, writeBatch, serverTimestamp, deleteField, arrayUnion, arrayRemove,
 } from 'firebase/firestore'
-import { FIREBASE } from './config.js'
+import { FIREBASE, PUSH_URL } from './config.js'
 import { epochDay, petLevel, streak, waterGoal, MAIN_MEALS, MASCOTS } from './domain.js'
 import { get, set, flag } from './store.js'
 import { sparkOf } from './spark.js'
@@ -62,7 +62,7 @@ onAuthStateChanged(auth, (user) => {
   flag.set('signedIn', user ? true : null)
   state = EMPTY
   update({ ready: true, uid: user?.uid ?? null })
-  if (user) listen(user)
+  if (user) { listen(user); refreshPush() }
 })
 
 function listen(user) {
@@ -156,7 +156,49 @@ let confirmedAt = 0
 export const justConfirmed = () => Date.now() - confirmedAt < 4 * 60_000
 /** 接下來的 Google 登入是為了確認身分，不是換帳號。 */
 export const startConfirming = () => flag.set('confirming', me().uid)
-export const signOut = () => authSignOut(auth)
+export async function signOut() {
+  await turnOffPush().catch(() => {})
+  await authSignOut(auth)
+}
+
+// ---- 即時通知 ----
+export const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+const pushOff = () => flag.get('pushOff') === true
+export const pushOn = () => canPush && Notification.permission === 'granted' && !pushOff()
+const pushDoc = () => {
+  if (!flag.get('device')) flag.set('device', crypto.randomUUID())
+  return doc(db, 'users', me().uid, 'push', flag.get('device'))
+}
+/** 拿這支手機的通知代碼，存到自己的雲端資料。 */
+async function savePush() {
+  if (__EMULATOR__) return setDoc(pushDoc(), { token: 'emulator', at: serverTimestamp() })
+  const { getMessaging, getToken } = await import('firebase/messaging')
+  const token = await getToken(getMessaging(app), { serviceWorkerRegistration: await navigator.serviceWorker.ready })
+  await setDoc(pushDoc(), { token, at: serverTimestamp() })
+}
+/** 要從按鈕呼叫，iPhone 才會跳出詢問。 */
+export async function turnOnPush() {
+  if ((await Notification.requestPermission()) !== 'granted') fail('通知沒有打開，可以到手機的設定裡打開 FitBite 的通知')
+  flag.set('pushOff', null)
+  await savePush()
+  update({})
+}
+export async function turnOffPush() {
+  if (!pushOn()) return
+  flag.set('pushOff', true)
+  update({})
+  await deleteDoc(pushDoc())
+}
+/** 代碼偶爾會換，打開時更新一次。 */
+function refreshPush() { if (pushOn()) savePush().catch(() => {}) }
+
+/** 請小程式通知對方。沒通知到不影響訊息，對方打開還是看得到。 */
+async function ring(chat, id, inbox = false) {
+  try {
+    const token = await me().getIdToken()
+    await fetch(PUSH_URL, { method: 'POST', mode: 'no-cors', keepalive: true, body: JSON.stringify({ token, chat, id, inbox }) })
+  } catch { /* 網路斷了就算了 */ }
+}
 
 const CODE_CHARS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
 const newCode = () => {
@@ -340,9 +382,10 @@ export async function send(friendUid, type, extra = {}) {
   const { uid } = me()
   if (sentToday(friendUid, type)) fail('今天已經送過了，明天再來')
   const fromName = state.account?.name ?? (await ensureAccount())
-  await addDoc(collection(db, 'users', friendUid, 'inbox'), {
+  const { id } = await addDoc(collection(db, 'users', friendUid, 'inbox'), {
     from: uid, fromName, fromMascot: get('pet').mascot, type, createdAt: serverTimestamp(), read: false, ...extra,
   })
+  ring(friendUid, id, true)
   const today = epochDay()
   const log = Object.entries(flag.get(sentKey(uid)) ?? {}).filter(([, d]) => d === today)
   flag.set(sentKey(uid), { ...Object.fromEntries(log), [`${friendUid}/${type}`]: today })
@@ -379,7 +422,9 @@ export function watchMessages(chat, f, onError) {
 export async function sendMessage(chat, text) {
   const { uid } = me()
   const clean = text.trim().slice(0, 200)
-  if (clean) await addDoc(messagesOf(chat), { from: uid, text: clean, createdAt: serverTimestamp() })
+  if (!clean) return
+  const { id } = await addDoc(messagesOf(chat), { from: uid, text: clean, createdAt: serverTimestamp() })
+  ring(chat, id)
 }
 export const deleteMessage = (chat, id) => deleteDoc(doc(messagesOf(chat), id))
 
@@ -457,6 +502,7 @@ export async function deleteCloudData() {
       await leaveGroup(groupChat(g.id))
     }
     for (const m of (await getDocs(collection(db, 'users', uid, 'inbox'))).docs) await deleteDoc(m.ref)
+    for (const d of (await getDocs(collection(db, 'users', uid, 'push'))).docs) await deleteDoc(d.ref)
     const code = (await getDoc(users(uid))).data()?.friendCode
     if (code) await deleteDoc(doc(db, 'friendCodes', code))
     await deleteDoc(users(uid))

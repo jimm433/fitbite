@@ -38,7 +38,12 @@ object FriendStatusPublisher {
         // 登入就排背景檢查好友互動，登出就取消。
         scope.launch {
             repo.user.map { it != null }.distinctUntilChanged().collect { signedIn ->
-                if (signedIn) FriendInboxWorker.schedule(context) else FriendInboxWorker.cancel(context)
+                if (signedIn) {
+                    FriendInboxWorker.schedule(context)
+                    repo.refreshPushToken()
+                } else {
+                    FriendInboxWorker.cancel(context)
+                }
             }
         }
         scope.launch {

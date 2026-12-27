@@ -20,6 +20,16 @@ service cloud.firestore {
         && shortText(request.resource.data.get('answer', ''), 300);
       allow delete: if signedIn() && uid == me();
 
+      // 我的裝置收通知用的代碼，只有自己碰得到；通知小程式用擁有者的權限讀。
+      match /push/{device} {
+        allow read, delete: if signedIn() && uid == me();
+        allow create, update: if signedIn() && uid == me()
+          && device.size() <= 64
+          && request.resource.data.keys().hasOnly(['token', 'at'])
+          && request.resource.data.at == request.time
+          && shortText(request.resource.data.token, 1000);
+      }
+
       // 好友送來的互動（加油、戳一下、喝水提醒…）
       match /inbox/{msgId} {
         allow read, delete: if signedIn() && uid == me();

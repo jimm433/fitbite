@@ -39,6 +39,7 @@ import org.json.JSONObject
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.time.LocalDate
 import java.time.MonthDay
@@ -150,8 +151,10 @@ class FriendsRepository private constructor(private val context: Context) {
     private val db: FirebaseFirestore? get() = if (available) FirebaseFirestore.getInstance() else null
     private val sentLog = context.getSharedPreferences("friends_sent", Context.MODE_PRIVATE)
 
-    /** 兩週內從這支手機送出的互動，依登入的帳號分開存。 */
+    private val ringing = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+    private val devicePrefs = context.getSharedPreferences("friends_device", Context.MODE_PRIVATE)
     private val seenLog = context.getSharedPreferences("friends_seen", Context.MODE_PRIVATE)
+    /** 兩週內從這支手機送出的互動，依登入的帳號分開存。 */
     private val sentHistoryPrefs = context.getSharedPreferences("friends_sent_history", Context.MODE_PRIVATE)
     private val sentHistoryVersion = MutableStateFlow(0)
     /** 暫停分享期間，生日先收在手機裡（uid → 月-日），恢復分享時再放回去。 */
@@ -170,6 +173,62 @@ class FriendsRepository private constructor(private val context: Context) {
         val a = auth ?: throw FriendError("好友功能尚未開通")
         a.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
         ensureAccount()
+    }
+
+    /** 登入後拿這支手機的通知代碼。沒有 Google Play 服務的手機拿不到，就只靠定時檢查。 */
+    suspend fun refreshPushToken() {
+        if (!available) return
+        val token = try {
+            com.google.firebase.messaging.FirebaseMessaging.getInstance().token.await()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return
+        }
+        savePushToken(token)
+    }
+
+    /** 存到自己的雲端資料，通知小程式才知道要叫醒哪支手機。 */
+    suspend fun savePushToken(token: String) {
+        val u = auth?.currentUser ?: return
+        val device = devicePrefs.getString("id", null)
+            ?: java.util.UUID.randomUUID().toString().also { devicePrefs.edit().putString("id", it).apply() }
+        try {
+            db!!.collection("users").document(u.uid).collection("push").document(device)
+                .set(mapOf("token" to token, "at" to FieldValue.serverTimestamp())).await()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // 下次打開 App 再存。
+        }
+    }
+
+    /** 請通知小程式（push/Code.js）叫醒對方。沒叫到不影響訊息，對方晚點還是會收到。 */
+    private fun ring(chatId: String, id: String, inbox: Boolean = false) {
+        val u = auth?.currentUser ?: return
+        ringing.launch {
+            try {
+                val token = u.getIdToken(false).await().token ?: return@launch
+                val body = org.json.JSONObject(mapOf("token" to token, "chat" to chatId, "id" to id, "inbox" to inbox))
+                val link = java.net.URL(PUSH_URL).openConnection() as java.net.HttpURLConnection
+                try {
+                    link.requestMethod = "POST"
+                    link.connectTimeout = 15_000
+                    link.readTimeout = 30_000
+                    // 小程式跑完會轉到結果頁，不用看。
+                    link.instanceFollowRedirects = false
+                    link.doOutput = true
+                    link.outputStream.use { it.write(body.toString().toByteArray()) }
+                    link.responseCode
+                } finally {
+                    link.disconnect()
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // 網路斷了：對方的定時檢查會補上。
+            }
+        }
     }
 
     fun signOut() {
@@ -200,7 +259,9 @@ class FriendsRepository private constructor(private val context: Context) {
             g.reference.collection("messages").whereEqualTo("from", u.uid).get().await().documents.forEach { it.reference.delete().await() }
             leaveGroup(FriendGroup.chatId(g.id))
         }
-        me.collection("inbox").get().await().documents.forEach { it.reference.delete().await() }
+        listOf("inbox", "push").forEach { name ->
+            me.collection(name).get().await().documents.forEach { it.reference.delete().await() }
+        }
         me.get().await().getString("friendCode")?.let { store.collection("friendCodes").document(it).delete().await() }
         me.delete().await()
         hiddenBirthday.edit().remove(u.uid).apply()
@@ -608,7 +669,7 @@ class FriendsRepository private constructor(private val context: Context) {
         val u = auth?.currentUser ?: throw FriendError("請先登入")
         if (sentToday(friendUid, type)) throw FriendError("今天已經送過了，明天再來")
         val myName = ensureAccount().name
-        db!!.collection("users").document(friendUid).collection("inbox").add(
+        val sent = db!!.collection("users").document(friendUid).collection("inbox").add(
             mapOf(
                 "from" to u.uid,
                 "fromName" to myName,
@@ -618,6 +679,7 @@ class FriendsRepository private constructor(private val context: Context) {
                 "read" to false,
             ) + extra,
         ).await()
+        ring(friendUid, sent.id, inbox = true)
         sentLog.edit().putLong("$friendUid/${type.name}", LocalDate.now().toEpochDay()).apply()
         addSentHistory(u.uid, SentItem(friendUid, type, System.currentTimeMillis(), extra["food"] as? String, extra["snack"] as? String))
         SocialStats.recordSent(context, type.name)
@@ -950,9 +1012,10 @@ class FriendsRepository private constructor(private val context: Context) {
         val u = auth?.currentUser ?: throw FriendError("請先登入")
         val clean = text.trim().take(200)
         if (clean.isEmpty()) return
-        chatRef(u.uid, chatId).collection("messages").add(
+        val sent = chatRef(u.uid, chatId).collection("messages").add(
             mapOf("from" to u.uid, "text" to clean, "createdAt" to FieldValue.serverTimestamp()),
         ).await()
+        ring(chatId, sent.id)
         if (!FriendGroup.isGroup(chatId)) SparkDays.record(context, chatId, sent = setOf(LocalDate.now().toEpochDay()))
     }
 
@@ -1036,6 +1099,9 @@ class FriendsRepository private constructor(private val context: Context) {
     companion object {
         /** Firestore 一批最多幾個寫入。 */
         private const val BATCH = 500
+
+        /** 即時通知的小程式（push/Code.js）。 */
+        private const val PUSH_URL = "https://script.google.com/macros/s/AKfycbwBzjGxP24qnLJnqwxzX2EfCsiB_WKexIGcVSbAaTZ1GzWEIgEEAT9aX-HcFknE24q7/exec"
 
         private const val SENT_HISTORY_MILLIS = 14L * 86_400_000
         private const val SENT_HISTORY_MAX = 100

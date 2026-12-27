@@ -12,6 +12,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.content.pm.PackageManager
 import kotlinx.coroutines.flow.first
 import androidx.core.app.NotificationCompat
@@ -20,14 +21,19 @@ import androidx.core.content.ContextCompat
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import java.util.concurrent.TimeUnit
 
 /**
- * 免費方案沒有推播伺服器，改由背景每 15 分鐘看一次有沒有新的好友互動，有就跳通知。
+ * 檢查有沒有新的好友互動和留言，有就跳通知。
+ * 平常由即時通知叫醒（[PushService]）；另外每 15 分鐘看一次，即時通知沒送到時也不會漏。
  */
 class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
@@ -80,11 +86,16 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
                 emptyList()
             }
             if (messages.isNotEmpty()) {
-                val audible = messages.filter { it.fromUid !in muted }
+                // 靜音的，和已經在對話裡看到的，都不跳。
+                val audible = messages.filter {
+                    it.fromUid !in muted && it.message.createdAtMillis > ChatReadState.readAt(applicationContext, it.fromUid)
+                }
                 if (audible.isNotEmpty()) notifyMessages(applicationContext, audible.map { it.copy(fromName = nick.display(it.fromUid, it.fromName)) })
                 prefs.edit().putLong(KEY_LAST_MSG, messages.maxOf { it.message.createdAtMillis }).apply()
             }
         }
+        // 即時通知只急著看留言和互動，其他等定時檢查。
+        if (inputData.getBoolean(KEY_NOW, false)) return Result.success()
         notifyMorningCalls(repo, prefs)
         notifyFinishedChallenges(repo, prefs)
         notifyFriendMilestones(repo, prefs)
@@ -898,6 +909,9 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val KEY_BIRTHDAYS = "birthdays"
         private const val KEY_REQUESTS = "friend_requests"
         private const val NOTIFICATION_ID = 4100
+        private const val WORK_NOW = "friend_inbox_now"
+        private const val KEY_NOW = "now"
+        private const val MESSAGE_CHANNEL_ID = "friend_messages"
 
         fun schedule(context: Context) {
             val request = PeriodicWorkRequestBuilder<FriendInboxWorker>(15, TimeUnit.MINUTES)
@@ -905,6 +919,16 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
                 .build()
             WorkManager.getInstance(context)
                 .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+        }
+
+        /** 即時通知來了，馬上檢查。前一次還在跑就接在後面，才不會漏掉剛到的。 */
+        fun checkNow(context: Context) {
+            val request = OneTimeWorkRequestBuilder<FriendInboxWorker>()
+                .setInputData(workDataOf(KEY_NOW to true))
+                // Android 11 以前的加急工作要掛常駐通知，不值得；一般工作通常也會馬上跑。
+                .apply { if (Build.VERSION.SDK_INT >= 31) setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST) }
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(WORK_NOW, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
         }
 
         fun cancel(context: Context) {
@@ -1074,9 +1098,16 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
                 return
             }
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
+            // 留言像聊天軟體一樣從上面跳出來，其他安靜一點。
+            val channel = if (id == MESSAGE_NOTIFICATION_ID) MESSAGE_CHANNEL_ID else CHANNEL_ID
+            manager.createNotificationChannel(
+                NotificationChannel(MESSAGE_CHANNEL_ID, "好友訊息", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "朋友或群組傳訊息時通知你"
+                },
+            )
             manager.createNotificationChannel(
                 NotificationChannel(CHANNEL_ID, "好友互動", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "朋友加油、提醒喝水或留言時通知你"
+                    description = "朋友加油、提醒喝水時通知你"
                 },
             )
             val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
@@ -1087,7 +1118,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             val content = launch?.let {
                 PendingIntent.getActivity(context, requestCode, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             }
-            val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            val notification = NotificationCompat.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_stat_friends)
                 .setContentTitle(title)
                 .setContentText(text)

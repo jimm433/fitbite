@@ -91,6 +91,7 @@ function App() {
 const invite = new URLSearchParams(location.search).get('add')
 if (/^[A-Za-z0-9]{6}$/.test(invite ?? '')) flag.set('invite', invite.toUpperCase())
 const signIn = takeSignInResult()
+const fromPush = new URLSearchParams(location.search).get('chat')
 if (location.search) history.replaceState(null, '', location.pathname)
 history.replaceState({ depth: 0 }, '')
 
@@ -108,4 +109,12 @@ if (signIn) {
 // 紀錄有變動時，同步好友看得到的狀態。
 if (cloudReady) subscribe(() => { if (flag.get('signedIn')) loadCloud().then((c) => c.publishSoon(), () => {}) })
 if (__EMULATOR__) window.fitbiteTestSignIn = (idToken) => loadCloud().then((c) => c.signIn({ idToken }))
+// 點通知進來，直接打開那段對話。
+function openChat(chat) {
+  goTab('friends')
+  // 等關頁面的上一頁動作做完，再打開對話。
+  setTimeout(() => (chat.startsWith('g:') ? open('group', { id: chat }) : open('friend', { uid: chat })), 150)
+}
+if (fromPush) openChat(fromPush)
+navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.chat) openChat(e.data.chat) })
 if ('serviceWorker' in navigator && !__EMULATOR__) navigator.serviceWorker.register('sw.js').catch(() => {})
