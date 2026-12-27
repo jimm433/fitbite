@@ -486,7 +486,7 @@ function PushCard() {
   // iPhone 要從主畫面打開才能收通知。
   if (isIos && !isInstalled) return <div class="card banner"><span><b>想收到訊息通知？</b><small>先把 FitBite 加到主畫面，再從那個圖示打開。</small></span><span class="row2">{later}<button class="btn small" onClick={() => open('install')}>看做法</button></span></div>
   if (!cloud.canPush) return null
-  return <div class="card banner"><span><b>開啟通知</b><small>好友傳訊息或跟你互動時，馬上通知你。</small></span><span class="row2">{later}<button class="btn small" disabled={busy} onClick={() => run(() => cloud.turnOnPush(), '通知開好了')}>開啟通知</button></span></div>
+  return <div class="card banner"><span><b>朋友傳訊息時通知你</b><small>有新訊息或互動，馬上跳通知。</small></span><span class="row2">{later}<button class="btn small" disabled={busy} onClick={() => run(() => cloud.turnOnPush(), '通知開好了')}>開啟通知</button></span></div>
 }
 
 /** 對方的資料和不常用的設定。 */
