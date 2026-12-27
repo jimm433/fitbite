@@ -291,10 +291,59 @@ for r in sorted(seven, key=lambda r: SEVEN_HOT.index(r["品名"]) if r["品名"]
     add("7-ELEVEN", group, name, unit=r["單位"] or ("支" if group == "霜淇淋" or re.search("熱狗(?!堡)|香腸$", name) else "個" if group in ("飯糰", "三明治") else "份"),
         kcal=kcal, tags=tags, **estimate(name, kcal))
 
+# ---- 超商現做飲料：官方只有熱量、糖量、咖啡因，三大營養素留白 ----
+MILKY = re.compile("奶|乳|拿鐵|瑪奇朵|馥芮白|卡布奇諾|歐蕾|可可|巧克力|摩卡|布丁|冰淇淋|西米露|珍珠拿鐵")
+# 可以選甜度的純茶。官方只標全糖；純茶本身幾乎沒有熱量（全家的無糖茶標 0），所以半糖算一半、無糖算 0。
+PLAIN_TEA = {"梔子花青茶", "琥珀小葉紅茶"}
+
+
+def cup_alias(size, temp, name):
+    """大家會打的「大杯冰拿鐵」「冰拿鐵」。"""
+    short = name.removeprefix("經典")
+    return [f"{temp}{short}", f"{size}杯{temp}{short}"] if size and temp else [f"{size}杯{short}"] if size else []
+
+
+def add_drink(brand, group, r, series=()):
+    name, size, temp = r["品名"].replace("(", "（").replace(")", "）"), r["杯型"], r["冰熱"]
+    base = re.sub("(美式|拿鐵|摩卡)咖啡", r"\1", name)
+    if temp == "冰" and not base.startswith("冰淇淋"):
+        base = base.removeprefix("冰")
+    extra = base.startswith("加") or "剉冰" in base
+    full = (f"{size}{temp}{base}" if temp else f"{size}杯{base}" if size else base)
+    alias = [*cup_alias(size, temp, base.split("（")[0]), *series]
+    tags = ["奶"] if MILKY.search(name) and not re.search("燕麥奶(?!拿鐵|青茶|茶)", name) else []
+    if "開心果" in name or "榛果" in name:
+        tags.append("堅果")
+    kcal, sugar = num(r["熱量"]), num(r["糖"])
+    add(brand, group, full, unit="份" if extra else "杯", alias=",".join(alias), kcal=kcal, sugar=sugar, tags=tags)
+    if group == "現萃茶" and base in PLAIN_TEA:
+        for sweet, part in (("半糖", 0.5), ("無糖", 0)):
+            add(brand, group, f"{full}（{sweet}，估算）", unit="杯", alias=",".join(alias), kcal=kcal * part, sugar=sugar * part)
+
+
+SERIES = {"CITY CAFE": ["CITY CAFE"], "精品咖啡": ["CITY PRIMA"], "珍珠冰沙": ["CITY PEARL"], "現萃茶": ["CITY TEA"], "不可思議": ["不可思議咖啡"]}
+SEVEN_FIRST = ["美式咖啡", "拿鐵咖啡", "特選美式咖啡", "特選拿鐵咖啡", "濃萃美式咖啡", "濃萃拿鐵咖啡", "厚乳拿鐵", "燕麥拿鐵", "卡布奇諾",
+               "珍珠奶茶", "黑糖珍珠撞奶", "梔子花青茶", "琥珀小葉紅茶", "梔子花奶青", "琥珀小葉奶茶"]
+for r in sorted(read("seven_drinks.csv"), key=lambda r: SEVEN_FIRST.index(r["品名"]) if r["品名"] in SEVEN_FIRST else 99):
+    add_drink("7-ELEVEN", r["分組"], r, SERIES[r["分組"]])
+for r in read("familymart_drinks.csv"):
+    r["品名"] = {"經典拿鐵": "拿鐵"}.get(r["品名"], r["品名"])
+    add_drink("全家", "咖啡飲料", r)
+for r in read("hilife.csv"):
+    coffee = re.search("美式|拿鐵|卡布奇諾|摩卡|濃縮", r["品名"]) and "茶" not in r["品名"]
+    add_drink("萊爾富", "咖啡" if coffee else "茶飲冰沙", r, ["Hi Cafe"])
+# 全家官網的品名是「大冰拿鐵」，補上「大杯冰拿鐵」這種打法。
+for r in rows:
+    m = re.fullmatch("全家 (特大|大|中|小)(冰|熱)(.+)", r["name_zh"])
+    if m and not r["alias"]:
+        r["alias"] = ",".join(cup_alias(*m.groups()))
+
 # ---- 排序：每個品牌的分組照人常點的順序，組內維持原本順序 ----
 ORDER = [
-    "7-ELEVEN・飯糰", "7-ELEVEN・熱狗關東煮", "7-ELEVEN・便當麵食", "7-ELEVEN・三明治", "7-ELEVEN・麵包甜點", "7-ELEVEN・小食沙拉", "7-ELEVEN・霜淇淋",
+    "7-ELEVEN・飯糰", "7-ELEVEN・熱狗關東煮", "7-ELEVEN・CITY CAFE", "7-ELEVEN・現萃茶", "7-ELEVEN・珍珠冰沙", "7-ELEVEN・便當麵食", "7-ELEVEN・三明治", "7-ELEVEN・麵包甜點", "7-ELEVEN・小食沙拉", "7-ELEVEN・霜淇淋",
+    "7-ELEVEN・精品咖啡", "7-ELEVEN・不可思議",
     "全家・飯糰壽司", "全家・炸物熱狗", "全家・便當麵食", "全家・三明治", "全家・麵包", "全家・咖啡飲料", "全家・關東煮小菜", "全家・沙拉水果", "全家・甜點",
+    "萊爾富・咖啡", "萊爾富・茶飲冰沙",
     "麥當勞・漢堡", "麥當勞・炸雞薯條", "麥當勞・飲料", "麥當勞・早餐", "麥當勞・點心沙拉",
     "肯德基・炸雞", "肯德基・漢堡飯類", "肯德基・點心", "肯德基・早餐", "肯德基・飲料",
     "摩斯漢堡・漢堡", "摩斯漢堡・米漢堡", "摩斯漢堡・點心", "摩斯漢堡・早餐", "摩斯漢堡・飲料",

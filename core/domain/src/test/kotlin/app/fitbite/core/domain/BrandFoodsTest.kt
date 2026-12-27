@@ -76,6 +76,20 @@ class BrandFoodsTest {
         assertTrue(search("麥噹噹 雞塊").all { it.startsWith("麥當勞 ") })
     }
 
+    /** 現做飲料分杯型、冰熱，常見的打法都要找得到。 */
+    @Test fun storeDrinksAreFound() {
+        assertEquals("7-ELEVEN 大冰拿鐵", search("711大杯冰拿鐵").first())
+        assertEquals("7-ELEVEN 大冰拿鐵", search("711 大冰拿鐵").first())
+        assertTrue(search("citycafe拿鐵").first().startsWith("7-ELEVEN "))
+        assertTrue(search("city cafe 美式").first().endsWith("美式"))
+        assertEquals("全家 大冰拿鐵", search("全家大杯冰拿鐵").first())
+        assertEquals("萊爾富 中熱美式", search("萊爾富 中杯熱美式").first())
+        assertTrue(search("711珍奶").first().endsWith("珍珠奶茶"))
+        assertEquals(254, Portion.kcalPerServing(foods.first { it.nameZh == "7-ELEVEN 大熱拿鐵" }))
+        assertTrue(FoodTag.MILK in tags("7-ELEVEN 大熱拿鐵"))
+        assertFalse(FoodTag.PORK in tags("7-ELEVEN 大熱這不是豬血糕 芝麻風味奶茶"))
+    }
+
     @Test fun brandWordsAreSplitOnlyWhenTheyAreBrands() {
         assertEquals(listOf("全家福"), FoodSearchTerms.expand("全家福").map { it.first() })
         assertEquals(listOf("mosaic"), FoodSearchTerms.expand("mosaic").map { it.first() })
