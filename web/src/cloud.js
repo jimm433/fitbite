@@ -31,7 +31,7 @@ const me = () => auth.currentUser ?? fail('請先登入')
 const pairId = (a, b) => (a < b ? `${a}_${b}` : `${b}_${a}`)
 
 // ---- 畫面看的狀態 ----
-const EMPTY = { ready: false, uid: null, account: null, friends: [], incoming: [], outgoing: [], inbox: [], challenges: [], last: {}, error: null }
+const EMPTY = { ready: false, uid: null, account: null, friends: [], incoming: [], outgoing: [], inbox: [], challenges: [], groups: [], last: {}, error: null }
 let state = EMPTY
 const watchers = new Set()
 const update = (patch) => { state = { ...state, ...patch }; watchers.forEach((f) => f(state)) }
@@ -40,7 +40,8 @@ export function watch(f) { watchers.add(f); f(state); return () => watchers.dele
 
 let stops = []
 const friendStops = new Map()
-const stopAll = () => { [...stops, ...friendStops.values()].forEach((f) => f()); stops = []; friendStops.clear() }
+const groupStops = new Map()
+const stopAll = () => { [...stops, ...friendStops.values(), ...groupStops.values()].forEach((f) => f()); stops = []; friendStops.clear(); groupStops.clear() }
 
 // ---- 看過哪些聊天，只記在這支手機 ----
 const readKey = (uid) => `chatRead.${state.uid}.${uid}`
@@ -112,6 +113,17 @@ function listen(user) {
         .filter((m) => m.type !== 'MORNING' || m.wakeDay == null || m.wakeDay < today || (m.wakeDay === today && hour >= 7)),
     })
   })
+  // 群組；剛建立、雲端還沒存好的先不列，留言才讀得到。
+  stops.push(onSnapshot(query(collection(db, 'groups'), where('memberUids', 'array-contains', uid)), (s) => {
+    const groups = s.docs.filter((d) => d.data().createdAt).map((d) => ({ id: groupChat(d.id), name: d.data().name, members: d.data().memberUids, names: d.data().names ?? {} }))
+    const ids = new Set(groups.map((g) => g.id))
+    for (const [id, stop] of groupStops) if (!ids.has(id)) { stop(); groupStops.delete(id); const { [id]: gone, ...last } = state.last; update({ last }) }
+    for (const id of ids) {
+      if (groupStops.has(id)) continue
+      groupStops.set(id, onSnapshot(query(messagesOf(id), orderBy('createdAt', 'desc'), limit(1)), (q) => update({ last: { ...state.last, [id]: q.docs.map((d) => readMessage(d, uid))[0] } }), () => {}))
+    }
+    update({ groups })
+  }, () => {}))
   let known = ''
   watchQuery(query(collection(db, 'challenges'), where('memberUids', 'array-contains', uid)), (s) => {
     const challenges = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => b.startDay - a.startDay)
@@ -279,22 +291,24 @@ export async function unfriend(friendUid) {
     if (owner === friendUid) await leaveChallenge(c.id)
     else if (owner === uid) await (memberUids.length > 2 ? dropMember(c.id, friendUid) : deleteDoc(c.ref))
   }
-  await dropFriendship(doc(db, 'friendships', pairId(uid, friendUid)), uid)
+  await dropChat(doc(db, 'friendships', pairId(uid, friendUid)), uid)
 }
-/** 對方的留言只能和好友關係在同一批刪掉；一批放不下時，先刪自己的。 */
-async function dropFriendship(ref, uid) {
+/** 刪掉整段聊天（好友關係或只剩自己的群組）。別人的留言只能和它在同一批刪掉；一批放不下時，先刪自己的。 */
+async function dropChat(ref, uid) {
   let messages = (await getDocs(query(collection(ref, 'messages'), orderBy('createdAt', 'desc')))).docs
-  if (messages.length >= BATCH) {
+  const reads = (await getDocs(collection(ref, 'reads'))).docs
+  const room = BATCH - 1 - reads.length
+  if (messages.length > room) {
     const mine = messages.filter((m) => m.data().from === uid)
     for (let i = 0; i < mine.length; i += BATCH) {
       const part = writeBatch(db)
       mine.slice(i, i + BATCH).forEach((m) => part.delete(m.ref))
       await part.commit()
     }
-    messages = messages.filter((m) => m.data().from !== uid).slice(0, BATCH - 1)
+    messages = messages.filter((m) => m.data().from !== uid).slice(0, room)
   }
   const batch = writeBatch(db)
-  messages.forEach((m) => batch.delete(m.ref))
+  ;[...messages, ...reads].forEach((m) => batch.delete(m.ref))
   batch.delete(ref)
   await batch.commit()
 }
@@ -348,22 +362,65 @@ export async function markInboxRead(which = () => true) {
 }
 
 // ---- 聊天 ----
-const messagesOf = (friendUid) => collection(db, 'friendships', pairId(me().uid, friendUid), 'messages')
+// 聊天的代號：好友是對方的 uid，群組是「g:」加群組 id。
+const groupChat = (id) => `g:${id}`
+const isGroup = (chat) => chat.startsWith('g:')
+const chatDoc = (chat) => (isGroup(chat) ? doc(db, 'groups', chat.slice(2)) : doc(db, 'friendships', pairId(me().uid, chat)))
+const messagesOf = (chat) => collection(chatDoc(chat), 'messages')
 const readMessage = (d, uid) => {
   const m = d.data({ serverTimestamps: 'estimate' })
-  return { id: d.id, mine: m.from === uid, text: m.text, at: m.createdAt?.toDate() ?? new Date() }
+  return { id: d.id, from: m.from, mine: m.from === uid, text: m.text, at: m.createdAt?.toDate() ?? new Date() }
 }
-export function watchMessages(friendUid, f, onError) {
+export function watchMessages(chat, f, onError) {
   const { uid } = me()
-  const q = query(messagesOf(friendUid), orderBy('createdAt', 'desc'), limit(50))
-  return onSnapshot(q, (s) => { const list = s.docs.map((d) => readMessage(d, uid)).reverse(); noteMessages(uid, friendUid, list); f(list) }, (e) => onError(explain(e)))
+  const q = query(messagesOf(chat), orderBy('createdAt', 'desc'), limit(50))
+  return onSnapshot(q, (s) => { const list = s.docs.map((d) => readMessage(d, uid)).reverse(); if (!isGroup(chat)) noteMessages(uid, chat, list); f(list) }, (e) => onError(explain(e)))
 }
-export async function sendMessage(friendUid, text) {
+export async function sendMessage(chat, text) {
   const { uid } = me()
   const clean = text.trim().slice(0, 200)
-  if (clean) await addDoc(messagesOf(friendUid), { from: uid, text: clean, createdAt: serverTimestamp() })
+  if (clean) await addDoc(messagesOf(chat), { from: uid, text: clean, createdAt: serverTimestamp() })
 }
-export const deleteMessage = (friendUid, id) => deleteDoc(doc(db, 'friendships', pairId(me().uid, friendUid), 'messages', id))
+export const deleteMessage = (chat, id) => deleteDoc(doc(messagesOf(chat), id))
+
+// ---- 已讀：每個人在聊天底下記自己最後看到什麼時候 ----
+/** 其他人看到什麼時候：{ uid: 毫秒 }。 */
+export function watchReads(chat, f) {
+  const { uid } = me()
+  return onSnapshot(collection(chatDoc(chat), 'reads'), (s) => f(Object.fromEntries(s.docs.filter((d) => d.id !== uid).map((d) => [d.id, d.data().at?.toMillis() ?? 0]))), () => {})
+}
+/** 告訴對方我看到 [at] 這則了；同一則只記一次。暫停分享時不記。 */
+export async function markSeen(chat, at) {
+  const { uid } = me()
+  const key = `seen.${uid}.${chat}`
+  if (!at || at <= (flag.get(key) ?? 0) || state.account?.paused) return
+  flag.set(key, at)
+  await setDoc(doc(chatDoc(chat), 'reads', uid), { at: serverTimestamp() }).catch(() => flag.set(key, null))
+}
+
+// ---- 群組 ----
+export const GROUP_MAX = 10
+export async function createGroup(name, friends) {
+  const { uid } = me()
+  if (!friends.length) fail('至少選一位好友')
+  const mine = state.account?.name ?? (await ensureAccount())
+  const ref = await addDoc(collection(db, 'groups'), {
+    name: name.trim().slice(0, 20) || [mine, ...friends.map((f) => f.name)].join('、').slice(0, 20),
+    memberUids: [uid, ...friends.map((f) => f.uid)], names: { [uid]: mine, ...Object.fromEntries(friends.map((f) => [f.uid, f.name])) }, createdAt: serverTimestamp(),
+  })
+  return groupChat(ref.id)
+}
+export const renameGroup = (chat, name) => updateDoc(chatDoc(chat), { name: name.trim().slice(0, 20) || fail('名稱不能空白') })
+export const addToGroup = (chat, friend) => updateDoc(chatDoc(chat), { memberUids: arrayUnion(friend.uid), [`names.${friend.uid}`]: friend.name })
+/** 退出群組；最後一個人離開時整段聊天一起刪掉。 */
+export async function leaveGroup(chat) {
+  const { uid } = me()
+  const ref = chatDoc(chat)
+  const data = (await getDoc(ref)).data()
+  if (data.memberUids.length === 1) return dropChat(ref, uid)
+  await deleteDoc(doc(ref, 'reads', uid))
+  await updateDoc(ref, { memberUids: arrayRemove(uid), [`names.${uid}`]: deleteField() })
+}
 
 // ---- 挑戰 ----
 export async function createChallenge(type, days, friends) {
@@ -392,9 +449,13 @@ export async function deleteCloudData() {
   stopAll()
   try {
     const links = await getDocs(query(collection(db, 'friendships'), where('members', 'array-contains', uid)))
-    for (const f of links.docs) await (f.data().status === 'accepted' ? dropFriendship(f.ref, uid) : deleteDoc(f.ref))
+    for (const f of links.docs) await (f.data().status === 'accepted' ? dropChat(f.ref, uid) : deleteDoc(f.ref))
     const challenges = await getDocs(query(collection(db, 'challenges'), where('memberUids', 'array-contains', uid)))
     for (const c of challenges.docs) await (c.data().owner === uid ? deleteDoc(c.ref) : leaveChallenge(c.id))
+    for (const g of (await getDocs(query(collection(db, 'groups'), where('memberUids', 'array-contains', uid)))).docs) {
+      for (const m of (await getDocs(query(collection(g.ref, 'messages'), where('from', '==', uid)))).docs) await deleteDoc(m.ref)
+      await leaveGroup(groupChat(g.id))
+    }
     for (const m of (await getDocs(collection(db, 'users', uid, 'inbox'))).docs) await deleteDoc(m.ref)
     const code = (await getDoc(users(uid))).data()?.friendCode
     if (code) await deleteDoc(doc(db, 'friendCodes', code))

@@ -117,7 +117,25 @@ data class InboxItem(
         }
 }
 
-data class ChatMessage(val id: String, val mine: Boolean, val text: String, val createdAtMillis: Long)
+/** [from] 是說話的人的 uid，群組裡用來顯示名字。 */
+data class ChatMessage(val id: String, val mine: Boolean, val text: String, val createdAtMillis: Long, val from: String = "")
+
+/** 群組聊天。[id] 是聊天代號（「g:」加群組 id），[names] 是每個人加入時的名字。 */
+data class FriendGroup(val id: String, val name: String, val members: List<String>, val names: Map<String, String>) {
+    companion object {
+        const val MAX = 10
+        const val NAME_MAX = 20
+        private const val PREFIX = "g:"
+
+        fun chatId(groupId: String) = PREFIX + groupId
+        fun isGroup(chatId: String) = chatId.startsWith(PREFIX)
+        fun groupId(chatId: String) = chatId.removePrefix(PREFIX)
+
+        /** 沒取名字時用大家的名字。 */
+        fun nameOr(name: String, members: List<String>): String =
+            name.trim().ifEmpty { members.joinToString("、") }.take(NAME_MAX)
+    }
+}
 
 class FriendError(message: String) : Exception(message)
 
@@ -133,6 +151,7 @@ class FriendsRepository private constructor(private val context: Context) {
     private val sentLog = context.getSharedPreferences("friends_sent", Context.MODE_PRIVATE)
 
     /** 兩週內從這支手機送出的互動，依登入的帳號分開存。 */
+    private val seenLog = context.getSharedPreferences("friends_seen", Context.MODE_PRIVATE)
     private val sentHistoryPrefs = context.getSharedPreferences("friends_sent_history", Context.MODE_PRIVATE)
     private val sentHistoryVersion = MutableStateFlow(0)
     /** 暫停分享期間，生日先收在手機裡（uid → 月-日），恢復分享時再放回去。 */
@@ -172,10 +191,14 @@ class FriendsRepository private constructor(private val context: Context) {
         val me = store.collection("users").document(u.uid)
         store.collection("friendships").whereArrayContains("members", u.uid).get().await().documents.forEach { f ->
             // 還沒接受的邀請沒有留言，規則也不給讀。
-            if (f.getString("status") == "accepted") dropFriendship(f.reference, u.uid) else f.reference.delete().await()
+            if (f.getString("status") == "accepted") dropChat(f.reference, u.uid) else f.reference.delete().await()
         }
         store.collection("challenges").whereArrayContains("memberUids", u.uid).get().await().documents.forEach { c ->
             if (c.getString("owner") == u.uid) c.reference.delete().await() else dropMember(c.reference, u.uid)
+        }
+        store.collection("groups").whereArrayContains("memberUids", u.uid).get().await().documents.forEach { g ->
+            g.reference.collection("messages").whereEqualTo("from", u.uid).get().await().documents.forEach { it.reference.delete().await() }
+            leaveGroup(FriendGroup.chatId(g.id))
         }
         me.collection("inbox").get().await().documents.forEach { it.reference.delete().await() }
         me.get().await().getString("friendCode")?.let { store.collection("friendCodes").document(it).delete().await() }
@@ -421,21 +444,23 @@ class FriendsRepository private constructor(private val context: Context) {
                 u.uid -> if (members.size > 2) dropMember(c.reference, friendUid) else c.reference.delete().await()
             }
         }
-        dropFriendship(store.collection("friendships").document(friendshipId(u.uid, friendUid)), u.uid)
+        dropChat(store.collection("friendships").document(friendshipId(u.uid, friendUid)), u.uid)
     }
 
-    /** 對方的留言只能和好友關係在同一批刪掉（規則這樣限制）；一批放不下時，先刪自己的。 */
-    private suspend fun dropFriendship(ref: DocumentReference, myUid: String) {
+    /** 刪掉整段聊天（好友關係或只剩自己的群組）。別人的留言只能和它在同一批刪掉（規則這樣限制）；一批放不下時，先刪自己的。 */
+    private suspend fun dropChat(ref: DocumentReference, myUid: String) {
         val all = ref.collection("messages").orderBy("createdAt", Query.Direction.DESCENDING).get().await().documents
-        val last = if (all.size < BATCH) all else {
+        val reads = ref.collection("reads").get().await().documents
+        val room = BATCH - 1 - reads.size
+        val last = if (all.size <= room) all else {
             val (mine, theirs) = all.partition { it.getString("from") == myUid }
             mine.chunked(BATCH).forEach { part ->
                 db!!.batch().apply { part.forEach { delete(it.reference) } }.commit().await()
             }
-            theirs.take(BATCH - 1)
+            theirs.take(room)
         }
         db!!.batch().apply {
-            last.forEach { delete(it.reference) }
+            (last + reads).forEach { delete(it.reference) }
             delete(ref)
         }.commit().await()
     }
@@ -725,15 +750,19 @@ class FriendsRepository private constructor(private val context: Context) {
             }
     }
 
-    /** 和某位好友的留言（最近 50 則，舊到新）。 */
-    fun messages(friendUid: String): Flow<List<ChatMessage>> {
+    /** 聊天在雲端的位置；[chatId] 是好友的 uid 或 [FriendGroup.id]。 */
+    private fun chatRef(myUid: String, chatId: String): DocumentReference =
+        if (FriendGroup.isGroup(chatId)) db!!.collection("groups").document(FriendGroup.groupId(chatId))
+        else db!!.collection("friendships").document(friendshipId(myUid, chatId))
+
+    /** 和某位好友或群組的留言（最近 50 則，舊到新）。 */
+    fun messages(chatId: String): Flow<List<ChatMessage>> {
         val u = auth?.currentUser ?: return flowOf(emptyList())
-        val id = friendshipId(u.uid, friendUid)
         return queryFlow(
-            db!!.collection("friendships").document(id).collection("messages")
+            chatRef(u.uid, chatId).collection("messages")
                 .orderBy("createdAt", Query.Direction.DESCENDING).limit(50),
         ) { docs ->
-            docs.map { it.toChatMessage(u.uid) }.reversed().also { noteMessages(friendUid, it) }
+            docs.map { it.toChatMessage(u.uid) }.reversed().also { if (!FriendGroup.isGroup(chatId)) noteMessages(chatId, it) }
         }
     }
 
@@ -742,20 +771,100 @@ class FriendsRepository private constructor(private val context: Context) {
         mine = getString("from") == myUid,
         text = getString("text").orEmpty(),
         createdAtMillis = getTimestamp("createdAt")?.toDate()?.time ?: System.currentTimeMillis(),
+        from = getString("from").orEmpty(),
     )
 
-    /** 每位好友的最後一則留言，好友清單和未讀數字用。 */
+    /** 其他人看到什麼時候（uid → 毫秒），「已讀」用。 */
+    fun reads(chatId: String): Flow<Map<String, Long>> {
+        val u = auth?.currentUser ?: return flowOf(emptyMap())
+        return queryFlow(chatRef(u.uid, chatId).collection("reads")) { docs ->
+            docs.filter { it.id != u.uid }.associate { it.id to (it.getTimestamp("at")?.toDate()?.time ?: 0L) }
+        }
+    }
+
+    /** 告訴對方我看到 [atMillis] 這則了；同一則只記一次。暫停分享時不記。 */
+    suspend fun markSeen(chatId: String, atMillis: Long) {
+        val u = auth?.currentUser ?: return
+        val key = "${u.uid}/$chatId"
+        if (atMillis <= seenLog.getLong(key, 0L) || account.first()?.paused == true) return
+        seenLog.edit().putLong(key, atMillis).apply()
+        try {
+            chatRef(u.uid, chatId).collection("reads").document(u.uid).set(mapOf("at" to FieldValue.serverTimestamp())).await()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // 沒記到，下次打開再記。
+            seenLog.edit().remove(key).apply()
+        }
+    }
+
+    /** 我在的群組。剛建立、雲端還沒存好的先不列，留言才讀得到。 */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val groups: Flow<List<FriendGroup>> = user.flatMapLatest { u ->
+        if (u == null) flowOf(emptyList()) else queryFlow(
+            db!!.collection("groups").whereArrayContains("memberUids", u.uid),
+        ) { docs -> docs.filter { it.getTimestamp("createdAt") != null }.map { it.toGroup() } }
+            // 群組讀不到時，好友頁照樣顯示。
+            .onStart { emit(emptyList()) }
+    }
+
+    private fun DocumentSnapshot.toGroup() = FriendGroup(
+        id = FriendGroup.chatId(id),
+        name = getString("name").orEmpty(),
+        members = stringList("memberUids"),
+        names = (get("names") as? Map<*, *>).orEmpty().entries.associate { "${it.key}" to "${it.value}" },
+    )
+
+    /** 建立群組，回傳聊天代號。 */
+    suspend fun createGroup(name: String, friends: List<Pair<String, String>>): String {
+        val u = auth?.currentUser ?: throw FriendError("請先登入")
+        if (friends.isEmpty()) throw FriendError("至少選一位好友")
+        if (friends.size >= FriendGroup.MAX) throw FriendError("群組最多 ${FriendGroup.MAX} 人")
+        val myName = ensureAccount().name
+        val names = mapOf(u.uid to myName) + friends
+        val ref = db!!.collection("groups").add(
+            mapOf(
+                "name" to FriendGroup.nameOr(name, names.values.toList()),
+                "memberUids" to names.keys.toList(),
+                "names" to names,
+                "createdAt" to FieldValue.serverTimestamp(),
+            ),
+        ).await()
+        return FriendGroup.chatId(ref.id)
+    }
+
+    suspend fun renameGroup(chatId: String, name: String) {
+        val clean = name.trim().take(FriendGroup.NAME_MAX).ifEmpty { throw FriendError("名稱不能空白") }
+        db!!.collection("groups").document(FriendGroup.groupId(chatId)).update("name", clean).await()
+    }
+
+    suspend fun addToGroup(chatId: String, uid: String, name: String) {
+        db!!.collection("groups").document(FriendGroup.groupId(chatId))
+            .update(mapOf("memberUids" to FieldValue.arrayUnion(uid), "names.$uid" to name)).await()
+    }
+
+    /** 退出群組；最後一個人離開時整段聊天一起刪掉。 */
+    suspend fun leaveGroup(chatId: String) {
+        val u = auth?.currentUser ?: throw FriendError("請先登入")
+        val ref = chatRef(u.uid, chatId)
+        if (ref.get().await().stringList("memberUids").size <= 1) return dropChat(ref, u.uid)
+        ref.collection("reads").document(u.uid).delete().await()
+        ref.update(mapOf("memberUids" to FieldValue.arrayRemove(u.uid), "names.${u.uid}" to FieldValue.delete())).await()
+    }
+
+    /** 每位好友和每個群組的最後一則留言，好友清單和未讀數字用。 */
     @OptIn(ExperimentalCoroutinesApi::class)
     val lastMessages: Flow<Map<String, ChatMessage>> = user.flatMapLatest { u ->
         if (u == null) return@flatMapLatest flowOf(emptyMap())
-        friendships.map { list -> list.filter { it.accepted }.map { it.otherUid }.toSet() }.distinctUntilChanged().flatMapLatest { uids ->
+        combine(friendships, groups) { list, mine ->
+            (list.filter { it.accepted }.map { it.otherUid } + mine.map { it.id }).toSet()
+        }.distinctUntilChanged().flatMapLatest { uids ->
             if (uids.isEmpty()) return@flatMapLatest flowOf(emptyMap())
             combine(
                 uids.map { uid ->
                     queryFlow(
-                        db!!.collection("friendships").document(friendshipId(u.uid, uid)).collection("messages")
-                            .orderBy("createdAt", Query.Direction.DESCENDING).limit(1),
-                    ) { docs -> docs.firstOrNull()?.toChatMessage(u.uid)?.also { noteMessages(uid, listOf(it)) }?.let { uid to it } }
+                        chatRef(u.uid, uid).collection("messages").orderBy("createdAt", Query.Direction.DESCENDING).limit(1),
+                    ) { docs -> docs.firstOrNull()?.toChatMessage(u.uid)?.also { if (!FriendGroup.isGroup(uid)) noteMessages(uid, listOf(it)) }?.let { uid to it } }
                         // 有一位讀不到時，其他人的照樣顯示。
                         .onStart { emit(null) }
                 },
@@ -817,23 +926,40 @@ class FriendsRepository private constructor(private val context: Context) {
                     if (d.getString("from") == u.uid || at <= sinceMillis) return@mapNotNull null
                     IncomingMessage(other.orEmpty(), name, ChatMessage(d.id, false, d.getString("text").orEmpty(), at))
                 }
-        }.sortedBy { it.message.createdAtMillis }
+        }.plus(newGroupMessagesSince(u.uid, sinceMillis)).sortedBy { it.message.createdAtMillis }
     }
 
-    suspend fun sendMessage(friendUid: String, text: String) {
+    /** 群組的新留言：誰（uid 是群組的聊天代號）說了什麼。 */
+    private suspend fun newGroupMessagesSince(myUid: String, sinceMillis: Long): List<IncomingMessage> = try {
+        db!!.collection("groups").whereArrayContains("memberUids", myUid).get().await().documents.flatMap { d ->
+            val group = d.toGroup()
+            d.reference.collection("messages").orderBy("createdAt", Query.Direction.DESCENDING).limit(5).get().await()
+                .documents.map { it.toChatMessage(myUid) }
+                .filter { !it.mine && it.createdAtMillis > sinceMillis }
+                .map { IncomingMessage(group.id, "${group.names[it.from] ?: "朋友"}（${group.name}）", it) }
+        }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        // 群組讀不到時，好友的留言照樣通知。
+        emptyList()
+    }
+
+    /** [chatId] 是好友的 uid 或群組的聊天代號。 */
+    suspend fun sendMessage(chatId: String, text: String) {
         val u = auth?.currentUser ?: throw FriendError("請先登入")
         val clean = text.trim().take(200)
         if (clean.isEmpty()) return
-        db!!.collection("friendships").document(friendshipId(u.uid, friendUid)).collection("messages").add(
+        chatRef(u.uid, chatId).collection("messages").add(
             mapOf("from" to u.uid, "text" to clean, "createdAt" to FieldValue.serverTimestamp()),
         ).await()
-        SparkDays.record(context, friendUid, sent = setOf(LocalDate.now().toEpochDay()))
+        if (!FriendGroup.isGroup(chatId)) SparkDays.record(context, chatId, sent = setOf(LocalDate.now().toEpochDay()))
     }
 
     /** 收回自己的留言（規則只允許刪自己的）。 */
-    suspend fun unsendMessage(friendUid: String, messageId: String) {
+    suspend fun unsendMessage(chatId: String, messageId: String) {
         val u = auth?.currentUser ?: throw FriendError("請先登入")
-        db!!.collection("friendships").document(friendshipId(u.uid, friendUid)).collection("messages")
+        chatRef(u.uid, chatId).collection("messages")
             .document(messageId).delete().await()
     }
 

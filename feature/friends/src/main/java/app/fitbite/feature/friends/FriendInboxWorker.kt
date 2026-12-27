@@ -915,14 +915,20 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             val last = messages.last()
             val name = last.fromName
             val senders = messages.map { it.fromName }.distinct()
-            val title = if (senders.size == 1) "$name 留言給你" else "${senders.size} 位好友留言給你"
+            // 同一個群組裡好幾個人說話，也算同一段對話。
+            val oneChat = messages.all { it.fromUid == last.fromUid }
+            val title = when {
+                senders.size == 1 -> "$name 留言給你"
+                oneChat -> "群組有 ${messages.size} 則新留言"
+                else -> "${senders.size} 位好友留言給你"
+            }
             val text = if (messages.size == 1) {
                 app.fitbite.core.domain.ChatSticker.preview(last.message.text)
             } else {
                 messages.takeLast(3).joinToString("\n") { "${it.fromName}：${app.fitbite.core.domain.ChatSticker.preview(it.message.text)}" }
             }
-            // 只有一位好友留言時，通知上可以直接回覆。
-            val reply = if (senders.size == 1 && last.fromUid.isNotBlank()) {
+            // 只有一段對話有新留言時，通知上可以直接回覆。
+            val reply = if (oneChat && last.fromUid.isNotBlank()) {
                 val intent = Intent(context, ReplyReceiver::class.java)
                     .putExtra(ReplyReceiver.EXTRA_UID, last.fromUid)
                     .putExtra(ReplyReceiver.EXTRA_NOTIFICATION_ID, MESSAGE_NOTIFICATION_ID)
@@ -938,7 +944,7 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
             } else {
                 null
             }
-            post(context, MESSAGE_NOTIFICATION_ID, title, text, reply, chatUid = last.fromUid.takeIf { senders.size == 1 })
+            post(context, MESSAGE_NOTIFICATION_ID, title, text, reply, chatUid = last.fromUid.takeIf { oneChat })
         }
 
         private fun notify(context: Context, items: List<InboxItem>) {

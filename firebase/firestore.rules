@@ -10,6 +10,8 @@ service cloud.firestore {
     // 名稱、短文字的長度上限（App 自己的上限更短，這裡只擋異常內容）
     function shortText(v, max) { return v is string && v.size() <= max; }
 
+    function validRead(d) { return d.keys().hasOnly(['at']) && d.at == request.time; }
+
     // 好友看得到的公開狀態（不含體重、熱量明細）
     match /users/{uid} {
       allow read: if signedIn() && (uid == me() || areFriends(uid, me()));
@@ -92,6 +94,88 @@ service cloud.firestore {
         // 自己的留言隨時能收回；解除好友（同一批寫入刪掉好友關係）時，整段聊天一起刪。
         allow delete: if signedIn() && (resource.data.from == me()
           || (isAcceptedMember(id) && !existsAfter(/databases/$(database)/documents/friendships/$(id))));
+      }
+
+      // 已讀：每個人只記自己看到什麼時候
+      match /reads/{uid} {
+        allow read: if signedIn() && isAcceptedMember(id);
+        allow create, update: if signedIn() && uid == me() && isAcceptedMember(id) && validRead(request.resource.data);
+        allow delete: if signedIn() && (uid == me()
+          || (isAcceptedMember(id) && !existsAfter(/databases/$(database)/documents/friendships/$(id))));
+      }
+    }
+
+    // 群組聊天：只能拉自己的好友，最多 10 人；每個人都能改群組名稱、拉人，也能自己退出
+    match /groups/{id} {
+      function friendOk(m, i) {
+        return m.size() <= i || m[i] == me() || areFriends(m[i], me());
+      }
+      function friendsOk(m) {
+        return friendOk(m, 0) && friendOk(m, 1) && friendOk(m, 2) && friendOk(m, 3) && friendOk(m, 4)
+          && friendOk(m, 5) && friendOk(m, 6) && friendOk(m, 7) && friendOk(m, 8) && friendOk(m, 9);
+      }
+      function validGroup(d) {
+        return d.keys().hasOnly(['name', 'memberUids', 'names', 'createdAt'])
+          && d.createdAt == request.time
+          && shortText(d.name, 60) && d.name.size() > 0
+          && d.memberUids is list && d.memberUids.size() >= 2 && d.memberUids.size() <= 10
+          && d.memberUids.toSet().size() == d.memberUids.size()
+          && me() in d.memberUids
+          && d.names.keys().hasOnly(d.memberUids)
+          && d.names.values().join('').size() <= 1000
+          && friendsOk(d.memberUids);
+      }
+      // 一次拉一位自己的好友，其他人的名稱不能動
+      function addsFriend(before, after) {
+        let uid = after.memberUids[after.memberUids.size() - 1];
+        return after.diff(before).affectedKeys().hasOnly(['memberUids', 'names'])
+          && after.memberUids.size() <= 10
+          && !(uid in before.memberUids)
+          && after.memberUids == before.memberUids.concat([uid])
+          && after.names.diff(before.names).affectedKeys().hasOnly([uid])
+          && shortText(after.names.get(uid, ''), 100)
+          && areFriends(uid, me());
+      }
+      function leaves(before, after) {
+        return after.diff(before).affectedKeys().hasOnly(['memberUids', 'names'])
+          && after.memberUids == before.memberUids.removeAll([me()])
+          && after.names.diff(before.names).affectedKeys().hasOnly([me()])
+          && !(me() in after.names);
+      }
+      function renames(before, after) {
+        return after.diff(before).affectedKeys().hasOnly(['name'])
+          && shortText(after.name, 60) && after.name.size() > 0;
+      }
+      allow read: if signedIn() && me() in resource.data.memberUids;
+      allow create: if signedIn() && validGroup(request.resource.data);
+      allow update: if signedIn() && me() in resource.data.memberUids && renames(resource.data, request.resource.data);
+      allow update: if signedIn() && me() in resource.data.memberUids && leaves(resource.data, request.resource.data);
+      allow update: if signedIn() && me() in resource.data.memberUids && addsFriend(resource.data, request.resource.data);
+      // 最後一個人離開時，群組和整段聊天一起刪
+      allow delete: if signedIn() && resource.data.memberUids == [me()];
+
+      function inGroup(id) {
+        return me() in get(/databases/$(database)/documents/groups/$(id)).data.memberUids;
+      }
+      function closing(id) {
+        return get(/databases/$(database)/documents/groups/$(id)).data.memberUids == [me()]
+          && !existsAfter(/databases/$(database)/documents/groups/$(id));
+      }
+      match /messages/{msgId} {
+        allow read: if signedIn() && inGroup(id);
+        allow create: if signedIn() && inGroup(id)
+          && request.resource.data.from == me()
+          && request.resource.data.keys().hasOnly(['from', 'text', 'createdAt'])
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 200;
+        allow delete: if signedIn() && (resource.data.from == me() || closing(id));
+      }
+      match /reads/{uid} {
+        allow read: if signedIn() && inGroup(id);
+        allow create, update: if signedIn() && uid == me() && inGroup(id) && validRead(request.resource.data);
+        allow delete: if signedIn() && (uid == me() || closing(id));
       }
     }
 

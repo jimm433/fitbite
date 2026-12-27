@@ -203,6 +203,10 @@ fun FriendsRoute(
                 onSetNickname = viewModel::setNickname,
                 onSaveFood = viewModel::saveRecommendedFood,
                 onAnswerQuestion = viewModel::answerQuestion,
+                onCreateGroup = viewModel::createGroup,
+                onRenameGroup = viewModel::renameGroup,
+                onAddToGroup = viewModel::addToGroup,
+                onLeaveGroup = viewModel::leaveGroup,
                 onOpenPet = onOpenPet,
                 notice = { NoticeHost(snackbar) },
             )
@@ -356,6 +360,10 @@ fun FriendsScreen(
     onAnswerQuestion: (String) -> Unit = {},
     onSetNickname: (String, String?) -> Unit = { _, _ -> },
     pet: PetFriend? = null,
+    onCreateGroup: (String, List<FriendStatus>, (String) -> Unit) -> Unit = { _, _, _ -> },
+    onRenameGroup: (FriendGroup, String) -> Unit = { _, _ -> },
+    onAddToGroup: (FriendGroup, FriendStatus) -> Unit = { _, _ -> },
+    onLeaveGroup: (FriendGroup) -> Unit = {},
     onOpenPet: () -> Unit = {},
     /** 疊在對話頁上的小提示；對話頁會蓋住後面畫面上的。 */
     notice: @Composable () -> Unit = {},
@@ -369,6 +377,10 @@ fun FriendsScreen(
     // 打開哪位好友的對話、資料。
     var talkWith by rememberSaveable { mutableStateOf<String?>(null) }
     var detailOf by rememberSaveable { mutableStateOf<String?>(null) }
+    // 打開哪個群組、群組設定；建立群組。
+    var groupTalk by rememberSaveable { mutableStateOf<String?>(null) }
+    var groupDetails by rememberSaveable { mutableStateOf(false) }
+    var creatingGroup by rememberSaveable { mutableStateOf(false) }
     // 打開哪個挑戰；結束的挑戰另外列在一頁。
     var openedChallenge by rememberSaveable { mutableStateOf<String?>(null) }
     var pastChallenges by rememberSaveable { mutableStateOf(false) }
@@ -394,11 +406,18 @@ fun FriendsScreen(
     val activeGroup = groupFilter?.takeIf { it in groupOptions }
     // 從通知點進來：好友清單載入後直接打開那位的對話。
     val pendingChat by PendingChat.uid.collectAsStateWithLifecycle()
-    LaunchedEffect(pendingChat, state.friends) {
+    LaunchedEffect(pendingChat, state.friends, state.groups) {
         val uid = pendingChat ?: return@LaunchedEffect
         if (state.friends.any { it.uid == uid }) {
             detailOf = null
+            groupTalk = null
             talkWith = uid
+            PendingChat.uid.value = null
+        } else if (state.groups.any { it.id == uid }) {
+            talkWith = null
+            detailOf = null
+            groupDetails = false
+            groupTalk = uid
             PendingChat.uid.value = null
         }
     }
@@ -697,6 +716,46 @@ fun FriendsScreen(
         )
     }
 
+    groupTalk?.let { id -> state.groups.firstOrNull { it.id == id } }?.let { group ->
+        GroupTalkSheet(
+            group = group,
+            friends = state.friends,
+            myUid = state.account?.uid,
+            onBack = { groupTalk = null },
+            onDetails = { groupDetails = true },
+            onError = onError,
+            notice = notice,
+        )
+        if (groupDetails) {
+            FriendsSheet(onDismiss = { groupDetails = false }, notice = notice) {
+                GroupDetails(
+                    group = group,
+                    friends = state.friends,
+                    myUid = state.account?.uid,
+                    busy = busy,
+                    onRename = { onRenameGroup(group, it) },
+                    onAdd = { onAddToGroup(group, it) },
+                    onLeave = {
+                        groupDetails = false
+                        onLeaveGroup(group)
+                    },
+                    myMascot = pet?.mascot ?: app.fitbite.core.model.Mascot.KAKA,
+                )
+            }
+        }
+    }
+    if (creatingGroup) {
+        FriendsSheet(onDismiss = { creatingGroup = false }, notice = notice) {
+            NewGroup(state.friends, busy, onCreate = { name, friends ->
+                onCreateGroup(name, friends) { id ->
+                    creatingGroup = false
+                    groupDetails = false
+                    groupTalk = id
+                }
+            })
+        }
+    }
+
     detailOf?.let { uid -> state.friends.firstOrNull { it.uid == uid } }?.let { friend ->
         val myGoal = state.account?.let { app.fitbite.core.domain.WeekGoal.current(it.weekGoal, it.weekGoalDay, today) }
         FriendsSheet(onDismiss = { detailOf = null }) {
@@ -890,6 +949,18 @@ fun FriendsScreen(
             .thenByDescending { news[it.uid]?.atMillis ?: 0L }
             .thenBy { it.name },
     )
+    val groupUnread = remember(state.groups, state.lastMessages, readVersion) {
+        val now = System.currentTimeMillis()
+        state.groups.filter { FriendTimeline.isUnread(state.lastMessages[it.id], ChatReadState.readAt(appContext, it.id), now) }.map { it.id }.toSet()
+    }
+    // 群組和好友排在同一份名單；選了好友分組時只看那一組的人。
+    val chats: List<Any> = (people + if (groupName == null) state.groups else emptyList()).sortedWith(
+        compareByDescending<Any> { it is FriendStatus && it.uid in pinned }
+            .thenByDescending { if (it is FriendStatus) (unread[it.uid] ?: 0) > 0 else (it as FriendGroup).id in groupUnread }
+            .thenByDescending {
+                (if (it is FriendStatus) news[it.uid]?.atMillis else state.lastMessages[(it as FriendGroup).id]?.createdAtMillis) ?: 0L
+            },
+    )
     LazyColumn(
         state = listState,
         modifier = modifier.centered(SingleColumnWidth),
@@ -913,15 +984,26 @@ fun FriendsScreen(
                 SegmentedSelector(groupOptions.map { it to it }, activeGroup ?: app.fitbite.core.domain.FriendGroups.ALL, { groupFilter = it })
             }
         }
-        if (people.isNotEmpty() || state.outgoing.isNotEmpty() || pet != null) {
+        if (chats.isNotEmpty() || state.outgoing.isNotEmpty() || pet != null) {
             item(key = "people") {
                 GroupCard {
                     Column(Modifier.padding(vertical = 4.dp)) {
                         val rows: List<@Composable () -> Unit> = buildList {
                             state.outgoing.forEach { f -> add { OutgoingRow(f, busy) { onCancel(f) } } }
-                            people.forEach { f -> add { FriendRow(f, today, news[f.uid], unread[f.uid] ?: 0, sparks[f.uid]) { talkWith = f.uid } } }
+                            chats.forEach { chat ->
+                                if (chat is FriendStatus) {
+                                    add { FriendRow(chat, today, news[chat.uid], unread[chat.uid] ?: 0, sparks[chat.uid]) { talkWith = chat.uid } }
+                                } else if (chat is FriendGroup) {
+                                    val last = state.lastMessages[chat.id]
+                                    val sender = if (last?.mine == true) "你" else chat.memberName(last?.from.orEmpty(), state.friends, state.account?.uid)
+                                    add { GroupRow(chat, last, sender, chat.id in groupUnread) { groupTalk = chat.id } }
+                                }
+                            }
                             // 預設好友：自己的夥伴，不算進好友人數。
                             if (pet != null) add { PetRow(pet, onOpenPet) }
+                            if (state.friends.size > 1) {
+                                add { LinkRow(FitIcons.Plus, "建立群組", "和幾位好友一起聊天") { creatingGroup = true } }
+                            }
                         }
                         rows.forEachIndexed { i, row ->
                             if (i > 0) PersonDivider()
