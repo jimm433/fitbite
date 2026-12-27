@@ -21,10 +21,11 @@ const DEFAULTS = {
   metrics: {},
   routine: { startHour: 0, trips: [] },
   quests: [],
-  // 獎勵點數，規則在 rewards.js；null 是還沒開始用。
+  // 點數、道具與對戰進度，規則在 rewards.js；null 是還沒開始用。
   rewards: null,
   advice: {},
-  pet: { mascot: 'KAKA', pixel: true, days: [], outfit: null, hidden: false },
+  // hatched：第一顆蛋孵出糯糯了；fighter：對戰派誰上場，沒選就是現在的夥伴。
+  pet: { mascot: 'KAKA', pixel: true, days: [], outfit: null, hidden: false, hatched: false, fighter: null },
   settings: { theme: 'auto', style: 'BENTO', installSeen: false, budget: null },
 }
 export const BACKUP_KEYS = Object.keys(DEFAULTS)

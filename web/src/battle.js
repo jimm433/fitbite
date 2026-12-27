@@ -1,0 +1,170 @@
+// 寵物對戰的規則：屬性、技能、道具與傷害。和 Android 版的 Battle.kt 一致，兩邊要一起改。
+// 對戰只算數字，不碰畫面；同樣的種子和選擇一定打出同樣的結果。
+
+/** 屬性一個剋一個：火→草→土→雷→水→火。 */
+export const ELEMENTS = {
+  FIRE: { name: '火', beats: 'GRASS' },
+  GRASS: { name: '草', beats: 'EARTH' },
+  EARTH: { name: '土', beats: 'BOLT' },
+  BOLT: { name: '雷', beats: 'WATER' },
+  WATER: { name: '水', beats: 'FIRE' },
+}
+export const STRONG = 1.4
+export const WEAK = 0.75
+export const matchup = (attack, defend) => (ELEMENTS[attack].beats === defend ? STRONG : ELEMENTS[defend].beats === attack ? WEAK : 1)
+
+export const MAX_ENERGY = 5
+/** 輔助技能：花費與說明。 */
+export const TRAITS = {
+  GUARD: { cost: 1, text: '下一次受到的傷害少 65%' },
+  HEAL: { cost: 2, text: '回復 28% 體力' },
+  FOCUS: { cost: 1, text: '3 回合內攻擊多 40%' },
+  NUMB: { cost: 1, text: '小小打一下，對手 2 回合內攻擊少 35%' },
+}
+/** 每隻夥伴的屬性與四招：普通、屬性、輔助、絕招。 */
+export const FIGHTERS = {
+  KAKA: { element: 'WATER', trait: 'HEAL', moves: ['肚肚撞', '溫泉水柱', '泡湯休息', '大湧泉'] },
+  CAT: { element: 'BOLT', trait: 'NUMB', moves: ['貓貓拳', '靜電毛毛', '呼嚕電波', '九命閃電'] },
+  SHIBA: { element: 'FIRE', trait: 'FOCUS', moves: ['頭槌', '熱血衝刺', '搖尾打氣', '烈焰柴柴'] },
+  PENGUIN: { element: 'WATER', trait: 'GUARD', moves: ['滑冰撞', '冰水噴射', '冰磚牆', '南極大浪'] },
+  BUNNY: { element: 'GRASS', trait: 'HEAL', moves: ['兔子踢', '蘿蔔飛彈', '啃啃青草', '月光花海'] },
+  BEAR: { element: 'EARTH', trait: 'GUARD', moves: ['熊抱', '落石滾滾', '蜂蜜護甲', '大地震'] },
+  FOX: { element: 'FIRE', trait: 'NUMB', moves: ['尾巴掃', '狐火', '迷惑眨眼', '千狐火雨'] },
+  PANDA: { element: 'GRASS', trait: 'FOCUS', moves: ['翻滾', '竹葉飛刀', '竹林冥想', '萬竹齊發'] },
+  MOCHI: { element: 'BOLT', trait: 'GUARD', moves: ['黏黏彈', '麻麻電', '軟Q防護', '雷神大麻薯'] },
+}
+export const MOVE_COST = (pet, i) => [0, 2, TRAITS[FIGHTERS[pet].trait].cost, MAX_ENERGY][i]
+const POWER = [1, 1.8, 0.5, 3.4]
+
+/** 對戰中用的道具，每回合可以用一個，用了還能出招。 */
+export const ITEMS = {
+  ORANGE: { name: '元氣橘子', price: 30, text: '回復 40% 體力' },
+  TEA: { name: '能量茶', price: 40, text: '能量加 3 格' },
+  CHILI: { name: '辣椒醬', price: 40, text: '3 回合內攻擊多 40%' },
+  BUBBLE: { name: '泡泡盾', price: 50, text: '完全擋下一次攻擊' },
+}
+export const ITEMS_PER_BATTLE = 2
+/** 買一次就一直有的裝備，一次戴一件。 */
+export const GEAR = {
+  BRACELET: { name: '暖暖手環', price: 300, text: '體力多 15%' },
+  CLIP: { name: '尖尖髮夾', price: 300, text: '攻擊多 10%' },
+  BELL: { name: '閃電鈴鐺', price: 400, text: '開場多 2 格能量' },
+  CLOVER: { name: '四葉草', price: 500, text: '每回合回復 3% 體力' },
+}
+
+export const STAGE_CAP = 100
+export const BOSS_EVERY = 5
+export const isBoss = (stage) => stage % BOSS_EVERY === 0
+export const WIN_POINTS = 5
+export const BOSS_POINTS = 20
+const FOES = ['BUNNY', 'SHIBA', 'PENGUIN', 'CAT', 'BEAR', 'FOX', 'PANDA', 'KAKA']
+
+/** 體力看喝水達標的天數，攻擊看記錄三餐的小任務次數。 */
+export const myStats = (waterDays, mealQuests) => ({ hp: 150 + 3 * Math.min(waterDays, 100), atk: 20 + Math.floor(Math.min(mealQuests, 200) / 5) })
+export const friendStats = (level) => ({ hp: 150 + 27 * level, atk: 18 + 3 * level })
+export function stageFoe(stage) {
+  const s = Math.min(stage, STAGE_CAP)
+  const boss = isBoss(stage)
+  // 關主是前一輪的最後一隻，輪著來，每 8 關各屬性都會遇到。
+  const pet = FOES[(stage - 1 + Math.floor((stage - 1) / 8) * 3) % FOES.length]
+  return { pet, boss, hp: Math.floor((105 + 3.7 * s) * (boss ? 1.2 : 1)), atk: Math.floor((12 + 0.36 * s) * (boss ? 1.05 : 1)) }
+}
+
+// ---- 進行中的對戰 ----
+/** mulberry32：回傳 [新種子, 0 到 1 的數]。 */
+function roll(seed) {
+  const next = (seed + 0x6d2b79f5) | 0
+  let t = Math.imul(next ^ (next >>> 15), 1 | next)
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+  return [next, ((t ^ (t >>> 14)) >>> 0) / 4294967296]
+}
+
+const side = (pet, { hp, atk }, gear) => {
+  const max = gear === 'BRACELET' ? Math.floor(hp * 1.15) : hp
+  return { pet, max, hp: max, atk: gear === 'CLIP' ? Math.floor(atk * 1.1) : atk, energy: gear === 'BELL' ? 4 : 2, guard: false, bubble: false, focus: 0, numb: 0, gear: gear ?? null }
+}
+
+/** [me]、[foe] 是 { pet, hp, atk }。對手下一招會先亮出來。 */
+export function startBattle(me, foe, seed, gear = null) {
+  return plan({ seed: seed | 0, turn: 1, me: side(me.pet, me, gear), foe: side(foe.pet, foe, null), next: 0, used: 0, usedNow: false, over: null })
+}
+
+/** 決定對手這回合要出什麼。 */
+function plan(b) {
+  const [seed, r] = roll(b.seed)
+  const f = b.foe
+  const trait = FIGHTERS[f.pet].trait
+  const helps = trait === 'HEAL' ? f.hp < f.max * 0.6 : trait === 'FOCUS' ? f.focus === 0 : trait === 'NUMB' ? b.me.numb === 0 : !f.guard
+  let next = 0
+  if (f.energy >= MAX_ENERGY) next = 3
+  else if (helps && f.energy >= TRAITS[trait].cost && r < 0.2) next = 2
+  else if (f.energy >= 2 && r < 0.55) next = 1
+  return { ...b, seed, next }
+}
+
+export const canUse = (b, i) => !b.over && b.me.energy >= MOVE_COST(b.me.pet, i)
+export const canItem = (b) => !b.over && b.used < ITEMS_PER_BATTLE && !b.usedNow
+
+/** 用道具，不佔這回合的出招。回傳 [新狀態, 事件]。 */
+export function useItem(b, item) {
+  if (!canItem(b)) return [b, []]
+  const me = { ...b.me }
+  const before = me.hp
+  if (item === 'ORANGE') me.hp = Math.min(me.max, me.hp + Math.floor(me.max * 0.4))
+  if (item === 'TEA') me.energy = Math.min(MAX_ENERGY, me.energy + 3)
+  if (item === 'CHILI') me.focus = 3
+  if (item === 'BUBBLE') me.bubble = true
+  const next = { ...b, me, used: b.used + 1, usedNow: true }
+  return [next, [{ type: 'item', who: 'me', item, heal: me.hp - before, after: next }]]
+}
+
+/** [who] 出第 [i] 招；事件裡的 after 是打完那一刻的狀態，畫面照著演。 */
+function act(b, who, i, events) {
+  const other = who === 'me' ? 'foe' : 'me'
+  const a = { ...b[who] }
+  const d = { ...b[other] }
+  const { element, trait } = FIGHTERS[a.pet]
+  a.energy = Math.min(MAX_ENERGY, a.energy - MOVE_COST(a.pet, i) + (i === 0 ? 1 : 0))
+  const event = { type: 'move', who, move: i, damage: 0, heal: 0, crit: false, match: 1, blocked: false }
+  let seed = b.seed
+  if (i === 2 && trait === 'GUARD') a.guard = true
+  if (i === 2 && trait === 'FOCUS') a.focus = 3
+  if (i === 2 && trait === 'HEAL') {
+    event.heal = Math.min(a.max - a.hp, Math.floor(a.max * 0.28))
+    a.hp += event.heal
+  }
+  if (i !== 2 || trait === 'NUMB') {
+    let r
+    ;[seed, r] = roll(seed)
+    const spread = 0.92 + 0.16 * r
+    ;[seed, r] = roll(seed)
+    event.crit = r < 0.1
+    event.match = i === 1 || i === 3 ? matchup(element, FIGHTERS[d.pet].element) : 1
+    event.blocked = d.bubble
+    const raw = a.atk * POWER[i] * event.match * spread * (event.crit ? 1.5 : 1) * (a.focus > 0 ? 1.4 : 1) * (a.numb > 0 ? 0.65 : 1) * (d.guard ? 0.35 : 1)
+    event.damage = d.bubble ? 0 : Math.min(d.hp, Math.max(1, Math.floor(raw)))
+    d.hp -= event.damage
+    if (d.bubble) d.bubble = false
+    else d.guard = false
+    if (i === 2 && !event.blocked) d.numb = 2
+  }
+  // 打完才扣自己的回合數；剛用的這一招不算。
+  if (!(i === 2 && trait === 'FOCUS')) a.focus = Math.max(0, a.focus - 1)
+  a.numb = Math.max(0, a.numb - 1)
+  const next = { ...b, seed, [who]: a, [other]: d, over: d.hp <= 0 ? (who === 'me' ? 'win' : 'lose') : null }
+  events.push({ ...event, after: next })
+  return next
+}
+
+/** 我方出第 [i] 招，接著對手出招、進入下一回合。能量不夠就不動。 */
+export function takeTurn(b, i) {
+  if (!canUse(b, i)) return [b, []]
+  const events = []
+  let s = act(b, 'me', i, events)
+  if (!s.over) s = act(s, 'foe', s.next, events)
+  if (s.over) return [s, events]
+  const rest = (x) => ({ ...x, energy: Math.min(MAX_ENERGY, x.energy + 1), hp: x.gear === 'CLOVER' ? Math.min(x.max, x.hp + Math.floor(x.max * 0.03)) : x.hp })
+  s = plan({ ...s, turn: s.turn + 1, me: rest(s.me), foe: rest(s.foe), usedNow: false })
+  events.push({ type: 'turn', after: s })
+  return [s, events]
+}

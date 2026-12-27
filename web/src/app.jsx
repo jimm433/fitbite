@@ -7,7 +7,7 @@ import { InstallPage } from './install.jsx'
 import { LockScreen, LockSheet, useLock } from './lock.jsx'
 import { PhotoSheet, PhotosPage } from './photos.jsx'
 import { BadgesPage, PdfSheet, DietPage, GoalPage, Me, Onboarding, PetPage, SettingsPage, WardrobeSheet, WeightPage } from './me.jsx'
-import { RewardSheet, RewardsPage } from './rewards.jsx'
+import { ArenaPage, BattlePage, EggPage, ShopPage } from './battle.jsx'
 import { RoutinePage } from './routine.jsx'
 import { ScanPage } from './scan.jsx'
 import { EntrySheet, FoodSheet, MyFoodsPage, PortionSheet, QuickSheet, RecordPage } from './record.jsx'
@@ -21,7 +21,7 @@ import { ConfirmSheet, goTab, Icon, notice, NoticeHost, open, THEMES, useNav, us
 const VIEWS = {
   record: RecordPage, portion: PortionSheet, quick: QuickSheet, food: FoodSheet, entry: EntrySheet, myfoods: MyFoodsPage,
   scan: ScanPage, routine: RoutinePage, lock: LockSheet,
-  photos: PhotosPage, photo: PhotoSheet, pdf: PdfSheet, budget: BudgetSheet, badges: BadgesPage, rewards: RewardsPage, reward: RewardSheet, planner: PlannerPage, slot: SlotSheet, recipe: RecipeSheet, expiry: ExpirySheet, drink: DrinkSheet, eatout: EatOutSheet, templates: TemplatesSheet, saveTemplate: SaveTemplateSheet,
+  photos: PhotosPage, photo: PhotoSheet, pdf: PdfSheet, budget: BudgetSheet, badges: BadgesPage, battle: BattlePage, shop: ShopPage, arena: ArenaPage, egg: EggPage, planner: PlannerPage, slot: SlotSheet, recipe: RecipeSheet, expiry: ExpirySheet, drink: DrinkSheet, eatout: EatOutSheet, templates: TemplatesSheet, saveTemplate: SaveTemplateSheet,
   goal: GoalPage, diet: DietPage, weight: WeightPage, pet: PetPage, wardrobe: WardrobeSheet, settings: SettingsPage, install: InstallPage,
   friend: FriendPage, group: GroupPage, groupdetail: GroupDetailPage, newgroup: NewGroupPage, frienddetail: FriendDetailPage, addfriend: AddFriendPage, challenges: ChallengesPage, snack: SnackSheet, recommend: RecommendSheet, challenge: ChallengeSheet, account: AccountPage,
   confirm: ConfirmSheet,

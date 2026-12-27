@@ -1,0 +1,531 @@
+// 對戰畫面的動畫：背景、角色、招式特效、大招特寫都畫在同一張畫布上。
+// 每一格只由「演到第幾毫秒」決定，和 Android 版的 ArenaArt.kt 用同一套算式。
+import { FIGHTERS } from './battle.js'
+import { poseUrl } from './mascot.jsx'
+
+/** 每個屬性三種顏色：亮、主色、深。 */
+export const COLORS = {
+  FIRE: ['#FFF0B8', '#FF8A2A', '#E5341F'],
+  WATER: ['#E6FBFF', '#45B8FF', '#1F5BFF'],
+  GRASS: ['#F2FFC9', '#7EDB57', '#1E9A55'],
+  EARTH: ['#FFEBC8', '#E0A458', '#8E5A2C'],
+  BOLT: ['#FFFFFF', '#FFE14D', '#9A5BFF'],
+  NONE: ['#FFFFFF', '#FFE9A8', '#FFB85C'],
+}
+/** 有四格對戰圖的角色；還沒有的用平常的姿勢代替。 */
+export const DRAWN = ['CAT', 'SHIBA']
+const DRAWN_POSES = ['attack', 'cast', 'hurt', 'down'].flatMap((k) => [0, 1, 2, 3].map((i) => `battle_${k}_${i}`)).concat('cheer')
+const POSES = { idle: 'wave_0', attack: 'laugh', cast: 'cheer', help: 'crown', hurt: 'surprise', down: 'sleep_1', win: 'cheer' }
+/** 現在該用哪張圖。[n] 是四格裡的第幾格。 */
+function poseName(pet, pose, n) {
+  if (!DRAWN.includes(pet)) return POSES[pose]
+  if (pose === 'idle') return 'battle_cast_3'
+  if (pose === 'win') return 'cheer'
+  return `battle_${pose === 'help' ? 'cast' : pose}_${n}`
+}
+/** 演到第幾格：過了幾個時間點。 */
+const step = (ms, ...marks) => marks.filter((m) => ms >= m).length
+
+/** 一段演出要多久、第幾毫秒打到。 */
+export function timing(event) {
+  if (event.type === 'item') return { hit: 250, end: 850 }
+  if (event.type === 'turn') return { hit: 0, end: 0 }
+  if (event.type === 'end') return { hit: 0, end: 900 }
+  return [{ hit: 320, end: 1000 }, { hit: 640, end: 1350 }, { hit: 380, end: 1050 }, { hit: 1750, end: 2700 }][event.move]
+}
+const CUT = 1000
+
+const rnd = (i, k = 0) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v) }
+const clamp = (v) => Math.min(1, Math.max(0, v))
+const mix = (a, b, t) => a + (b - a) * t
+const out = (t) => 1 - (1 - t) ** 3
+const TAU = Math.PI * 2
+
+const cache = new Map()
+function sprite(pet, pose) {
+  const url = poseUrl(pet, pose)
+  if (!cache.has(url)) {
+    const s = { img: new Image(), white: null }
+    s.img.onload = () => {
+      const c = Object.assign(document.createElement('canvas'), { width: 384, height: 384 })
+      const g = c.getContext('2d')
+      g.drawImage(s.img, 0, 0, 384, 384)
+      g.globalCompositeOperation = 'source-in'
+      g.fillStyle = '#fff'
+      g.fillRect(0, 0, 384, 384)
+      s.white = c
+    }
+    s.img.src = url
+    cache.set(url, s)
+  }
+  return cache.get(url)
+}
+/** 先把兩隻的圖讀好，開打才不會閃。 */
+export const preload = (pets) => { cache.clear(); pets.forEach((p) => (DRAWN.includes(p) ? DRAWN_POSES : Object.values(POSES)).forEach((pose) => sprite(p, pose))) }
+
+// ---- 基本圖形 ----
+function dot(g, x, y, r, color, alpha) {
+  if (r <= 0 || alpha <= 0) return
+  g.globalAlpha = clamp(alpha)
+  g.fillStyle = color
+  g.beginPath()
+  g.arc(x, y, r, 0, TAU)
+  g.fill()
+}
+function glow(g, x, y, r, color, alpha) {
+  if (r <= 0 || alpha <= 0) return
+  const f = g.createRadialGradient(x, y, 0, x, y, r)
+  f.addColorStop(0, color)
+  f.addColorStop(1, `${color}00`)
+  g.globalAlpha = clamp(alpha)
+  g.fillStyle = f
+  g.fillRect(x - r, y - r, r * 2, r * 2)
+}
+function ring(g, x, y, r, width, color, alpha, squash = 1) {
+  if (r <= 0 || width <= 0 || alpha <= 0) return
+  g.globalAlpha = clamp(alpha)
+  g.strokeStyle = color
+  g.lineWidth = width
+  g.beginPath()
+  g.ellipse(x, y, r, r * squash, 0, 0, TAU)
+  g.stroke()
+}
+function shape(g, points, color, alpha) {
+  if (alpha <= 0) return
+  g.globalAlpha = clamp(alpha)
+  g.fillStyle = color
+  g.beginPath()
+  points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)))
+  g.closePath()
+  g.fill()
+}
+function line(g, points, width, color, alpha) {
+  if (alpha <= 0) return
+  g.globalAlpha = clamp(alpha)
+  g.strokeStyle = color
+  g.lineWidth = width
+  g.lineJoin = 'round'
+  g.lineCap = 'round'
+  g.beginPath()
+  points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)))
+  g.stroke()
+}
+const poly = (x, y, r, n, turn, rough = 0, seed = 0) => Array.from({ length: n }, (_, i) => {
+  const a = turn + (i / n) * TAU
+  const q = r * (1 - rough * rnd(seed, i))
+  return [x + q * Math.cos(a), y + q * Math.sin(a)]
+})
+const starry = (x, y, r, n, inner, turn) => Array.from({ length: n * 2 }, (_, i) => {
+  const a = turn + (i / (n * 2)) * TAU
+  const q = i % 2 ? r * inner : r
+  return [x + q * Math.cos(a), y + q * Math.sin(a)]
+})
+const leaf = (x, y, r, a) => [[-1, 0], [-0.45, -0.42], [0.25, -0.4], [1, 0], [0.25, 0.4], [-0.45, 0.42]].map(([u, v]) => [x + r * (u * Math.cos(a) - v * Math.sin(a)), y + r * (u * Math.sin(a) + v * Math.cos(a))])
+
+// ---- 招式特效。[p] 0 到 1 是飛過去，[u] 0 到 1 是打中之後 ----
+const FX = {
+  NONE(g, c, from, to, s, p, u) {
+    if (u <= 0) return
+    shape(g, starry(to.x, to.y, s * 0.62 * out(u), 9, 0.45, 0.2), c[1], (1 - u) * 0.95)
+    shape(g, starry(to.x, to.y, s * 0.4 * out(u), 9, 0.45, 0.5), c[0], 1 - u)
+  },
+  FIRE(g, c, from, to, s, p, u, big) {
+    if (p > 0 && u <= 0) for (let i = 0; i < 34 * big; i++) {
+      const q = p - i * 0.013
+      if (q < 0) continue
+      const wave = Math.sin(q * 9 + i) * s * 0.07
+      const x = mix(from.x, to.x, q) + wave
+      const y = mix(from.y, to.y, q) - Math.sin(q * Math.PI) * s * 0.35 + wave
+      const k = 1 - i / (34 * big)
+      glow(g, x, y, s * (0.1 + 0.2 * k), i < 3 ? c[0] : i < 14 ? c[1] : c[2], 0.12 + 0.3 * k)
+    }
+    if (u > 0) {
+      glow(g, to.x, to.y, s * (0.5 + out(u) * 0.7), c[2], (1 - u) * 0.8)
+      for (let i = 0; i < 46 * big; i++) {
+        const a = rnd(i, 1) * TAU
+        const far = s * (0.15 + 0.6 * rnd(i, 2)) * out(u)
+        const x = to.x + Math.cos(a) * far
+        const y = to.y + Math.sin(a) * far * 0.7 - u * u * s * (0.3 + 0.7 * rnd(i, 3))
+        glow(g, x, y, s * 0.2 * (1 - u) * (0.5 + rnd(i, 4)), c[i % 5 ? 1 + (i % 2) : 0], (1 - u) * 0.6)
+      }
+      ring(g, to.x, to.y, s * 0.85 * out(u), s * 0.07 * (1 - u), c[0], 1 - u)
+    }
+  },
+  WATER(g, c, from, to, s, p, u, big) {
+    if (p > 0 && u <= 0) for (let k = 0; k < 2; k++) for (let i = 0; i < 30 * big; i++) {
+      const q = p - i * 0.016
+      if (q < 0) continue
+      const side = Math.sin(q * 13 + k * Math.PI) * s * 0.13
+      const x = mix(from.x, to.x, q) + side
+      const y = mix(from.y, to.y, q) - Math.sin(q * Math.PI) * s * 0.18 + side * 0.6
+      glow(g, x, y, s * 0.13, c[2], 0.5)
+      dot(g, x, y, s * 0.05 * (1 - i / (40 * big)), i % 4 ? c[1] : c[0], 0.95)
+    }
+    if (u > 0) {
+      for (let k = 0; k < 3; k++) ring(g, to.x, to.y + s * 0.2, s * (0.35 + k * 0.28) * out(clamp(u * 1.4 - k * 0.15)), s * 0.055 * (1 - u), k ? c[1] : c[0], 1 - u, 0.42)
+      for (let i = 0; i < 40 * big; i++) {
+        const a = -Math.PI / 2 + (rnd(i, 1) - 0.5) * 2.4
+        const v = s * (0.7 + 1.1 * rnd(i, 2))
+        const x = to.x + Math.cos(a) * v * u
+        const y = to.y + s * 0.15 + Math.sin(a) * v * u + s * 1.7 * u * u
+        dot(g, x, y, s * 0.055 * (1 - u * 0.6) * (0.4 + rnd(i, 3)), c[i % 2], 1 - u * u)
+      }
+      glow(g, to.x, to.y, s * 0.8, c[1], (1 - u) * 0.6)
+    }
+  },
+  GRASS(g, c, from, to, s, p, u, big) {
+    if (p > 0 && u <= 0) for (let i = 0; i < 16 * big; i++) {
+      const q = clamp(p * 1.25 - rnd(i, 1) * 0.25)
+      const a = q * 11 + i * 1.7
+      const x = mix(from.x, to.x, q) + Math.cos(a) * s * 0.2
+      const y = mix(from.y, to.y, q) + Math.sin(a) * s * 0.2
+      shape(g, leaf(x, y, s * 0.11, a + 1), c[1 + (i % 2)], 0.95)
+      line(g, [[x - Math.cos(a + 1) * s * 0.09, y - Math.sin(a + 1) * s * 0.09], [x + Math.cos(a + 1) * s * 0.09, y + Math.sin(a + 1) * s * 0.09]], s * 0.01, c[0], 0.9)
+    }
+    if (u > 0) {
+      for (let k = 0; k < 3 * big; k++) {
+        const w = clamp(u * 2.2 - k * 0.22)
+        if (w <= 0 || w >= 1) continue
+        const a = -0.7 + (k % 3) * 0.75
+        const r = s * 0.72
+        shape(g, [[-1, 0], [0, -0.09], [1, 0], [0, 0.09]].map(([x, y]) => [to.x + r * (x * Math.cos(a) - y * Math.sin(a) * (1 - w)), to.y + r * (x * Math.sin(a) + y * Math.cos(a) * (1 - w))]), c[0], 1 - w * w)
+      }
+      for (let i = 0; i < 26 * big; i++) {
+        const a = rnd(i, 1) * TAU
+        const far = s * (0.3 + 0.8 * rnd(i, 2)) * out(u)
+        shape(g, leaf(to.x + Math.cos(a) * far, to.y + Math.sin(a) * far + u * u * s * 0.4, s * 0.09 * (1.2 - u), a + u * 7), c[1 + (i % 2)], 1 - u * u)
+      }
+      glow(g, to.x, to.y, s * 0.8, c[1], (1 - u) * 0.7)
+    }
+  },
+  EARTH(g, c, from, to, s, p, u, big) {
+    if (p > 0) for (let i = 0; i < 5 * big; i++) {
+      const q = clamp((p - rnd(i, 1) * 0.35) / 0.65)
+      if (u > 0 || q <= 0) continue
+      const x = to.x + (rnd(i, 2) - 0.5) * s * 0.9
+      const y = mix(to.y - s * 2.1, to.y + s * 0.15, q * q)
+      const r = s * (0.13 + 0.12 * rnd(i, 3))
+      shape(g, poly(x, y, r, 7, q * 4 + i, 0.3, i), c[2], 1)
+      shape(g, poly(x - r * 0.15, y - r * 0.2, r * 0.62, 7, q * 4 + i, 0.3, i), c[1], 1)
+    }
+    if (u > 0) {
+      const ground = to.y + s * 0.42
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI
+        const h = s * (0.3 + 0.4 * rnd(i, 5)) * Math.sin(Math.PI * clamp(u * 1.3))
+        const x = to.x - Math.cos(a) * s * 0.72
+        shape(g, [[x - s * 0.09, ground], [x + (rnd(i, 6) - 0.5) * s * 0.12, ground - h], [x + s * 0.09, ground]], c[1 + (i % 2)], 1 - u * u)
+      }
+      for (let i = 0; i < 30 * big; i++) {
+        const a = -Math.PI * rnd(i, 1)
+        const v = s * (0.6 + 1.2 * rnd(i, 2))
+        const x = to.x + Math.cos(a) * v * u
+        const y = ground + Math.sin(a) * v * u + s * 1.5 * u * u
+        shape(g, poly(x, y, s * 0.06 * (0.5 + rnd(i, 3)), 5, u * 8 + i, 0.3, i), c[i % 3], 1 - u * u)
+      }
+      ring(g, to.x, ground, s * 1.05 * out(u), s * 0.12 * (1 - u), c[0], (1 - u) * 0.8, 0.3)
+    }
+  },
+  BOLT(g, c, from, to, s, p, u, big) {
+    if (p > 0 && u <= 0) {
+      ring(g, from.x, from.y, s * 0.7 * (1 - p), s * 0.035, c[1], p)
+      for (let i = 0; i < 14 * big; i++) {
+        const a = rnd(i, 1) * TAU
+        const far = s * 0.75 * (1 - clamp(p * 1.3 - rnd(i, 2) * 0.3))
+        line(g, [[from.x + Math.cos(a) * far, from.y + Math.sin(a) * far], [from.x + Math.cos(a) * far * 0.75, from.y + Math.sin(a) * far * 0.75]], s * 0.025, c[i % 3], 0.9)
+      }
+    }
+    if (u > 0) {
+      const frame = Math.floor(u * 9)
+      if (u < 0.6) for (let k = 0; k < 2 * big; k++) {
+        const top = to.x + (rnd(k, frame) - 0.5) * s * (k ? 1.9 : 0.5)
+        const pts = Array.from({ length: 10 }, (_, i) => [mix(top, to.x + (k ? (rnd(k, 9) - 0.5) * s * 0.6 : 0), i / 9) + (i && i < 9 ? (rnd(i + k * 10, frame + 3) - 0.5) * s * 0.34 : 0), mix(to.y - s * 2.6, to.y + s * 0.35, i / 9)])
+        line(g, pts, s * 0.15 / Math.sqrt(big), c[2], 0.5 * (1 - u))
+        line(g, pts, s * 0.06 / big, c[1], 0.8 * (1 - u))
+        line(g, pts, s * 0.025 / big, c[0], 1)
+      }
+      for (let i = 0; i < 22 * big; i++) {
+        const a = rnd(i, 1) * TAU
+        const near = s * (0.2 + 0.6 * rnd(i, 2)) * out(u)
+        const bend = a + (rnd(i, 4) - 0.5) * 1.2
+        const x = to.x + Math.cos(a) * near
+        const y = to.y + Math.sin(a) * near
+        line(g, [[x, y], [x + Math.cos(bend) * s * 0.13, y + Math.sin(bend) * s * 0.13], [x + Math.cos(a) * s * 0.24, y + Math.sin(a) * s * 0.24]], s * 0.025, c[i % 3], 1 - u)
+      }
+      glow(g, to.x, to.y, s * 0.95, c[2], (1 - u) * 0.8)
+      ring(g, to.x, to.y + s * 0.35, s * 0.9 * out(u), s * 0.05 * (1 - u), c[1], 1 - u, 0.35)
+    }
+  },
+}
+
+/** 輔助技能與道具：在自己身上亮起來。 */
+function helpFx(g, kind, at, s, u) {
+  if (u <= 0 || u >= 1) return
+  const c = { HEAL: COLORS.GRASS, ORANGE: COLORS.GRASS, FOCUS: COLORS.FIRE, CHILI: COLORS.FIRE, GUARD: COLORS.WATER, BUBBLE: COLORS.WATER, TEA: COLORS.BOLT, NUMB: COLORS.BOLT }[kind]
+  glow(g, at.x, at.y, s * 0.9, c[1], Math.sin(u * Math.PI) * 0.7)
+  for (let k = 0; k < 2; k++) ring(g, at.x, at.y + s * 0.42 - s * 0.9 * clamp(u * 1.3 - k * 0.25), s * 0.55, s * 0.035, c[k], Math.sin(u * Math.PI), 0.3)
+  for (let i = 0; i < 20; i++) {
+    const x = at.x + (rnd(i, 1) - 0.5) * s * 1.1
+    const y = at.y + s * 0.45 - s * (0.5 + rnd(i, 2)) * u
+    const r = s * 0.06 * (0.5 + rnd(i, 3))
+    const a = Math.sin(clamp(u * 1.2 - rnd(i, 4) * 0.2) * Math.PI)
+    if (kind === 'HEAL' || kind === 'ORANGE') { shape(g, [[x - r, y - r * 0.32], [x + r, y - r * 0.32], [x + r, y + r * 0.32], [x - r, y + r * 0.32]], c[0], a); shape(g, [[x - r * 0.32, y - r], [x + r * 0.32, y - r], [x + r * 0.32, y + r], [x - r * 0.32, y + r]], c[0], a) } else shape(g, starry(x, y, r, 4, 0.35, 0), c[i % 2], a)
+  }
+}
+
+// ---- 場地 ----
+function ground(g, w, h, ms, a, b) {
+  g.globalAlpha = 1
+  const sky = g.createLinearGradient(0, 0, 0, h)
+  sky.addColorStop(0, '#0D0B1E')
+  sky.addColorStop(0.55, '#231A47')
+  sky.addColorStop(1, '#0B0A18')
+  g.fillStyle = sky
+  g.fillRect(0, 0, w, h)
+  const eye = { x: w * 0.5, y: h * 0.46 }
+  // 慢慢轉的光束。
+  for (let i = 0; i < 14; i++) {
+    const t = (i / 14) * TAU + ms / 14000
+    const far = w + h
+    shape(g, [[eye.x, eye.y], [eye.x + Math.cos(t) * far, eye.y + Math.sin(t) * far], [eye.x + Math.cos(t + 0.16) * far, eye.y + Math.sin(t + 0.16) * far]], i % 2 ? a[1] : b[1], 0.07)
+  }
+  glow(g, w * 0.76, h * 0.3, w * 0.75, b[2], 0.6)
+  glow(g, w * 0.24, h * 0.75, w * 0.75, a[2], 0.6)
+  // 往前跑的地板格線。
+  const horizon = h * 0.5
+  for (let i = -9; i <= 9; i++) line(g, [[eye.x + i * w * 0.05, horizon], [eye.x + i * w * 0.32, h]], 1, a[1], 0.22)
+  for (let i = 0; i < 9; i++) { const q = ((i + (ms / 2400) % 1) / 9) ** 2.2; line(g, [[0, mix(horizon, h, q)], [w, mix(horizon, h, q)]], 1 + q, a[1], 0.05 + 0.25 * q) }
+  for (let i = 0; i < 26; i++) {
+    const q = (rnd(i, 1) + ms / (5000 + 5000 * rnd(i, 2))) % 1
+    dot(g, w * rnd(i, 3) + Math.sin(ms / 900 + i) * 6, h * (1.02 - q), 1 + 2.2 * rnd(i, 4), i % 2 ? a[1] : b[1], 0.75 * Math.sin(q * Math.PI))
+  }
+}
+function platform(g, at, s, c, ms) {
+  g.globalAlpha = 0.85
+  g.fillStyle = '#0A0818'
+  g.beginPath()
+  g.ellipse(at.x, at.foot, s * 0.62, s * 0.17, 0, 0, TAU)
+  g.fill()
+  ring(g, at.x, at.foot, s * 0.62, 3, c[1], 0.95, 0.27)
+  ring(g, at.x, at.foot, s * (0.62 + 0.1 * ((ms / 1600) % 1)), 2, c[0], 0.6 * (1 - (ms / 1600) % 1), 0.27)
+}
+
+/**
+ * 畫一格。[scene]：me、foe 是現在顯示的狀態，boss 是不是關主，event 是正在演的事、at 是演到第幾毫秒。
+ * [ms] 是一直往前走的時間，[calm] 是使用者關掉動態效果。
+ */
+export function drawArena(g, w, h, ms, scene, calm) {
+  const { event, at = 0, boss } = scene
+  const mine = COLORS[FIGHTERS[scene.me.pet].element]
+  const theirs = COLORS[FIGHTERS[scene.foe.pet].element]
+  const unit = Math.min(w, h * 0.92)
+  const spot = {
+    me: { x: w * 0.27, foot: h * 0.9, s: unit * 0.5 },
+    foe: { x: w * 0.72, foot: h * 0.52, s: unit * (boss ? 0.48 : 0.4) },
+  }
+  for (const p of Object.values(spot)) p.y = p.foot - p.s * 0.4
+  const time = event ? timing(event) : null
+  const attack = event?.type === 'move' && !(event.move === 2 && event.damage === 0 && !event.blocked)
+  const other = event?.who === 'me' ? 'foe' : 'me'
+  const ult = event?.type === 'move' && event.move === 3
+  const after = time ? at - time.hit : 0
+  const hit = attack && after >= 0
+
+  g.save()
+  if (hit && !calm) {
+    const power = [5, 9, 4, 22][event.move] * (event.crit ? 1.6 : 1) * Math.max(0, 1 - after / 420)
+    g.translate((rnd(Math.floor(at / 30), 1) - 0.5) * power * 2, (rnd(Math.floor(at / 30), 2) - 0.5) * power * 2)
+  }
+  ground(g, w, h, calm ? 0 : ms, mine, theirs)
+  for (const who of ['foe', 'me']) platform(g, spot[who], spot[who].s, who === 'me' ? mine : theirs, calm ? 0 : ms)
+
+  for (const who of ['foe', 'me']) {
+    const f = scene[who]
+    const p = spot[who]
+    const toward = who === 'me' ? 1 : -1
+    const acting = event?.who === who && event.type === 'move'
+    const drawn = DRAWN.includes(f.pet)
+    let pose = 'idle'
+    let n = 0
+    let dx = 0, dy = 0, tilt = 0, fade = 1
+    let sy = calm ? 1 : 1 + 0.018 * Math.sin(ms / 420 + (who === 'me' ? 0 : 2))
+    let white = 0
+    if (acting) {
+      const go = event.move === 0 || (event.move === 2 && attack)
+      if (go) {
+        // 往後縮、撲過去、彈回來。
+        const q = at < 140 ? -0.12 * (at / 140) : at < time.hit ? mix(-0.12, 0.72, ((at - 140) / (time.hit - 140)) ** 2) : 0.72 * (1 - out(clamp(after / 380)))
+        dx = (spot[other].x - p.x) * q
+        dy = (spot[other].foot - p.foot) * q - Math.max(0, q) * p.s * 0.12
+        pose = (drawn ? after < 380 : at > 90 && after < 260) ? 'attack' : 'idle'
+        n = step(at, 140, time.hit - 40, time.hit + 180)
+      } else if (after < 420 && (!ult || at > CUT)) {
+        pose = event.move === 2 ? 'help' : 'cast'
+        n = ult ? step(at, CUT + 130, CUT + 300, time.hit + 330) : event.move === 2 ? step(at, 500) * 3 : step(at, 100, 230, time.hit + 260)
+        const q = clamp((at - (ult ? CUT : 0)) / 260)
+        dy = -Math.sin(q * Math.PI) * p.s * 0.14
+        sy *= 1 + 0.06 * Math.sin(q * TAU)
+        glow(g, p.x, p.y, p.s * 0.75, COLORS[FIGHTERS[f.pet].element][1], 0.6 * q * clamp(1 - after / 420))
+      }
+    }
+    if (hit && who === other && event.damage > 0) {
+      const q = clamp(after / 450)
+      dx -= toward * p.s * 0.16 * Math.sin(q * Math.PI) * (ult ? 1.6 : 1)
+      if (!calm) dx += Math.sin(at / 16) * p.s * 0.03 * (1 - q)
+      tilt = -toward * 0.13 * Math.sin(q * Math.PI)
+      white = after < 90 ? 0.9 : after < 260 && Math.floor(after / 45) % 2 ? 0.6 : 0
+      if (after < (drawn ? 700 : 520)) pose = 'hurt'
+      n = step(after, 70, 240, 440)
+      if (drawn) tilt *= 0.4 // 圖裡已經往後倒了
+    }
+    if (f.hp <= 0 && event?.type === 'end') {
+      const q = clamp(at / 600)
+      pose = 'down'
+      n = step(at, 170, 360, 560)
+      if (!drawn) dy = -Math.sin(q * Math.PI) * p.s * 0.1
+      fade = 1 - (drawn ? 0.15 : 0.35) * q
+    } else if (f.hp <= 0 && !event) { pose = 'down'; n = 3; fade = drawn ? 0.85 : 0.65 } else if (scene.over && f.hp > 0 && (!event || event.type === 'end')) {
+      pose = 'win'
+      if (!calm) dy = -Math.abs(Math.sin(ms / 210)) * p.s * 0.1
+    }
+    if (f.focus > 0 && !calm) for (let i = 0; i < 10; i++) {
+      const q = (rnd(i, 1) + ms / 900) % 1
+      glow(g, p.x + dx + (rnd(i, 2) - 0.5) * p.s * 0.8, p.foot + dy - q * p.s * 0.95, p.s * 0.12 * (1 - q), COLORS.FIRE[1], 0.7 * (1 - q))
+    }
+    const { img, white: mask } = sprite(f.pet, poseName(f.pet, pose, n))
+    g.save()
+    g.translate(p.x + dx, p.foot + dy)
+    g.rotate(tilt)
+    // 圖都朝左，我方翻過來朝右。
+    g.scale(who === 'me' ? -1 : 1, 1)
+    g.scale(2 - sy, sy)
+    if (img.complete && img.naturalWidth) {
+      g.globalAlpha = fade
+      g.drawImage(img, -p.s / 2, -p.s * 0.915, p.s, p.s)
+      if (white && mask) { g.globalAlpha = white; g.drawImage(mask, -p.s / 2, -p.s * 0.915, p.s, p.s) }
+    }
+    g.restore()
+    const mid = { x: p.x + dx, y: p.y + dy }
+    if (f.guard || f.bubble) {
+      const c = f.bubble ? COLORS.WATER : COLORS.EARTH
+      const r = p.s * 0.52
+      g.globalAlpha = 0.16
+      g.fillStyle = c[1]
+      g.beginPath()
+      if (f.bubble) g.arc(mid.x, mid.y, r, 0, TAU)
+      else poly(mid.x, mid.y, r, 6, Math.PI / 6).forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)))
+      g.closePath()
+      g.fill()
+      g.globalAlpha = 0.65 + (calm ? 0 : 0.25 * Math.sin(ms / 300))
+      g.strokeStyle = c[0]
+      g.lineWidth = 2.5
+      g.stroke()
+    }
+    if (f.numb > 0) for (let i = 0; i < 4; i++) {
+      const k = Math.floor(ms / 130) + i * 7
+      if (!calm && rnd(k, 3) < 0.45) continue
+      const x = mid.x + (rnd(k, 1) - 0.5) * p.s * 0.8
+      const y = mid.y + (rnd(k, 2) - 0.5) * p.s * 0.8
+      line(g, [[x, y], [x + p.s * 0.05, y + p.s * 0.05], [x, y + p.s * 0.08], [x + p.s * 0.06, y + p.s * 0.14]], 2.5, COLORS.BOLT[1], 0.95)
+    }
+  }
+
+  if (event?.type === 'move') {
+    const f = FIGHTERS[scene[event.who].pet]
+    const from = spot[event.who]
+    const to = spot[other]
+    const start = ult ? CUT + 200 : 160
+    const u = clamp(after / (time.end - time.hit))
+    if (attack) {
+      const kind = event.move === 1 || ult ? f.element : 'NONE'
+      if (ult && !calm) { g.globalAlpha = 0.5 * clamp((at - CUT) / 200) * clamp(1 - after / 500); g.fillStyle = '#05040F'; g.fillRect(-40, -40, w + 80, h + 80) }
+      g.save()
+      if (kind !== 'EARTH' && kind !== 'GRASS') g.globalCompositeOperation = 'lighter'
+      FX[kind](g, COLORS[kind], from, to, to.s * (ult ? 1.7 : 1), clamp((at - start) / (time.hit - start)), u, ult ? 2 : 1)
+      if (hit && event.match > 1) for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU; const r = to.s * (0.5 + 0.7 * out(u)); line(g, [[to.x + Math.cos(a) * r, to.y + Math.sin(a) * r], [to.x + Math.cos(a) * r * 1.25, to.y + Math.sin(a) * r * 1.25]], 3, '#FFFFFF', 1 - u) }
+      g.restore()
+      if (hit && after < 130 && !calm) { g.globalAlpha = (ult ? 0.85 : event.move === 1 ? 0.35 : 0.15) * (1 - after / 130); g.fillStyle = '#fff'; g.fillRect(-40, -40, w + 80, h + 80) }
+    }
+    if (event.move === 2) helpFx(g, f.trait, from, from.s, clamp((at - 120) / (time.end - 320)))
+  }
+  if (event?.type === 'item') helpFx(g, event.item, spot.me, spot.me.s, clamp(at / 800))
+  if (event && at >= time.hit) number(g, event, spot, other, after)
+  g.restore()
+  if (ult && at < CUT + 120 && !calm) cutIn(g, w, h, at, scene[event.who].pet, FIGHTERS[scene[event.who].pet], event.who)
+  g.globalAlpha = 1
+}
+
+function text(g, words, x, y, size, color, alpha, edge = '#120D26') {
+  g.globalAlpha = clamp(alpha)
+  g.font = `900 ${Math.round(size)}px system-ui, "PingFang TC", "Noto Sans TC", sans-serif`
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  g.lineJoin = 'round'
+  g.lineWidth = size * 0.22
+  g.strokeStyle = edge
+  g.strokeText(words, x, y)
+  g.fillStyle = color
+  g.fillText(words, x, y)
+}
+/** 跳出來的數字：傷害、回復、擋下。 */
+function number(g, event, spot, other, after) {
+  const q = clamp(after / 680)
+  const pop = q < 0.18 ? mix(0.4, 1.25, q / 0.18) : q < 0.3 ? mix(1.25, 1, (q - 0.18) / 0.12) : 1
+  const alpha = q < 0.75 ? 1 : 1 - (q - 0.75) / 0.25
+  const show = (p, words, color, size, up = 0) => text(g, words, p.x, p.y - p.s * (0.42 + 0.16 * out(q)) - up, size * pop, color, alpha)
+  if (event.heal > 0) show(spot[event.who], `+${event.heal}`, '#8DF08A', 30)
+  if (event.blocked) show(spot[other], '擋下了', '#9BE3FF', 26)
+  else if (event.damage > 0) {
+    show(spot[other], String(event.damage), event.crit ? '#FFD83D' : '#FFFFFF', event.move === 3 ? 52 : event.crit ? 42 : 34)
+    const words = event.crit ? '會心一擊' : event.match > 1 ? '效果絕佳' : event.match < 1 ? '效果不好' : null
+    if (words) show(spot[other], words, event.match < 1 && !event.crit ? '#B9B4D0' : '#FFD83D', 19, event.move === 3 ? 44 : 34)
+  }
+}
+/** 絕招特寫：斜斜的色帶、速度線、角色滑進來。 */
+function cutIn(g, w, h, at, pet, f, who) {
+  const c = COLORS[f.element]
+  const open = out(clamp(at / 180)) * (1 - clamp((at - 900) / 200) ** 2)
+  if (open <= 0) return
+  g.save()
+  g.globalAlpha = 0.72 * open
+  g.fillStyle = '#05040F'
+  g.fillRect(0, 0, w, h)
+  const dir = who === 'me' ? 1 : -1
+  const mid = h * 0.48
+  const tall = h * 0.25 * open
+  const tip = h * 0.09 * dir
+  g.globalAlpha = 1
+  g.beginPath()
+  g.moveTo(0, mid - tall + tip); g.lineTo(w, mid - tall - tip); g.lineTo(w, mid + tall - tip); g.lineTo(0, mid + tall + tip)
+  g.closePath()
+  const band = g.createLinearGradient(0, 0, w, 0)
+  band.addColorStop(0, dir > 0 ? c[2] : c[1])
+  band.addColorStop(1, dir > 0 ? c[1] : c[2])
+  g.fillStyle = band
+  g.fill()
+  g.lineWidth = 5
+  g.strokeStyle = c[0]
+  g.stroke()
+  g.clip()
+  for (let i = 0; i < 26; i++) {
+    const y = mid - tall * 1.4 + rnd(i, 1) * tall * 2.8
+    const x = ((rnd(i, 2) + (at / 260) * (0.6 + rnd(i, 3))) % 1.6 - 0.3) * w
+    const long = w * (0.2 + 0.35 * rnd(i, 4))
+    const px = dir > 0 ? w - x : x
+    line(g, [[px, y - dir * h * 0.09 * (px / w * 2 - 1)], [px + dir * long, y - dir * h * 0.09 * ((px + dir * long) / w * 2 - 1)]], 2 + 3 * rnd(i, 5), c[0], 0.5)
+  }
+  const s = Math.min(w * 0.62, h * 0.62)
+  const slide = at < 220 ? mix(0.9, 0, out(at / 220)) : at < 820 ? -0.05 * ((at - 220) / 600) : -0.05 - 1.2 * ((at - 820) / 200) ** 2
+  const { img } = sprite(pet, poseName(pet, 'cast', at < 320 ? 1 : 2))
+  if (img.complete && img.naturalWidth) {
+    g.save()
+    g.globalAlpha = 1
+    g.translate(w * (dir > 0 ? 0.27 : 0.73) - dir * slide * w, mid + s * 0.1)
+    g.scale(-dir, 1)
+    g.drawImage(img, -s / 2, -s / 2, s, s)
+    g.restore()
+  }
+  const q = out(clamp((at - 120) / 200))
+  text(g, f.moves[3], w * (dir > 0 ? 0.68 : 0.32) + dir * (1 - q) * w * 0.6, mid + tall * 0.3, Math.min(w * 0.44 / f.moves[3].length * 1.12, 46), '#FFFFFF', q, '#1A1030')
+  g.restore()
+}

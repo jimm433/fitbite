@@ -32,7 +32,9 @@ class DressUpTest {
     @Test
     fun everyPoseExceptCrownKnowsWhereTheHatGoes() {
         for (mascot in Mascot.entries) for (action in MascotAction.entries) for (frame in mascotFrames(mascot, action)) {
-            assertEquals("$mascot ${frame.pose}", frame.pose != "crown", frame.resId in hatAnchors)
+            // 糯糯戴皇冠的四張叫 reward。
+            val crowned = frame.pose == "crown" || frame.pose.startsWith("reward")
+            assertEquals("$mascot ${frame.pose}", !crowned, frame.resId in hatAnchors)
         }
     }
 }

@@ -26,6 +26,11 @@ export function useCloud() {
   }, [])
   return { state, failed }
 }
+/** 對戰練習用：好友現在的夥伴和等級；暫停分享的不列。 */
+export function useFriendPets() {
+  const { state } = useCloud()
+  return (state?.friends ?? []).filter((f) => !f.paused).map((f) => ({ uid: f.uid, name: f.name, mascot: cloud.mascotOf(f.mascot), petLevel: Math.min(10, Math.max(1, Math.floor(f.petLevel) || 1)) }))
+}
 /** 有新東西的好友人數，加上等我回覆的邀請。 */
 export const unreadCount = (s) => (s ? s.friends.filter((f) => unreadFrom(s, f.uid) > 0).length + s.groups.filter((g) => cloud.unreadChat(g.id)).length + s.incoming.length : 0)
 const unreadFrom = (s, uid) => s.inbox.filter((m) => m.from === uid && !m.read).length + (cloud.unreadChat(uid) ? 1 : 0)
