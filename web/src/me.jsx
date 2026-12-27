@@ -31,6 +31,7 @@ export function Me() {
           <Row icon="calendar_dots" title="飲食計畫" text="七日計畫、採購、冰箱" onClick={() => open('planner')} />
           <Row icon="sun_horizon" title="作息與旅行" text={currentTrip() ? `旅行中，到 ${tripEnd(currentTrip())} 為止` : '夜班換日時間、旅行模式'} onClick={() => open('routine')} />
           <Row icon="orange" title="飲食偏好" text="吃素、過敏、不喜歡的" onClick={() => open('diet')} />
+          <Row icon="trophy" title="獎勵" text="用小任務的點數換自己訂的獎勵" onClick={() => open('rewards')} />
           <Row icon="medal" title="成就徽章" text="持續記錄和關心朋友就會解鎖" onClick={() => open('badges')} />
           <Row icon="tag" title="我新增的食物" text="修改或刪除" onClick={() => open('myfoods')} />
           <Row icon="gear_six" title="設定" text="主題、App 鎖、備份" onClick={() => open('settings')} />

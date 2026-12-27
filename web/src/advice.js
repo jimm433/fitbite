@@ -62,7 +62,7 @@ export function goalProgress({ start, goal }, current) {
 
 export const quests = ({ entries, waterDone, hasFriends, sent }) => {
   const meals = new Set(entries.map((e) => e.meal))
-  return [['記錄早餐', meals.has('BREAKFAST')], ['記錄至少兩餐', meals.size >= 2], ['喝水達標', waterDone], ...(hasFriends ? [['幫一位朋友加油', sent]] : [])].map(([title, done]) => ({ title, done }))
+  return [['breakfast', '記錄早餐', meals.has('BREAKFAST')], ['two_meals', '記錄至少兩餐', meals.size >= 2], ['water', '喝水達標', waterDone], ...(hasFriends ? [['friend', '幫一位朋友加油', sent]] : [])].map(([id, title, done]) => ({ id, title, done }))
 }
 export function questHeadline(list) {
   const done = list.filter((q) => q.done).length
