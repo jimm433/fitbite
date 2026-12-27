@@ -118,9 +118,9 @@ internal fun TodayList(
 @Composable
 internal fun MacroRow(state: DashboardUiState) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        MacroStat("蛋白質", state.consumedProteinG, state.target.proteinG, Modifier.weight(1f))
-        MacroStat("碳水", state.consumedCarbG, state.target.carbG, Modifier.weight(1f))
-        MacroStat("脂肪", state.consumedFatG, state.target.fatG, Modifier.weight(1f))
+        MacroStat("蛋白質", state.consumedProteinG, state.target.proteinG, Modifier.weight(1f), state.partial.protein)
+        MacroStat("碳水", state.consumedCarbG, state.target.carbG, Modifier.weight(1f), state.partial.carb)
+        MacroStat("脂肪", state.consumedFatG, state.target.fatG, Modifier.weight(1f), state.partial.fat)
     }
 }
 

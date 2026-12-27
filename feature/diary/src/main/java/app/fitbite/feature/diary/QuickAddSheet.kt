@@ -20,13 +20,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
 import app.fitbite.core.designsystem.component.NumberInputBox
+import app.fitbite.core.designsystem.component.NutrientFields
 import app.fitbite.core.designsystem.component.FormSheet
 import app.fitbite.core.designsystem.component.PrimaryButton
 import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.designsystem.component.SegmentedSelector
-import app.fitbite.core.domain.NutrientInput
-import app.fitbite.core.domain.Nutrients
 import app.fitbite.core.model.MealType
+import app.fitbite.core.model.NutrientEdits
+import app.fitbite.core.model.Nutrients
 
 /** 花費欄位轉成元；空白、0 或不合理的數字當作沒填。 */
 internal fun String.toPrice(): Int? = toDoubleOrNull()?.toInt()?.takeIf { it in 1..100_000 }
@@ -42,8 +43,8 @@ fun QuickAddSheet(
     var kcalText by rememberSaveable { mutableStateOf("") }
     var priceText by rememberSaveable { mutableStateOf("") }
     var meal by rememberSaveable { mutableStateOf(initialMeal) }
-    var nutrientTexts by rememberSaveable { mutableStateOf(NutrientInput.texts(Nutrients())) }
-    val nutrients = NutrientInput.parse(nutrientTexts)
+    var nutrientEdits by rememberSaveable { mutableStateOf(NutrientEdits.NONE) }
+    val nutrients = NutrientEdits.apply(nutrientEdits, Nutrients())
     val kcal = kcalText.toDoubleOrNull()?.takeIf { it > 0 && it <= 5000 }
 
     FormSheet(
@@ -97,7 +98,7 @@ fun QuickAddSheet(
             isError = kcalText.isNotEmpty() && kcal == null,
         )
 
-        NutrientFields(texts = nutrientTexts, onChange = { nutrientTexts = it })
+        NutrientFields(nutrientEdits, base = Nutrients(), onEdits = { nutrientEdits = it })
 
         NumberInputBox(
             label = "花費（可不填）",

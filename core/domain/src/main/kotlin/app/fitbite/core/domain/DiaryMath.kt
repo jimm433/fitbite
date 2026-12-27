@@ -3,12 +3,30 @@ package app.fitbite.core.domain
 import app.fitbite.core.model.DiaryEntry
 import app.fitbite.core.model.Food
 import app.fitbite.core.model.MealType
+import app.fitbite.core.model.Nutrients
+import app.fitbite.core.model.nutrientsPer100g
+import app.fitbite.core.model.with
 import kotlin.math.roundToInt
 
 /** 飲食紀錄的計算：份量換算、每日加總、預設餐別。 */
 object DiaryMath {
 
-    data class Totals(val kcal: Int, val proteinG: Int, val carbG: Int, val fatG: Int)
+    data class Totals(val kcal: Int, val proteinG: Int, val carbG: Int, val fatG: Int, val partial: PartialMacros = PartialMacros())
+
+    /** 哪幾項是不完整的加總（有食物沒有這項資料），實際會更多。 */
+    data class PartialMacros(val protein: Boolean = false, val carb: Boolean = false, val fat: Boolean = false)
+
+    /** 加總的寫法：完整的寫數字，只有一部分有資料的寫「30+」，全都不知道的寫「—」，不寫成 0。 */
+    fun amount(grams: Int, partial: Boolean): String = when {
+        !partial -> "$grams"
+        grams == 0 -> "—"
+        else -> "$grams+"
+    }
+
+    fun partialMacros(entries: List<DiaryEntry>): PartialMacros {
+        fun of(sel: (DiaryEntry) -> Double?) = entries.any { it.kcal > 0 && sel(it) == null }
+        return PartialMacros(of { it.proteinG }, of { it.carbG }, of { it.fatG })
+    }
 
     data class Macros(val proteinG: Double, val carbG: Double, val fatG: Double)
 
@@ -35,13 +53,14 @@ object DiaryMath {
     const val FIBER_GOAL_G = 25
     const val SODIUM_LIMIT_MG = 2_400
 
-    /** 依克數把每 100 g 的營養素換算成一筆紀錄。 */
+    /** 依克數把每 100 g 的營養素換算成一筆紀錄；資料裡沒有的用自己填的 [filled]（這個份量的量）補上。 */
     fun entryFor(
         food: Food,
         grams: Double,
         mealType: MealType,
         epochDay: Long,
         nowMillis: Long,
+        filled: Nutrients = Nutrients(),
     ): DiaryEntry {
         val factor = grams / 100.0
         return DiaryEntry(
@@ -51,14 +70,11 @@ object DiaryMath {
             name = food.nameZh,
             grams = grams,
             kcal = food.kcalPer100g * factor,
-            proteinG = food.proteinG?.times(factor),
-            carbG = food.carbG?.times(factor),
-            fatG = food.fatG?.times(factor),
+            proteinG = null,
+            carbG = null,
+            fatG = null,
             createdAtMillis = nowMillis,
-            sugarG = food.sugarG?.times(factor),
-            fiberG = food.fiberG?.times(factor),
-            sodiumMg = food.sodiumMg?.times(factor),
-        )
+        ).with((food.nutrientsPer100g * factor).orElse(filled))
     }
 
     /** 有熱量、但蛋白質／碳水／脂肪沒有填齊的筆數：這些加總時只能當 0，畫面上要說明實際會更多。 */
@@ -121,12 +137,13 @@ object DiaryMath {
         )
     }
 
-    /** 加總；營養素缺值當 0。 */
+    /** 加總；沒有資料的營養素加不進去，記在 [Totals.partial]。 */
     fun totals(entries: List<DiaryEntry>) = Totals(
         kcal = entries.sumOf { it.kcal }.roundToInt(),
         proteinG = entries.sumOf { it.proteinG ?: 0.0 }.roundToInt(),
         carbG = entries.sumOf { it.carbG ?: 0.0 }.roundToInt(),
         fatG = entries.sumOf { it.fatG ?: 0.0 }.roundToInt(),
+        partial = partialMacros(entries),
     )
 
     /** 依目前時間猜最可能的餐別。 */

@@ -34,6 +34,7 @@ import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import app.fitbite.core.domain.DailyQuests
+import app.fitbite.core.domain.DiaryMath
 import androidx.glance.text.TextStyle
 
 /** 桌面小工具：今日剩餘熱量＋夥伴；寬版另外顯示三大營養素。 */
@@ -112,11 +113,11 @@ private fun Content(data: WidgetData, launch: Intent) {
                 }
                 if (!data.privacy) Spacer(GlanceModifier.width(16.dp))
                 if (!data.privacy) Column {
-                    MacroLine("蛋白質", data.consumed.proteinG, data.targetProtein)
+                    MacroLine("蛋白質", DiaryMath.amount(data.consumed.proteinG, data.consumed.partial.protein), data.targetProtein)
                     Spacer(GlanceModifier.height(6.dp))
-                    MacroLine("碳水", data.consumed.carbG, data.targetCarb)
+                    MacroLine("碳水", DiaryMath.amount(data.consumed.carbG, data.consumed.partial.carb), data.targetCarb)
                     Spacer(GlanceModifier.height(6.dp))
-                    MacroLine("脂肪", data.consumed.fatG, data.targetFat)
+                    MacroLine("脂肪", DiaryMath.amount(data.consumed.fatG, data.consumed.partial.fat), data.targetFat)
                 }
             }
             if (tall && data.quests.isNotEmpty()) {
@@ -185,7 +186,7 @@ private fun Caption(data: WidgetData) {
 }
 
 @Composable
-private fun MacroLine(label: String, value: Int, target: Int) {
+private fun MacroLine(label: String, value: String, target: Int) {
     Column {
         Text(text = label, style = TextStyle(color = WidgetInkSoft, fontSize = 11.sp))
         Text(text = "$value / $target g", style = TextStyle(color = WidgetInk, fontSize = 13.sp, fontWeight = FontWeight.Medium))

@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import app.fitbite.core.designsystem.component.ChipGroup
 import app.fitbite.core.designsystem.component.FormSheet
 import app.fitbite.core.designsystem.component.NumberInputBox
+import app.fitbite.core.designsystem.component.NutrientFields
 import app.fitbite.core.designsystem.component.PrimaryButton
 import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.designsystem.component.SegmentedSelector
@@ -33,6 +34,10 @@ import app.fitbite.core.model.DayClock
 import app.fitbite.core.model.Food
 import app.fitbite.core.model.FoodSource
 import app.fitbite.core.model.MealType
+import app.fitbite.core.model.NutrientEdits
+import app.fitbite.core.model.NutrientField
+import app.fitbite.core.model.Nutrients
+import app.fitbite.core.model.nutrientsPer100g
 import kotlin.math.roundToInt
 
 /** 選份量與餐別後加入今天的紀錄。 */
@@ -44,7 +49,10 @@ fun AddFoodSheet(
     /** 上次記的花費，先幫忙填好。 */
     initialPrice: Int? = null,
     onDismiss: () -> Unit,
-    onAdd: (grams: Double, mealType: MealType, price: Int?) -> Unit,
+    /** [filled] 是資料裡沒有、使用者自己補的營養素（這個份量的量）。 */
+    onAdd: (grams: Double, mealType: MealType, price: Int?, filled: Nutrients) -> Unit,
+    /** 上次記這樣食物時的營養素（[initialGrams] 的量），資料裡沒有的先幫忙填好。 */
+    initialNutrients: Nutrients = Nutrients(),
     isFavorite: Boolean = false,
     dietWarning: String? = null,
     onFavoriteChange: ((favorite: Boolean, grams: Double) -> Unit)? = null,
@@ -58,6 +66,10 @@ fun AddFoodSheet(
     // 沒改過份量就用原本的數字，不要被輸入框的小數位數四捨五入。
     val grams = if (gramsText == Portion.input(initialGrams)) initialGrams else typed
     val factor = (grams ?: 0.0) / 100.0
+    val missing = NutrientField.missingIn(food.nutrientsPer100g)
+    var edits by rememberSaveable(food.id) { mutableStateOf(NutrientEdits.NONE) }
+    val base = (food.nutrientsPer100g * factor).orElse(initialNutrients * ((grams ?: initialGrams) / initialGrams))
+    val nutrients = NutrientEdits.apply(edits, base)
 
     FormSheet(
         onDismiss = onDismiss,
@@ -69,15 +81,20 @@ fun AddFoodSheet(
             ) {
                 Text("${(food.kcalPer100g * factor).roundToInt()} 大卡", style = MaterialTheme.typography.headlineMedium)
                 Column(horizontalAlignment = Alignment.End) {
-                    MacroText("蛋白質", food.proteinG, factor)
-                    MacroText("碳水", food.carbG, factor)
-                    MacroText("脂肪", food.fatG, factor)
+                    val shown = nutrients ?: base
+                    MacroText("蛋白質", shown.proteinG)
+                    MacroText("碳水", shown.carbG)
+                    MacroText("脂肪", shown.fatG)
                 }
             }
             PrimaryButton(
                 text = "加入${meal.labelZh}",
-                enabled = grams != null,
-                onClick = { grams?.let { onAdd(it, meal, priceText.toDoubleOrNull()?.toInt()?.takeIf { p -> p in 1..100_000 }) } },
+                enabled = grams != null && nutrients != null,
+                onClick = {
+                    if (grams != null && nutrients != null) {
+                        onAdd(grams, meal, priceText.toDoubleOrNull()?.toInt()?.takeIf { p -> p in 1..100_000 }, nutrients)
+                    }
+                },
             )
         },
     ) {
@@ -142,6 +159,16 @@ fun AddFoodSheet(
             )
         }
 
+        if (missing.isNotEmpty()) {
+            NutrientFields(
+                edits = edits,
+                base = base,
+                onEdits = { edits = it },
+                fields = missing,
+                title = "資料裡沒有的營養素（可不填）",
+            )
+        }
+
         NumberInputBox(
             label = "花費（可不填）",
             value = priceText,
@@ -169,8 +196,8 @@ fun AddFoodSheet(
 }
 
 @Composable
-private fun MacroText(label: String, per100: Double?, factor: Double) {
-    val value = per100?.let { "%.1f g".format(it * factor) } ?: "—"
+private fun MacroText(label: String, grams: Double?) {
+    val value = grams?.let { "%.1f g".format(it) } ?: "—"
     Text(
         text = "$label $value",
         style = MaterialTheme.typography.labelMedium,

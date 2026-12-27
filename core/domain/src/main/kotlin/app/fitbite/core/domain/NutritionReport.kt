@@ -10,7 +10,7 @@ import kotlin.math.roundToInt
  * 提醒只往「吃夠」的方向（蛋白質不足、早餐常常沒吃），不提醒少吃。
  */
 object NutritionReport {
-    data class Macro(val label: String, val averageG: Int, val targetG: Int) {
+    data class Macro(val label: String, val averageG: Int, val targetG: Int, val partial: Boolean = false) {
         /** 平均佔目標的百分比。 */
         val percent: Int get() = if (targetG <= 0) 0 else (averageG * 100.0 / targetG).roundToInt()
     }
@@ -37,10 +37,11 @@ object NutritionReport {
         if (days.isEmpty()) return null
         val n = days.size.toDouble()
         fun avg(sel: (DiaryEntry) -> Double?) = (inRange.sumOf { sel(it) ?: 0.0 } / n).roundToInt()
+        val partial = DiaryMath.partialMacros(inRange)
         val macros = listOf(
-            Macro("蛋白質", avg { it.proteinG }, target.proteinG),
-            Macro("碳水化合物", avg { it.carbG }, target.carbG),
-            Macro("脂肪", avg { it.fatG }, target.fatG),
+            Macro("蛋白質", avg { it.proteinG }, target.proteinG, partial.protein),
+            Macro("碳水化合物", avg { it.carbG }, target.carbG, partial.carb),
+            Macro("脂肪", avg { it.fatG }, target.fatG, partial.fat),
         )
         val totalKcal = inRange.sumOf { it.kcal }
         val meals = MealType.entries.map { meal ->

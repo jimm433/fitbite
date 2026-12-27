@@ -1,6 +1,7 @@
 package app.fitbite.core.domain
 
 import app.fitbite.core.model.Food
+import app.fitbite.core.model.MealType
 import kotlin.math.roundToInt
 
 /** 外食快選的「品牌點餐」：依品牌、分組列品項，或直接搜尋。 */
@@ -22,7 +23,7 @@ object BrandMenu {
         return FoodRank.sort(hits, query)
     }
 
-    data class Order(val kcal: Int, val macros: DiaryMath.Macros, val count: Int)
+    data class Order(val kcal: Int, val macros: DiaryMath.Macros, val count: Int, val partial: DiaryMath.PartialMacros)
 
     /** [counts] 是食物 id → 幾份。 */
     fun total(foods: List<Food>, counts: Map<String, Int>): Order {
@@ -32,6 +33,7 @@ object BrandMenu {
             kcal = sum { it.kcalPer100g }.roundToInt(),
             macros = DiaryMath.Macros(sum { it.proteinG }, sum { it.carbG }, sum { it.fatG }),
             count = picked.sumOf { (f, _) -> counts.getValue(f.id) },
+            partial = DiaryMath.partialMacros(picked.map { (f, x) -> DiaryMath.entryFor(f, x * 100, MealType.SNACK, 0, 0) }),
         )
     }
 }

@@ -308,9 +308,9 @@ private fun SummaryPanel(state: DiaryUiState) {
     val brand = app.fitbite.core.designsystem.theme.LocalBrandPalette.current
     val macros: @Composable () -> Unit = {
         Column(horizontalAlignment = if (isLargeText()) Alignment.Start else Alignment.End) {
-            MacroLine("蛋白質", state.totals.proteinG)
-            MacroLine("碳水", state.totals.carbG)
-            MacroLine("脂肪", state.totals.fatG)
+            MacroLine("蛋白質", state.totals.proteinG, state.totals.partial.protein)
+            MacroLine("碳水", state.totals.carbG, state.totals.partial.carb)
+            MacroLine("脂肪", state.totals.fatG, state.totals.partial.fat)
         }
     }
     Row(
@@ -340,7 +340,7 @@ private fun SummaryPanel(state: DiaryUiState) {
             )
             if (state.missingMacros > 0) {
                 Text(
-                    text = "有 ${state.missingMacros} 筆營養素沒填齊，實際會再多一點",
+                    text = "有 ${state.missingMacros} 筆營養素不齊，實際會再多一點",
                     style = MaterialTheme.typography.labelMedium,
                     color = brand.onHero.copy(alpha = 0.75f),
                 )
@@ -387,9 +387,9 @@ private fun MicroStat(label: String, micro: DiaryMath.Micro, unit: String, hint:
 }
 
 @Composable
-private fun MacroLine(label: String, grams: Int) {
+private fun MacroLine(label: String, grams: Int, partial: Boolean) {
     Text(
-        text = "$label $grams g",
+        text = "$label ${DiaryMath.amount(grams, partial)} g",
         style = MaterialTheme.typography.labelMedium,
         color = app.fitbite.core.designsystem.theme.LocalBrandPalette.current.onHero,
     )

@@ -21,7 +21,6 @@ import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.domain.HabitReport
 import app.fitbite.core.domain.Hydration
 import app.fitbite.core.domain.NutritionCalculator
-import app.fitbite.core.domain.Nutrients
 import app.fitbite.core.domain.NutritionReport
 import app.fitbite.core.domain.Spending
 import app.fitbite.core.domain.TopFoods
@@ -29,6 +28,7 @@ import app.fitbite.core.domain.WeeklyReport
 import app.fitbite.core.model.DiaryEntry
 import app.fitbite.core.model.DietPrefs
 import app.fitbite.core.model.MealType
+import app.fitbite.core.model.Nutrients
 import app.fitbite.feature.health.HealthRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow

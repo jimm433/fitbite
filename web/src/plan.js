@@ -127,7 +127,7 @@ export function report(diary, { today, span, target, water, waterGoal }) {
   const n = finished.length
   const sum = totals(counted)
   const all = counted.reduce((s, e) => s + e.kcal, 0)
-  const macros = [['protein', '蛋白質'], ['carb', '碳水化合物'], ['fat', '脂肪']].map(([k, label]) => ({ label, average: Math.round(sum[k] / n), target: target[k] }))
+  const macros = [['protein', '蛋白質'], ['carb', '碳水化合物'], ['fat', '脂肪']].map(([k, label]) => ({ label, average: Math.round(sum[k] / n), partial: sum.partial[k], target: target[k] }))
   const meals = Object.keys(MEALS).map((meal) => {
     const kcal = counted.filter((e) => e.meal === meal).reduce((s, e) => s + e.kcal, 0)
     return { meal, percent: all > 0 ? Math.round((kcal * 100) / all) : 0, average: Math.round(kcal / n) }

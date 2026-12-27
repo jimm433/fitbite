@@ -24,13 +24,13 @@ import app.fitbite.core.data.WeighIn
 import app.fitbite.core.data.WeightRepository
 import app.fitbite.core.designsystem.theme.FitBiteTheme
 import app.fitbite.core.domain.DiaryMath
-import app.fitbite.core.domain.Nutrients
-import app.fitbite.core.domain.nutrients
 import app.fitbite.core.model.DayClock
 import app.fitbite.core.model.DiaryEntry
 import app.fitbite.core.model.Food
 import app.fitbite.core.model.FoodSource
 import app.fitbite.core.model.MealType
+import app.fitbite.core.model.Nutrients
+import app.fitbite.core.model.nutrients
 import app.fitbite.feature.diary.EditEntrySheet
 import app.fitbite.feature.diary.QuickWays
 import app.fitbite.feature.profile.WeightRoute
@@ -139,6 +139,22 @@ class RecordFlowTest {
         type(2, "45")
         rule.onNodeWithText("儲存").performClick()
         assertEquals(Nutrients(proteinG = 15.0, carbG = 45.0), saved?.nutrients)
+    }
+
+    /** 店家沒公布的可以事後補，改份量時沒動過的跟著換算，公布過的不給改。 */
+    @Test
+    fun gapsInStoreDataCanBeFilled() {
+        var saved: DiaryEntry? = null
+        val tea = Food("BPt", "測試奶茶", "", "", "7-ELEVEN・飲料", 400.0, null, null, null, 40.0, null, null, FoodSource.BRAND, servingG = 100.0, servingUnit = "杯")
+        val entry = DiaryMath.entryFor(tea, 100.0, MealType.SNACK, today, 1)
+        show { EditEntrySheet(entry, onDismiss = {}, onSave = { saved = it }, onDelete = {}, food = tea) }
+        // 依序是蛋白質、碳水、脂肪、花費；份量用選的。
+        type(0, "5")
+        rule.onNodeWithText("儲存").performClick()
+        assertEquals(Nutrients(proteinG = 5.0, sugarG = 40.0), saved?.nutrients)
+        rule.onNodeWithText("2 杯").performScrollTo().performClick()
+        rule.onNodeWithText("儲存").performClick()
+        assertEquals(800.0 to 80.0, saved?.let { it.kcal to it.sugarG })
     }
 
     private fun type(index: Int, text: String) {

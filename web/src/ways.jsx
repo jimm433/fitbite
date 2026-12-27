@@ -138,7 +138,7 @@ export function TemplatesSheet({ meal: firstMeal, day }) {
 export function SaveTemplateSheet({ meal, entries }) {
   const [name, setName] = useState(`我的${MEALS[meal]}`)
   const save = () => {
-    const items = entries.map(({ foodId, name: n, grams, kcal, protein, carb, fat }) => ({ foodId, name: n, grams, kcal, protein, carb, fat }))
+    const items = entries.map(({ foodId, name: n, grams, kcal, protein, carb, fat, sugar, fiber, sodium }) => ({ foodId, name: n, grams, kcal, protein, carb, fat, sugar, fiber, sodium }))
     try { set('templates', (all) => [...all, { id: newId(), name: name.trim(), items }]) } catch { notice('手機空間不夠，沒有存進去'); return }
     close()
     notice(`已存成常用組合「${name.trim()}」`)

@@ -1,5 +1,5 @@
 // 飲食與體重報告（PDF）。文字先畫在畫布上再放進 PDF，中文不必另外帶字型，也不用套件。
-import { dailyTarget, dayToDate, MEALS, totals } from './domain.js'
+import { amount, dailyTarget, dayToDate, MEALS, totals } from './domain.js'
 import { METRICS } from './metrics.js'
 import { report } from './plan.js'
 
@@ -70,7 +70,7 @@ export async function buildReport({ diary, weights, metrics = {}, water, profile
   await text(`${date(from)} ～ ${date(today)}（${span} 天）`, 11, SOFT)
   await heading('重點')
   await text(`有記錄 ${r.days.filter((d) => d.logged).length} 天，平均每天 ${r.average} 大卡（目標約 ${target.kcal} 大卡）`, 11)
-  await text(`平均每天：${r.macros.map((m) => `${m.label} ${m.average} g`).join('、')}`, 11)
+  await text(`平均每天：${r.macros.map((m) => `${m.label} ${amount(m.average, m.partial)} g`).join('、')}${r.missing ? '（有些食物沒有這幾項資料，實際會更多）' : ''}`, 11)
   await text(`落在目標範圍 ${r.inRange} 天，吃得偏少 ${r.tooLow} 天`, 11)
   if (r.water) await text(`有記喝水的日子平均 ${r.water.average} ml，達標 ${r.water.goalDays} 天`, 11)
   const kgs = Object.entries(weights).map(([d, kg]) => [+d, kg]).filter(([d]) => d >= from && d <= today).sort(([a], [b]) => a - b)

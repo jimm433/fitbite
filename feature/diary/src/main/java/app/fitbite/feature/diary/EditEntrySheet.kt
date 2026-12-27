@@ -16,18 +16,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.fitbite.core.designsystem.component.ChipGroup
 import app.fitbite.core.designsystem.component.NumberInputBox
+import app.fitbite.core.designsystem.component.NutrientFields
 import app.fitbite.core.designsystem.component.FormSheet
 import app.fitbite.core.designsystem.component.PrimaryButton
 import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.designsystem.component.SegmentedSelector
 import app.fitbite.core.domain.DiaryMath
-import app.fitbite.core.domain.NutrientInput
-import app.fitbite.core.domain.Nutrients
 import app.fitbite.core.domain.Portion
-import app.fitbite.core.domain.nutrients
-import app.fitbite.core.domain.with
 import app.fitbite.core.model.DiaryEntry
 import app.fitbite.core.model.MealType
+import app.fitbite.core.model.NutrientEdits
+import app.fitbite.core.model.NutrientField
+import app.fitbite.core.model.Nutrients
+import app.fitbite.core.model.nutrients
+import app.fitbite.core.model.nutrientsPer100g
+import app.fitbite.core.model.with
 import kotlin.math.roundToInt
 
 /** 修改一筆紀錄的份量（或熱量）與餐別。 */
@@ -49,24 +52,27 @@ fun EditEntrySheet(
     var priceText by rememberSaveable(entry.id) { mutableStateOf(entry.price?.toString().orEmpty()) }
     // 份量沒改就用原本的數字，只改餐別或花費時熱量才不會跟著變。
     val value = if (amount == original) (if (byGrams) entry.grams else entry.kcal) else amount.toDoubleOrNull()?.takeIf { it > 0 && it <= 5000 }
-    // 沒有克數的（自己輸入熱量、外食估算）可以直接改營養素。
-    var nutrientTexts by rememberSaveable(entry.id) { mutableStateOf(NutrientInput.texts(entry.nutrients)) }
-    // 按過「跟著調整」之後，沒再動過的欄位用調整後的精確數字。
+    var edits by rememberSaveable(entry.id) { mutableStateOf(NutrientEdits.NONE) }
+    // 沒有克數的（自己輸入熱量、外食估算）改熱量時，營養素不會自己變；按「一起調整」才等比例換算。
     var scaledKcal by rememberSaveable(entry.id) { mutableStateOf<Double?>(null) }
-    val base = scaledKcal?.let { DiaryMath.rescale(entry, null, it, meal).nutrients } ?: entry.nutrients
-    val nutrients = NutrientInput.parse(nutrientTexts, base)
-    val preview = when {
-        value == null -> null
+    val base = when {
+        value == null -> entry
         byGrams -> DiaryMath.rescale(entry, value, null, meal)
-        else -> nutrients?.let { entry.copy(mealType = meal, kcal = value).with(it) }
-    }?.copy(price = priceText.toPrice())
+        else -> scaledKcal?.let { DiaryMath.rescale(entry, null, it, meal) } ?: entry
+    }
+    // 有克數的只補資料裡沒有的（店家沒公布）；補過的下次還能改。
+    val fields = if (byGrams) NutrientField.missingIn(entry.nutrients, food?.nutrientsPer100g ?: entry.nutrients) else NutrientField.entries
+    val nutrients = NutrientEdits.apply(edits, base.nutrients)
+    val preview = if (value == null || nutrients == null) null else {
+        base.copy(mealType = meal, kcal = if (byGrams) base.kcal else value, price = priceText.toPrice()).with(nutrients)
+    }
 
     FormSheet(
         onDismiss = onDismiss,
         actions = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = value?.let { if (byGrams) preview?.kcal else it }?.let { "${it.roundToInt()} 大卡" } ?: "—",
+                    text = value?.let { if (byGrams) base.kcal else it }?.let { "${it.roundToInt()} 大卡" } ?: "—",
                     style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier.weight(1f),
                 )
@@ -101,14 +107,20 @@ fun EditEntrySheet(
                 isError = amount.isNotEmpty() && value == null,
             )
         }
-        if (!byGrams) {
+        if (fields.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                NutrientFields(texts = nutrientTexts, onChange = { nutrientTexts = it })
+                NutrientFields(
+                    edits = edits,
+                    base = base.nutrients,
+                    onEdits = { edits = it },
+                    fields = fields,
+                    title = if (byGrams) "資料裡沒有的營養素（可不填）" else "營養素（可不填，沒填的當作不知道）",
+                )
                 val hasNutrients = entry.nutrients != Nutrients()
-                if (hasNutrients && value != null && entry.kcal > 0 && value != (scaledKcal ?: entry.kcal)) {
+                if (!byGrams && hasNutrients && value != null && entry.kcal > 0 && value != (scaledKcal ?: entry.kcal)) {
                     TextButton(onClick = {
                         scaledKcal = value
-                        nutrientTexts = NutrientInput.texts(DiaryMath.rescale(entry, null, value, meal).nutrients)
+                        edits = NutrientEdits.NONE
                     }) { Text("營養素跟著熱量一起調整") }
                 }
             }

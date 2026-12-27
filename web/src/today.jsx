@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
-import { CUP_ML, dailyTarget, dayToDate, entryFor, MAIN_MEALS, MASCOTS, MEALS, nextMeal, outfitOf, petBond, petLine, petMood, plainStreak, totals, waterGoal, yesterdayLine } from './domain.js'
+import { amount, CUP_ML, dailyTarget, dayToDate, entryFor, MAIN_MEALS, MASCOTS, MEALS, nextMeal, outfitOf, petBond, petLine, petMood, plainStreak, totals, waterGoal, yesterdayLine } from './domain.js'
 import { lowIntake, proposeTarget, questHeadline, quests } from './advice.js'
 import { useFoods } from './foods.js'
 import { Mascot } from './mascot.jsx'
@@ -50,7 +50,7 @@ function PetDevice({ day, mood, entries, water, goal }) {
 }
 
 const Macros = ({ sum, target }) => [['protein', '蛋白質'], ['carb', '碳水'], ['fat', '脂肪']].map(([k, label]) => (
-  <span class="macro" key={k}><small>{label}</small><Bar value={sum[k] / target[k]} /><b>{sum[k]}/{target[k]}</b></span>
+  <span class="macro" key={k}><small>{label}</small><Bar value={sum[k] / target[k]} /><b>{amount(sum[k], sum.partial[k])}/{target[k]}</b></span>
 ))
 /** 三餐固定顯示，點心和宵夜有記才出現。沒記的點了去記，記過的點了看日記。 */
 const mealsOf = (entries) => Object.keys(MEALS).map((meal) => ({ meal, list: entries.filter((e) => e.meal === meal) })).filter(({ meal, list }) => MAIN_MEALS.includes(meal) || list.length)
@@ -245,7 +245,7 @@ function NextMeal({ day, hour, entries, left, sum, target, diary, boxed }) {
         : top ? pick(top, plan.light ? '想吃點東西的話' : `${MEALS[plan.meal]}可以吃`) : <p class="soft-text">依你的飲食偏好找不到合適的，可以到「我的 → 飲食偏好」調整。</p>}
       {plan.gentle && !planned && <p class="soft-text">今天已經吃得差不多了，這餐清淡一點就好，不用跳過。</p>}
       {more && <>
-        <p class="soft-text">{plan.light ? '現在' : MEALS[plan.meal]}大約 {plan.budget} 大卡{gap > 10 && !plan.light && `，蛋白質今天還差 ${gap} g`}。</p>
+        <p class="soft-text">{plan.light ? '現在' : MEALS[plan.meal]}大約 {plan.budget} 大卡{gap > 10 && !sum.partial.protein && !plan.light && `，蛋白質今天還差 ${gap} g`}。</p>
         {choices('外食可以點', plan.meals)}{choices('自己準備', plan.items)}
         {plan.stores.length > 0 && <><h3>便利商店</h3>{plan.stores.map((c) => (
           <div class="next-pick" key={c.label}><span><b>{c.label}</b><small class="soft-text">{fmt(c.kcal)} 大卡 · 蛋白質 {c.protein} g</small></span><button class="add quiet" aria-label={`吃了${c.label}，記下來`} onClick={() => buy(c)}><Icon icon="plus" size={20} /></button></div>
