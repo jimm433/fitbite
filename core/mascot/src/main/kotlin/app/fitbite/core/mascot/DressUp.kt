@@ -33,7 +33,7 @@ private const val SINK = 0.24f
 
 private val cache = LruCache<Pair<Int, Outfit>, Bitmap>(10)
 
-/** 帽子與道具的原圖，補間畫格會連續用到同一張。 */
+/** 帽子與道具的原圖，同一段動畫會連續用到同一張。 */
 private val artCache = LruCache<Int, Bitmap>(4)
 
 private fun art(context: Context, res: Int): Bitmap =

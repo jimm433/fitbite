@@ -9,7 +9,6 @@ on:
       - web/**
       - .github/workflows/web.yml
       - app/src/main/assets/foods_*.csv
-      - core/mascot/src/main/assets/**
       - core/mascot/src/main/res/**
       - core/designsystem/src/main/res/drawable/**
       - core/designsystem/src/main/java/app/fitbite/core/designsystem/theme/Color.kt

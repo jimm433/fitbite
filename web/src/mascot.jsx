@@ -1,4 +1,4 @@
-// 寵物動畫。原圖與補間圖沿用 Android 版 core/mascot 的素材，播放規則和 MascotClip.kt、PixelArt.kt 一致。
+// 寵物動畫。圖沿用 Android 版 core/mascot 的素材，播放規則和 MascotClip.kt、PixelArt.kt 一致。
 import { useEffect, useRef } from 'preact/hooks'
 import { MASCOTS, SCARVES } from './domain.js'
 
@@ -12,30 +12,15 @@ const CLIPS = {
   FRUIT: [['wave_0', 530], ['surprise', 330], ['apple', 980], ['laugh', 320], ['apple', 1100]],
   REWARD: [['wave_0', 550], ['surprise', 320], ['cheer', 540], ['crown', 1600]],
 }
-const TWEENS = 7
-const MOVE_MS = 280
-// 建置時檢查過的補間圖清單，例如 "wave_0-wave_1"。
-const PAIRS = new Set(__TWEEN_PAIRS__)
 
 // 帽子位置 [x, y, 帽口半徑, 角度, 朝側面]；戴皇冠的畫格沒有，就不另外戴帽子。
 const HAT_ANCHORS = __HAT_ANCHORS__
-const between = (a, b, t) => (!a || !b ? (t < 0.5 ? a : b) : [0, 1, 2, 3].map((i) => a[i] + (b[i] - a[i]) * t).concat(t < 0.5 ? a[4] : b[4]))
 
 export const poseUrl = (mascot, pose) => `mascot/${mascot.toLowerCase()}/${pose}.webp`
 
 function timeline(mascot, action) {
-  const keys = CLIPS[action]
-  return keys.flatMap(([pose, ms], i) => {
-    const next = keys[(i + 1) % keys.length][0]
-    const forward = PAIRS.has(`${pose}-${next}`)
-    const anchors = HAT_ANCHORS[mascot.toLowerCase()]
-    if (!forward && !PAIRS.has(`${next}-${pose}`)) return [[poseUrl(mascot, pose), ms, anchors[pose]]]
-    const move = Math.min(ms, MOVE_MS)
-    const step = move / (TWEENS + 1)
-    const tweens = Array.from({ length: TWEENS }, (_, k) =>
-      [poseUrl(mascot, forward ? `${pose}-${next}-${k + 1}` : `${next}-${pose}-${TWEENS - k}`), step, between(anchors[pose], anchors[next], (k + 1) / (TWEENS + 1))])
-    return [[poseUrl(mascot, pose), ms - move + step, anchors[pose]], ...tweens]
-  })
+  const anchors = HAT_ANCHORS[mascot.toLowerCase()]
+  return CLIPS[action].map(([pose, ms]) => [poseUrl(mascot, pose), ms, anchors[pose]])
 }
 
 function load(url) {
@@ -52,8 +37,8 @@ const CELL = 6
 const SMOOTH = 280
 const canvasOf = (size) => Object.assign(document.createElement('canvas'), { width: size, height: size })
 
-/** 每 6×6 平均成一個方塊、減少顏色、外圍描深色。[previous] 讓沒在動的方塊不閃。 */
-function pixelate(img, previous) {
+/** 每 6×6 平均成一個方塊、減少顏色、外圍描深色。 */
+function pixelate(img) {
   const big = canvasOf(SOURCE)
   const g = big.getContext('2d', { willReadFrequently: true })
   g.drawImage(img, 0, 0, SOURCE, SOURCE)
@@ -72,8 +57,7 @@ function pixelate(img, previous) {
       }
     }
     const c = a ? [r / a, gr / a, b / a, a / (CELL * CELL)] : [0, 0, 0, 0]
-    const old = previous?.subarray(i * 4, i * 4 + 4)
-    small.set(old && c.every((v, k) => Math.abs(v - old[k]) < 14) ? old : c, i * 4)
+    small.set(c, i * 4)
   }
   const out = canvasOf(n)
   const image = new ImageData(n, n)
@@ -86,7 +70,7 @@ function pixelate(img, previous) {
     }
   }
   out.getContext('2d').putImageData(image, 0, 0)
-  return [out, small]
+  return out
 }
 function fewerColors(r, g, b) {
   const max = Math.max(r, g, b)
@@ -203,14 +187,11 @@ function clip(mascot, action, pixel, outfit) {
     const clothes = plain ? null : await wardrobe(outfit)
     const anchors = new Map(steps.map(([u, , a]) => [u, a]))
     const drawn = new Map()
-    let previous = null
     let worked = performance.now()
     for (const url of urls) {
       const image = clothes ? dress(images.get(url), anchors.get(url), clothes, action === 'SLEEP') : images.get(url)
       if (pixel) {
-        const [canvas, small] = pixelate(image, previous)
-        previous = small
-        drawn.set(url, canvas)
+        drawn.set(url, pixelate(image))
       } else {
         const c = canvasOf(SMOOTH)
         c.getContext('2d').drawImage(image, 0, 0, SMOOTH, SMOOTH)
