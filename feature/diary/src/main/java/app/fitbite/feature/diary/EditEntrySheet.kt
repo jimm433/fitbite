@@ -75,7 +75,8 @@ fun EditEntrySheet(
                     onToggle = { amount = Portion.input(it.grams) },
                 )
             }
-            NumberInputBox(
+            // 店家沒公布重量的只能選幾份。
+            if (servingFood?.byPortion != true) NumberInputBox(
                 label = when {
                     !byGrams -> "熱量"
                     servingFood != null && value != null -> Portion.describe(servingFood, value)

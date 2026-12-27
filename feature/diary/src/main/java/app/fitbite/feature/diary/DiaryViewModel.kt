@@ -12,6 +12,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.fitbite.core.data.BudgetStore
 import app.fitbite.core.data.DiaryRepository
+import app.fitbite.core.data.DietRepository
 import app.fitbite.core.data.MealTemplate
 import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.data.TemplateRepository
@@ -25,6 +26,7 @@ import app.fitbite.core.domain.Spending
 import app.fitbite.core.domain.TopFoods
 import app.fitbite.core.domain.WeeklyReport
 import app.fitbite.core.model.DiaryEntry
+import app.fitbite.core.model.DietPrefs
 import app.fitbite.core.model.MealType
 import app.fitbite.feature.health.HealthRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -33,6 +35,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
@@ -74,7 +77,25 @@ class DiaryViewModel(
     water: WaterRepository,
     health: HealthRepository,
     private val budget: BudgetStore,
+    dietRepository: DietRepository,
 ) : ViewModel() {
+
+    /** 外食快選用的品牌品項，第一次打開時才讀。 */
+    val brandFoods: StateFlow<List<Food>> = flow { emit(foods.brandFoods()) }
+        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    val diet: StateFlow<DietPrefs> = dietRepository.prefs
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DietPrefs())
+
+    /** 一次記好幾樣食物，每樣各一筆。 */
+    fun addFoods(items: List<Pair<Food, Int>>, meal: MealType, day: LocalDate, then: (List<Long>) -> Unit = {}) {
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            then(items.mapIndexed { i, (food, count) ->
+                diary.add(DiaryMath.entryFor(food, Portion.defaultGrams(food) * count, meal, day.toEpochDay(), now + i))
+            })
+        }
+    }
 
     val templates: StateFlow<List<MealTemplate>> = templateRepository.templates
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -275,6 +296,7 @@ class DiaryViewModel(
                     WaterRepository.getInstance(app),
                     HealthRepository(app),
                     BudgetStore.getInstance(app),
+                    DietRepository.getInstance(app),
                 )
             }
         }

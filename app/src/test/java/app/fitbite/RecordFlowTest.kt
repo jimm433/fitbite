@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.AnnotatedString
@@ -28,6 +29,7 @@ import app.fitbite.core.model.DiaryEntry
 import app.fitbite.core.model.Food
 import app.fitbite.core.model.FoodSource
 import app.fitbite.core.model.MealType
+import app.fitbite.feature.diary.QuickWays
 import app.fitbite.feature.profile.WeightRoute
 import app.fitbite.feature.search.SearchRoute
 import kotlin.math.roundToInt
@@ -78,6 +80,24 @@ class RecordFlowTest {
         awaitText("已把 鮮奶 加入午餐")
         assertEquals(listOf("鮮奶" to MealType.LUNCH), logged())
 
+        rule.onNodeWithText("復原").performClick()
+        rule.waitUntil("復原後應該沒有紀錄", 10_000) { logged().isEmpty() }
+    }
+
+    /** 外食快選照品牌點兩樣，各記一筆，可以一起復原。 */
+    @Test
+    fun orderFromBrandMenu() {
+        background { wipe() }
+        show { SearchRoute(onBack = {}, initialMeal = MealType.LUNCH, quickWays = { meal, onMessage -> QuickWays(meal, DayClock.today(), onMessage) }) }
+        rule.onNodeWithText("外食快選").performClick()
+        awaitText("麥當勞")
+        rule.onNodeWithText("麥當勞").performScrollTo().performClick()
+        awaitText("大麥克")
+        rule.onNodeWithContentDescription("大麥克 多一份").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("麥香魚 多一份").performScrollTo().performClick()
+        rule.onNodeWithText("加入午餐").performClick()
+        awaitText("已把 麥當勞 大麥克 等 2 項 加入午餐")
+        assertEquals(setOf("麥當勞 大麥克" to MealType.LUNCH, "麥當勞 麥香魚" to MealType.LUNCH), logged().toSet())
         rule.onNodeWithText("復原").performClick()
         rule.waitUntil("復原後應該沒有紀錄", 10_000) { logged().isEmpty() }
     }
