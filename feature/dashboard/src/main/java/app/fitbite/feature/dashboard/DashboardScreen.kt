@@ -56,6 +56,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.layout.offset
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -76,6 +80,7 @@ import app.fitbite.core.model.MealType
 import app.fitbite.core.model.NutritionTarget
 import app.fitbite.feature.health.HealthRepository
 import app.fitbite.feature.health.HealthState
+import app.fitbite.core.data.RewardStore
 import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -108,6 +113,7 @@ fun DashboardRoute(
     onOpenPet: () -> Unit,
     onOpenHealth: () -> Unit,
     onOpenPlanner: () -> Unit,
+    onOpenMail: () -> Unit,
     modifier: Modifier = Modifier,
     /** 沒有更重要的提醒時顯示的一則消息（例如好友來訪）。 */
     newsSlot: @Composable () -> Unit = {},
@@ -118,6 +124,7 @@ fun DashboardRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val healthState = rememberHealthState()
     val context = LocalContext.current
+    val rewards by remember { RewardStore.getInstance(context) }.state.collectAsStateWithLifecycle()
     val pixelPet by remember { AppearanceRepository.getInstance(context).pixelPet }.collectAsStateWithLifecycle(initialValue = true)
 
     val snackbar = remember { SnackbarHostState() }
@@ -152,6 +159,8 @@ fun DashboardRoute(
                     viewModel.log(picks, meal) { undo -> notify("已把 $name 記到${meal.labelZh}", undo) }
                 },
                 onEatPlanned = { p -> viewModel.eatPlanned(p) { undo -> notify("已把 ${p.slot.name} 記到${p.slot.meal.labelZh}", undo) } },
+                newMail = rewards.newMail,
+                onOpenMail = onOpenMail,
                 newsSlot = newsSlot,
                 bottomSlot = bottomSlot,
             )
@@ -183,11 +192,16 @@ fun DashboardScreen(
     onDismissLowIntake: () -> Unit = {},
     onLogMeal: (List<MealPick>, String) -> Unit = { _, _ -> },
     onEatPlanned: (PlanEntry) -> Unit = {},
+    /** 信箱裡還有幾份禮物沒領。 */
+    newMail: Int = 0,
+    onOpenMail: () -> Unit = {},
     newsSlot: @Composable () -> Unit = {},
     bottomSlot: @Composable () -> Unit = {},
 ) {
     val layout = LocalBrandPalette.current.layout
     val margin = Modifier.padding(horizontal = if (layout == HomeLayout.BENTO) 16.dp else 20.dp)
+    // 信箱裡都是夥伴的禮物，藏起夥伴的人看不到。
+    val mail: @Composable (Modifier) -> Unit = { if (state.mascotVisible) MailButton(newMail, onOpenMail, it) }
     val notice: @Composable () -> Unit = {
         val low = state.lowIntakeKcal
         val adjust = state.adjust
@@ -221,7 +235,7 @@ fun DashboardScreen(
                 if (wide) TwoColumns(
                     left = {
                         Column(margin, verticalArrangement = gap) {
-                            Header(state.yesterdayLine)
+                            Header(state.yesterdayLine, mail)
                             notice()
                             BentoBox {
                                 CaloriesCell(state)
@@ -237,7 +251,7 @@ fun DashboardScreen(
                         }
                     },
                 ) else Column(margin, verticalArrangement = gap) {
-                    Header(state.yesterdayLine)
+                    Header(state.yesterdayLine, mail)
                     notice()
                     BentoBox {
                         CaloriesCell(state)
@@ -251,10 +265,10 @@ fun DashboardScreen(
 
             else -> {
                 val plain = layout == HomeLayout.PLAIN
-                if (!plain) OnsenScene(state, onOpenPet)
+                if (!plain) OnsenScene(state, onOpenPet, mail)
                 val top: @Composable () -> Unit = {
                     Column(margin, verticalArrangement = gap) {
-                        if (plain) PlainHero(state, onOpenPet) else MacroRow(state)
+                        if (plain) PlainHero(state, onOpenPet, mail) else MacroRow(state)
                         notice()
                     }
                 }
@@ -343,7 +357,7 @@ internal fun todayLabel(): String = remember {
 }
 
 @Composable
-private fun Header(yesterdayLine: String?) {
+private fun Header(yesterdayLine: String?, mail: @Composable (Modifier) -> Unit) {
     Column(modifier = Modifier.padding(horizontal = 6.dp)) {
         Row(modifier = Modifier.fillMaxWidth()) {
             Text("今天", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.alignByBaseline().weight(1f))
@@ -353,10 +367,31 @@ private fun Header(yesterdayLine: String?) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.alignByBaseline(),
             )
+            mail(Modifier.padding(start = 4.dp).offset(x = 8.dp).align(Alignment.CenterVertically))
         }
         yesterdayLine?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+/** 右上角的信封；有禮物沒領時多一個紅點。 */
+@Composable
+private fun MailButton(count: Int, onClick: () -> Unit, modifier: Modifier) {
+    val rim = MaterialTheme.colorScheme.background
+    IconButton(onClick, modifier.size(44.dp)) {
+        FitIcon(
+            FitIcons.EnvelopeSimple,
+            Modifier.size(24.dp).drawWithContent {
+                drawContent()
+                if (count > 0) {
+                    val at = Offset(size.width - 2.dp.toPx(), 4.dp.toPx())
+                    drawCircle(rim, 6.5.dp.toPx(), at)
+                    drawCircle(Color(0xFFE5342B), 4.5.dp.toPx(), at)
+                }
+            },
+            description = if (count > 0) "信箱，有 $count 份禮物可以領" else "信箱",
+        )
     }
 }
 

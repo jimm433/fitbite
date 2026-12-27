@@ -1,5 +1,6 @@
 package app.fitbite.navigation
 
+import android.net.Uri
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NamedNavArgument
@@ -82,6 +83,8 @@ import androidx.navigation.navArgument
 import app.fitbite.core.designsystem.component.FitIcon
 import app.fitbite.core.designsystem.component.FitIcons
 import app.fitbite.core.model.DayClock
+import app.fitbite.core.domain.Battle
+import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.MealType
 import app.fitbite.feature.dashboard.DashboardRoute
 import app.fitbite.feature.dashboard.PetRoute
@@ -90,18 +93,24 @@ import app.fitbite.feature.diary.QuickWays
 import app.fitbite.feature.friends.DailyQuestsCard
 import app.fitbite.feature.friends.FriendVisitBanner
 import app.fitbite.feature.friends.FriendsRoute
+import app.fitbite.feature.friends.rememberFriendRivals
 import app.fitbite.feature.friends.rememberFriendsBadge
 import app.fitbite.feature.health.HealthSyncRoute
 import app.fitbite.feature.onboarding.OnboardingRoute
 import app.fitbite.feature.planner.PlannerRoute
+import app.fitbite.feature.profile.ArenaBackground
+import app.fitbite.feature.profile.ArenaRoute
 import app.fitbite.feature.profile.BadgesRoute
+import app.fitbite.feature.profile.BattleRoute
 import app.fitbite.feature.profile.BodyPhotosRoute
 import app.fitbite.feature.profile.CustomFoodsRoute
 import app.fitbite.feature.profile.DietRoute
 import app.fitbite.feature.profile.NotificationSettingsRoute
 import app.fitbite.feature.profile.ProfileRoute
 import app.fitbite.feature.profile.ProfileSection
-import app.fitbite.feature.profile.RewardsRoute
+import app.fitbite.feature.profile.MailRoute
+import app.fitbite.feature.profile.ShopRoute
+import app.fitbite.feature.profile.EggRoute
 import app.fitbite.feature.profile.RoutineRoute
 import app.fitbite.feature.profile.WeightRoute
 import app.fitbite.feature.search.CustomFoodSheet
@@ -114,7 +123,16 @@ private const val WEIGHT_ROUTE = "me/weight"
 private const val HEALTH_SYNC_ROUTE = "me/health"
 private const val CUSTOM_FOODS_ROUTE = "me/foods"
 private const val BADGES_ROUTE = "me/badges"
-private const val REWARDS_ROUTE = "me/rewards"
+private const val BATTLE_ROUTE = "battle"
+private const val SHOP_ROUTE = "battle/shop"
+private const val EGG_ROUTE = "battle/egg"
+private const val MAIL_ROUTE = "mail"
+
+/** 一場對戰：闖第幾關；有 name 時是和朋友的夥伴練習。 */
+private const val ARENA_ROUTE = "battle/arena?stage={stage}&name={name}&pet={pet}&level={level}"
+private fun arenaRoute(stage: Int): String = "battle/arena?stage=$stage"
+private fun arenaRoute(rival: Battle.Rival): String =
+    "battle/arena?name=${Uri.encode(rival.name)}&pet=${rival.pet.name}&level=${rival.level}"
 private const val DIET_ROUTE = "me/diet"
 private const val NOTIFY_ROUTE = "me/notify"
 private const val PLANNER_ROUTE = "me/planner"
@@ -173,7 +191,9 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
         val systemBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val barBottom = maxOf(systemBottom, 4.dp) + 8.dp
         val back: () -> Unit = { navController.popBackStack() }
-        Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        // 對戰畫面是深色的，上下的系統列後面也要一起變深。
+        val behind = if (currentRoute == ARENA_ROUTE) ArenaBackground else MaterialTheme.colorScheme.background
+        Box(modifier = Modifier.fillMaxSize().background(behind)) {
             CompositionLocalProvider(
                 LocalBarInset provides if (short) systemBottom else barBottom + barHeight,
                 LocalSideInset provides if (short) SideBarWidth else 0.dp,
@@ -196,7 +216,8 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                             onOpenHealth = { navController.navigate(HEALTH_SYNC_ROUTE) },
                             onOpenPlanner = { navController.navigate(PLANNER_ROUTE) },
                             newsSlot = { FriendVisitBanner(onOpen = { openTab(TopLevelDestination.FRIENDS) }) },
-                            bottomSlot = { DailyQuestsCard(onOpenRewards = { navController.navigate(REWARDS_ROUTE) }) },
+                            onOpenMail = { navController.navigate(MAIL_ROUTE) },
+                            bottomSlot = { DailyQuestsCard(onOpenShop = { navController.navigate(SHOP_ROUTE) }) },
                         )
                     }
                     tabPage(TopLevelDestination.DIARY.route) {
@@ -222,7 +243,13 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                             quickWays = { chosen, onMessage -> QuickWays(meal = chosen, day = day, onMessage = onMessage) },
                         )
                     }
-                    subPage(PET_ROUTE) { PetRoute(onBack = back) }
+                    subPage(PET_ROUTE) {
+                        PetRoute(
+                            onBack = back,
+                            onOpenBattle = { navController.navigate(BATTLE_ROUTE) },
+                            onOpenEgg = { navController.navigate(EGG_ROUTE) },
+                        )
+                    }
                     tabPage(TopLevelDestination.FRIENDS.route) { FriendsRoute(onOpenPet = { navController.navigate(PET_ROUTE) }) }
                     tabPage(TopLevelDestination.ME.route) {
                         ProfileRoute(
@@ -230,7 +257,7 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                             onOpenPet = { navController.navigate(PET_ROUTE) },
                             onOpenPlanner = { navController.navigate(PLANNER_ROUTE) },
                             onOpenBadges = { navController.navigate(BADGES_ROUTE) },
-                            onOpenRewards = { navController.navigate(REWARDS_ROUTE) },
+                            onOpenBattle = { navController.navigate(BATTLE_ROUTE) },
                         )
                     }
                     ProfileSection.entries.filter { it != ProfileSection.HUB }.forEach { section ->
@@ -267,8 +294,54 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                     subPage(BADGES_ROUTE, maxWidth = TwoColumnWidth) {
                         BadgesRoute(onBack = back)
                     }
-                    subPage(REWARDS_ROUTE) {
-                        RewardsRoute(onBack = back)
+                    subPage(BATTLE_ROUTE) {
+                        BattleRoute(
+                            rivals = rememberFriendRivals(),
+                            onBack = back,
+                            onFight = { navController.navigate(arenaRoute(it)) { launchSingleTop = true } },
+                            onPractice = { navController.navigate(arenaRoute(it)) { launchSingleTop = true } },
+                            onOpenShop = { navController.navigate(SHOP_ROUTE) },
+                            onOpenEgg = { navController.navigate(EGG_ROUTE) },
+                        )
+                    }
+                    subPage(
+                        ARENA_ROUTE,
+                        arguments = listOf(
+                            navArgument("stage") {
+                                type = NavType.IntType
+                                defaultValue = 0
+                            },
+                            navArgument("name") { defaultValue = "" },
+                            navArgument("pet") { defaultValue = "" },
+                            navArgument("level") {
+                                type = NavType.IntType
+                                defaultValue = 1
+                            },
+                        ),
+                        maxWidth = Dp.Infinity,
+                    ) { entry ->
+                        val args = entry.arguments
+                        val stage = args?.getInt("stage") ?: 0
+                        val rival = Mascot.entries.firstOrNull { it.name == args?.getString("pet") }
+                            ?.let { Battle.Rival(args?.getString("name").orEmpty(), it, args?.getInt("level") ?: 1) }
+                        ArenaRoute(
+                            stage = stage,
+                            rival = rival,
+                            onBack = back,
+                            onNext = { navController.navigate(arenaRoute(stage + 1)) { popUpTo(ARENA_ROUTE) { inclusive = true } } },
+                        )
+                    }
+                    subPage(SHOP_ROUTE) {
+                        ShopRoute(onBack = back)
+                    }
+                    subPage(MAIL_ROUTE) {
+                        MailRoute(
+                            onBack = back,
+                            onHatch = { navController.navigate(EGG_ROUTE) { popUpTo(MAIL_ROUTE) { inclusive = true } } },
+                        )
+                    }
+                    subPage(EGG_ROUTE) {
+                        EggRoute(onBack = back)
                     }
                     subPage(CUSTOM_FOODS_ROUTE) {
                         CustomFoodsRoute(

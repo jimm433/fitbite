@@ -12,6 +12,7 @@ import app.fitbite.core.model.MealType
 /** 全 App 共用的一套線條圖示（Phosphor Icons，MIT 授權）。畫面上的圖示一律從這裡拿，不用 emoji 代替。 */
 object FitIcons {
     val House = R.drawable.ic_house
+    val EnvelopeSimple = R.drawable.ic_envelope_simple
     val Notebook = R.drawable.ic_notebook
     val Plus = R.drawable.ic_plus
     val Users = R.drawable.ic_users
@@ -83,6 +84,20 @@ object FitIcons {
     val HandPalmFill = R.drawable.ic_hand_palm_fill
     val FlameFill = R.drawable.ic_flame_fill
     val SneakerMoveFill = R.drawable.ic_sneaker_move_fill
+    val OrangeFill = R.drawable.ic_orange_fill
+    val BellFill = R.drawable.ic_bell_fill
+    val LeafFill = R.drawable.ic_leaf_fill
+    val LightningFill = R.drawable.ic_lightning_fill
+    val LightningSlashFill = R.drawable.ic_lightning_slash_fill
+    val MountainsFill = R.drawable.ic_mountains_fill
+    val SwordFill = R.drawable.ic_sword_fill
+    val ShieldFill = R.drawable.ic_shield_fill
+    val CoffeeFill = R.drawable.ic_coffee_fill
+    val PepperFill = R.drawable.ic_pepper_fill
+    val CloverFill = R.drawable.ic_clover_fill
+    val StarFill = R.drawable.ic_star_fill
+    val CrownSimpleFill = R.drawable.ic_crown_simple_fill
+    val BackpackFill = R.drawable.ic_backpack_fill
 
     fun of(meal: MealType): Int = when (meal) {
         MealType.BREAKFAST -> EggCrack

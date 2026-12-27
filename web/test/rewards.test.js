@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { quests } from '../src/advice.js'
-import { BAG_MAX, buyGear, buyItem, chances, clearStage, pointsOf, settle, spendItem, startRewards, statsOf, upgrade, validRewards, wear } from '../src/rewards.js'
+import { BAG_MAX, buyGear, buyItem, chances, claim, clearStage, MOCHI_EGG, newMail, pointsOf, settle, spendItem, startRewards, statsOf, upgrade, validRewards, wear } from '../src/rewards.js'
 
 const list = (meals, waterDone) => quests({ entries: meals.map((meal) => ({ meal })), waterDone, hasFriends: false })
 const full = list(['BREAKFAST', 'LUNCH'], true)
@@ -62,4 +62,14 @@ test('舊版換掉的點數還回來，備份檢查得過', () => {
   assert.equal(validRewards(JSON.parse(JSON.stringify(buyItem(s, 'TEA')))), true)
   assert.equal(validRewards({ ...s, items: { NOPE: 1 } }), false)
   assert.equal(validRewards({ ...s, spent: -1 }), false)
+})
+test('信箱的禮物領一次就好', () => {
+  const s = startRewards(day, [])
+  assert.equal(newMail(s), 1)
+  const got = claim(s, MOCHI_EGG)
+  assert.equal(newMail(got), 0)
+  assert.equal(claim(got, MOCHI_EGG), got)
+  assert.equal(claim(s, 'nope'), s)
+  assert.equal(newMail(upgrade({ start: day, past: 0, earned: {} })), 1)
+  assert.equal(validRewards(got), true)
 })

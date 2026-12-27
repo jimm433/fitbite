@@ -1,13 +1,15 @@
 package app.fitbite.core.domain
 
+import app.fitbite.core.model.Mascot
+
 /**
- * 獎勵點數：每日小任務一件 [PER_QUEST] 點，當天全部完成再加一份。
- * 只看小任務有沒有做到，不看吃多少、也不看體重。拿到的點數不會收回。
+ * 小任務點數與對戰進度：每日小任務一件 [PER_QUEST] 點，當天全部完成再加一份。和網頁版的 rewards.js 一致，兩邊要一起改。
+ * 只看小任務有沒有做到，不看吃多少、也不看體重。拿到的點數不會收回，只用來換遊戲裡的東西。
  */
 object Rewards {
     const val PER_QUEST = 10
 
-    /** 沒有好友時一天最多拿到的點數，用來估要幾天。 */
+    /** 沒有好友時一天最多拿到的點數。 */
     const val FULL_DAY = 40
 
     /** 當天小任務全部完成。 */
@@ -15,16 +17,14 @@ object Rewards {
 
     /** 往回補算幾天：晚上才補記、或只用小工具記錄的日子也拿得到。 */
     const val LOOK_BACK_DAYS = 6
-    const val TITLE_MAX = 20
 
-    val COSTS = listOf(100, 300, 500, 1_000)
-    val IDEAS = listOf("看一場電影", "買一本書", "泡個熱水澡", "去按摩", "買件新衣服", "睡到自然醒")
+    /** 每種道具最多帶幾個。 */
+    const val BAG_MAX = 9
 
-    /** 自己訂的獎勵。 */
-    data class Reward(val id: Long, val title: String, val cost: Int)
-
-    /** 一次兌換；名稱和點數記當時的，之後改獎勵也不影響。 */
-    data class Redeemed(val id: Long, val title: String, val cost: Int, val day: Long)
+    /** 官方寄來的信，新的放最前面；每封附一份禮物。[id] 會存起來，不要改。 */
+    enum class Mail(val id: String, val title: String, val text: String) {
+        MOCHI_EGG("mochi_egg", "送你一顆寵物蛋", "謝謝你在這裡好好記錄生活。這顆蛋送給你，領了之後想什麼時候孵都可以。"),
+    }
 
     data class State(
         /** 開始有點數的那天；之前的日子只看 [pastDays]。 */
@@ -33,16 +33,28 @@ object Rewards {
         val pastDays: Int = 0,
         /** 每天完成的小任務 id，全部完成的那天多一個 [ALL]。 */
         val earned: Map<Long, Set<String>> = emptyMap(),
-        val rewards: List<Reward> = emptyList(),
-        val redeemed: List<Redeemed> = emptyList(),
+        /** 對戰過關拿到的點數。 */
+        val bonus: Int = 0,
+        val spent: Int = 0,
+        val items: Map<Battle.Item, Int> = emptyMap(),
+        val gear: Set<Battle.Gear> = emptySet(),
+        val worn: Battle.Gear? = null,
+        /** 已經過了第幾關。 */
+        val stage: Int = 0,
+        /** 最近過關的那天，和那天過了幾關。 */
+        val wonDay: Long = 0,
+        val won: Int = 0,
+        /** 領過哪幾封信的禮物。 */
+        val claimed: Set<String> = emptySet(),
+        /** 第一顆蛋孵出來了沒。 */
+        val hatched: Boolean = false,
+        /** 派誰對戰；沒選過就是現在的夥伴。 */
+        val fighter: Mascot? = null,
     ) {
         val points: Int
-            get() = pastDays * FULL_DAY + earned.values.sumOf { it.size } * PER_QUEST - redeemed.sumOf { it.cost }
+            get() = pastDays * FULL_DAY + earned.values.sumOf { it.size } * PER_QUEST + bonus - spent
 
         fun earnedOn(day: Long): Int = earned[day].orEmpty().size * PER_QUEST
-
-        /** 點數已經夠換的獎勵裡，最貴的那個。 */
-        val ready: Reward? get() = rewards.filter { it.cost <= points }.maxByOrNull { it.cost }
 
         /** 記下 [day] 完成的小任務；沒有新的就原封不動。 */
         fun settle(day: Long, quests: List<DailyQuests.Quest>): State {
@@ -53,31 +65,52 @@ object Rewards {
             return if (after == before) this else copy(earned = earned + (day to after))
         }
 
-        /** 新增或修改；名稱空白或點數不對就不動。 */
-        fun save(id: Long?, title: String, cost: Int): State {
-            val name = cleanTitle(title)
-            if (name.isEmpty() || cost <= 0) return this
-            return if (id == null) {
-                copy(rewards = rewards + Reward((rewards.maxOfOrNull { it.id } ?: 0) + 1, name, cost))
-            } else {
-                copy(rewards = rewards.map { if (it.id == id) Reward(id, name, cost) else it })
-            }
+        private fun count(id: String): Int = earned.values.count { id in it }
+
+        val stats: Battle.Stats
+            get() = Battle.myStats(
+                waterDays = pastDays + count("water"),
+                mealQuests = pastDays * 2 + count("breakfast") + count("two_meals"),
+            )
+
+        /** 今天還能過幾關：每天 1 關，完成一件小任務多 1 關。輸了不算。 */
+        fun chances(day: Long): Int = maxOf(0, 1 + earned[day].orEmpty().count { it != ALL } - if (wonDay == day) won else 0)
+
+        /** 過了現在這一關。 */
+        fun clearStage(day: Long): State {
+            if (chances(day) == 0) return this
+            return copy(stage = stage + 1, bonus = bonus + Battle.winPoints(stage + 1), wonDay = day, won = (if (wonDay == day) won else 0) + 1)
         }
 
-        fun remove(id: Long): State = copy(rewards = rewards.filter { it.id != id })
-
-        /** 點數不夠時不動。 */
-        fun redeem(id: Long, day: Long): State {
-            val reward = rewards.firstOrNull { it.id == id } ?: return this
-            if (reward.cost > points) return this
-            return copy(redeemed = redeemed + Redeemed((redeemed.maxOfOrNull { it.id } ?: 0) + 1, reward.title, reward.cost, day))
+        /** 點數不夠、帶滿了就不動。 */
+        fun buy(item: Battle.Item): State {
+            val have = items[item] ?: 0
+            if (item.price > points || have >= BAG_MAX) return this
+            return copy(spent = spent + item.price, items = items + (item to have + 1))
         }
 
-        fun undoRedeem(id: Long): State = copy(redeemed = redeemed.filter { it.id != id })
+        /** 買了就直接戴上。 */
+        fun buy(new: Battle.Gear): State =
+            if (new.price > points || new in gear) this else copy(spent = spent + new.price, gear = gear + new, worn = new)
+
+        fun wear(which: Battle.Gear?): State = if (which == null || which in gear) copy(worn = which) else this
+
+        fun spend(item: Battle.Item): State {
+            val have = items[item] ?: 0
+            return if (have > 0) copy(items = items + (item to have - 1)) else this
+        }
+
+        /** 信箱裡還有幾份禮物沒領。 */
+        val newMail: Int get() = Mail.entries.count { it.id !in claimed }
+
+        fun claim(mail: Mail): State = if (mail.id in claimed) this else copy(claimed = claimed + mail.id)
+
+        /** 領了蛋、還沒孵。 */
+        val hasEgg: Boolean get() = Mail.MOCHI_EGG.id in claimed && !hatched
+
+        /** 可以選的夥伴：糯糯要先從蛋裡孵出來。 */
+        val pets: List<Mascot> get() = Mascot.entries.filter { it != Mascot.MOCHI || hatched }
+
+        fun fighterOr(mascot: Mascot): Mascot = fighter?.takeIf { it in pets } ?: mascot
     }
-
-    fun cleanTitle(text: String): String = text.trim().replace(Regex("\\s+"), " ").take(TITLE_MAX)
-
-    /** 每天都完成小任務的話，大約幾天存得到。 */
-    fun daysFor(cost: Int): Int = (cost + FULL_DAY - 1) / FULL_DAY
 }

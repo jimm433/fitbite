@@ -1,27 +1,31 @@
 package app.fitbite.core.domain
 
+import app.fitbite.core.model.Mascot
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RewardsTest {
     private val day = 20_000L
     private fun quests(breakfast: Boolean, meals: Int, water: Boolean) = DailyQuests.of(breakfast, meals, water, false, hasFriends = false)
+    private val full = quests(true, 2, true)
 
     @Test
     fun earnsPerQuestAndBonusForAll() {
         val one = Rewards.State(day).settle(day, quests(true, 1, false))
         assertEquals(10, one.points)
-        val all = one.settle(day, quests(true, 2, true))
+        val all = one.settle(day, full)
         assertEquals(Rewards.FULL_DAY, all.points)
         assertEquals(Rewards.FULL_DAY, all.earnedOn(day))
     }
 
     @Test
     fun neverTakesPointsBackOrCountsTwice() {
-        val all = Rewards.State(day).settle(day, quests(true, 2, true))
-        assertSame(all, all.settle(day, quests(true, 2, true)))
+        val all = Rewards.State(day).settle(day, full)
+        assertSame(all, all.settle(day, full))
         assertSame(all, all.settle(day, quests(false, 0, false)))
     }
 
@@ -33,30 +37,63 @@ class RewardsTest {
     }
 
     @Test
-    fun redeemSpendsAndUndoReturns() {
-        val s = Rewards.State(day, pastDays = 3).save(null, "  看一場  電影 ", 100).save(null, "去按摩", 300)
-        assertEquals("看一場 電影", s.rewards.first().title)
-        assertEquals(1L, s.ready?.id)
-        assertSame(s, s.redeem(2, day))
-        val used = s.redeem(1, day)
-        assertEquals(20, used.points)
-        assertNull(used.ready)
-        // 之後改獎勵或刪掉，花掉的點數不變。
-        assertEquals(20, used.save(1, "看電影", 500).remove(2).points)
-        assertEquals(120, used.undoRedeem(used.redeemed.last().id).points)
+    fun itemsCostPointsAndHaveALimit() {
+        val s = Rewards.State(day, pastDays = 10)
+        val one = s.buy(Battle.Item.ORANGE)
+        assertEquals(370, one.points)
+        assertEquals(0, one.spend(Battle.Item.ORANGE).items[Battle.Item.ORANGE])
+        assertSame(one, one.spend(Battle.Item.TEA))
+        assertEquals(Rewards.BAG_MAX, (1..20).fold(s) { x, _ -> x.buy(Battle.Item.ORANGE) }.items[Battle.Item.ORANGE])
     }
 
     @Test
-    fun rejectsEmptyReward() {
+    fun gearIsBoughtOnceAndWorn() {
+        val s = Rewards.State(day, pastDays = 10).buy(Battle.Gear.CLIP)
+        assertEquals(Battle.Gear.CLIP, s.worn)
+        assertEquals(100, s.points)
+        assertSame(s, s.buy(Battle.Gear.CLIP))
+        assertSame(s, s.buy(Battle.Gear.BELL))
+        assertSame(s, s.wear(Battle.Gear.BELL))
+        assertNull(s.wear(null).worn)
+    }
+
+    @Test
+    fun questsGiveMoreStages() {
+        var s = Rewards.State(day)
+        assertEquals(1, s.chances(day))
+        s = s.clearStage(day)
+        assertEquals(listOf(1, 5, 0), listOf(s.stage, s.points, s.chances(day)))
+        assertSame(s, s.clearStage(day))
+        s = s.settle(day, full)
+        assertEquals(3, s.chances(day))
+        s = s.clearStage(day).clearStage(day).clearStage(day)
+        assertEquals(1, s.chances(day + 1))
+        // 第 5 關是關主。
+        assertEquals(s.points + 20, s.clearStage(day + 1).points)
+    }
+
+    @Test
+    fun habitsMakePetsStronger() {
+        assertEquals(Battle.Stats(159, 21), Rewards.State(day, pastDays = 2).settle(day, full).stats)
+    }
+
+    @Test
+    fun eggWaitsInTheMailbox() {
         val s = Rewards.State(day)
-        assertSame(s, s.save(null, "   ", 100))
-        assertSame(s, s.save(null, "書", 0))
-        assertEquals(Rewards.TITLE_MAX, s.save(null, "字".repeat(50), 100).rewards.single().title.length)
+        assertEquals(1, s.newMail)
+        assertFalse(s.hasEgg)
+        val got = s.claim(Rewards.Mail.MOCHI_EGG)
+        assertEquals(0, got.newMail)
+        assertTrue(got.hasEgg)
+        assertSame(got, got.claim(Rewards.Mail.MOCHI_EGG))
+        assertFalse(got.copy(hatched = true).hasEgg)
     }
 
     @Test
-    fun estimatesDays() {
-        assertEquals(3, Rewards.daysFor(100))
-        assertEquals(25, Rewards.daysFor(1_000))
+    fun mochiComesFromTheEgg() {
+        val s = Rewards.State(day, fighter = Mascot.MOCHI)
+        assertFalse(Mascot.MOCHI in s.pets)
+        assertEquals(Mascot.CAT, s.fighterOr(Mascot.CAT))
+        assertEquals(Mascot.MOCHI, s.copy(hatched = true).fighterOr(Mascot.CAT))
     }
 }

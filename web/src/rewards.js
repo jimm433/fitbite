@@ -9,7 +9,7 @@ export const LOOK_BACK_DAYS = 6
 export const BAG_MAX = 9
 const ALL = 'all'
 
-const GAME = { bonus: 0, spent: 0, items: {}, gear: [], worn: null, stage: 0, wonDay: 0, won: 0 }
+const GAME = { bonus: 0, spent: 0, items: {}, gear: [], worn: null, stage: 0, wonDay: 0, won: 0, claimed: [] }
 /** 第一次用：以前全部完成的日子補點數。 */
 export const startRewards = (today, questDays) => ({ start: today, past: questDays.filter((d) => d < today).length, earned: {}, ...GAME })
 /** 舊版是換自己訂的獎勵；現在改成遊戲道具，換掉的點數都還回來。 */
@@ -56,6 +56,14 @@ export function buyGear(s, gear) {
 export const wear = (s, gear) => (gear === null || s.gear.includes(gear) ? { ...s, worn: gear } : s)
 export const spendItem = (s, item) => (s.items[item] > 0 ? { ...s, items: { ...s.items, [item]: s.items[item] - 1 } } : s)
 
+/** 官方寄來的信，新的放最前面；每封附一份禮物，領過的 id 記在 claimed。 */
+export const MOCHI_EGG = 'mochi_egg'
+export const MAILS = [
+  { id: MOCHI_EGG, title: '送你一顆寵物蛋', text: '謝謝你在這裡好好記錄生活。這顆蛋送給你，領了之後想什麼時候孵都可以。' },
+]
+export const newMail = (s) => MAILS.filter((m) => !s.claimed.includes(m.id)).length
+export const claim = (s, id) => (s.claimed.includes(id) || !MAILS.some((m) => m.id === id) ? s : { ...s, claimed: [...s.claimed, id] })
+
 /** 備份檔裡的內容對不對；舊版備份沒有對戰的欄位。 */
 export function validRewards(s) {
   const whole = (v) => Number.isInteger(v) && v >= 0
@@ -65,5 +73,6 @@ export function validRewards(s) {
     && ['bonus', 'spent', 'stage', 'wonDay', 'won'].every((k) => optional(s[k], whole))
     && optional(s.items, (o) => !!o && typeof o === 'object' && Object.entries(o).every(([k, n]) => Object.hasOwn(ITEMS, k) && whole(n)))
     && optional(s.gear, (l) => Array.isArray(l) && l.every((g) => Object.hasOwn(GEAR, g)))
+    && optional(s.claimed, (l) => Array.isArray(l) && l.every((i) => typeof i === 'string'))
     && (s.worn == null || Object.hasOwn(GEAR, s.worn))
 }

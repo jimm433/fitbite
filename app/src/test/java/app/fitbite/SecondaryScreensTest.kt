@@ -68,7 +68,12 @@ import app.fitbite.feature.planner.PlannerRoute
 import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.RewardStore
 import app.fitbite.core.domain.Rewards
-import app.fitbite.feature.profile.RewardsRoute
+import app.fitbite.core.domain.Battle
+import app.fitbite.core.model.Mascot
+import app.fitbite.feature.profile.BattleRoute
+import app.fitbite.feature.profile.EggScreen
+import app.fitbite.feature.profile.MailRoute
+import app.fitbite.feature.profile.ShopRoute
 import app.fitbite.feature.friends.DailyQuestsCard
 import org.junit.Assert.assertEquals
 import app.fitbite.feature.profile.BadgesRoute
@@ -136,8 +141,13 @@ class SecondaryScreensTest {
                 shoot("pantry-$suffix", waitFor = "重新排", tap = "冰箱", then = "豆腐") { PlannerRoute(onBack = {}) }
                 shoot("weight-$suffix", waitFor = "體重歷史") { WeightRoute(onBack = {}) }
                 shoot("badges-$suffix", waitFor = "第一口") { BadgesRoute(onBack = {}) }
-                shoot("rewards-$suffix", waitFor = "看一場電影") { RewardsRoute(onBack = {}) }
-                shoot("quests-$suffix", waitFor = "400 點", tap = "今天的小任務 2 / 3", then = "記錄早餐") {
+                shoot("battle-$suffix", waitFor = "開始對戰") {
+                    BattleRoute(listOf(Battle.Rival("小安", Mascot.PANDA, 4)), onBack = {}, onFight = {}, onPractice = {}, onOpenShop = {}, onOpenEgg = {})
+                }
+                shoot("shop-$suffix", waitFor = "辣椒醬") { ShopRoute(onBack = {}) }
+                shoot("mail-$suffix", waitFor = "現在孵化") { MailRoute(onBack = {}, onHatch = {}) }
+                shoot("egg-$suffix", waitFor = "敲敲蛋") { EggScreen(hatched = false) }
+                shoot("quests-$suffix", waitFor = "455 點", tap = "今天的小任務 2 / 3", then = "記錄早餐") {
                     Column(Modifier.padding(20.dp)) { DailyQuestsCard() }
                 }
                 shoot("diet-$suffix", waitFor = "飲食型態") { DietRoute(onBack = {}) }
@@ -237,8 +247,8 @@ class SecondaryScreensTest {
             }
             val rewards = RewardStore.getInstance(context)
             rewards.update {
-                Rewards.State(today, pastDays = 12).save(null, "泡個熱水澡", 100).redeem(1, today - 3).remove(1)
-                    .save(null, "看一場電影", 300).save(null, "去按摩", 1_000)
+                Rewards.State(today, pastDays = 20).buy(Battle.Item.ORANGE).buy(Battle.Item.TEA).buy(Battle.Gear.CLIP)
+                    .clearStage(today).claim(Rewards.Mail.MOCHI_EGG).copy(fighter = Mascot.SHIBA)
             }
             assertEquals(rewards.state.value, RewardStore.decode(RewardStore.encode(rewards.state.value)))
             val planner = PlannerRepository.getInstance(context)

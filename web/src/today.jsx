@@ -2,14 +2,14 @@ import { useEffect, useState } from 'preact/hooks'
 import { amount, CUP_ML, dailyTarget, dayToDate, entryFor, MAIN_MEALS, MASCOTS, MEALS, nextMeal, outfitOf, petBond, petLine, petMood, plainStreak, totals, waterGoal, yesterdayLine } from './domain.js'
 import { lowIntake, proposeTarget, questHeadline, quests } from './advice.js'
 import { useFoods } from './foods.js'
-import { eggUrl, Mascot } from './mascot.jsx'
+import { Mascot } from './mascot.jsx'
 import { get, set, useStore } from './store.js'
 import { Bar, fmt, goTab, Icon, notice, open, useTheme } from './ui.jsx'
 import { InstallBanner } from './install.jsx'
 import { tooExpensive } from './plan.js'
 import { eatPlanned } from './plan.jsx'
 import { addEntries } from './record.jsx'
-import { game, hasEgg } from './battle.jsx'
+import { game, MailButton } from './battle.jsx'
 import { LOOK_BACK_DAYS, PER_QUEST, pointsOf, settle } from './rewards.js'
 
 export const longDate = (day) => dayToDate(day).toLocaleDateString('zh-TW', { month: 'long', day: 'numeric', weekday: 'long' })
@@ -80,6 +80,7 @@ export function Today({ day, hour }) {
   if (layout === 'BENTO') return <BentoHome {...s} />
   return (
     <main class="tab home">
+      {!pet.hidden && <MailButton over />}
       {layout === 'PLAIN' ? <PlainHero {...s} /> : <><OnsenScene {...s} /><div class="macros"><Macros {...s} /></div></>}
       <InstallBanner />
       <Advice {...s} />
@@ -137,7 +138,6 @@ function Quests({ day, diary, entries, water, goal }) {
   return (
     <div class="card quests">
       <div class="quest-top"><button class="quest-head" aria-expanded={more} onClick={() => setMore(!more)}><b>{questHeadline(list)}</b><Icon icon="caret_down" size={18} /></button>{!pet.hidden && <PointsPill points={pointsOf(game())} />}</div>
-      {!pet.hidden && hasEgg() && <button class="gift" onClick={() => open('egg')}><img src={eggUrl('idle_0')} width="44" height="44" alt="" /><span>收到一顆蛋，看看是誰</span><Icon icon="caret_right" size={18} /></button>}
       {more && <><ul class="quest-list">{list.map((q) => <li key={q.id} class={q.done ? 'done' : undefined}><i /><span>{q.title}</span><small>{q.done ? '完成，' : ''}+{PER_QUEST} 點</small></li>)}</ul><p class="soft-text">全部完成再加 {PER_QUEST} 點</p></>}
     </div>
   )
@@ -149,7 +149,7 @@ function BentoHome(s) {
   const filled = water >= goal ? cups : Math.floor((water * cups) / goal)
   return (
     <main class="tab">
-      <header class="tab-head"><h1>今天</h1><span>{longDate(day)}</span></header>
+      <header class="tab-head"><h1>今天</h1><span>{longDate(day)}</span>{!pet.hidden && <MailButton />}</header>
       {recap && <p class="soft-text sub">{recap}</p>}
       <InstallBanner />
       <Advice {...s} />

@@ -61,7 +61,7 @@ function sprite(pet, pose) {
   return cache.get(url)
 }
 /** 先把兩隻的圖讀好，開打才不會閃。 */
-export const preload = (pets) => { cache.clear(); pets.forEach((p) => (DRAWN.includes(p) ? DRAWN_POSES : Object.values(POSES)).forEach((pose) => sprite(p, pose))) }
+export const preload = (pets) => { cache.clear(); const f = FIGHTERS[pets[1]].element.toLowerCase(); plain(f); plain(`${f}_cloud`); pets.forEach((p) => (DRAWN.includes(p) ? DRAWN_POSES : Object.values(POSES)).forEach((pose) => sprite(p, pose))) }
 
 // ---- 基本圖形 ----
 function dot(g, x, y, r, color, alpha) {
@@ -273,41 +273,98 @@ function helpFx(g, kind, at, s, u) {
   }
 }
 
-// ---- 場地 ----
-function ground(g, w, h, ms, a, b) {
-  g.globalAlpha = 1
-  const sky = g.createLinearGradient(0, 0, 0, h)
-  sky.addColorStop(0, '#0D0B1E')
-  sky.addColorStop(0.55, '#231A47')
-  sky.addColorStop(1, '#0B0A18')
-  g.fillStyle = sky
-  g.fillRect(0, 0, w, h)
-  const eye = { x: w * 0.5, y: h * 0.46 }
-  // 慢慢轉的光束。
-  for (let i = 0; i < 14; i++) {
-    const t = (i / 14) * TAU + ms / 14000
-    const far = w + h
-    shape(g, [[eye.x, eye.y], [eye.x + Math.cos(t) * far, eye.y + Math.sin(t) * far], [eye.x + Math.cos(t + 0.16) * far, eye.y + Math.sin(t + 0.16) * far]], i % 2 ? a[1] : b[1], 0.07)
-  }
-  glow(g, w * 0.76, h * 0.3, w * 0.75, b[2], 0.6)
-  glow(g, w * 0.24, h * 0.75, w * 0.75, a[2], 0.6)
-  // 往前跑的地板格線。
-  const horizon = h * 0.5
-  for (let i = -9; i <= 9; i++) line(g, [[eye.x + i * w * 0.05, horizon], [eye.x + i * w * 0.32, h]], 1, a[1], 0.22)
-  for (let i = 0; i < 9; i++) { const q = ((i + (ms / 2400) % 1) / 9) ** 2.2; line(g, [[0, mix(horizon, h, q)], [w, mix(horizon, h, q)]], 1 + q, a[1], 0.05 + 0.25 * q) }
-  for (let i = 0; i < 26; i++) {
-    const q = (rnd(i, 1) + ms / (5000 + 5000 * rnd(i, 2))) % 1
-    dot(g, w * rnd(i, 3) + Math.sin(ms / 900 + i) * 6, h * (1.02 - q), 1 + 2.2 * rnd(i, 4), i % 2 ? a[1] : b[1], 0.75 * Math.sin(q * Math.PI))
-  }
+// ---- 場地：像素風。先畫在一格一點的小畫布上，再放大，不要平滑 ----
+const HORIZON = 80 // 地景圖裡地平線在第幾列
+const MARGIN = 8 // 畫面晃動時邊緣多留幾格
+/** 腳下圓台的顏色：面、亮邊、側面、影子；和飄在空中的東西。 */
+const FIELDS = {
+  GRASS: { pad: ['#A8E878', '#D4FA9C', '#5C9C44', '#3E7A34'], bits: ['#FFFFFF', '#D4FA9C', '#FFB8D0'], rise: false },
+  FIRE: { pad: ['#8C5450', '#C07C68', '#4A2230', '#2A1020'], bits: ['#FFD24A', '#FF8A2A', '#FF5A24'], rise: true },
+  WATER: { pad: ['#FFF0C4', '#FFFFFF', '#D0AC70', '#A88450'], bits: ['#FFFFFF', '#C4F2F8', '#8CE0F0'], rise: true },
+  EARTH: { pad: ['#F0C080', '#FFE0A8', '#AC7440', '#7C4C2C'], bits: ['#FFE8B8', '#F0C080', '#C88C50'], rise: false },
+  BOLT: { pad: ['#7460B8', '#A890E8', '#32265E', '#1A1238'], bits: ['#FFF6B0', '#FFD83D', '#C8A0FF'], rise: true },
 }
-function platform(g, at, s, c, ms) {
-  g.globalAlpha = 0.85
-  g.fillStyle = '#0A0818'
-  g.beginPath()
-  g.ellipse(at.x, at.foot, s * 0.62, s * 0.17, 0, 0, TAU)
-  g.fill()
-  ring(g, at.x, at.foot, s * 0.62, 3, c[1], 0.95, 0.27)
-  ring(g, at.x, at.foot, s * (0.62 + 0.1 * ((ms / 1600) % 1)), 2, c[0], 0.6 * (1 - (ms / 1600) % 1), 0.27)
+const plain = (name) => {
+  const url = `mascot/field/${name}.png`
+  if (!cache.has(url)) { const s = { img: new Image() }; s.img.src = url; cache.set(url, s) }
+  return cache.get(url).img
+}
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]].map((r) => r.map((v) => v / 16))
+const layers = [0, 1].map(() => ({ canvas: null, g: null }))
+/** 小畫布；[c] 是一格多大。 */
+function low(i, w, h, c) {
+  const l = layers[i]
+  l.canvas ??= document.createElement('canvas')
+  const cols = Math.ceil(w / c) + MARGIN * 2
+  const rows = Math.ceil(h / c) + MARGIN * 2
+  if (l.canvas.width !== cols || l.canvas.height !== rows) { l.canvas.width = cols; l.canvas.height = rows }
+  l.g = l.canvas.getContext('2d')
+  l.g.setTransform(1, 0, 0, 1, 0, 0)
+  l.g.globalAlpha = 1
+  l.g.globalCompositeOperation = 'source-over'
+  l.g.clearRect(0, 0, cols, rows)
+  l.g.imageSmoothingEnabled = false
+  return l
+}
+/** 透明度收成三階，中間用網點過渡，邊緣才會是一格一格的。 */
+function crisp(l) {
+  const { width, height } = l.canvas
+  const px = l.g.getImageData(0, 0, width, height)
+  const d = px.data
+  for (let i = 3, n = 0; i < d.length; i += 4, n++) if (d[i]) d[i] = Math.floor((d[i] / 255) * 2 + BAYER[Math.floor(n / width) % 4][(n % width) % 4]) * 127.5
+  l.g.putImageData(px, 0, 0)
+}
+function blow(g, l, c) {
+  g.globalAlpha = 1
+  g.imageSmoothingEnabled = false
+  g.drawImage(l.canvas, -MARGIN * c, -MARGIN * c, l.canvas.width * c, l.canvas.height * c)
+  g.imageSmoothingEnabled = true
+}
+function field(g, w, h, ms, element, spots, c) {
+  const l = low(0, w, h, c)
+  const q = l.g
+  const { width: cols, height: rows } = l.canvas
+  const art = FIELDS[element]
+  const name = element.toLowerCase()
+  const left = Math.floor((cols - 200) / 2)
+  const top = Math.round((h * 0.42) / c) + MARGIN - HORIZON
+  const land = plain(name)
+  const sky = plain(`${name}_cloud`)
+  if (land.complete && land.naturalWidth) {
+    q.drawImage(land, 0, 0, 200, 1, left, 0, 200, Math.max(0, top)) // 天空往上補滿
+    q.drawImage(land, left, top)
+  }
+  if (sky.complete && sky.naturalWidth) {
+    const x = (left - Math.floor(ms / 260) % 200) % 200
+    for (let k = 0; k < 3; k++) q.drawImage(sky, x + k * 200, top + 6)
+  }
+  for (const p of spots) pad(q, p, c, art.pad)
+  for (let i = 0; i < 18; i++) {
+    const t = (rnd(i, 1) + ms / (6000 + 5000 * rnd(i, 2))) % 1
+    const x = Math.round(cols * rnd(i, 3) + Math.sin(ms / 900 + i) * 3)
+    const y = Math.round(rows * (art.rise ? 1 - t * 0.75 : 0.25 + t * 0.75))
+    q.fillStyle = art.bits[i % 3]
+    q.fillRect(x, y, 1 + (i % 4 === 0), 1)
+  }
+  blow(g, l, c)
+}
+/** 一列一列疊出來的圓台。 */
+function pad(q, p, c, [face, light, side, dark]) {
+  const cx = Math.round(p.x / c) + MARGIN
+  const cy = Math.round(p.foot / c) + MARGIN
+  const rx = Math.round((p.s * 0.6) / c)
+  const ry = Math.round((p.s * 0.17) / c)
+  const oval = (dy, grow, color) => {
+    q.fillStyle = color
+    for (let y = -ry - grow; y <= ry + grow; y++) {
+      const half = Math.round((rx + grow) * Math.sqrt(Math.max(0, 1 - (y / (ry + grow + 0.5)) ** 2)))
+      q.fillRect(cx - half, cy + y + dy, half * 2, 1)
+    }
+  }
+  oval(5, 1, dark)
+  for (let d = 4; d > 0; d--) oval(d, 0, side)
+  oval(0, 0, light)
+  oval(1, -1, face)
 }
 
 /**
@@ -316,8 +373,6 @@ function platform(g, at, s, c, ms) {
  */
 export function drawArena(g, w, h, ms, scene, calm) {
   const { event, at = 0, boss } = scene
-  const mine = COLORS[FIGHTERS[scene.me.pet].element]
-  const theirs = COLORS[FIGHTERS[scene.foe.pet].element]
   const unit = Math.min(w, h * 0.92)
   const spot = {
     me: { x: w * 0.27, foot: h * 0.9, s: unit * 0.5 },
@@ -325,6 +380,14 @@ export function drawArena(g, w, h, ms, scene, calm) {
   }
   for (const p of Object.values(spot)) p.y = p.foot - p.s * 0.4
   const time = event ? timing(event) : null
+  /** 特效也畫成一格一格的。 */
+  const pixels = (draw) => {
+    const l = low(1, w, h, c)
+    l.g.setTransform(1 / c, 0, 0, 1 / c, MARGIN, MARGIN)
+    draw(l.g)
+    crisp(l)
+    blow(g, l, c)
+  }
   const attack = event?.type === 'move' && !(event.move === 2 && event.damage === 0 && !event.blocked)
   const other = event?.who === 'me' ? 'foe' : 'me'
   const ult = event?.type === 'move' && event.move === 3
@@ -336,8 +399,10 @@ export function drawArena(g, w, h, ms, scene, calm) {
     const power = [5, 9, 4, 22][event.move] * (event.crit ? 1.6 : 1) * Math.max(0, 1 - after / 420)
     g.translate((rnd(Math.floor(at / 30), 1) - 0.5) * power * 2, (rnd(Math.floor(at / 30), 2) - 0.5) * power * 2)
   }
-  ground(g, w, h, calm ? 0 : ms, mine, theirs)
-  for (const who of ['foe', 'me']) platform(g, spot[who], spot[who].s, who === 'me' ? mine : theirs, calm ? 0 : ms)
+  // 一格約 3 點，對齊螢幕的實際像素；大螢幕放大到鋪滿。
+  const k = g.getTransform().a
+  const c = Math.round(Math.max(3, w / 184, (h * 0.42) / 72, (h * 0.58) / 100) * k) / k
+  field(g, w, h, calm ? 0 : ms, FIGHTERS[scene.foe.pet].element, [spot.foe, spot.me], c)
 
   for (const who of ['foe', 'me']) {
     const f = scene[who]
@@ -365,7 +430,7 @@ export function drawArena(g, w, h, ms, scene, calm) {
         const q = clamp((at - (ult ? CUT : 0)) / 260)
         dy = -Math.sin(q * Math.PI) * p.s * 0.14
         sy *= 1 + 0.06 * Math.sin(q * TAU)
-        glow(g, p.x, p.y, p.s * 0.75, COLORS[FIGHTERS[f.pet].element][1], 0.6 * q * clamp(1 - after / 420))
+        pixels((l) => glow(l, p.x, p.y, p.s * 0.75, COLORS[FIGHTERS[f.pet].element][1], 0.6 * q * clamp(1 - after / 420)))
       }
     }
     if (hit && who === other && event.damage > 0) {
@@ -388,10 +453,12 @@ export function drawArena(g, w, h, ms, scene, calm) {
       pose = 'win'
       if (!calm) dy = -Math.abs(Math.sin(ms / 210)) * p.s * 0.1
     }
-    if (f.focus > 0 && !calm) for (let i = 0; i < 10; i++) {
-      const q = (rnd(i, 1) + ms / 900) % 1
-      glow(g, p.x + dx + (rnd(i, 2) - 0.5) * p.s * 0.8, p.foot + dy - q * p.s * 0.95, p.s * 0.12 * (1 - q), COLORS.FIRE[1], 0.7 * (1 - q))
-    }
+    if (f.focus > 0 && !calm) pixels((l) => {
+      for (let i = 0; i < 10; i++) {
+        const q = (rnd(i, 1) + ms / 900) % 1
+        dot(l, p.x + dx + (rnd(i, 2) - 0.5) * p.s * 0.8, p.foot + dy - q * p.s * 0.95, p.s * 0.06 * (1 - q), COLORS.FIRE[1 + (i % 2)], 1)
+      }
+    })
     const { img, white: mask } = sprite(f.pet, poseName(f.pet, pose, n))
     g.save()
     g.translate(p.x + dx, p.foot + dy)
@@ -439,19 +506,18 @@ export function drawArena(g, w, h, ms, scene, calm) {
     if (attack) {
       const kind = event.move === 1 || ult ? f.element : 'NONE'
       if (ult && !calm) { g.globalAlpha = 0.5 * clamp((at - CUT) / 200) * clamp(1 - after / 500); g.fillStyle = '#05040F'; g.fillRect(-40, -40, w + 80, h + 80) }
-      g.save()
-      if (kind !== 'EARTH' && kind !== 'GRASS') g.globalCompositeOperation = 'lighter'
-      FX[kind](g, COLORS[kind], from, to, to.s * (ult ? 1.7 : 1), clamp((at - start) / (time.hit - start)), u, ult ? 2 : 1)
-      if (hit && event.match > 1) for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU; const r = to.s * (0.5 + 0.7 * out(u)); line(g, [[to.x + Math.cos(a) * r, to.y + Math.sin(a) * r], [to.x + Math.cos(a) * r * 1.25, to.y + Math.sin(a) * r * 1.25]], 3, '#FFFFFF', 1 - u) }
-      g.restore()
+      pixels((q) => {
+        FX[kind](q, COLORS[kind], from, to, to.s * (ult ? 1.7 : 1), clamp((at - start) / (time.hit - start)), u, ult ? 2 : 1)
+        if (hit && event.match > 1) for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU; const r = to.s * (0.5 + 0.7 * out(u)); line(q, [[to.x + Math.cos(a) * r, to.y + Math.sin(a) * r], [to.x + Math.cos(a) * r * 1.25, to.y + Math.sin(a) * r * 1.25]], 3, '#FFFFFF', 1 - u) }
+      })
       if (hit && after < 130 && !calm) { g.globalAlpha = (ult ? 0.85 : event.move === 1 ? 0.35 : 0.15) * (1 - after / 130); g.fillStyle = '#fff'; g.fillRect(-40, -40, w + 80, h + 80) }
     }
-    if (event.move === 2) helpFx(g, f.trait, from, from.s, clamp((at - 120) / (time.end - 320)))
+    if (event.move === 2) pixels((q) => helpFx(q, f.trait, from, from.s, clamp((at - 120) / (time.end - 320))))
   }
-  if (event?.type === 'item') helpFx(g, event.item, spot.me, spot.me.s, clamp(at / 800))
+  if (event?.type === 'item') pixels((q) => helpFx(q, event.item, spot.me, spot.me.s, clamp(at / 800)))
   if (event && at >= time.hit) number(g, event, spot, other, after)
   g.restore()
-  if (ult && at < CUT + 120 && !calm) cutIn(g, w, h, at, scene[event.who].pet, FIGHTERS[scene[event.who].pet], event.who)
+  if (ult && at < CUT + 120 && !calm) cutIn(g, w, h, at, c, scene[event.who].pet, FIGHTERS[scene[event.who].pet], event.who)
   g.globalAlpha = 1
 }
 
@@ -482,7 +548,7 @@ function number(g, event, spot, other, after) {
   }
 }
 /** 絕招特寫：斜斜的色帶、速度線、角色滑進來。 */
-function cutIn(g, w, h, at, pet, f, who) {
+function cutIn(g, w, h, at, size, pet, f, who) {
   const c = COLORS[f.element]
   const open = out(clamp(at / 180)) * (1 - clamp((at - 900) / 200) ** 2)
   if (open <= 0) return
@@ -493,27 +559,33 @@ function cutIn(g, w, h, at, pet, f, who) {
   const dir = who === 'me' ? 1 : -1
   const mid = h * 0.48
   const tall = h * 0.25 * open
-  const tip = h * 0.09 * dir
-  g.globalAlpha = 1
-  g.beginPath()
-  g.moveTo(0, mid - tall + tip); g.lineTo(w, mid - tall - tip); g.lineTo(w, mid + tall - tip); g.lineTo(0, mid + tall + tip)
-  g.closePath()
-  const band = g.createLinearGradient(0, 0, w, 0)
-  band.addColorStop(0, dir > 0 ? c[2] : c[1])
-  band.addColorStop(1, dir > 0 ? c[1] : c[2])
-  g.fillStyle = band
-  g.fill()
-  g.lineWidth = 5
-  g.strokeStyle = c[0]
-  g.stroke()
-  g.clip()
-  for (let i = 0; i < 26; i++) {
-    const y = mid - tall * 1.4 + rnd(i, 1) * tall * 2.8
-    const x = ((rnd(i, 2) + (at / 260) * (0.6 + rnd(i, 3))) % 1.6 - 0.3) * w
-    const long = w * (0.2 + 0.35 * rnd(i, 4))
-    const px = dir > 0 ? w - x : x
-    line(g, [[px, y - dir * h * 0.09 * (px / w * 2 - 1)], [px + dir * long, y - dir * h * 0.09 * ((px + dir * long) / w * 2 - 1)]], 2 + 3 * rnd(i, 5), c[0], 0.5)
+  const lean = h * 0.09 * dir
+  // 色帶一直條一直條往下錯開，看起來就是階梯狀的斜邊。
+  const l = low(1, w, h, size)
+  const q = l.g
+  const { width: cols } = l.canvas
+  for (let x = 0; x < cols; x++) {
+    const t = (x - MARGIN) / (cols - MARGIN * 2)
+    const top = Math.round((mid - tall + lean * (1 - 2 * t)) / size) + MARGIN
+    const long = Math.round((tall * 2) / size)
+    const deep = dir > 0 ? t : 1 - t
+    q.fillStyle = c[0]
+    q.fillRect(x, top - 2, 1, long + 4)
+    for (let y = 0; y < long; y++) {
+      // 深色到亮色用網點過渡。
+      q.fillStyle = deep > 0.25 + 0.6 * BAYER[y % 4][x % 4] ? c[1] : c[2]
+      q.fillRect(x, top + y, 1, 1)
+    }
   }
+  q.globalCompositeOperation = 'source-atop'
+  q.fillStyle = c[0]
+  for (let i = 0; i < 22; i++) {
+    const y = Math.round((mid - tall * 1.3 + rnd(i, 1) * tall * 2.6) / size) + MARGIN
+    const x = ((rnd(i, 2) + (at / 260) * (0.6 + rnd(i, 3))) % 1.6 - 0.3) * cols
+    q.globalAlpha = 0.7
+    q.fillRect(Math.round(dir > 0 ? cols - x : x), y, Math.round(cols * (0.12 + 0.25 * rnd(i, 4))), i % 3 ? 1 : 2)
+  }
+  blow(g, l, size)
   const s = Math.min(w * 0.62, h * 0.62)
   const slide = at < 220 ? mix(0.9, 0, out(at / 220)) : at < 820 ? -0.05 * ((at - 220) / 600) : -0.05 - 1.2 * ((at - 820) / 200) ** 2
   const { img } = sprite(pet, poseName(pet, 'cast', at < 320 ? 1 : 2))
@@ -525,7 +597,7 @@ function cutIn(g, w, h, at, pet, f, who) {
     g.drawImage(img, -s / 2, -s / 2, s, s)
     g.restore()
   }
-  const q = out(clamp((at - 120) / 200))
-  text(g, f.moves[3], w * (dir > 0 ? 0.68 : 0.32) + dir * (1 - q) * w * 0.6, mid + tall * 0.3, Math.min(w * 0.44 / f.moves[3].length * 1.12, 46), '#FFFFFF', q, '#1A1030')
+  const t = out(clamp((at - 120) / 200))
+  text(g, f.moves[3], w * (dir > 0 ? 0.68 : 0.32) + dir * (1 - t) * w * 0.6, mid + tall * 0.3, Math.min(w * 0.44 / f.moves[3].length * 1.12, 46), '#FFFFFF', t, '#1A1030')
   g.restore()
 }

@@ -102,7 +102,7 @@ fun ProfileRoute(
     onOpenHealthSync: () -> Unit = {},
     onOpenCustomFoods: () -> Unit = {},
     onOpenBadges: () -> Unit = {},
-    onOpenRewards: () -> Unit = {},
+    onOpenBattle: () -> Unit = {},
     onOpenDiet: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
     onOpenPlanner: () -> Unit = {},
@@ -147,7 +147,7 @@ fun ProfileRoute(
             onOpenHealthSync = onOpenHealthSync,
             onOpenCustomFoods = onOpenCustomFoods,
             onOpenBadges = onOpenBadges,
-            onOpenRewards = onOpenRewards,
+            onOpenBattle = onOpenBattle,
             onOpenDiet = onOpenDiet,
             onOpenNotifications = onOpenNotifications,
             onOpenPlanner = onOpenPlanner,
@@ -209,7 +209,7 @@ fun ProfileScreen(
     onOpenHealthSync: () -> Unit = {},
     onOpenCustomFoods: () -> Unit = {},
     onOpenBadges: () -> Unit = {},
-    onOpenRewards: () -> Unit = {},
+    onOpenBattle: () -> Unit = {},
     onOpenDiet: () -> Unit = {},
     dietSummary: String = "",
     onOpenNotifications: () -> Unit = {},
@@ -251,7 +251,7 @@ fun ProfileScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             when (section) {
-                ProfileSection.HUB -> Hub(state, dietSummary, onOpenSection, onOpenPet, onOpenPlanner, onOpenBadges, onOpenRewards)
+                ProfileSection.HUB -> Hub(state, dietSummary, onOpenSection, onOpenPet, onOpenPlanner, onOpenBadges, onOpenBattle)
                 ProfileSection.BODY -> {
                     TargetCard(state)
                     Panel {
@@ -412,7 +412,7 @@ private fun Hub(
     onOpenPet: () -> Unit,
     onOpenPlanner: () -> Unit,
     onOpenBadges: () -> Unit,
-    onOpenRewards: () -> Unit,
+    onOpenBattle: () -> Unit,
 ) {
     val s = state.settings
     val mascot = state.mascot.mascot
@@ -457,7 +457,7 @@ private fun Hub(
                 LinkRow(FitIcons.Scales, "身體與目標", "體重、照片、健康同步") { onOpenSection(ProfileSection.BODY) }
                 LinkRow(FitIcons.CalendarDots, "飲食計畫", "七日計畫、採購、冰箱", onOpenPlanner)
                 LinkRow(FitIcons.Orange, "飲食偏好", dietSummary.ifEmpty { "過敏原、自訂食物" }) { onOpenSection(ProfileSection.FOOD) }
-                LinkRow(FitIcons.Trophy, "獎勵", "用小任務的點數換自己訂的獎勵", onOpenRewards)
+                if (state.mascot.visible) LinkRow(FitIcons.Trophy, "寵物對戰", "闖關、和朋友練習、買道具", onOpenBattle)
                 LinkRow(FitIcons.Medal, "成就徽章", "累積了哪些好習慣", onOpenBadges)
                 LinkRow(FitIcons.Bell, "提醒", "三餐、喝水、回顧、作息") { onOpenSection(ProfileSection.REMINDERS) }
                 LinkRow(FitIcons.GearSix, "設定", "通知、主題、隱私、備份、更新") { onOpenSection(ProfileSection.SETTINGS) }

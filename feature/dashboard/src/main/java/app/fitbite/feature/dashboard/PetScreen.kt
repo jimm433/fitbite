@@ -46,10 +46,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.fitbite.core.data.AppearanceRepository
 import app.fitbite.core.data.OutfitStore
+import app.fitbite.core.data.RewardStore
 import app.fitbite.core.designsystem.component.BackHeader
 import app.fitbite.core.designsystem.component.FitIcon
 import app.fitbite.core.designsystem.component.FitIcons
 import app.fitbite.core.designsystem.component.GroupCard
+import app.fitbite.core.designsystem.component.LinkRow
 import app.fitbite.core.designsystem.component.PillButton
 import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.designsystem.component.SegmentedSelector
@@ -58,6 +60,7 @@ import app.fitbite.core.designsystem.theme.LocalBrandPalette
 import app.fitbite.core.domain.MascotMood
 import app.fitbite.core.domain.PetCare
 import app.fitbite.core.domain.PetGrowth
+import app.fitbite.core.mascot.EggIdle
 import app.fitbite.core.mascot.MascotAnimation
 import app.fitbite.core.mascot.mascotPortrait
 import app.fitbite.core.model.DayClock
@@ -70,6 +73,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun PetRoute(
     onBack: () -> Unit,
+    onOpenBattle: () -> Unit,
+    onOpenEgg: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DashboardViewModel = viewModel(factory = DashboardViewModel.Factory),
 ) {
@@ -78,6 +83,7 @@ fun PetRoute(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val appearance = remember { AppearanceRepository.getInstance(context) }
+    val rewards by remember { RewardStore.getInstance(context) }.state.collectAsStateWithLifecycle()
     val pixelPet by appearance.pixelPet.collectAsStateWithLifecycle(initialValue = true)
     Column(modifier = modifier.fillMaxSize()) {
         BackHeader(state?.mascot?.nameZh.orEmpty(), onBack)
@@ -90,6 +96,10 @@ fun PetRoute(
                 onVisibleChange = viewModel::setMascotVisible,
                 pixelPet = pixelPet,
                 onPixelPetChange = { on -> scope.launch { appearance.setPixelPet(on) } },
+                pets = rewards.pets,
+                hasEgg = rewards.hasEgg,
+                onOpenBattle = onOpenBattle,
+                onOpenEgg = onOpenEgg,
             )
         }
     }
@@ -115,6 +125,10 @@ fun PetScreen(
     onVisibleChange: (Boolean) -> Unit = {},
     pixelPet: Boolean = true,
     onPixelPetChange: (Boolean) -> Unit = {},
+    pets: List<Mascot> = Mascot.entries,
+    hasEgg: Boolean = false,
+    onOpenBattle: () -> Unit = {},
+    onOpenEgg: () -> Unit = {},
 ) {
     val mascot = state.mascot
     val haptic = LocalHapticFeedback.current
@@ -202,10 +216,27 @@ fun PetScreen(
             }
         }
 
+        GroupCard { LinkRow(FitIcons.Trophy, "寵物對戰", "闖關、和朋友練習、買道具", onOpenBattle) }
+
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionLabel("換夥伴")
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(Mascot.entries) { option ->
+                if (hasEgg) {
+                    item {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .clip(MaterialTheme.shapes.medium)
+                                .background(MaterialTheme.colorScheme.surfaceContainer)
+                                .clickable(onClick = onOpenEgg)
+                                .padding(8.dp),
+                        ) {
+                            Image(painterResource(EggIdle.first()), contentDescription = null, modifier = Modifier.size(60.dp))
+                            Text("敲敲蛋", style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+                items(pets) { option ->
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier

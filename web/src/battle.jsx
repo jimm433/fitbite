@@ -5,15 +5,16 @@ import { canItem, canUse, ELEMENTS, FIGHTERS, friendStats, GEAR, isBoss, ITEMS, 
 import { epochDay, MASCOTS } from './domain.js'
 import { useFriendPets } from './friends.jsx'
 import { eggUrl, Mascot, MascotHead } from './mascot.jsx'
-import { BAG_MAX, buyGear, buyItem, chances, clearStage, earnedOn, mealQuests, PER_QUEST, pointsOf, spendItem, stagePoints, startRewards, statsOf, upgrade, waterDays, wear } from './rewards.js'
+import { BAG_MAX, buyGear, buyItem, chances, claim, clearStage, earnedOn, MAILS, mealQuests, MOCHI_EGG, newMail, PER_QUEST, pointsOf, spendItem, stagePoints, startRewards, statsOf, upgrade, waterDays, wear } from './rewards.js'
 import { get, set, useStore } from './store.js'
 import { close, Icon, notice, open, Page, Row, swap } from './ui.jsx'
 
 export const game = () => { const s = get('rewards'); return s ? upgrade(s) : startRewards(epochDay(), get('quests')) }
 const change = (f) => set('rewards', f(game()))
+/** 領了蛋、還沒孵。 */
+export const hasEgg = () => !get('pet').hatched && game().claimed.includes(MOCHI_EGG)
 /** 可以上場的夥伴：糯糯要先從蛋裡孵出來。 */
-export const hasEgg = () => !get('pet').hatched
-export const myPets = () => Object.keys(MASCOTS).filter((k) => k !== 'MOCHI' || !hasEgg())
+export const myPets = () => Object.keys(MASCOTS).filter((k) => k !== 'MOCHI' || get('pet').hatched)
 const fighterOf = () => { const { fighter, mascot } = get('pet'); return myPets().includes(fighter) ? fighter : mascot }
 
 const ELEMENT_ICONS = { FIRE: 'flame_fill', WATER: 'drop_fill', GRASS: 'leaf_fill', EARTH: 'mountains_fill', BOLT: 'lightning_fill' }
@@ -126,6 +127,34 @@ const Goods = ({ icon, title, text, button, label, disabled, quiet, onClick }) =
   <div class="reward"><span class="badge"><Icon icon={icon} /></span><span class="row-text"><b>{title}</b><small>{text}</small></span><button class={quiet ? 'points quiet' : 'points'} aria-label={label} disabled={disabled} onClick={onClick}>{button}</button></div>
 )
 
+// ---- 官方信箱 ----
+/** 今天頁右上角的信封，有東西可以領就亮紅點。 */
+export function MailButton({ over }) {
+  useStore()
+  const n = newMail(game())
+  return <button class={over ? 'icon-btn mail-btn over' : 'icon-btn mail-btn'} aria-label={n ? `信箱，有 ${n} 份禮物可以領` : '信箱'} onClick={() => open('mail')}><Icon icon="envelope_simple" size={24} />{n > 0 && <i />}</button>
+}
+export function MailPage() {
+  useStore()
+  const s = game()
+  return (
+    <Page title="信箱">
+      {MAILS.map((m) => {
+        const got = s.claimed.includes(m.id)
+        return (
+          <div class="card mail" key={m.id}>
+            <img src={eggUrl(got && !hasEgg() ? 'mochi_1' : 'idle_0')} width="120" height="120" alt="" />
+            <b>{m.title}</b><p class="soft-text">{m.text}</p>
+            {!got ? <button class="btn" onClick={() => change((x) => claim(x, m.id))}>領取</button>
+              : hasEgg() ? <><button class="btn" onClick={() => swap('egg')}>現在孵化</button><small>先不孵也可以，蛋會放在夥伴頁。</small></>
+                : <small>已經孵出糯糯了</small>}
+          </div>
+        )
+      })}
+    </Page>
+  )
+}
+
 // ---- 孵蛋：送給每個人的第一顆 ----
 const HATCH = [['care_0', 260], ['care_1', 260], ['care_2', 420], ['warm_0', 260], ['warm_1', 280], ['warm_2', 460], ['crack_0', 420], ['crack_1', 480], ['crack_2', 620], ['mochi_0', 700], ['mochi_1', 700], ['mochi_2', 560]]
 export function EggPage() {
@@ -144,11 +173,11 @@ export function EggPage() {
   const done = step >= HATCH.length
   const pick = () => { set('pet', (p) => ({ ...p, mascot: 'MOCHI', fighter: 'MOCHI' })); close(); notice('糯糯現在是你的夥伴了') }
   return (
-    <Page title={done ? '認識糯糯' : '收到一顆蛋'}>
+    <Page title={done ? '認識糯糯' : '孵蛋'}>
       <div class="egg-stage">
         {done ? <Mascot mascot="MOCHI" action="WAVE" size={260} /> : <button aria-label="敲敲蛋" disabled={step >= 0} onClick={() => setStep(0)}><img key={step < 0 ? 'egg' : step} class={step >= 0 && HATCH[step][0].startsWith('crack') ? 'shake' : ''} src={eggUrl(step < 0 ? `idle_${frame}` : HATCH[step][0])} width="260" height="260" alt="" /></button>}
         <h2 aria-live="polite">{done ? '是糯糯！' : step < 0 ? '蛋在動了' : HATCH[step][0].startsWith('care') ? '蛋很開心' : '要出來了…'}</h2>
-        <p class="soft-text">{done ? '白白軟軟的麻薯，貪吃又愛撒嬌。雷屬性，全身麻麻的。' : '送給大家的禮物。敲一敲，看看是誰。'}</p>
+        <p class="soft-text">{done ? '白白軟軟的麻薯，貪吃又愛撒嬌。雷屬性，全身麻麻的。' : '敲一敲，看看是誰。'}</p>
         {done ? <div class="row2"><button class="btn" onClick={pick}>帶糯糯走</button><button class="btn soft" onClick={() => close()}>先不換</button></div> : <button class="btn" disabled={step >= 0} onClick={() => setStep(0)}>敲敲蛋</button>}
       </div>
     </Page>
