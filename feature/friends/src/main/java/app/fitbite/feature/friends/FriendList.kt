@@ -26,13 +26,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.fitbite.core.designsystem.component.FitIcon
+import app.fitbite.core.designsystem.component.FitIcons
 import app.fitbite.core.designsystem.component.PillButton
 import app.fitbite.core.domain.FriendStatus
 import app.fitbite.core.domain.PetFriend
+import app.fitbite.core.domain.Spark
 import app.fitbite.core.mascot.mascotPortrait
 import app.fitbite.core.model.Mascot
 import java.time.Instant
@@ -41,6 +46,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private val LoggedGreen = Color(0xFF2E9E5B)
+private val UnreadRed = Color(0xFFD93025)
+private val SparkOrange = Color(0xFFF26B1D)
 private val Clock = DateTimeFormatter.ofPattern("HH:mm")
 private val MonthDay = DateTimeFormatter.ofPattern("M/d")
 
@@ -79,6 +86,25 @@ internal fun FriendAvatar(mascot: Mascot, modifier: Modifier = Modifier, size: D
     }
 }
 
+/** 名字後面接火花：今天續上了是橘色，還沒續是灰色。 */
+@Composable
+internal fun NameWithSpark(name: String, spark: Spark?) {
+    val colors = MaterialTheme.colorScheme
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(name, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (spark?.shown == true) {
+            Row(
+                Modifier.clearAndSetSemantics { contentDescription = "火花 ${spark.days} 天，${spark.hint}" },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                FitIcon(FitIcons.FlameFill, Modifier.size(18.dp), tint = if (spark.lit) SparkOrange else colors.onSurfaceVariant.copy(alpha = 0.6f))
+                Text("${spark.days}", style = MaterialTheme.typography.labelLarge, color = if (spark.lit) colors.onSurface else colors.onSurfaceVariant)
+            }
+        }
+    }
+}
+
 /** 清單裡的一個人：頭像、名字、一行字，右邊放時間或按鈕。 */
 @Composable
 private fun PersonRow(
@@ -88,6 +114,7 @@ private fun PersonRow(
     onClick: (() -> Unit)?,
     done: Boolean = false,
     strong: Boolean = false,
+    spark: Spark? = null,
     trailing: @Composable () -> Unit = {},
 ) {
     Row(
@@ -101,7 +128,7 @@ private fun PersonRow(
     ) {
         FriendAvatar(mascot, done = done)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            NameWithSpark(name, spark)
             Text(
                 line,
                 style = MaterialTheme.typography.bodyMedium,
@@ -117,7 +144,7 @@ private fun PersonRow(
 
 /** 一位好友；有新的留言或互動時字會變粗，右邊有數字。 */
 @Composable
-internal fun FriendRow(friend: FriendStatus, today: Long, news: FriendNews?, unread: Int, onClick: () -> Unit) {
+internal fun FriendRow(friend: FriendStatus, today: Long, news: FriendNews?, unread: Int, spark: Spark?, onClick: () -> Unit) {
     val recent = news?.takeIf { unread > 0 || FriendTimeline.isRecent(it, System.currentTimeMillis()) }
     PersonRow(
         mascot = mascotOf(friend.mascot),
@@ -126,13 +153,14 @@ internal fun FriendRow(friend: FriendStatus, today: Long, news: FriendNews?, unr
         onClick = onClick,
         done = !friend.paused && friend.loggedOn(today),
         strong = unread > 0,
+        spark = spark,
     ) {
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             recent?.let {
                 Text(shortTime(it.atMillis), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (unread > 0) {
-                Badge { Text("$unread", style = MaterialTheme.typography.labelMedium) }
+                Badge(containerColor = UnreadRed, contentColor = Color.White) { Text("$unread", style = MaterialTheme.typography.labelMedium) }
             }
         }
     }

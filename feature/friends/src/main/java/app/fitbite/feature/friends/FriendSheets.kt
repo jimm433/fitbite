@@ -47,6 +47,7 @@ import app.fitbite.core.designsystem.component.heroBackground
 import app.fitbite.core.domain.FriendDays
 import app.fitbite.core.domain.FriendPetAction
 import app.fitbite.core.domain.FriendStatus
+import app.fitbite.core.domain.Spark
 import app.fitbite.core.domain.WeekGoal
 import app.fitbite.core.mascot.MascotAnimation
 import app.fitbite.core.model.Mascot
@@ -96,6 +97,7 @@ fun FriendProfile(
     group: String? = null,
     pinned: Boolean = false,
     muted: Boolean = false,
+    spark: Spark? = null,
 ) {
     Column(
         modifier = modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
@@ -119,7 +121,15 @@ fun FriendProfile(
             }
         }
 
-        GroupCard { LinkRow(FitIcons.IdentificationCard, "我們的小檔案", "一起走過的紀錄", actions.onMemories) }
+        GroupCard {
+            Column(modifier = Modifier.padding(vertical = 6.dp)) {
+                if (spark != null) {
+                    IconRow(FitIcons.FlameFill, if (spark.shown) "火花 ${spark.days} 天" else "還沒有火花", subtitle = spark.hint)
+                    RowDivider()
+                }
+                LinkRow(FitIcons.IdentificationCard, "我們的小檔案", "一起走過的紀錄", actions.onMemories)
+            }
+        }
 
         SectionLabel("只有你看得到")
         GroupCard {

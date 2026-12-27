@@ -163,6 +163,9 @@ function latest(state, uid) {
   ].filter(Boolean).sort((a, b) => b.at - a.at)[0]
 }
 
+/** 名字後面接火花：今天續上了是橘色，還沒續是灰色。 */
+const NameWithSpark = ({ name, spark }) => <span class="name-spark"><span>{name}</span>{spark.shown && <span class={spark.lit ? 'spark lit' : 'spark'} role="img" aria-label={`火花 ${spark.days} 天，${spark.hint}`}><Icon icon="flame_fill" size={18} />{spark.days}</span>}</span>
+
 function PersonRow({ f, state, day }) {
   const news = unreadFrom(state, f.uid)
   const last = latest(state, f.uid)
@@ -171,7 +174,7 @@ function PersonRow({ f, state, day }) {
   return (
     <button class={news ? 'row person unread' : 'row person'} onClick={() => open('friend', { uid: f.uid })}>
       <Avatar mascot={cloud.mascotOf(f.mascot)} done={!f.paused && f.lastLoggedDay === day} />
-      <span class="row-text"><b>{f.name}</b><small>{recent ? last.text : summary(f, day)}</small></span>
+      <span class="row-text"><b><NameWithSpark name={f.name} spark={cloud.spark(f.uid)} /></b><small>{recent ? last.text : summary(f, day)}</small></span>
       <span class="row-end">{recent && <small>{shortTime(last.at)}</small>}{news > 0 && <em aria-label={`${news} 則新的`}>{news}</em>}</span>
     </button>
   )
@@ -262,9 +265,10 @@ export function FriendPage({ uid }) {
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [items.length])
   if (!f) return <Page title="好友"><p class="soft-text">{state?.ready ? '你們現在不是好友。' : '載入中…'}</p></Page>
   const mascot = cloud.mascotOf(f.mascot)
+  const spark = cloud.spark(uid)
   return (
     <Page title={f.name}
-      head={<div class="talk-head"><Avatar mascot={mascot} size={44} done={!f.paused && f.lastLoggedDay === day} /><span><h1>{f.name}</h1><small>{summary(f, day)}</small></span></div>}
+      head={<div class="talk-head"><Avatar mascot={mascot} size={44} done={!f.paused && f.lastLoggedDay === day} /><span><h1><NameWithSpark name={f.name} spark={spark} /></h1><small>{spark.shown && !spark.lit ? `火花 ${spark.days} 天，${spark.hint}` : summary(f, day)}</small></span></div>}
       end={<button class="icon-btn" aria-label={`${f.name} 的資料與設定`} onClick={() => open('frienddetail', { uid })}><Icon icon="dots_three" size={26} /></button>}
       footer={<Composer {...{ f, busy, send, onError: setError }} />}>
       {error && <p class="warn">{error}</p>}
@@ -344,11 +348,13 @@ export function FriendDetailPage({ uid }) {
   const f = state?.friends.find((x) => x.uid === uid)
   if (!f) return <Page title="好友"><p class="soft-text">{state?.ready ? '你們現在不是好友。' : '載入中…'}</p></Page>
   const mascot = cloud.mascotOf(f.mascot)
+  const spark = cloud.spark(uid)
   const tile = (label, value) => <span><small>{label}</small><b>{value}</b></span>
   return (
     <Page title={f.name}>
       <div class="card hero-card friend-top"><MascotHead mascot={mascot} size={96} /><span><b>{MASCOTS[mascot]}{f.paused ? '' : ` Lv.${f.petLevel}`}</b><small>{summary(f, day)}</small></span></div>
       {!f.paused && <div class="card three">{tile('今天', f.lastLoggedDay === day ? '記錄了' : '還沒記')}{tile('連續', `${activeStreak(f, day)} 天`)}{tile('喝水', f.waterDoneDay === day ? '達標' : '還沒')}</div>}
+      <div class="card list"><div class="row"><span class="badge"><Icon icon="flame_fill" /></span><span class="row-text"><b>{spark.shown ? `火花 ${spark.days} 天` : '還沒有火花'}</b><small>{spark.hint}</small></span></div></div>
       <button class="btn soft danger-text" onClick={() => open('confirm', { title: `和 ${f.name} 解除好友？`, text: '你們會看不到對方的狀態，聊天內容會永久刪除，你們互相發起的挑戰也會分開。之後可以用代碼重新加。', action: '解除好友', onConfirm: () => run(() => cloud.unfriend(uid), '已解除好友').then((ok) => ok && close(true)) })}>解除好友</button>
     </Page>
   )

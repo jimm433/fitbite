@@ -81,6 +81,7 @@ object FitIcons {
     val HeartFill = R.drawable.ic_heart_fill
     val ForkKnifeFill = R.drawable.ic_fork_knife_fill
     val HandPalmFill = R.drawable.ic_hand_palm_fill
+    val FlameFill = R.drawable.ic_flame_fill
     val SneakerMoveFill = R.drawable.ic_sneaker_move_fill
 
     fun of(meal: MealType): Int = when (meal) {

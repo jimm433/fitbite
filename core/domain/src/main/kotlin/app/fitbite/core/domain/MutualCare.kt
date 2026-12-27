@@ -22,20 +22,20 @@ object MutualCare {
     /** 連續互相關心到 7、14、30 天：通知內文。 */
     fun milestoneNotice(milestones: List<Pair<String, Int>>): String? = when (milestones.size) {
         0 -> null
-        1 -> "你和${milestones[0].first}連續互相關心 ${milestones[0].second} 天了 💞 跟對方擊個掌吧"
-        else -> milestones.joinToString("、") { "${it.first} ${it.second} 天" } + "，你們連續互相關心好久了 💞"
+        1 -> "你和${milestones[0].first}的火花 ${milestones[0].second} 天了，跟對方擊個掌吧"
+        else -> milestones.joinToString("、") { "${it.first} ${it.second} 天" } + "，你們的火花都還亮著"
     }
 
     /** 晚上 8–9 點提醒一次（每天最多一次）。 */
     fun shouldNotifyKeep(hour: Int, today: Long, lastDay: Long?): Boolean = hour in 20..21 && lastDay != today
 
-    /** 連續 3 天以上互相關心、今天還沒關心對方：溫和提醒，不催。[streaks]：名字 → 連續天數。 */
+    /** 連續 3 天以上互相關心、今天還沒關心對方：溫和提醒續火花，不催。[streaks]：名字 → 連續天數。 */
     fun keepNotice(streaks: List<Pair<String, Int>>): String? {
         val list = streaks.filter { it.second >= 3 }
         return when (list.size) {
             0 -> null
-            1 -> "你和${list[0].first}已經連續 ${list[0].second} 天互相關心，今天也打聲招呼吧 💞"
-            else -> "你和 ${list.size} 位好友連續互相關心中，今天也打聲招呼吧 💞"
+            1 -> "你和${list[0].first}的火花 ${list[0].second} 天了，今天傳一則就能續上"
+            else -> "你和 ${list.size} 位好友的火花今天還沒續，傳一則就能續上"
         }
     }
 
@@ -50,9 +50,9 @@ object MutualCare {
 
     /** 我們的小檔案：最長連續互相關心幾天（3 天以上、而且比現在的連續天數長才顯示）。 */
     fun bestLine(best: Int, current: Int): String? =
-        best.takeIf { it >= 3 && it > current }?.let { "🏆 你們最長連續互相關心 $it 天" }
+        best.takeIf { it >= 3 && it > current }?.let { "🏆 你們的火花最長 $it 天" }
 
-    /** 連續 2 天以上才顯示。 */
+    /** 有火花（連續 3 天以上）才顯示。 */
     fun streakLine(sent: Set<Long>, received: Set<Long>, today: Long): String? =
-        streak(sent, received, today).takeIf { it >= 2 }?.let { "🔥 已經連續 $it 天互相關心" }
+        streak(sent, received, today).takeIf { it >= Spark.SHOW_FROM }?.let { "🔥 你們的火花 $it 天" }
 }

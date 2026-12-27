@@ -51,6 +51,9 @@ import app.fitbite.core.data.MascotPreference
 import app.fitbite.core.designsystem.theme.BrandStyle
 import app.fitbite.core.designsystem.theme.FitBiteTheme
 import app.fitbite.core.domain.FriendStatus
+import app.fitbite.core.domain.Spark
+import app.fitbite.core.data.SparkDays
+import androidx.compose.ui.platform.LocalContext
 import app.fitbite.core.domain.MascotMood
 import app.fitbite.core.domain.NextMeal
 import app.fitbite.core.domain.PetCare
@@ -335,6 +338,7 @@ class ScreensTest {
             suggestions = listOf(FriendInteraction.WATER, FriendInteraction.HIGH_FIVE),
             sentToday = { it == FriendInteraction.HUG },
             startWithPanel = panel,
+            spark = if (empty) null else Spark(5, sentToday = !panel, gotToday = true),
         )
     }
 
@@ -406,6 +410,7 @@ class ScreensTest {
                     news = listOf("今天吃了：蛋餅、雞腿便當", "這 7 天一起記錄 ●●○●●○● 5/7"),
                     duoStreak = 3,
                     pinned = true,
+                    spark = Spark(12, sentToday = true, gotToday = true),
                 )
             }
         }
@@ -417,12 +422,19 @@ class ScreensTest {
     }
 
     @Composable
-    private fun Friends(state: FriendsUiState) = FriendsScreen(
-        state = state, busy = false, sentVersion = 0, sentToday = { _, _ -> false },
-        onAdd = {}, onAccept = {}, onDecline = {}, onCancel = {}, onRemoveFriend = {}, onSend = { _, _ -> },
-        onShareCode = {}, onRename = {}, onSignOut = {}, onDeleteCloud = {}, onInboxSeen = {}, onDeleteInbox = {},
-        pet = PetFriend.of(Mascot.KAKA, 40, 12, false, setOf(MealType.BREAKFAST), 1_250, 1_850, 17),
-    )
+    private fun Friends(state: FriendsUiState) {
+        // 一位今天續上了、一位今天還沒續。
+        val context = LocalContext.current
+        val day = today.toEpochDay()
+        SparkDays.record(context, "a", sent = (day - 11..day).toSet(), got = (day - 11..day).toSet())
+        SparkDays.record(context, "b", sent = (day - 4..<day).toSet(), got = (day - 4..day).toSet())
+            FriendsScreen(
+            state = state, busy = false, sentVersion = 0, sentToday = { _, _ -> false },
+            onAdd = {}, onAccept = {}, onDecline = {}, onCancel = {}, onRemoveFriend = {}, onSend = { _, _ -> },
+            onShareCode = {}, onRename = {}, onSignOut = {}, onDeleteCloud = {}, onInboxSeen = {}, onDeleteInbox = {},
+            pet = PetFriend.of(Mascot.KAKA, 40, 12, false, setOf(MealType.BREAKFAST), 1_250, 1_850, 17),
+        )
+    }
 
     @Test
     fun record() = shoot("record") {

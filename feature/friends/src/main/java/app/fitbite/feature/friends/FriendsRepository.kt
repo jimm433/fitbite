@@ -3,6 +3,7 @@ package app.fitbite.feature.friends
 import android.content.Context
 import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.data.SocialStats
+import app.fitbite.core.data.SparkDays
 import app.fitbite.core.domain.Birthday
 import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.DailyQuote
@@ -531,7 +532,7 @@ class FriendsRepository private constructor(private val context: Context) {
                 .orderBy("createdAt", Query.Direction.DESCENDING).limit(30),
         ) { docs ->
             val now = java.time.LocalDateTime.now()
-            docs.mapNotNull { it.toInboxItem() }.filter {
+            docs.mapNotNull { it.toInboxItem() }.also(::noteReceived).filter {
                 it.type != FriendInteraction.MORNING || MorningCall.isDue(it.wakeDay, now.toLocalDate().toEpochDay(), now.hour)
             }
         }
@@ -550,8 +551,22 @@ class FriendsRepository private constructor(private val context: Context) {
         val u = auth?.currentUser ?: return emptyList()
         val snap = db!!.collection("users").document(u.uid).collection("inbox")
             .orderBy("createdAt", Query.Direction.DESCENDING).limit(10).get().await()
-        return snap.documents.mapNotNull { it.toInboxItem() }
+        return snap.documents.mapNotNull { it.toInboxItem() }.also(::noteReceived)
     }
+
+    /** 收到的互動算進火花。 */
+    private fun noteReceived(items: List<InboxItem>) = items.groupBy { it.fromUid }.forEach { (uid, list) ->
+        SparkDays.record(context, uid, got = list.map { it.receivedDay() }.toSet())
+    }
+
+    /** 和一位好友的留言算進火花。 */
+    private fun noteMessages(friendUid: String, messages: List<ChatMessage>) {
+        val (mine, theirs) = messages.partition { it.mine }
+        SparkDays.record(context, friendUid, sent = mine.map { it.day() }.toSet(), got = theirs.map { it.day() }.toSet())
+    }
+
+    private fun ChatMessage.day(): Long =
+        java.time.Instant.ofEpochMilli(createdAtMillis).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay()
 
     val signedIn: Boolean get() = auth?.currentUser != null
 
@@ -582,6 +597,7 @@ class FriendsRepository private constructor(private val context: Context) {
         addSentHistory(u.uid, SentItem(friendUid, type, System.currentTimeMillis(), extra["food"] as? String, extra["snack"] as? String))
         SocialStats.recordSent(context, type.name)
         app.fitbite.core.data.InteractionDays.record(context, friendUid, LocalDate.now().toEpochDay())
+        SparkDays.record(context, friendUid, sent = setOf(LocalDate.now().toEpochDay()))
     }
 
     val sentHistory: Flow<List<SentItem>> = user.combine(sentHistoryVersion) { u, _ -> u?.let { readSentHistory(it.uid) }.orEmpty() }
@@ -717,7 +733,7 @@ class FriendsRepository private constructor(private val context: Context) {
             db!!.collection("friendships").document(id).collection("messages")
                 .orderBy("createdAt", Query.Direction.DESCENDING).limit(50),
         ) { docs ->
-            docs.map { it.toChatMessage(u.uid) }.reversed()
+            docs.map { it.toChatMessage(u.uid) }.reversed().also { noteMessages(friendUid, it) }
         }
     }
 
@@ -739,7 +755,7 @@ class FriendsRepository private constructor(private val context: Context) {
                     queryFlow(
                         db!!.collection("friendships").document(friendshipId(u.uid, uid)).collection("messages")
                             .orderBy("createdAt", Query.Direction.DESCENDING).limit(1),
-                    ) { docs -> docs.firstOrNull()?.toChatMessage(u.uid)?.let { uid to it } }
+                    ) { docs -> docs.firstOrNull()?.toChatMessage(u.uid)?.also { noteMessages(uid, listOf(it)) }?.let { uid to it } }
                         // 有一位讀不到時，其他人的照樣顯示。
                         .onStart { emit(null) }
                 },
@@ -795,7 +811,8 @@ class FriendsRepository private constructor(private val context: Context) {
             val other = (f.get("members") as? List<String>)?.firstOrNull { it != u.uid }
             val name = other?.let { names?.get(it) } ?: "朋友"
             f.reference.collection("messages").orderBy("createdAt", Query.Direction.DESCENDING).limit(5).get().await()
-                .documents.mapNotNull { d ->
+                .documents.also { docs -> other?.let { uid -> noteMessages(uid, docs.map { it.toChatMessage(u.uid) }) } }
+                .mapNotNull { d ->
                     val at = d.getTimestamp("createdAt")?.toDate()?.time ?: return@mapNotNull null
                     if (d.getString("from") == u.uid || at <= sinceMillis) return@mapNotNull null
                     IncomingMessage(other.orEmpty(), name, ChatMessage(d.id, false, d.getString("text").orEmpty(), at))
@@ -810,6 +827,7 @@ class FriendsRepository private constructor(private val context: Context) {
         db!!.collection("friendships").document(friendshipId(u.uid, friendUid)).collection("messages").add(
             mapOf("from" to u.uid, "text" to clean, "createdAt" to FieldValue.serverTimestamp()),
         ).await()
+        SparkDays.record(context, friendUid, sent = setOf(LocalDate.now().toEpochDay()))
     }
 
     /** 收回自己的留言（規則只允許刪自己的）。 */

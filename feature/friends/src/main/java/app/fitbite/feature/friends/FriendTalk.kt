@@ -71,6 +71,7 @@ import app.fitbite.core.domain.ChatSticker
 import app.fitbite.core.domain.FriendActions
 import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.domain.FriendStatus
+import app.fitbite.core.domain.Spark
 import app.fitbite.core.mascot.MascotAnimation
 import app.fitbite.core.mascot.mascotFrames
 import app.fitbite.core.mascot.mascotPortrait
@@ -109,6 +110,7 @@ internal fun FriendTalkSheet(
     sentToday: (FriendInteraction) -> Boolean,
     suggestions: List<FriendInteraction>,
     actions: FriendTalkActions,
+    spark: Spark?,
     onError: (String) -> Unit,
     notice: @Composable () -> Unit = {},
 ) {
@@ -190,6 +192,7 @@ internal fun FriendTalkSheet(
                 busy = busy,
                 sending = sending,
                 sentToday = sentToday,
+                spark = spark,
             )
             // 小提示放在輸入列上面。
             CompositionLocalProvider(LocalBarInset provides 128.dp) { notice() }
@@ -214,6 +217,7 @@ fun FriendTalk(
     sending: Boolean = false,
     sentToday: (FriendInteraction) -> Boolean = { false },
     startWithPanel: Boolean = false,
+    spark: Spark? = null,
 ) {
     val mascot = mascotOf(friend.mascot)
     var removing by remember { mutableStateOf<TalkItem?>(null) }
@@ -235,7 +239,7 @@ fun FriendTalk(
     }
 
     Column(modifier.fillMaxSize()) {
-        TalkHeader(friend, mascot, today, actions)
+        TalkHeader(friend, mascot, today, spark, actions)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (items != null && items.isEmpty()) {
                 Column(
@@ -279,7 +283,7 @@ fun FriendTalk(
 }
 
 @Composable
-private fun TalkHeader(friend: FriendStatus, mascot: Mascot, today: Long, actions: FriendTalkActions) {
+private fun TalkHeader(friend: FriendStatus, mascot: Mascot, today: Long, spark: Spark?, actions: FriendTalkActions) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -296,9 +300,10 @@ private fun TalkHeader(friend: FriendStatus, mascot: Mascot, today: Long, action
         ) {
             FriendAvatar(mascot, size = 44.dp, done = !friend.paused && friend.loggedOn(today))
             Column {
-                Text(friend.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                NameWithSpark(friend.name, spark)
                 Text(
-                    friend.summary(today),
+                    // 火花今天還沒續上時，先說差什麼。
+                    if (spark != null && spark.shown && !spark.lit) "火花 ${spark.days} 天，${spark.hint}" else friend.summary(today),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: 21}
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :app:testDebugUnitTest --tests '*ScreensTest.friend*' --tests '*ScreensTest.fold*' --tests '*ScreensTest.phoneLandscape' --tests '*ScreensTest.largeText' --tests '*ScreensTest.addFriend' --tests '*ScreensTest.myFriendSettings' --tests '*FriendsScreensTest*' --tests '*FriendTimelineTest*' --continue
+      - run: ./gradlew :app:testDebugUnitTest --tests '*ScreensTest.friend*' --tests '*ScreensTest.fold*' --tests '*ScreensTest.phoneLandscape' --tests '*ScreensTest.largeText' --tests '*ScreensTest.addFriend' --tests '*ScreensTest.myFriendSettings' --tests '*FriendsScreensTest*' --tests '*FriendTimelineTest*' :core:domain:test --continue
         env: {SCREENS_DIR: /tmp/screens}
       - if: always()
         run: |

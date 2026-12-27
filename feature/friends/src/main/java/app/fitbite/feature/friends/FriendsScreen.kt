@@ -70,6 +70,7 @@ import app.fitbite.core.data.HiddenChallenges
 import app.fitbite.core.data.FriendNicknames
 import app.fitbite.core.data.PinnedFriends
 import app.fitbite.core.data.SocialStats
+import app.fitbite.core.data.SparkDays
 import app.fitbite.core.designsystem.component.PrimaryButton
 import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.designsystem.component.SegmentedSelector
@@ -89,6 +90,7 @@ import app.fitbite.core.domain.InteractionStreak
 import app.fitbite.core.domain.MealShare
 import app.fitbite.core.domain.StreakRanking
 import app.fitbite.core.domain.FriendStatus
+import app.fitbite.core.domain.Spark
 import app.fitbite.core.model.DiaryEntry
 import android.util.Log
 import androidx.credentials.exceptions.GetCredentialException
@@ -413,6 +415,11 @@ fun FriendsScreen(
         state.friends.associate { it.uid to FriendTimeline.latest(it.uid, state.lastMessages[it.uid], state.inbox, state.sent) }
     }
 
+    val sparkVersion by SparkDays.version.collectAsStateWithLifecycle()
+    val sparks = remember(state.friends, sparkVersion, today) {
+        state.friends.associate { it.uid to Spark.of(SparkDays.sent(appContext, it.uid), SparkDays.got(appContext, it.uid), today) }
+    }
+
     nicknaming?.let { f ->
         val ctx = LocalContext.current
         val current = remember(f.uid) { FriendNicknames.getInstance(ctx).get(f.uid).orEmpty() }
@@ -464,26 +471,16 @@ fun FriendsScreen(
             app.fitbite.core.data.InteractionDays.get(ctx, f.uid) +
                 state.inbox.filter { it.fromUid == f.uid }.map { it.receivedDay() }
         }
-        val lines = remember(f, today, talked, noteVersion, state.challenges, state.account, state.inbox) {
+        val lines = remember(f, today, talked, noteVersion, state.challenges, state.account, state.inbox, sparkVersion) {
+            val sent = SparkDays.sent(ctx, f.uid)
+            val got = SparkDays.got(ctx, f.uid)
             listOfNotNull(
                 app.fitbite.core.domain.FriendNote.line(app.fitbite.core.data.FriendNotes.get(ctx, f.uid)),
-                app.fitbite.core.domain.MutualCare.line(
-                    app.fitbite.core.data.InteractionDays.get(ctx, f.uid),
-                    state.inbox.filter { it.fromUid == f.uid && it.type != FriendInteraction.THANKS }.map { it.receivedDay() }.toSet(),
-                    today,
-                ),
-                app.fitbite.core.domain.MutualCare.streakLine(
-                    app.fitbite.core.data.InteractionDays.get(ctx, f.uid),
-                    state.inbox.filter { it.fromUid == f.uid && it.type != FriendInteraction.THANKS }.map { it.receivedDay() }.toSet(),
-                    today,
-                ),
+                app.fitbite.core.domain.MutualCare.line(sent, got, today),
+                app.fitbite.core.domain.MutualCare.streakLine(sent, got, today),
                 app.fitbite.core.domain.MutualCare.bestLine(
                     app.fitbite.core.data.SocialStats.bestMutualStreakWith(ctx, f.uid),
-                    app.fitbite.core.domain.MutualCare.streak(
-                        app.fitbite.core.data.InteractionDays.get(ctx, f.uid),
-                        state.inbox.filter { it.fromUid == f.uid && it.type != FriendInteraction.THANKS }.map { it.receivedDay() }.toSet(),
-                        today,
-                    ),
+                    app.fitbite.core.domain.MutualCare.streak(sent, got, today),
                 ),
             ) +
                 app.fitbite.core.domain.FriendMemories.lines(
@@ -584,23 +581,9 @@ fun FriendsScreen(
     val duoStreaks = remember(state.friends, today, duoVersion) {
         state.friends.associate { it.uid to DuoStreak.of(DuoDays.get(appContext, it.uid), today) }
     }
-    val interactionStreaks = remember(state.friends, state.inbox, today, sentVersion) {
-        val received = state.inbox.groupBy({ it.fromUid }, { it.receivedDay() })
+    val lastInteractions = remember(state.friends, sparkVersion) {
         state.friends.associate {
-            it.uid to InteractionStreak.of(
-                app.fitbite.core.data.InteractionDays.get(appContext, it.uid),
-                received[it.uid].orEmpty().toSet(),
-                today,
-            )
-        }
-    }
-    val lastInteractions = remember(state.friends, state.inbox, sentVersion) {
-        val received = state.inbox.groupBy({ it.fromUid }, { it.receivedDay() })
-        state.friends.associate {
-            it.uid to InteractionStreak.lastDay(
-                app.fitbite.core.data.InteractionDays.get(appContext, it.uid),
-                received[it.uid].orEmpty().toSet(),
-            )
+            it.uid to InteractionStreak.lastDay(SparkDays.sent(appContext, it.uid), SparkDays.got(appContext, it.uid))
         }
     }
     val duoWeeks = remember(state.friends, today, duoVersion) {
@@ -615,14 +598,10 @@ fun FriendsScreen(
             today,
         )
     }
-    // 記下跟好友連續互相關心最長幾天（「天天惦記」徽章）。
-    LaunchedEffect(state.friends, state.inbox, today) {
+    // 記下跟好友的火花最長幾天（「天天惦記」徽章）。
+    LaunchedEffect(sparks) {
         state.friends.maxOfOrNull { f ->
-            app.fitbite.core.domain.MutualCare.streak(
-                app.fitbite.core.data.InteractionDays.get(appContext, f.uid),
-                state.inbox.filter { it.fromUid == f.uid && it.type != FriendInteraction.THANKS }.map { it.receivedDay() }.toSet(),
-                today,
-            ).also { SocialStats.recordMutualStreakWith(appContext, f.uid, it) }
+            (sparks[f.uid]?.days ?: 0).also { SocialStats.recordMutualStreakWith(appContext, f.uid, it) }
         }?.let { SocialStats.recordMutualStreak(appContext, it) }
     }
     LaunchedEffect(state.challenges) {
@@ -697,6 +676,7 @@ fun FriendsScreen(
             // sentVersion 變動時重新讀取「今天送過了沒」。
             sentToday = remember(sentVersion, friend.uid) { { type -> sentToday(friend.uid, type) } },
             suggestions = suggestions,
+            spark = sparks[friend.uid],
             onError = onError,
             notice = notice,
             actions = FriendTalkActions(
@@ -728,8 +708,7 @@ fun FriendsScreen(
                 news = listOfNotNull(
                     Mood.sameLine(state.account?.takeIf { !it.paused }?.let { Mood.today(it.mood, it.moodDay, today) }, friend.moodOn(today)),
                     friend.mealsOn(today).takeIf { it.isNotEmpty() }?.let(MealShare::summary),
-                    InteractionStreak.line(interactionStreaks[friend.uid] ?: 0)
-                        ?: InteractionStreak.missLine(lastInteractions[friend.uid], today),
+                    InteractionStreak.missLine(lastInteractions[friend.uid], today),
                     DuoStreak.weekLine(duoWeeks[friend.uid].orEmpty()),
                     app.fitbite.core.domain.ChallengeTogether.cardLine(state.challenges, friend.uid, today).takeIf { !friend.paused },
                 ),
@@ -738,6 +717,7 @@ fun FriendsScreen(
                 group = groups[friend.uid],
                 pinned = friend.uid in pinned,
                 muted = friend.uid in muted,
+                spark = sparks[friend.uid],
                 actions = FriendProfileActions(
                     onMemories = { memoriesOf = friend },
                     onJoinGoal = { goal ->
@@ -939,7 +919,7 @@ fun FriendsScreen(
                     Column(Modifier.padding(vertical = 4.dp)) {
                         val rows: List<@Composable () -> Unit> = buildList {
                             state.outgoing.forEach { f -> add { OutgoingRow(f, busy) { onCancel(f) } } }
-                            people.forEach { f -> add { FriendRow(f, today, news[f.uid], unread[f.uid] ?: 0) { talkWith = f.uid } } }
+                            people.forEach { f -> add { FriendRow(f, today, news[f.uid], unread[f.uid] ?: 0, sparks[f.uid]) { talkWith = f.uid } } }
                             // 預設好友：自己的夥伴，不算進好友人數。
                             if (pet != null) add { PetRow(pet, onOpenPet) }
                         }

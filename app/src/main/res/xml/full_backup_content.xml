@@ -15,6 +15,7 @@
     <include domain="sharedpref" path="badge_progress.xml" requireFlags="clientSideEncryption" />
     <include domain="sharedpref" path="chat_read_state.xml" requireFlags="clientSideEncryption" />
     <include domain="sharedpref" path="interaction_days.xml" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="spark_days.xml" requireFlags="clientSideEncryption" />
     <include domain="sharedpref" path="friend_notes.xml" requireFlags="clientSideEncryption" />
     <include domain="sharedpref" path="friend_groups.xml" requireFlags="clientSideEncryption" />
     <include domain="sharedpref" path="friend_notify.xml" requireFlags="clientSideEncryption" />
