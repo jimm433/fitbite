@@ -196,7 +196,11 @@ class SecondaryScreensTest {
         page = content
         turn++
         if (waitFor != null) await(waitFor, substring)
-        if (tap != null) rule.onNodeWithText(tap).performClick()
+        if (tap != null) {
+            // 資料是一筆一筆讀進來的，要按的字可能比 waitFor 晚出現。
+            await(tap, substring = false)
+            rule.onNodeWithText(tap).performClick()
+        }
         if (then != null) await(then, substring = false)
         rule.waitForIdle()
         rule.onRoot().captureRoboImage("${dir ?: "build/screens"}/$name.png")
