@@ -8,6 +8,8 @@ import { hatUrl, Mascot, MascotHead, propUrl } from './mascot.jsx'
 import { eraseAll, exportBackup, flag, get, parseBackup, restoreBackup, set, useStore } from './store.js'
 import { Bar, close, Field, fmt, Grid, Icon, notice, number, open, Page, Row, Segments, Sheet, STYLES, THEMES, Toggle, useTheme } from './ui.jsx'
 import { petOnce } from './today.jsx'
+import { buildReport } from './pdf.js'
+import { clearPhotos } from './photos.js'
 
 export function Me() {
   useStore()
@@ -21,6 +23,7 @@ export function Me() {
         <div class="cell three"><span><small>體重</small><b>{p.weightKg} kg</b></span><span><small>每日目標</small><b>{fmt(dailyTarget(p).kcal)} 大卡</b></span><span><small>方向</small><b>{GOALS[effectiveGoal(p)]}</b></span></div>
         <div class="cell list">
           <Row icon="scales" title="體重" text="記體重、看變化" onClick={() => open('weight')} />
+          <Row icon="camera" title="身體照片" text="只存在這支手機" onClick={() => open('photos')} />
           <Row icon="target" title="身體資料與目標" text="活動量、目標、每日熱量" onClick={() => open('goal')} />
           <Row icon="calendar_dots" title="飲食計畫" text="七日計畫、採購、冰箱" onClick={() => open('planner')} />
           <Row icon="orange" title="飲食偏好" text="吃素、過敏、不喜歡的" onClick={() => open('diet')} />
@@ -310,20 +313,22 @@ function MiniHome({ p }) {
   )
 }
 
+/** 交給系統分享；不支援時直接下載。 */
+export async function share(name, content, type) {
+  const f = new File([content], name, { type })
+  if (navigator.canShare?.({ files: [f] })) {
+    try { await navigator.share({ files: [f] }); return } catch (e) { if (e.name === 'AbortError') return }
+  }
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(f), download: name })
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 60_000)
+}
+
 export function SettingsPage() {
   useStore()
   const file = useRef()
   const { style, theme, dark } = useTheme()
   const change = (x) => set('settings', (s) => ({ ...s, ...x }))
-  const share = async (name, text, type) => {
-    const f = new File([text], name, { type })
-    if (navigator.canShare?.({ files: [f] })) {
-      try { await navigator.share({ files: [f] }); return } catch (e) { if (e.name === 'AbortError') return }
-    }
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(f), download: name })
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 60_000)
-  }
   const stamp = new Date().toLocaleDateString('sv')
   const backup = () => share(`FitBite備份-${stamp}.json`, exportBackup(), 'application/json')
   const csv = () => share(`FitBite紀錄-${stamp}.csv`, toCsv({ diary: get('diary'), weights: get('weights') }), 'text/csv')
@@ -344,13 +349,38 @@ export function SettingsPage() {
       <div class="card list">
         <Row icon="folder_simple" title="備份" text="把紀錄存成檔案，換手機時用" onClick={backup} />
         <Row icon="arrows_down_up" title="還原備份" text="從備份檔讀回來" onClick={() => file.current.click()} />
-        <Row icon="chart_bar" title="匯出紀錄" text="飲食和體重存成 Excel 能開的檔案" onClick={csv} />
+        <Row icon="chart_bar" title="PDF 報告" text="看診或給營養師看" onClick={() => open('pdf')} />
+        <Row icon="folder_simple" title="匯出紀錄" text="飲食和體重存成 Excel 能開的檔案" onClick={csv} />
         {!isInstalled && <Row icon="house" title="加到主畫面" text="像 App 一樣打開" onClick={() => open('install')} />}
       </div>
       <input ref={file} type="file" accept="application/json,.json" hidden onChange={restore} />
       <p class="soft-text small">紀錄只存在這支手機。刪掉主畫面的 FitBite 會一起刪掉紀錄，記得偶爾備份。</p>
-      <button class="btn soft danger-text" onClick={() => open('confirm', { title: '清除這支手機的紀錄？', text: '飲食、喝水、體重和夥伴都會刪掉，不能復原。好友帳號不受影響。', action: '全部清除', onConfirm: () => { close(true); eraseAll() } })}>清除所有紀錄</button>
+      <button class="btn soft danger-text" onClick={() => open('confirm', { title: '清除這支手機的紀錄？', text: '飲食、喝水、體重、照片和夥伴都會刪掉，不能復原。好友帳號不受影響。', action: '全部清除', onConfirm: () => { close(true); eraseAll(); clearPhotos().catch(() => notice('照片沒有刪乾淨，請再試一次')) } })}>清除所有紀錄</button>
       <p class="soft-text small">食物資料：衛生福利部食品藥物管理署「食品營養成分資料集」（政府資料開放授權條款第 1 版）。超商與速食店品項整理自各品牌公布的營養標示。圖示：Phosphor Icons（MIT）。每日目標是估算，不能代替醫師或營養師的建議。</p>
     </Page>
+  )
+}
+
+/** 先做好檔案，再按一次分享：iPhone 只允許按下按鈕的當下打開分享。 */
+export function PdfSheet() {
+  const [span, setSpan] = useState(30)
+  const [file, setFile] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const today = epochDay()
+  const pick = (v) => { setSpan(v); setFile(null) }
+  const make = async () => {
+    setBusy(true)
+    try {
+      const profile = get('profile')
+      const blob = await buildReport({ diary: get('diary'), weights: get('weights'), water: get('water'), profile, waterGoal: waterGoal(profile.weightKg), today, span })
+      if (blob) setFile(blob); else notice('這段時間還沒有紀錄')
+    } catch { notice('報告沒有做成功，請再試一次') }
+    setBusy(false)
+  }
+  return (
+    <Sheet title="PDF 報告" footer={file ? <button class="btn" onClick={() => share(`FitBite報告-${new Date().toLocaleDateString('sv')}.pdf`, file, 'application/pdf')}>分享或儲存</button> : <button class="btn" disabled={busy} onClick={make}>{busy ? '製作中…' : '做一份報告'}</button>}>
+      <Segments label="期間" options={[[7, '近 7 天'], [30, '30 天'], [90, '90 天']]} value={span} onChange={pick} />
+      <p class="soft-text">{file ? '報告做好了。' : '包含每日熱量、營養素、體重變化和每天吃了什麼。只在這支手機上製作，不會上傳。'}</p>
+    </Sheet>
   )
 }
