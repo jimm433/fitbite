@@ -275,7 +275,6 @@ export function FriendPage({ uid }) {
   const day = epochDay()
   const f = state?.friends.find((x) => x.uid === uid)
   const signedIn = !!state?.uid
-  const end = useRef()
   useEffect(() => { if (signedIn) return cloud.watchMessages(uid, setMessages, setError) }, [uid, signedIn])
   // 打開對話就算看過。
   useEffect(() => { if (signedIn) { cloud.markInboxRead((m) => m.from === uid).catch(() => {}); cloud.markChatRead(uid) } }, [uid, signedIn, state?.inbox, state?.last[uid]?.id])
@@ -283,30 +282,45 @@ export function FriendPage({ uid }) {
   const sent = signedIn ? cloud.sentHistory().filter((m) => m.to === uid).map((m) => ({ key: `s${m.at}`, at: new Date(m.at), sent: m })) : []
   const items = [...(messages ?? []).map((m) => ({ key: m.id, at: m.at, message: m })), ...got, ...sent].sort((a, b) => a.at - b.at)
   useSeen(uid, items.findLast((x) => !(x.sent || x.message?.mine))?.at, !!f)
-  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [items.length])
   if (!f) return <Page title="好友"><p class="soft-text">{state?.ready ? '你們現在不是好友。' : '載入中…'}</p></Page>
   const mascot = cloud.mascotOf(f.mascot)
   const spark = cloud.spark(uid)
   return (
-    <Page title={f.name}
+    <Page title={f.name} fit
       head={<div class="talk-head"><Avatar mascot={mascot} size={44} done={!f.paused && f.lastLoggedDay === day} /><span><h1><NameWithSpark name={f.name} spark={spark} /></h1><small>{spark.shown && !spark.lit ? `火花 ${spark.days} 天，${spark.hint}` : summary(f, day)}</small></span></div>}
       end={<button class="icon-btn" aria-label={`${f.name} 的資料與設定`} onClick={() => open('frienddetail', { uid })}><Icon icon="dots_three" size={26} /></button>}
       footer={<Composer {...{ chat: uid, f, busy, send, onError: setError }} />}>
       {error && <p class="warn">{error}</p>}
       {messages && !items.length && <div class="talk-empty"><MascotHead mascot={mascot} size={120} /><p class="soft-text">還沒說過話，先打個招呼吧</p></div>}
-      <Talk items={items} end={end} bubble={(x) => <Bubble {...{ x, chat: uid, mascot, busy, onReply: canReply(x, items, f) && (() => send(f, replyType(x.got.type))), read: reads[uid] >= x.at ? '已讀' : '' }} />} />
+      <Talk items={items} bubble={(x) => <Bubble {...{ x, chat: uid, mascot, busy, onReply: canReply(x, items, f) && (() => send(f, replyType(x.got.type))), read: reads[uid] >= x.at ? '已讀' : '' }} />} />
     </Page>
   )
 }
 /** 照時間排的對話，換日時寫日期。 */
-const Talk = ({ items, end, bubble }) => (
-  <div class="chat">{items.map((x, i) => (
-    <div key={x.key} class="chat-item">
-      {(i === 0 || items[i - 1].at.toDateString() !== x.at.toDateString()) && <p class="chat-day">{dayLabel(x.at)}</p>}
-      {bubble(x)}
-    </div>
-  ))}<span ref={end} /></div>
-)
+function Talk({ items, bubble }) {
+  const ref = useRef()
+  // 停在最新一則：有新的、鍵盤打開、下面的按鈕變多時都跟著捲；往回看舊的時不動。
+  useEffect(() => {
+    const body = ref.current.closest('.page-body')
+    let stuck = true
+    const down = () => { body.scrollTop = body.scrollHeight }
+    const onScroll = () => { stuck = body.scrollHeight - body.scrollTop - body.clientHeight < 40 }
+    const watch = new ResizeObserver(() => stuck && down())
+    watch.observe(body)
+    watch.observe(ref.current)
+    body.addEventListener('scroll', onScroll, { passive: true })
+    return () => { watch.disconnect(); body.removeEventListener('scroll', onScroll) }
+  }, [])
+  useEffect(() => { const body = ref.current.closest('.page-body'); body.scrollTop = body.scrollHeight }, [items.length])
+  return (
+    <div class="chat" ref={ref}>{items.map((x, i) => (
+      <div key={x.key} class="chat-item">
+        {(i === 0 || items[i - 1].at.toDateString() !== x.at.toDateString()) && <p class="chat-day">{dayLabel(x.at)}</p>}
+        {bubble(x)}
+      </div>
+    ))}</div>
+  )
+}
 /** 其他人看到什麼時候。 */
 function useReads(chat, state) {
   const [reads, setReads] = useState({})
@@ -332,25 +346,23 @@ export function GroupPage({ id }) {
   const [messages, setMessages] = useState(null)
   const [error, setError] = useState(null)
   const reads = useReads(id, state)
-  const end = useRef()
   const g = state?.groups.find((x) => x.id === id)
   const here = !!g
   useEffect(() => { if (here) return cloud.watchMessages(id, setMessages, setError) }, [id, here])
   useEffect(() => { if (here) cloud.markChatRead(id) }, [id, here, state?.last[id]?.id])
   const items = (messages ?? []).map((m) => ({ key: m.id, at: m.at, message: m }))
   useSeen(id, items.findLast((x) => !x.message.mine)?.at, here)
-  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [items.length])
   if (!g) return <Page title="群組"><p class="soft-text">{state?.ready ? '你不在這個群組裡。' : '載入中…'}</p></Page>
   const others = g.members.filter((u) => u !== state.uid)
   const readBy = (at) => others.filter((u) => reads[u] >= at).length
   return (
-    <Page title={g.name}
+    <Page title={g.name} fit
       head={<div class="talk-head"><GroupAvatar size={44} /><span><h1>{g.name}</h1><small>{others.map((u) => memberName(state, g, u)).join('、') || '只剩你一個人'}</small></span></div>}
       end={<button class="icon-btn" aria-label="群組成員與設定" onClick={() => open('groupdetail', { id })}><Icon icon="dots_three" size={26} /></button>}
       footer={<Composer {...{ chat: id, onError: setError }} />}>
       {error && <p class="warn">{error}</p>}
       {messages && !items.length && <div class="talk-empty"><MascotHead mascot={get('pet').mascot} size={120} /><p class="soft-text">群組建好了，跟大家打個招呼吧</p></div>}
-      <Talk items={items} end={end} bubble={(x) => <Bubble {...{ x, chat: id, read: readBy(x.at) ? `已讀 ${readBy(x.at)}` : '', sender: !x.message.mine && { name: memberName(state, g, x.message.from), mascot: memberMascot(state, x.message.from) } }} />} />
+      <Talk items={items} bubble={(x) => <Bubble {...{ x, chat: id, read: readBy(x.at) ? `已讀 ${readBy(x.at)}` : '', sender: !x.message.mine && { name: memberName(state, g, x.message.from), mascot: memberMascot(state, x.message.from) } }} />} />
     </Page>
   )
 }
@@ -432,7 +444,18 @@ function Composer({ chat, f, busy, send, onError }) {
   const [sending, run] = useAction(explain)
   const day = epochDay()
   const hour = routineHour()
-  const say = (t) => run(() => cloud.sendMessage(chat, t)).then((ok) => { if (ok) { onError(null); if (t === text) setText('') } })
+  const [typing, setTyping] = useState(false)
+  const box = useRef(null)
+  const say = (t) => run(() => cloud.sendMessage(chat, t)).then((ok) => { if (ok) onError(null); return ok })
+  // 先清空輸入框，鍵盤留著可以接著打；沒送出去再把字放回來。
+  const submit = (e) => {
+    e.preventDefault()
+    const t = text
+    if (!t.trim() || sending) return
+    setText('')
+    box.current?.focus()
+    say(t).then((ok) => { if (!ok) setText((now) => now || t) })
+  }
   const groups = [...(f ? actionGroups(day, hour) : []), ['貼圖', null]]
   const types = groups.find(([name]) => name === panel)?.[1]
   const hints = !f ? [] : suggestions(f, day, hour).filter((t) => !cloud.sentToday(f.uid, t))
@@ -444,11 +467,11 @@ function Composer({ chat, f, busy, send, onError }) {
         {types ? <Grid label={panel} selected={() => false} onPick={(t) => { send(f, t); if (t !== 'CHALLENGE') setPanel(null) }} options={types.map((t) => { const done = t !== 'CHALLENGE' && cloud.sentToday(f.uid, t); return [t, done ? '今天送過了' : labelOf(t), busy || done] })} />
           : <div class="stickers">{Object.entries(STICKERS).map(([k, [name, pose]]) => <button key={k} disabled={sending} aria-label={`傳貼圖：${name}`} onClick={() => { say(`〔貼圖:${k}:${pet}〕`); setPanel(null) }}><img src={poseUrl(pet, pose)} width="64" height="64" alt="" /></button>)}</div>}
       </div>
-        : !text && hints.length > 0 && <div class="row2">{hints.map((t) => <button class="chip" key={t} disabled={busy} onClick={() => send(f, t)}>{labelOf(t)}</button>)}</div>}
-      <form class="chat-box" onSubmit={(e) => { e.preventDefault(); if (text.trim()) say(text) }}>
+        : !text && !typing && hints.length > 0 && <div class="row2">{hints.map((t) => <button class="chip" key={t} disabled={busy} onClick={() => send(f, t)}>{labelOf(t)}</button>)}</div>}
+      <form class="chat-box" onSubmit={submit}>
         <button type="button" class="icon-btn" aria-label={panel ? (f ? '收起互動和貼圖' : '收起貼圖') : f ? '互動和貼圖' : '貼圖'} aria-expanded={!!panel} onClick={() => setPanel(panel ? null : groups[0][0])}><Icon icon={panel ? 'caret_down' : 'smiley'} size={26} /></button>
-        <input aria-label="訊息" placeholder="說點什麼" maxLength={200} value={text} onFocus={() => setPanel(null)} onInput={(e) => setText(e.currentTarget.value)} />
-        <button class="send" aria-label="送出" disabled={sending || !text.trim()}><Icon icon="paper_plane_right" size={22} /></button>
+        <input ref={box} enterkeyhint="send" aria-label="訊息" placeholder="說點什麼" maxLength={200} value={text} onFocus={() => { setPanel(null); setTyping(true) }} onBlur={() => setTyping(false)} onInput={(e) => setText(e.currentTarget.value)} />
+        <button class="send" aria-label="送出" onMouseDown={(e) => e.preventDefault()} disabled={sending || !text.trim()}><Icon icon="paper_plane_right" size={22} /></button>
       </form>
     </>
   )

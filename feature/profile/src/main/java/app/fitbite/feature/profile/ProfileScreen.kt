@@ -10,6 +10,10 @@ import app.fitbite.core.designsystem.theme.BrandStyle
 import app.fitbite.core.designsystem.component.cardShadow
 import app.fitbite.core.designsystem.component.heroBackground
 import android.Manifest
+import android.content.Intent
+import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -320,6 +324,8 @@ fun ProfileScreen(
                     }
                 }
                 ProfileSection.SETTINGS -> {
+                    SectionLabel("通知")
+                    Panel { SystemNotificationRow() }
                     SectionLabel("主題")
                     ThemePicker(brandStyle, onBrandStyleChange, themeMode, onThemeModeChange)
                     SectionLabel("首頁與隱私")
@@ -449,7 +455,7 @@ private fun Hub(
                 LinkRow(FitIcons.Orange, "飲食偏好", dietSummary.ifEmpty { "過敏原、自訂食物" }) { onOpenSection(ProfileSection.FOOD) }
                 LinkRow(FitIcons.Medal, "成就徽章", "累積了哪些好習慣", onOpenBadges)
                 LinkRow(FitIcons.Bell, "提醒", "三餐、喝水、回顧、作息") { onOpenSection(ProfileSection.REMINDERS) }
-                LinkRow(FitIcons.GearSix, "設定", "主題、隱私、備份、更新") { onOpenSection(ProfileSection.SETTINGS) }
+                LinkRow(FitIcons.GearSix, "設定", "通知、主題、隱私、備份、更新") { onOpenSection(ProfileSection.SETTINGS) }
             }
         }
     }
@@ -538,6 +544,27 @@ internal fun SwitchRow(title: String, description: String, checked: Boolean, onC
             ),
         )
     }
+}
+
+/** 跳到手機系統裡 FitBite 的通知設定；從那邊回來時，開關狀態跟著更新。 */
+@Composable
+fun SystemNotificationRow() {
+    val context = LocalContext.current
+    val manager = remember { NotificationManagerCompat.from(context) }
+    var on by remember { mutableStateOf(manager.areNotificationsEnabled()) }
+    LifecycleResumeEffect(Unit) {
+        on = manager.areNotificationsEnabled()
+        onPauseOrDispose {}
+    }
+    NavRow(
+        title = "手機的通知設定",
+        value = if (on) "通知已開啟，點這裡調整聲音和種類" else "通知是關的，點這裡打開",
+        onClick = {
+            context.startActivity(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+            )
+        },
+    )
 }
 
 @Composable

@@ -83,9 +83,25 @@ export function useAction(explain = (e) => e.message || '沒有成功，等一�
 }
 
 // ---- 共用元件 ----
-export function Page({ title, children, footer, head, end }) {
+/** [fit]：鍵盤打開時縮到鍵盤上面，標題才不會被推出畫面（iPhone 只縮看得到的範圍，不縮網頁）。 */
+export function Page({ title, children, footer, head, end, fit }) {
   const ref = useRef()
   useEffect(() => { ref.current.focus() }, [])
+  useEffect(() => {
+    const view = window.visualViewport
+    if (!fit || !view) return
+    const page = ref.current
+    const resize = () => {
+      const keyboard = view.scale < 1.05 && innerHeight - view.height > 120
+      page.classList.toggle('typing', keyboard)
+      page.style.top = keyboard ? `${view.offsetTop}px` : ''
+      page.style.height = keyboard ? `${view.height}px` : ''
+    }
+    resize()
+    view.addEventListener('resize', resize)
+    view.addEventListener('scroll', resize)
+    return () => { view.removeEventListener('resize', resize); view.removeEventListener('scroll', resize) }
+  }, [fit])
   return (
     <section class="page" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>
       <header class="page-head"><button class="icon-btn" aria-label="返回" onClick={() => close()}><Icon icon="arrow_left" /></button>{head ?? <h1>{title}</h1>}{end}</header>
