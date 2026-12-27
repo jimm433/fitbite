@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -62,11 +63,11 @@ class ArenaScreensTest {
         var wins = 0
         open(Battle.Entrant(Mascot.CAT, 260, 1)) { wins++; 5 }
         snap("start")
-        tap("道具")
-        playUntil("${Battle.Item.TEA.nameZh} ×1")
-        forward(100)
+        rule.onNodeWithContentDescription("道具").performClick()
+        playUntil(Battle.Item.TEA.nameZh)
+        forward(400)
         snap("bag")
-        tap("${Battle.Item.TEA.nameZh} ×1")
+        tap(Battle.Item.TEA.nameZh)
         forward(400)
         snap("item")
         playUntil("還可以出招")

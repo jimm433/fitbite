@@ -38,10 +38,10 @@ const POWER = [1, 1.8, 0.5, 3.4]
 
 /** 對戰中用的道具，每回合可以用一個，用了還能出招。 */
 export const ITEMS = {
-  ORANGE: { name: '元氣橘子', price: 30, text: '回復 40% 體力' },
-  TEA: { name: '能量茶', price: 40, text: '能量加 3 格' },
-  CHILI: { name: '辣椒醬', price: 40, text: '3 回合內攻擊多 40%' },
-  BUBBLE: { name: '泡泡盾', price: 50, text: '完全擋下一次攻擊' },
+  ORANGE: { name: '元氣橘子', price: 30, short: '回復體力', text: '回復 40% 體力' },
+  TEA: { name: '能量茶', price: 40, short: '能量加 3', text: '能量加 3 格' },
+  CHILI: { name: '辣椒醬', price: 40, short: '攻擊提升', text: '3 回合內攻擊多 40%' },
+  BUBBLE: { name: '泡泡盾', price: 50, short: '擋下一招', text: '完全擋下一次攻擊' },
 }
 export const ITEMS_PER_BATTLE = 2
 /** 買一次就一直有的裝備，一次戴一件。 */

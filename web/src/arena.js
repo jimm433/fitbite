@@ -37,6 +37,8 @@ export function timing(event) {
   return [{ hit: 320, end: 1000 }, { hit: 640, end: 1350 }, { hit: 380, end: 1050 }, { hit: 1750, end: 2700 }][event.move]
 }
 const CUT = 1000
+/** 絕招特寫還在畫面上。 */
+export const cuttingIn = (event, at) => event?.move === 3 && at < CUT + 120
 
 const rnd = (i, k = 0) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v) }
 const clamp = (v) => Math.min(1, Math.max(0, v))
@@ -295,6 +297,12 @@ function stamp(g, pet, frame, size, at, alpha, white) {
   g.globalAlpha = alpha
   g.drawImage(img, frame * n, top, n, n, ...at)
   if (white) { g.globalAlpha = white; g.drawImage(mask, frame * n, top, n, n, ...at) }
+}
+/** 絕招卡上的角色特寫：放招那張圖，翻成朝右。 */
+export function castStyle(pet) {
+  const n = SIZES.cut[1]
+  const cols = n * (DRAWN.includes(pet) ? 17 : 6)
+  return { backgroundImage: `url(${sheetUrl(pet)})`, '--cols': cols, '--rows': SHEET, '--x': frameOf(pet, 'cast', 2) * n }
 }
 /** 對戰海報上的像素夥伴：背景圖的樣式，寬度是 [width] 的一格。 */
 export function posterStyle(pet, width) {
@@ -565,7 +573,7 @@ function number(g, event, spot, other, after) {
   const q = clamp(after / 680)
   const pop = q < 0.18 ? mix(0.4, 1.25, q / 0.18) : q < 0.3 ? mix(1.25, 1, (q - 0.18) / 0.12) : 1
   const alpha = q < 0.75 ? 1 : 1 - (q - 0.75) / 0.25
-  const show = (p, words, color, size, up = 0) => text(g, words, p.x, p.y - p.s * (0.42 + 0.16 * out(q)) - up, size * pop, color, alpha)
+  const show = (p, words, color, size, up = 0) => text(g, words, p.x, p.y - p.s * (0.16 * out(q) - 0.02) - up, size * pop, color, alpha)
   if (event.heal > 0) show(spot[event.who], `+${event.heal}`, '#8DF08A', 30)
   if (event.blocked) show(spot[other], '擋下了', '#9BE3FF', 26)
   else if (event.damage > 0) {

@@ -107,6 +107,9 @@ internal class ArenaScene(val state: Battle.State, val boss: Boolean, val act: A
 
 private const val CUT = 1000
 
+/** 絕招特寫還在畫面上。 */
+internal fun cuttingIn(act: Act?, at: Float): Boolean = act is Act.Hit && act.move.move == Battle.ULTIMATE && at < CUT + 120
+
 /** 腳底在角色圖的多高。 */
 private const val FOOT = 0.915f
 private const val TAU = (2 * PI).toFloat()
@@ -806,7 +809,7 @@ internal class ArenaPainter(private val images: Map<Int, ImageBitmap>, private v
     private fun DrawScope.popup(words: String, p: Spot, color: Color, size: Float, after: Float, up: Float = 0f) {
         val q = clamp(after / 680)
         val pop = if (q < 0.18f) mix(0.4f, 1.25f, q / 0.18f) else if (q < 0.3f) mix(1.25f, 1f, (q - 0.18f) / 0.12f) else 1f
-        text(words, p.x, p.y - p.s * (0.42f + 0.16f * ease(q)) - up, size, color, if (q < 0.75f) 1f else 1 - (q - 0.75f) / 0.25f, pop)
+        text(words, p.x, p.y - p.s * (0.16f * ease(q) - 0.02f) - up, size, color, if (q < 0.75f) 1f else 1 - (q - 0.75f) / 0.25f, pop)
     }
 
     private fun DrawScope.text(words: String, x: Float, y: Float, size: Float, color: Color, alpha: Float, pop: Float = 1f) {

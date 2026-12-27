@@ -136,6 +136,7 @@ const POSES = 'core/mascot/src/main/res/drawable-nodpi/'
 for (const file of await readdir(new URL(POSES, ROOT))) {
   const m = file.match(/^daily_([a-z]+)_(.+\.webp)$/)
   if (m) await cp(new URL(POSES + file, ROOT), new URL(`mascot/${m[1]}/${m[2]}`, OUT))
+  if (file === 'battle_icons.png') await cp(new URL(POSES + file, ROOT), new URL('mascot/pixel/icons.png', OUT))
   if (file.startsWith('pixel_')) await cp(new URL(POSES + file, ROOT), new URL(`mascot/pixel/${file.slice(6)}`, OUT))
   if (file.startsWith('field_')) await cp(new URL(POSES + file, ROOT), new URL(`mascot/field/${file.slice(6)}`, OUT))
   if (file.startsWith('egg_')) await cp(new URL(POSES + file, ROOT), new URL(`mascot/egg/${file.slice(4)}`, OUT))
@@ -156,7 +157,7 @@ const themePlugin = {
   },
 }
 const result = await build({
-  external: ['*.woff2'],
+  external: ['*.woff2', './mascot/*'],
   plugins: [themePlugin],
   entryPoints: { app: 'src/app.jsx', style: 'src/style.css' },
   absWorkingDir: new URL('.', import.meta.url).pathname,

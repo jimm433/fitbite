@@ -65,11 +65,11 @@ object Battle {
     private val POWER = doubleArrayOf(1.0, 1.8, 0.5, 3.4)
 
     /** 對戰中用的道具，每回合可以用一個，用了還能出招。 */
-    enum class Item(val nameZh: String, val price: Int, val text: String) {
-        ORANGE("元氣橘子", 30, "回復 40% 體力"),
-        TEA("能量茶", 40, "能量加 3 格"),
-        CHILI("辣椒醬", 40, "3 回合內攻擊多 40%"),
-        BUBBLE("泡泡盾", 50, "完全擋下一次攻擊"),
+    enum class Item(val nameZh: String, val price: Int, val short: String, val text: String) {
+        ORANGE("元氣橘子", 30, "回復體力", "回復 40% 體力"),
+        TEA("能量茶", 40, "能量加 3", "能量加 3 格"),
+        CHILI("辣椒醬", 40, "攻擊提升", "3 回合內攻擊多 40%"),
+        BUBBLE("泡泡盾", 50, "擋下一招", "完全擋下一次攻擊"),
     }
 
     const val ITEMS_PER_BATTLE = 2
