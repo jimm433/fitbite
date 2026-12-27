@@ -1,6 +1,6 @@
 // 記一筆：搜尋、最近吃過、只記熱量、自訂食物，以及改份量。
 import { useState } from 'preact/hooks'
-import { MEALS, conflicts, defaultGrams, defaultMeal, entryFor, epochDay, newId, portionOptions, portionText, quickEntry, rescale, searchFoods, similarFoods } from './domain.js'
+import { amountText, brandOf, byPortion, MEALS, conflicts, defaultGrams, defaultMeal, entryFor, epochDay, newId, portionOptions, portionText, quickEntry, rescale, searchFoods, similarFoods } from './domain.js'
 import { eatenIds, useFoods } from './foods.js'
 import { get, set, useStore } from './store.js'
 import { close, Field, fmt, Icon, notice, number, open, Page, Segments, Sheet, swap } from './ui.jsx'
@@ -19,7 +19,7 @@ export function removeEntry(entry) {
   notice(`已刪除 ${entry.name}`, () => set('diary', (d) => [...d, entry]))
 }
 export const MealPicker = ({ value, onChange }) => <Segments label="餐別" options={Object.entries(MEALS)} value={value} onChange={onChange} />
-const Warning = ({ food }) => {
+export const Warning = ({ food }) => {
   const hits = conflicts(food, get('diet'))
   return hits.length ? <small class="warn">可能含有：{hits.join('、')}</small> : null
 }
@@ -57,7 +57,7 @@ export function RecordPage({ meal: firstMeal, day = epochDay() }) {
         {recent.length > 0 && <>
           <h2 class="label">最近吃過</h2>
           <div class="card list">{recent.map((e) => (
-            <button class="row" key={e.id} aria-label={`再記一次 ${e.name}`} onClick={() => again(e)}><span class="row-text"><b>{e.name}</b><small>{e.grams ? `${fmt(e.grams)} g · ` : ''}{fmt(e.kcal)} 大卡</small></span><Icon icon="plus" size={20} /></button>
+            <button class="row" key={e.id} aria-label={`再記一次 ${e.name}`} onClick={() => again(e)}><span class="row-text"><b>{e.name}</b><small>{e.grams ? `${amountText(e)} · ` : ''}{fmt(e.kcal)} 大卡</small></span><Icon icon="plus" size={20} /></button>
           ))}</div>
         </>}
       </>}
@@ -65,7 +65,7 @@ export function RecordPage({ meal: firstMeal, day = epochDay() }) {
         {typed && <button class="btn soft" onClick={() => open('quick', { meal, day, name: typed })}>只記熱量</button>}
         <button class="btn soft" onClick={() => open('food', { meal, day, name: typed })}>新增食物</button>
       </div>
-      <p class="soft-text small">食材資料來自食藥署食品營養成分資料庫；外食是估算值，實際會因店家而不同。</p>
+      <p class="soft-text small">超商、速食店的品項用店家公布的熱量，食材來自食藥署食品營養成分資料庫；其他外食是估算值，實際會因店家而不同。</p>
     </Page>
   )
 }
@@ -87,10 +87,11 @@ export function PortionSheet({ food, meal: firstMeal, day, grams: firstGrams }) 
       <div class="grid" role="group" aria-label="份量" style={{ gridTemplateColumns: `repeat(${portionOptions(food).length}, 1fr)` }}>
         {portionOptions(food).map(([label, g]) => <button class="pill" key={label} aria-pressed={grams === Math.round(g * 10) / 10} onClick={() => setText(String(Math.round(g * 10) / 10))}>{label}</button>)}
       </div>
-      <Field label="份量" unit="g" inputMode="decimal" value={text} onInput={setText} error={text && !grams ? '請填 1～5000' : null} />
+      {!byPortion(food.id) && <Field label="份量" unit="g" inputMode="decimal" value={text} onInput={setText} error={text && !grams ? '請填 1～5000' : null} />}
       <MealPicker value={meal} onChange={setMeal} />
       <Nutrition entry={preview} />
       <Price value={price} onInput={setPrice} />
+      {brandOf(food) && <p class="soft-text small">{brandOf(food).note}</p>}
     </Sheet>
   )
 }
@@ -146,14 +147,17 @@ export function FoodSheet({ meal, day, name: firstName = '', food }) {
 
 export function EntrySheet({ entry }) {
   const [meal, setMeal] = useState(entry.meal)
-  const [text, setText] = useState(String(Math.round((entry.grams ?? entry.kcal) * 10) / 10))
+  // 店家沒公布重量的用份數改，一份存成 100。
+  const per = entry.grams && byPortion(entry.foodId) ? 100 : 1
+  const [text, setText] = useState(String(Math.round(((entry.grams ?? entry.kcal) / per) * 10) / 10))
+  const amount = per === 1 ? number(text, 1, 5000) : number(text, 0.1, 50)
+  const value = amount && amount * per
   const [price, setPrice] = useState(String(entry.price ?? ''))
-  const value = number(text, 1, 5000)
   const change = entry.grams ? { grams: value, meal } : { kcal: value, meal }
   const save = () => { set('diary', (d) => d.map((e) => (e.id === entry.id ? { ...rescale(e, change), price: toPrice(price) ?? null } : e))); close(); notice('改好了', () => set('diary', (d) => d.map((e) => (e.id === entry.id ? entry : e)))) }
   return (
     <Sheet title={entry.name} footer={<div class="row2"><button class="btn soft" onClick={() => { close(); removeEntry(entry) }}>刪除</button><button class="btn" disabled={!value || (!!price && !toPrice(price))} onClick={save}>儲存</button></div>}>
-      <Field label={entry.grams ? '份量' : '熱量'} unit={entry.grams ? 'g' : '大卡'} inputMode="decimal" value={text} onInput={setText} error={text && !value ? '請填 1～5000' : null} />
+      <Field label={entry.grams ? '份量' : '熱量'} unit={per === 100 ? '份' : entry.grams ? 'g' : '大卡'} inputMode="decimal" value={text} onInput={setText} error={text && !value ? `請填 ${per === 100 ? '0.1～50' : '1～5000'}` : null} />
       <MealPicker value={meal} onChange={setMeal} />
       <Nutrition entry={value && rescale(entry, change)} />
       <Price value={price} onInput={setPrice} />

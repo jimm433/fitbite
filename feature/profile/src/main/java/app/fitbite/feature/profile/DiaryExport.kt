@@ -7,6 +7,7 @@ import app.fitbite.core.data.BodyMetricRepository
 import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.WeightRepository
 import app.fitbite.core.model.DiaryEntry
+import app.fitbite.core.model.Food
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -47,7 +48,7 @@ internal object DiaryExport {
         LocalDate.ofEpochDay(e.epochDay).toString(),
         e.mealType.labelZh,
         quote(e.name),
-        e.grams?.let { "%.0f".format(it) }.orEmpty(),
+        e.grams?.takeUnless { Food.isByPortion(e.foodId) }?.let { "%.0f".format(it) }.orEmpty(),
         "%.0f".format(e.kcal),
         e.proteinG?.let { "%.1f".format(it) }.orEmpty(),
         e.carbG?.let { "%.1f".format(it) }.orEmpty(),

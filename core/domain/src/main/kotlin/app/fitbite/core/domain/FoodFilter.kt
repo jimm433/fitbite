@@ -13,7 +13,7 @@ enum class FoodFilter(val labelZh: String) {
     ;
 
     fun matches(food: Food): Boolean = when (this) {
-        EAT_OUT -> food.source == FoodSource.COMMON
+        EAT_OUT -> food.source == FoodSource.COMMON || food.source == FoodSource.BRAND
         INGREDIENT -> food.source == FoodSource.TFDA
         MINE -> food.source == FoodSource.USER
         // 蛋白質提供三成以上熱量。

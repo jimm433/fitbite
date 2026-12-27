@@ -67,7 +67,14 @@ fun QuickWays(
     when (open) {
         Way.EAT_OUT -> EatOutSheet(
             initialMeal = meal,
+            brandFoods = viewModel.brandFoods.collectAsStateWithLifecycle().value,
+            diet = viewModel.diet.collectAsStateWithLifecycle().value,
             onDismiss = close,
+            onAddFoods = { items, mealType ->
+                val name = items.first().first.nameZh + if (items.size > 1) " 等 ${items.size} 項" else ""
+                viewModel.addFoods(items, mealType, day) { added("已把 $name 加入${mealType.labelZh}", it) }
+                close()
+            },
             onAdd = { name, kcal, mealType, macros ->
                 viewModel.quickAdd(name, kcal, mealType, macros, day = day) { added("已記錄 $name", it) }
                 close()

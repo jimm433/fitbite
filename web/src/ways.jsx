@@ -1,8 +1,10 @@
 // 「記一筆」的快速記錄方式：外食快選、手搖飲、常用組合。
 import { useState } from 'preact/hooks'
-import { MEALS, newId, totals } from './domain.js'
+import { brandGroup, defaultGrams, entryFor, MEALS, newId, portionText, searchFoods, shortName, totals } from './domain.js'
+import { BRANDS } from './fooddata.js'
+import { useFoods } from './foods.js'
 import { DRINKS, drink, eatOut, ICES, SIZES, SOUPS, SUGARS, TOPPINGS } from './estimate.js'
-import { addEntries, MealPicker, Nutrition } from './record.jsx'
+import { addEntries, MealPicker, Nutrition, Warning } from './record.jsx'
 import { get, set, useStore } from './store.js'
 import { close, Field, fmt, Grid, Icon, notice, open, Segments, Sheet } from './ui.jsx'
 
@@ -38,8 +40,59 @@ export function DrinkSheet({ meal: firstMeal, day }) {
   )
 }
 
+const EATOUT_TABS = [['brand', '品牌品項'], ['estimate', '估算一餐']]
+/** 外食快選：照品牌點品項，或用份數估一整餐。 */
 export function EatOutSheet({ meal: firstMeal, day }) {
+  const [tab, setTab] = useState('brand')
   const [meal, setMeal] = useState(firstMeal)
+  const Body = tab === 'brand' ? BrandMenu : Estimate
+  return <Body meal={meal} setMeal={setMeal} day={day} tabs={<Segments label="方式" options={EATOUT_TABS} value={tab} onChange={setTab} />} />
+}
+
+/** 選品牌、選分組，再按「＋」加品項；也可以直接打字找。每樣各記一筆。 */
+function BrandMenu({ meal, setMeal, day, tabs }) {
+  const { foods, ready, failed, retry } = useFoods()
+  const [brand, setBrand] = useState(BRANDS[0].label)
+  const [picked, setPicked] = useState(null)
+  const [query, setQuery] = useState('')
+  const [limit, setLimit] = useState(20)
+  const [counts, setCounts] = useState({})
+  const all = foods.filter((f) => f.source === 'BRAND')
+  const mine = all.filter((f) => f.category.startsWith(`${brand}・`))
+  const groups = [...new Set(mine.map(brandGroup))]
+  const group = picked ?? groups[0]
+  const typed = query.trim()
+  const items = typed ? searchFoods(all, typed, [], 200) : mine.filter((f) => brandGroup(f) === group)
+  const reset = (fn) => (v) => { fn(v); setLimit(20) }
+  const add = (id, n) => setCounts({ ...counts, [id]: Math.min(20, Math.max(0, (counts[id] ?? 0) + n)) })
+  const entries = all.filter((f) => counts[f.id]).map((f) => entryFor(f, defaultGrams(f) * counts[f.id], meal, day))
+  const save = () => addEntries(entries, `已記到${MEALS[meal]}：${entries[0].name}${entries.length > 1 ? ` 等 ${entries.length} 項` : ''}`) && close(true)
+  return (
+    <Sheet title="外食快選" footer={<><Nutrition entry={entries.length ? totals(entries) : null} /><button class="btn" disabled={!entries.length} onClick={save}>加入{MEALS[meal]}</button></>}>
+      {tabs}
+      <div class="search"><Icon icon="magnifying_glass" /><input type="search" placeholder="找品項，例如 711 起司熱狗" aria-label="找品項" value={query} onInput={(e) => reset(setQuery)(e.currentTarget.value)} /></div>
+      {!typed && <>
+        <Grid label="品牌" cols={4} options={BRANDS.map((b) => [b.label, b.label])} selected={(k) => k === brand} onPick={(k) => { reset(setBrand)(k); setPicked(null) }} />
+        {groups.length > 1 && <Grid label="分類" cols={4} options={groups.map((g) => [g, g])} selected={(k) => k === group} onPick={reset(setPicked)} />}
+      </>}
+      {failed ? <button class="btn soft" onClick={retry}>食物資料沒有載入成功，再試一次</button>
+        : !ready ? <p class="soft-text">讀取食物資料中…</p>
+          : !items.length && <p class="soft-text">找不到「{typed}」。試試更短的字，或回上一頁自己新增。</p>}
+      <div class="card list">{items.slice(0, limit).map((f) => {
+        const name = typed ? f.name : shortName(f)
+        return (
+          <div class="row" key={f.id}><span class="row-text"><b>{name}</b><small>{portionText(f)}</small><Warning food={f} /></span>
+            <span class="stepper">{counts[f.id] > 0 && <><button aria-label={`${name} 少一份`} onClick={() => add(f.id, -1)}>−</button><b aria-live="polite">{counts[f.id]}</b></>}<button aria-label={`${name} 多一份`} onClick={() => add(f.id, 1)}>+</button></span></div>
+        )
+      })}</div>
+      {items.length > limit && <button class="btn soft" onClick={() => setLimit(limit + 40)}>再看更多（還有 {items.length - limit} 項）</button>}
+      <h3>餐別</h3><MealPicker value={meal} onChange={setMeal} />
+      {BRANDS.filter((b) => (typed ? items.slice(0, limit).some((f) => f.category.startsWith(`${b.label}・`)) : b.label === brand)).map((b) => <p class="soft-text small" key={b.label}>{typed && `${b.label}　`}{b.note}</p>)}
+    </Sheet>
+  )
+}
+
+function Estimate({ meal, setMeal, day, tabs }) {
   const [index, setIndex] = useState(0)
   const [counts, setCounts] = useState({})
   const [soup, setSoup] = useState('CLEAR')
@@ -49,7 +102,8 @@ export function EatOutSheet({ meal: firstMeal, day }) {
   const some = Object.values(counts).some((n) => n > 0)
   const add = (key, n) => setCounts({ ...counts, [key]: Math.min(20, Math.max(0, (counts[key] ?? 0) + n)) })
   return (
-    <Sheet title="外食估算" footer={<><Nutrition entry={some ? result : null} /><button class="btn" disabled={!some} onClick={() => addEntries([entryOf(result, meal, day)]) && close(true)}>加入{MEALS[meal]}</button></>}>
+    <Sheet title="外食快選" footer={<><Nutrition entry={some ? result : null} /><button class="btn" disabled={!some} onClick={() => addEntries([entryOf(result, meal, day)]) && close(true)}>加入{MEALS[meal]}</button></>}>
+      {tabs}
       <p class="soft-text">選你吃了哪些、各幾份</p>
       <Grid label="種類" cols={4} options={EAT_OUT.map((m, i) => [i, m.label])} selected={(i) => i === index} onPick={(i) => { setIndex(i); setCounts({}) }} />
       {hotpot && <><h3>湯底</h3><Grid label="湯底" options={names(SOUPS)} selected={(k) => k === soup} onPick={setSoup} /></>}

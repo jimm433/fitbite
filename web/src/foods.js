@@ -10,7 +10,7 @@ function loadFoods() {
   return (loading ??= fetch(__FOOD_FILE__).then((r) => {
     if (!r.ok) throw new Error(r.status)
     return r.json()
-  }).then(([tfda, common]) => { builtIn = [...common.map(row('COMMON')), ...tfda.map(row('TFDA'))] })
+  }).then(([tfda, common, brand]) => { builtIn = [...common.map(row('COMMON')), ...brand.map(row('BRAND')), ...tfda.map(row('TFDA'))] })
     .catch((e) => { loading = null; throw e }))
 }
 /** 內建食物加上自訂食物。還沒讀好時 ready 是 false。 */

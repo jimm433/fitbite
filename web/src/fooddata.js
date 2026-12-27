@@ -29,6 +29,18 @@ export const SYNONYM_GROUPS = [
   ["珍奶", "珍珠奶茶"],
   ["乳清", "高蛋白"],
   ["抓餅", "蔥抓餅"],
+  ["起司", "吉士", "吉事"],
+]
+
+/** 內建品牌品項的品牌，和 Android 版的 FoodBrand 一致。食物的分類寫成「品牌・分組」，品名前面是 prefix 加空格。 */
+export const BRANDS = [
+  { label: '7-ELEVEN', prefix: '7-ELEVEN', aliases: ['7-11', '711', '小七', '統一超商', '7eleven', 'seven'], note: '熱量：7-ELEVEN 官網。官網沒有寫蛋白質、碳水、脂肪，這裡是依同類食品估的；也沒有過敏原資料，請看包裝。' },
+  { label: '全家', prefix: '全家', aliases: ['全家便利商店', 'familymart'], note: '資料來源：全家「食在購安心」網站的營養標示與過敏原。' },
+  { label: '麥當勞', prefix: '麥當勞', aliases: ['麥噹噹', '麥當當', 'mcdonald'], note: '資料來源：台灣麥當勞官網的營養標示；成分依官網列的食材判斷，過敏原請再問店家。' },
+  { label: '肯德基', prefix: '肯德基', aliases: ['kfc'], note: '資料來源：肯德基官方營養標示（日日營養整理）。沒有過敏原資料，請問店家。' },
+  { label: '摩斯漢堡', prefix: '摩斯', aliases: ['mos'], note: '資料來源：摩斯漢堡官網的營養分析表。沒有過敏原資料，請問店家。' },
+  { label: '漢堡王', prefix: '漢堡王', aliases: ['burger king', 'burgerking'], note: '資料來源：漢堡王官網的營養與過敏原表。' },
+  { label: '包裝食品', prefix: '', aliases: [], note: '資料來源：包裝上的營養標示與過敏原（全家「食在購安心」網站）。' },
 ]
 
 export const TAG_KEYWORDS = {

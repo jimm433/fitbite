@@ -232,7 +232,7 @@ fun SearchRoute(
             isFavorite = favorites.any { it.food.id == food.id },
             onFavoriteChange = { fav, grams ->
                 viewModel.setFavorite(food, grams, fav)
-                scope.launch { snackbar.showSnackbar(if (fav) "已收藏 ${food.nameZh}（${grams.roundToInt()} g）" else "已取消收藏") }
+                scope.launch { snackbar.showSnackbar(if (fav) "已收藏 ${food.nameZh}（${Portion.describe(food, grams)}）" else "已取消收藏") }
             },
             onEdit = if (food.source == FoodSource.USER) {
                 {
@@ -356,7 +356,7 @@ fun SearchScreen(
                         body = "輸入食物名稱，或點下面常吃的。",
                     )
                     PillGrid(QUICK_PICKS, onClick = { onQueryChange(QUICK_PICKS[it]) })
-                    Hint("份量是一般估算，資料來自衛福部食藥署。包裝食品可以掃條碼。")
+                    Hint("超商、速食店的品項用店家公布的熱量，其他外食是一般估算，食材來自衛福部食藥署。")
                 }
                 results.isEmpty() && searching -> Unit
                 results.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

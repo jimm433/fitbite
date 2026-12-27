@@ -1,5 +1,5 @@
 // 目標調整、吃太少提醒、目標體重、每日小任務與匯出。規則和 Android 版的 TargetAdjust、GoalWeight、DailyQuests、DiaryExport 一致。
-import { dailyTarget, dayToDate, effectiveGoal, isRestricted, MEALS, minimumKcal } from './domain.js'
+import { byPortion, dailyTarget, dayToDate, effectiveGoal, isRestricted, MEALS, minimumKcal } from './domain.js'
 
 const mean = (list) => list.reduce((s, v) => s + v, 0) / list.length
 export const COOLDOWN = 7
@@ -68,14 +68,14 @@ export function questHeadline(list) {
   return done === list.length ? '今天的小任務都完成了！' : done ? `今天的小任務 ${done} / ${list.length}` : '今天的小任務'
 }
 
-/** 開頭加 BOM，Excel 打開才不會亂碼。名稱開頭是 = + - @ 時加單引號，避免被當成公式。 */
+/** 開頭加 BOM，Excel 打開才不會亂碼。名稱開頭是 = + - @ 時加單引號，避免被當成公式。店家沒公布重量的品項，克數留空。 */
 export function toCsv({ diary, weights }) {
   const date = (day) => dayToDate(day).toLocaleDateString('sv')
   const quote = (s) => `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replaceAll('"', '""')}"`
   const g = (v, n = 1) => (v == null ? '' : v.toFixed(n))
   return `\uFEFF${[
     '類型,日期,餐別,名稱,克數,熱量(大卡),蛋白質(g),碳水(g),脂肪(g),糖(g),膳食纖維(g),鈉(mg),花費(元)',
-    ...[...diary].sort((a, b) => a.day - b.day).map((e) => ['飲食', date(e.day), MEALS[e.meal], quote(e.name), g(e.grams, 0), g(e.kcal, 0), g(e.protein), g(e.carb), g(e.fat), g(e.sugar), g(e.fiber), g(e.sodium, 0), e.price ?? ''].join(',')),
+    ...[...diary].sort((a, b) => a.day - b.day).map((e) => ['飲食', date(e.day), MEALS[e.meal], quote(e.name), byPortion(e.foodId) ? '' : g(e.grams, 0), g(e.kcal, 0), g(e.protein), g(e.carb), g(e.fat), g(e.sugar), g(e.fiber), g(e.sodium, 0), e.price ?? ''].join(',')),
     ...Object.entries(weights).sort(([a], [b]) => a - b).map(([d, kg]) => `體重,${date(+d)},,"${kg} kg",,,,,,,,,`),
   ].join('\n')}\n`
 }

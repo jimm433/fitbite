@@ -1,5 +1,5 @@
 // 計算規則，和 Android 版 core:domain 一致。改其中一邊時，另一邊也要改。
-import { SYNONYM_GROUPS, TAG_KEYWORDS, NOT_MEAT, NOT_MILK, NOT_MOLLUSK, FOOD_TAGS } from './fooddata.js'
+import { BRANDS, SYNONYM_GROUPS, TAG_KEYWORDS, NOT_MEAT, NOT_MILK, NOT_MOLLUSK, FOOD_TAGS } from './fooddata.js'
 
 const round = Math.round
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
@@ -116,11 +116,15 @@ export function plainStreak(days, today) {
 // ---- 份量 ----
 const countLabel = (n) => (n === 0.5 ? '½' : String(round(n * 10) / 10))
 export const defaultGrams = (food) => food.serving ?? 100
+/** 店家只公布「一份」的營養、沒有公布重量：只能選幾份，一份當成 100 g 換算。 */
+export const byPortion = (foodId) => !!foodId?.startsWith('BP')
+/** 紀錄的份量文字；不是用份量記的回空字串。 */
+export const amountText = (e) => (!e.grams ? '' : byPortion(e.foodId) ? `${countLabel(e.grams / 100)} 份` : `${round(e.grams).toLocaleString('en-US')} g`)
 export const portionOptions = (food) => (food.serving && food.unit
-  ? [0.5, 1, 1.5, 2].map((n) => [`${countLabel(n)} ${food.unit}`, food.serving * n])
+  ? (byPortion(food.id) ? [0.5, 1, 1.5, 2, 3] : [0.5, 1, 1.5, 2]).map((n) => [`${countLabel(n)} ${food.unit}`, food.serving * n])
   : [50, 100, 150, 200, 300].map((g) => [`${g} g`, g]))
 export const portionText = (food) => (food.serving && food.unit
-  ? `1 ${food.unit}（${round(food.serving)} g）${round((food.kcal * food.serving) / 100)} 大卡`
+  ? `1 ${food.unit}${byPortion(food.id) ? ' ' : `（${round(food.serving)} g）`}${round((food.kcal * food.serving) / 100)} 大卡`
   : `100 g ${round(food.kcal)} 大卡`)
 
 // ---- 飲食偏好 ----
@@ -137,7 +141,8 @@ const without = (text, words) => words.reduce((t, w) => t.replaceAll(w, ' '), te
 /** 食物可能含有的成分。外食有人工標示，其他的從名稱與分類推測，寧可多避開。 */
 export function tagsOf(food) {
   if (food.source === 'COMMON') return new Set(food.tags)
-  const name = `${food.name} ${food.alias ?? ''}`
+  // 品牌名稱裡的字（麥當勞的麥、漢堡王的漢堡）不是成分。
+  const name = food.source === 'BRAND' ? shortName(food) : `${food.name} ${food.alias ?? ''}`
   const meat = without(name, NOT_MEAT)
   const texts = {
     PORK: meat.replace(/[牛羊雞鴨鵝]絞?肉/g, ' '), BEEF: meat, POULTRY: meat, LAMB: meat, FISH: meat,
@@ -172,9 +177,32 @@ export const parseDislikes = (text) =>
 
 // ---- 食物搜尋 ----
 const normalizeQuery = (q) => q.replace(/[\uFF01-\uFF5E]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replaceAll('\u3000', ' ').trim()
+const BRAND_NAMES = BRANDS.flatMap((b) => [...new Set([...b.aliases, b.label, b.prefix])].filter(Boolean).map((n) => [n.toLowerCase(), b]))
+  .sort(([a], [b]) => b.length - a.length)
+const brandNamed = (w) => BRAND_NAMES.find(([n]) => n === w.toLowerCase())?.[1]
+export const brandOf = (food) => (food.source === 'BRAND' ? BRANDS.find((b) => food.category.startsWith(`${b.label}・`)) : null)
+export const brandGroup = (food) => food.category.split('・')[1]
+/** 不含品牌的品名：「麥當勞 大麥克」→「大麥克」。 */
+export const shortName = (food) => {
+  const prefix = brandOf(food)?.prefix
+  return prefix && food.name.startsWith(`${prefix} `) ? food.name.slice(prefix.length + 1) : food.name
+}
+/** 品牌和品名黏在一起時分開：「711鮪魚御飯糰」→「711」「鮪魚御飯糰」。 */
+function splitBrand(w) {
+  if (w.startsWith('全家福')) return [w]
+  const name = BRAND_NAMES.find(([n]) => w.toLowerCase().startsWith(n))?.[0]
+  if (!name || name.length === w.length || /^[a-z]{2}$/i.test(w.slice(name.length - 1, name.length + 1))) return [w]
+  return [w.slice(0, name.length), w.slice(name.length)]
+}
 export function expandTerms(query) {
-  const words = [...new Set(query.split(/[ ,，]+/).filter(Boolean))].slice(0, 4)
-  return words.map((w) => [w, ...(SYNONYM_GROUPS.findLast((g) => g.includes(w)) ?? []).filter((x) => x !== w)])
+  const words = [...new Set(query.split(/[ ,，]+/).flatMap(splitBrand).filter(Boolean))].slice(0, 4)
+  return words.map((w) => [...new Set([w, ...variants(w)])])
+}
+function variants(w) {
+  const brand = brandNamed(w)
+  if (brand) return [brand.prefix]
+  // 超商的品名多半寫「飯糰」，不寫「御飯糰」。
+  return [...(SYNONYM_GROUPS.findLast((g) => g.includes(w)) ?? []), ...(w.includes('御飯糰') ? [w.replace('御飯糰', '飯糰')] : [])]
 }
 const aliasList = (f) => (f.alias ?? '').split(/[,、，;]/).map((s) => s.trim()).filter(Boolean)
 const baseName = (name) => name.split(/[（(]/)[0].replace(/平均值$/, '').trim()
@@ -190,13 +218,17 @@ export function searchFoods(foods, rawQuery, eaten = [], limit = 50) {
     return lower.every((vs) => vs.some((v) => text.includes(v)))
   })
   const eatenRank = new Map(eaten.map((id, i) => [id, i]))
-  const term = terms[0]
+  // 打了品牌時（711鮪魚飯糰），品牌只用來篩選，比對品名用後面的字。
+  const named = terms.filter(([w]) => !brandNamed(w))
+  const term = named[0] ?? terms[0]
+  const whole = named.length === terms.length || !named.length ? q : named.map(([w]) => w).join('')
   const key = (f) => {
-    const base = baseName(f.name)
-    const exact = f.name === q ? 0
-      : base === q || term.includes(base) || (f.source !== 'TFDA' && aliasList(f).includes(q)) ? 1 : 2
-    const pos = f.name.startsWith(term[0]) ? 0 : f.name.includes(term[0]) ? 1 : 2
-    return [exact, eatenRank.get(f.id) ?? Infinity, f.source === 'TFDA' ? 1 : 0, pos, f.source === 'USER' ? 0 : 1, f.name.length]
+    const name = shortName(f)
+    const base = baseName(name)
+    const exact = name === whole || f.name === whole ? 0
+      : base === whole || term.includes(base) || (f.source !== 'TFDA' && aliasList(f).includes(whole)) ? 1 : 2
+    const pos = f.name.startsWith(term[0]) || name.startsWith(term[0]) ? 0 : f.name.includes(term[0]) ? 1 : 2
+    return [exact, eatenRank.get(f.id) ?? Infinity, f.source === 'TFDA' || f.source === 'BRAND' ? 1 : 0, pos, f.source === 'USER' ? 0 : 1, f.name.length]
   }
   const found = hits.map((f) => [key(f), f])
   found.sort(([a], [b]) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1; return 0 })

@@ -381,7 +381,7 @@ fun ProfileScreen(
                             Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(text = "資料都存在這支手機，記得偶爾備份", style = MaterialTheme.typography.bodyLarge)
                                 Text(
-                                    text = "食物營養資料來自衛福部食藥署「食品營養成分資料庫」（政府資料開放授權條款第 1 版）。字型為 Noto Sans TC 與粉圓（SIL OFL），圖示為 Phosphor Icons（MIT）。",
+                                    text = "食物營養資料來自衛福部食藥署「食品營養成分資料庫」（政府資料開放授權條款第 1 版），超商與速食店品項整理自各品牌公布的營養標示。字型為 Noto Sans TC 與粉圓（SIL OFL），圖示為 Phosphor Icons（MIT）。",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )

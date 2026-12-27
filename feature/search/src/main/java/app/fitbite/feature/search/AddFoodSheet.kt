@@ -27,6 +27,7 @@ import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.designsystem.component.SegmentedSelector
 import app.fitbite.core.domain.BarcodeFood
 import app.fitbite.core.domain.DiaryMath
+import app.fitbite.core.domain.FoodBrand
 import app.fitbite.core.domain.Portion
 import app.fitbite.core.model.DayClock
 import app.fitbite.core.model.Food
@@ -121,7 +122,8 @@ fun AddFoodSheet(
                 onToggle = { gramsText = Portion.input(it.grams) },
                 maxColumns = 5,
             )
-            NumberInputBox(
+            // 店家沒公布重量的只能選幾份。
+            if (!food.byPortion) NumberInputBox(
                 label = if (food.servingG != null && grams != null) Portion.describe(food, grams) else "或自己輸入",
                 value = gramsText,
                 onValueChange = { gramsText = it },
@@ -151,7 +153,7 @@ fun AddFoodSheet(
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = when {
+                text = FoodBrand.of(food)?.sourceNote ?: when {
                     food.source == FoodSource.TFDA -> "資料來源：衛福部食藥署食品營養成分資料庫"
                     food.source == FoodSource.COMMON -> "資料來源：App 內建的一般估算，各家店會有差異"
                     food.category == BarcodeFood.CATEGORY -> "資料來源：掃條碼查到的，請對照包裝"
