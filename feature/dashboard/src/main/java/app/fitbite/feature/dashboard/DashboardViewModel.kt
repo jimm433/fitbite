@@ -66,6 +66,8 @@ data class DashboardUiState(
     val consumedProteinG: Int,
     val consumedCarbG: Int,
     val consumedFatG: Int,
+    /** 有食物沒有這項資料，加總會比實際少。 */
+    val partial: DiaryMath.PartialMacros = DiaryMath.PartialMacros(),
     val mascot: Mascot = Mascot.KAKA,
     val mascotVisible: Boolean = true,
     val mood: MascotMood.Mood = MascotMood.pick(12, 0, 0),
@@ -256,6 +258,7 @@ class DashboardViewModel(
             consumedProteinG = totals.proteinG,
             consumedCarbG = totals.carbG,
             consumedFatG = totals.fatG,
+            partial = totals.partial,
             mascot = pref.mascot,
             mascotVisible = pref.visible,
             mood = MascotMood.pick(hour, consumed, target.kcal),
@@ -279,7 +282,8 @@ class DashboardViewModel(
         )
         state.copy(
             dietSummary = input.diet.summary,
-            nextMeal = next,
+            // 有食物不知道含多少蛋白質時，不寫「還差多少」。
+            nextMeal = if (state.partial.protein) next.copy(proteinGapG = 0) else next,
             planned = planned.firstOrNull { it.slot.meal == next.meal && !it.done },
         )
     }.combine(todayWater) { state, ml -> state.copy(waterMl = ml) }

@@ -176,13 +176,20 @@ internal fun NutritionPanel(summary: app.fitbite.core.domain.NutritionReport.Sum
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(m.label, style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            "${m.averageG} / ${m.targetG} g",
+                            "${app.fitbite.core.domain.DiaryMath.amount(m.averageG, m.partial)} / ${m.targetG} g",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     ThinBar(m.percent / 100f)
                 }
+            }
+            if (summary.missingMacros > 0) {
+                Text(
+                    text = "有 ${summary.missingMacros} 筆營養素不齊，實際會再多一點。點那筆紀錄可以補填。",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             SectionLabel("三餐熱量分布（平均大卡）")
             Row(modifier = Modifier.fillMaxWidth()) {

@@ -33,6 +33,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import app.fitbite.core.domain.DailyQuests
+import app.fitbite.core.domain.DiaryMath
 
 /** 迷你（1×1）：夥伴＋剩餘熱量。 */
 class MiniWidget : GlanceAppWidget() {
@@ -113,9 +114,9 @@ class BoardWidget : GlanceAppWidget() {
                                 Bar(data.kcalProgress)
                                 Spacer(GlanceModifier.height(10.dp))
                                 Row(modifier = GlanceModifier.fillMaxWidth()) {
-                                    MacroCell("蛋白質", data.consumed.proteinG, data.targetProtein, GlanceModifier.defaultWeight())
-                                    MacroCell("碳水", data.consumed.carbG, data.targetCarb, GlanceModifier.defaultWeight())
-                                    MacroCell("脂肪", data.consumed.fatG, data.targetFat, GlanceModifier.defaultWeight())
+                                    MacroCell("蛋白質", DiaryMath.amount(data.consumed.proteinG, data.consumed.partial.protein), data.targetProtein, GlanceModifier.defaultWeight())
+                                    MacroCell("碳水", DiaryMath.amount(data.consumed.carbG, data.consumed.partial.carb), data.targetCarb, GlanceModifier.defaultWeight())
+                                    MacroCell("脂肪", DiaryMath.amount(data.consumed.fatG, data.consumed.partial.fat), data.targetFat, GlanceModifier.defaultWeight())
                                 }
                                 Spacer(GlanceModifier.height(10.dp))
                             }
@@ -183,7 +184,7 @@ private fun Bar(progress: Float) {
 }
 
 @Composable
-private fun MacroCell(label: String, value: Int, target: Int, modifier: GlanceModifier) {
+private fun MacroCell(label: String, value: String, target: Int, modifier: GlanceModifier) {
     Column(modifier = modifier) {
         Soft(label)
         Text(

@@ -74,7 +74,7 @@ class SheetScreensTest {
     fun addScanned() = sheet("sheet-add-scanned", "修改") {
         AddFoodSheet(
             food = rice.copy(nameZh = "鮮乳坊鮮乳", category = BarcodeFood.CATEGORY, source = FoodSource.USER, servingG = 200.0, servingUnit = "份"),
-            initialGrams = 200.0, initialMeal = MealType.BREAKFAST, onDismiss = {}, onAdd = { _, _, _ -> }, onEdit = {},
+            initialGrams = 200.0, initialMeal = MealType.BREAKFAST, onDismiss = {}, onAdd = { _, _, _, _ -> }, onEdit = {},
         )
     }
 
@@ -91,7 +91,17 @@ class SheetScreensTest {
     @Test
     @Config(qualifiers = "zh-rTW-w320dp-h480dp-xhdpi")
     fun kcalOnSmallScreen() = sheet("sheet-kcal-small", "加入晚餐", fontScale = 1.5f) {
-        QuickAddSheet(MealType.DINNER, onDismiss = {}, onAdd = { _, _, _, _ -> })
+        QuickAddSheet(MealType.DINNER, onDismiss = {}, onAdd = { _, _, _, _, _ -> })
+    }
+
+    @Test
+    fun kcal() = sheet("sheet-kcal", "加入晚餐", tap = "再填糖、膳食纖維、鈉") {
+        QuickAddSheet(MealType.DINNER, onDismiss = {}, onAdd = { _, _, _, _, _ -> })
+    }
+
+    @Test
+    fun editKcal() = sheet("sheet-edit-kcal", "儲存", dark = true) {
+        EditEntrySheet(egg.copy(foodId = null, name = "公司便當", grams = null, kcal = 720.0, carbG = null), onDismiss = {}, onSave = {}, onDelete = {})
     }
 
     @Test
@@ -109,7 +119,16 @@ class SheetScreensTest {
     fun addByPortion() = sheet("sheet-add-portion", "加入晚餐") {
         AddFoodSheet(
             food = Food("BP1", "漢堡王 華堡", "", "", "漢堡王・牛肉堡", 630.0, 30.8, 32.4, 54.9, 15.3, null, 986.0, FoodSource.BRAND, servingG = 100.0, servingUnit = "個"),
-            initialMeal = MealType.DINNER, onDismiss = {}, onAdd = { _, _, _ -> },
+            initialMeal = MealType.DINNER, onDismiss = {}, onAdd = { _, _, _, _ -> },
+        )
+    }
+
+    /** 店家只公布熱量和糖的飲料：其他營養素寫「—」，可以自己補。 */
+    @Test
+    fun addWithUnknownNutrients() = sheet("sheet-add-unknown", "加入點心") {
+        AddFoodSheet(
+            food = Food("BP2", "7-ELEVEN 珍珠奶茶", "", "", "7-ELEVEN・飲料", 420.0, null, null, null, 45.0, null, null, FoodSource.BRAND, servingG = 100.0, servingUnit = "杯"),
+            initialMeal = MealType.SNACK, onDismiss = {}, onAdd = { _, _, _, _ -> },
         )
     }
 
@@ -149,7 +168,7 @@ class SheetScreensTest {
 
     @Composable
     private fun AddRice() = AddFoodSheet(
-        food = rice, initialGrams = 320.0, initialMeal = MealType.DINNER, initialPrice = 45, onDismiss = {}, onAdd = { _, _, _ -> },
+        food = rice, initialGrams = 320.0, initialMeal = MealType.DINNER, initialPrice = 45, onDismiss = {}, onAdd = { _, _, _, _ -> },
         dietWarning = "含有豬肉", onFavoriteChange = { _, _ -> },
     )
 

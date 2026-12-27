@@ -20,26 +20,31 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
 import app.fitbite.core.designsystem.component.NumberInputBox
+import app.fitbite.core.designsystem.component.NutrientFields
 import app.fitbite.core.designsystem.component.FormSheet
 import app.fitbite.core.designsystem.component.PrimaryButton
 import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.designsystem.component.SegmentedSelector
 import app.fitbite.core.model.MealType
+import app.fitbite.core.model.NutrientEdits
+import app.fitbite.core.model.Nutrients
 
 /** 花費欄位轉成元；空白、0 或不合理的數字當作沒填。 */
 internal fun String.toPrice(): Int? = toDoubleOrNull()?.toInt()?.takeIf { it in 1..100_000 }
 
-/** 不查資料庫，直接輸入名稱與熱量，例如外食或包裝食品。 */
+/** 不查資料庫，直接輸入名稱與熱量，例如外食或包裝食品；知道營養素的話也可以填。 */
 @Composable
 fun QuickAddSheet(
     initialMeal: MealType,
     onDismiss: () -> Unit,
-    onAdd: (name: String, kcal: Double, meal: MealType, price: Int?) -> Unit,
+    onAdd: (name: String, kcal: Double, meal: MealType, price: Int?, nutrients: Nutrients) -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf("") }
     var kcalText by rememberSaveable { mutableStateOf("") }
     var priceText by rememberSaveable { mutableStateOf("") }
     var meal by rememberSaveable { mutableStateOf(initialMeal) }
+    var nutrientEdits by rememberSaveable { mutableStateOf(NutrientEdits.NONE) }
+    val nutrients = NutrientEdits.apply(nutrientEdits, Nutrients())
     val kcal = kcalText.toDoubleOrNull()?.takeIf { it > 0 && it <= 5000 }
 
     FormSheet(
@@ -47,8 +52,8 @@ fun QuickAddSheet(
         actions = {
             PrimaryButton(
                 text = "加入${meal.labelZh}",
-                enabled = kcal != null,
-                onClick = { kcal?.let { onAdd(name.trim(), it, meal, priceText.toPrice()) } },
+                enabled = kcal != null && nutrients != null,
+                onClick = { if (kcal != null && nutrients != null) onAdd(name.trim(), kcal, meal, priceText.toPrice(), nutrients) },
             )
         },
     ) {
@@ -92,6 +97,8 @@ fun QuickAddSheet(
             placeholder = "350",
             isError = kcalText.isNotEmpty() && kcal == null,
         )
+
+        NutrientFields(nutrientEdits, base = Nutrients(), onEdits = { nutrientEdits = it })
 
         NumberInputBox(
             label = "花費（可不填）",

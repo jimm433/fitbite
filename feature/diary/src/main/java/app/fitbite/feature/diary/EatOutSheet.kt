@@ -56,6 +56,7 @@ internal fun EatOutSheet(
     val total = remember(brandFoods, order) { BrandMenu.total(brandFoods, order) }
     val kcal = if (byBrand) total.kcal else EatOutEstimator.kcal(mode, modeCounts, soup)
     val macros = if (byBrand) total.macros else EatOutEstimator.macros(mode, modeCounts, soup)
+    val partial = if (byBrand) total.partial else DiaryMath.PartialMacros()
     val picked = if (byBrand) total.count > 0 else kcal > 0
 
     FormSheet(
@@ -67,7 +68,7 @@ internal fun EatOutSheet(
                     style = MaterialTheme.typography.headlineMedium,
                 )
                 Text(
-                    text = if (!picked) "選你吃了哪些、各幾份" else "蛋白質 ${macros.proteinG.roundToInt()} g · 碳水 ${macros.carbG.roundToInt()} g · 脂肪 ${macros.fatG.roundToInt()} g",
+                    text = if (!picked) "選你吃了哪些、各幾份" else "蛋白質 ${DiaryMath.amount(macros.proteinG.roundToInt(), partial.protein)} g · 碳水 ${DiaryMath.amount(macros.carbG.roundToInt(), partial.carb)} g · 脂肪 ${DiaryMath.amount(macros.fatG.roundToInt(), partial.fat)} g",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -174,7 +174,7 @@ fun SearchRoute(
             favorites = favorites,
             onRecentClick = { selected = it },
             onRepeat = { r ->
-                viewModel.addToDiary(r.food, r.lastGrams, meal, r.lastPrice, day) { onAdded(r.food.nameZh, meal, it) }
+                viewModel.addToDiary(r.food, r.lastGrams, meal, r.lastPrice, day, r.lastNutrients) { onAdded(r.food.nameZh, meal, it) }
             },
             recentQuick = recentQuick,
             onRepeatQuick = { e -> viewModel.repeatQuick(e, meal, day) { onAdded(e.name, meal, it) } },
@@ -243,8 +243,9 @@ fun SearchRoute(
                 null
             },
             onDismiss = { selected = null },
-            onAdd = { grams, chosenMeal, price ->
-                viewModel.addToDiary(food, grams, chosenMeal, price, day) { onAdded(food.nameZh, chosenMeal, it) }
+            initialNutrients = pick.lastNutrients,
+            onAdd = { grams, chosenMeal, price, filled ->
+                viewModel.addToDiary(food, grams, chosenMeal, price, day, filled) { onAdded(food.nameZh, chosenMeal, it) }
                 selected = null
                 // 同一餐常常不只一樣：留在這頁，清掉關鍵字接著找下一樣。
                 viewModel.onQueryChange("")

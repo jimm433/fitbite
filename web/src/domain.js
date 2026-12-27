@@ -74,13 +74,38 @@ export const waterGoal = (weightKg) => clamp(round((weightKg * 30) / 50) * 50, 1
 const NUTRIENTS = ['kcal', 'protein', 'carb', 'fat', 'sugar', 'fiber', 'sodium']
 const scale = (v, f) => (v == null ? null : v * f)
 
-export function entryFor(food, grams, meal, day) {
+/** [filled] 是使用者自己補的營養素（這個份量的量），只補資料裡沒有的。 */
+export function entryFor(food, grams, meal, day, filled = {}) {
   const e = { id: newId(), day, meal, foodId: food.id, name: food.name, grams, at: Date.now() }
-  for (const k of NUTRIENTS) e[k] = scale(food[k], grams / 100)
+  for (const k of NUTRIENTS) e[k] = scale(food[k], grams / 100) ?? filled[k] ?? null
   return e
 }
-export const quickEntry = (name, kcal, meal, day) =>
-  ({ id: newId(), day, meal, foodId: null, name: name.trim() || '自訂熱量', grams: null, kcal, protein: null, carb: null, fat: null, at: Date.now() })
+/** 自己輸入熱量；知道的營養素放 nutrients，沒填的是 null（不知道），不是 0。 */
+export const quickEntry = (name, kcal, meal, day, nutrients = {}) =>
+  ({ id: newId(), day, meal, foodId: null, name: name.trim() || '自訂熱量', grams: null, kcal, protein: null, carb: null, fat: null, ...nutrients, at: Date.now() })
+
+/** 自己填營養素的欄位：名稱、單位、上限。前三個一定顯示。 */
+export const NUTRIENT_FIELDS = [['protein', '蛋白質', 'g', 1000], ['carb', '碳水', 'g', 1000], ['fat', '脂肪', 'g', 1000], ['sugar', '糖', 'g', 1000], ['fiber', '纖維', 'g', 1000], ['sodium', '鈉', 'mg', 20_000]]
+export const nutrientTexts = (entry = {}) => Object.fromEntries(NUTRIENT_FIELDS.map(([k]) => [k, entry[k] == null ? '' : String(Math.round(entry[k] * 10) / 10)]))
+/** [edits] 是動過的欄位文字，有欄位填錯時是 null。沒改過的沿用原本的數字，不會被四捨五入。 */
+export function parseNutrients(edits, original = {}) {
+  const shown = nutrientTexts(original)
+  const out = {}
+  for (const [k, , , max] of NUTRIENT_FIELDS) {
+    const text = (edits[k] ?? shown[k]).trim()
+    const value = text === '' ? null : Number(text)
+    if (value != null && !(value >= 0 && value <= max)) return null
+    out[k] = text === shown[k] ? original[k] ?? null : value
+  }
+  return out
+}
+/** 任何一份資料缺的欄位；蛋白質、碳水、脂肪都齊全時不必請人補填。 */
+export function missingFields(...known) {
+  const list = NUTRIENT_FIELDS.filter(([k]) => known.some((n) => n[k] == null))
+  return list.some(([k]) => ['protein', 'carb', 'fat'].includes(k)) ? list : []
+}
+/** 有熱量、但蛋白質／碳水／脂肪沒有填齊的筆數：加總會比實際少。 */
+export const missingMacros = (entries) => entries.filter((e) => e.kcal > 0 && [e.protein, e.carb, e.fat].some((v) => v == null)).length
 
 /** 改份量：有克數就依克數等比例換算，沒有就直接換熱量。 */
 export function rescale(entry, { grams, kcal, meal }) {
@@ -92,8 +117,11 @@ export function rescale(entry, { grams, kcal, meal }) {
 }
 export function totals(entries) {
   const sum = (k) => round(entries.reduce((s, e) => s + (e[k] ?? 0), 0))
-  return { kcal: sum('kcal'), protein: sum('protein'), carb: sum('carb'), fat: sum('fat') }
+  const partial = Object.fromEntries(['protein', 'carb', 'fat'].map((k) => [k, entries.some((e) => e.kcal > 0 && e[k] == null)]))
+  return { kcal: sum('kcal'), protein: sum('protein'), carb: sum('carb'), fat: sum('fat'), partial }
 }
+/** 加總的寫法：只有一部分有資料的寫「30+」，全都不知道的寫「—」，不寫成 0。 */
+export const amount = (value, partial) => (!partial ? `${value}` : value ? `${value}+` : '—')
 /** 糖、膳食纖維、鈉。不是每種食物都有資料：都沒有時是 null，只有部分有時 partial 是 true。 */
 export function micros(entries) {
   const of = (k) => { const known = entries.filter((e) => e[k] != null); return known.length ? round(known.reduce((s, e) => s + e[k], 0)) : null }

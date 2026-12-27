@@ -374,9 +374,9 @@ private fun CaloriesCell(state: DashboardUiState) {
             )
             val macros: @Composable (Modifier) -> Unit = { modifier ->
                 Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    MacroStat("蛋白質", state.consumedProteinG, state.target.proteinG, Modifier.weight(1f))
-                    MacroStat("碳水", state.consumedCarbG, state.target.carbG, Modifier.weight(1f))
-                    MacroStat("脂肪", state.consumedFatG, state.target.fatG, Modifier.weight(1f))
+                    MacroStat("蛋白質", state.consumedProteinG, state.target.proteinG, Modifier.weight(1f), state.partial.protein)
+                    MacroStat("碳水", state.consumedCarbG, state.target.carbG, Modifier.weight(1f), state.partial.carb)
+                    MacroStat("脂肪", state.consumedFatG, state.target.fatG, Modifier.weight(1f), state.partial.fat)
                 }
             }
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -405,16 +405,16 @@ private fun CaloriesCell(state: DashboardUiState) {
 }
 
 @Composable
-internal fun MacroStat(label: String, grams: Int, target: Int, modifier: Modifier = Modifier) {
+internal fun MacroStat(label: String, grams: Int, target: Int, modifier: Modifier = Modifier, partial: Boolean = false) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         Meter(fractionOf(grams, target), MaterialTheme.colorScheme.onSurface, 5.dp)
         Text(
-            "$grams/$target",
+            "${DiaryMath.amount(grams, partial)}/$target",
             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp),
             maxLines = 1,
             softWrap = false,
-            modifier = Modifier.semantics { contentDescription = "$label $grams 公克，目標 $target 公克" },
+            modifier = Modifier.semantics { contentDescription = "$label ${if (partial) "至少 " else ""}$grams 公克，目標 $target 公克" },
         )
     }
 }

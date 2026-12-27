@@ -20,6 +20,8 @@ import app.fitbite.core.model.DiaryEntry
 import app.fitbite.core.model.DietPrefs
 import app.fitbite.core.model.Food
 import app.fitbite.core.model.MealType
+import app.fitbite.core.model.Nutrients
+import app.fitbite.core.model.nutrients
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import kotlinx.coroutines.FlowPreview
@@ -34,7 +36,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 
-data class RecentFood(val food: Food, val lastGrams: Double, val lastPrice: Int? = null, val lastAt: Long = 0)
+data class RecentFood(val food: Food, val lastGrams: Double, val lastPrice: Int? = null, val lastAt: Long = 0, val lastNutrients: Nutrients = Nutrients())
 
 @OptIn(FlowPreview::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class SearchViewModel(
@@ -100,7 +102,7 @@ class SearchViewModel(
     val recent: StateFlow<List<RecentFood>> = combine(diary.recentFoods(), foodsChanged) { entries, _ -> entries }
         .mapLatest { entries ->
             val foods = repository.getByIds(entries.mapNotNull { it.foodId }).associateBy { it.id }
-            entries.mapNotNull { e -> foods[e.foodId]?.let { RecentFood(it, e.grams ?: 100.0, e.price, e.createdAtMillis) } }
+            entries.mapNotNull { e -> foods[e.foodId]?.let { RecentFood(it, e.grams ?: 100.0, e.price, e.createdAtMillis, e.nutrients) } }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -161,6 +163,7 @@ class SearchViewModel(
         mealType: MealType,
         price: Int? = null,
         day: LocalDate = DayClock.today(),
+        filled: Nutrients = Nutrients(),
         then: (Long) -> Unit = {},
     ) {
         viewModelScope.launch {
@@ -171,6 +174,7 @@ class SearchViewModel(
                     mealType = mealType,
                     epochDay = day.toEpochDay(),
                     nowMillis = System.currentTimeMillis(),
+                    filled = filled,
                 ).copy(price = price),
             )
             then(id)

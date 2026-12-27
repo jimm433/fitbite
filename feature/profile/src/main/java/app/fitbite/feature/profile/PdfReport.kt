@@ -68,7 +68,8 @@ internal object PdfReport {
                 val totals = DiaryMath.totals(entries.filter { it.epochDay in finished })
                 val n = finished.size
                 pen.text(
-                    "平均每天：蛋白質 ${totals.proteinG / n} g、碳水 ${totals.carbG / n} g、脂肪 ${totals.fatG / n} g",
+                    "平均每天：蛋白質 ${DiaryMath.amount(totals.proteinG / n, totals.partial.protein)} g、碳水 ${DiaryMath.amount(totals.carbG / n, totals.partial.carb)} g、脂肪 ${DiaryMath.amount(totals.fatG / n, totals.partial.fat)} g" +
+                        if (totals.partial == DiaryMath.PartialMacros()) "" else "（有些食物沒有這幾項資料，實際會更多）",
                     11f, INK,
                 )
                 if (target > 0) pen.text("落在目標範圍 ${summary.daysInRange} 天，吃得偏少 ${summary.daysTooLow} 天", 11f, INK)

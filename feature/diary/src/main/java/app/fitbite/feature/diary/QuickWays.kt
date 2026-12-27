@@ -91,8 +91,8 @@ fun QuickWays(
         Way.KCAL -> QuickAddSheet(
             initialMeal = meal,
             onDismiss = close,
-            onAdd = { name, kcal, mealType, price ->
-                viewModel.quickAdd(name, kcal, mealType, price = price, day = day) { added("已加入${mealType.labelZh}", it) }
+            onAdd = { name, kcal, mealType, price, nutrients ->
+                viewModel.quickAdd(name, kcal, mealType, price = price, nutrients = nutrients, day = day) { added("已加入${mealType.labelZh}", it) }
                 close()
             },
         )

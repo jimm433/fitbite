@@ -1,7 +1,7 @@
-// 記一筆：搜尋、最近吃過、只記熱量、自訂食物，以及改份量。
+// 記一筆：搜尋、最近吃過、輸入熱量、自訂食物，以及改份量。
 import { useState } from 'preact/hooks'
 import { barcodeId } from './barcode.js'
-import { amountText, brandOf, byPortion, MEALS, conflicts, defaultGrams, defaultMeal, entryFor, epochDay, newId, portionOptions, portionText, quickEntry, rescale, routineHour, searchFoods, similarFoods } from './domain.js'
+import { amountText, brandOf, byPortion, MEALS, conflicts, defaultGrams, defaultMeal, entryFor, epochDay, newId, missingFields, NUTRIENT_FIELDS, nutrientTexts, parseNutrients, portionOptions, portionText, quickEntry, rescale, routineHour, searchFoods, similarFoods } from './domain.js'
 import { eatenIds, useFoods } from './foods.js'
 import { get, set, useStore } from './store.js'
 import { close, Field, fmt, Icon, notice, number, open, Page, Segments, Sheet, swap } from './ui.jsx'
@@ -51,7 +51,7 @@ export function RecordPage({ meal: firstMeal, day = epochDay() }) {
           {[...hits, ...guesses].map((f) => (
             <button class="row" key={f.id} onClick={() => pick(f)}><span class="row-text"><b>{f.name}</b><small>{portionText(f)}{f.source === 'COMMON' && ' · 估算值'}{f.source === 'USER' && ' · 我新增的'}</small><Warning food={f} /></span><Icon icon="plus" size={20} /></button>
           ))}
-          {ready && !hits.length && !guesses.length && <p class="soft-text">找不到「{typed}」。可以自己新增，或只記熱量。</p>}
+          {ready && !hits.length && !guesses.length && <p class="soft-text">找不到「{typed}」。可以自己新增，或自己輸入熱量。</p>}
         </div>
       ) : <>
         <QuickWays meal={meal} day={day} />
@@ -63,7 +63,7 @@ export function RecordPage({ meal: firstMeal, day = epochDay() }) {
         </>}
       </>}
       <div class={typed ? 'row2' : undefined}>
-        {typed && <button class="btn soft" onClick={() => open('quick', { meal, day, name: typed })}>只記熱量</button>}
+        {typed && <button class="btn soft" onClick={() => open('quick', { meal, day, name: typed })}>自己輸入熱量</button>}
         <button class="btn soft" onClick={() => open('food', { meal, day, name: typed })}>新增食物</button>
       </div>
       <p class="soft-text small">超商、速食店的品項用店家公布的熱量，食材來自食藥署食品營養成分資料庫；其他外食是估算值，實際會因店家而不同。</p>
@@ -80,10 +80,13 @@ export function PortionSheet({ food, meal: firstMeal, day, grams: firstGrams }) 
   const [meal, setMeal] = useState(firstMeal)
   const [text, setText] = useState(String(Math.round((firstGrams ?? defaultGrams(food)) * 10) / 10))
   const [price, setPrice] = useState('')
+  const [edits, setEdits] = useState({})
+  const missing = missingFields(food)
+  const filled = parseNutrients(edits)
   const grams = number(text, 1, 5000)
-  const preview = grams && entryFor(food, grams, meal, day)
+  const preview = grams && entryFor(food, grams, meal, day, filled ?? {})
   return (
-    <Sheet title={food.name} footer={<button class="btn" disabled={!grams || (!!price && !toPrice(price))} onClick={() => addEntry(withPrice(preview, price)) && close(true)}>記到{MEALS[meal]}</button>}>
+    <Sheet title={food.name} footer={<button class="btn" disabled={!grams || !filled || (!!price && !toPrice(price))} onClick={() => addEntry(withPrice(preview, price)) && close(true)}>記到{MEALS[meal]}</button>}>
       <Warning food={food} />
       <div class="grid" role="group" aria-label="份量" style={{ gridTemplateColumns: `repeat(${portionOptions(food).length}, 1fr)` }}>
         {portionOptions(food).map(([label, g]) => <button class="pill" key={label} aria-pressed={grams === Math.round(g * 10) / 10} onClick={() => setText(String(Math.round(g * 10) / 10))}>{label}</button>)}
@@ -91,6 +94,7 @@ export function PortionSheet({ food, meal: firstMeal, day, grams: firstGrams }) 
       {!byPortion(food.id) && <Field label="份量" unit="g" inputMode="decimal" value={text} onInput={setText} error={text && !grams ? '請填 1～5000' : null} />}
       <MealPicker value={meal} onChange={setMeal} />
       <Nutrition entry={preview} />
+      {missing.length > 0 && <NutrientFields fields={missing} title="資料裡沒有的營養素（可以不填）" texts={{ ...nutrientTexts(), ...edits }} onChange={setEdits} />}
       <Price value={price} onInput={setPrice} />
       {food.category === '包裝食品' && <p class="soft-text small">資料來源：Open Food Facts，請對照包裝。</p>}
       {brandOf(food) && <p class="soft-text small">{brandOf(food).note}</p>}
@@ -99,18 +103,36 @@ export function PortionSheet({ food, meal: firstMeal, day, grams: firstGrams }) 
 }
 export const Nutrition = ({ entry }) => (
   <div class="nutrition"><strong>{entry ? fmt(entry.kcal) : '—'}<small> 大卡</small></strong>
-    {[['protein', '蛋白質'], ['carb', '碳水'], ['fat', '脂肪']].map(([k, label]) => <span key={k}>{label}<b>{entry?.[k] == null ? '—' : `${(Math.round(entry[k] * 10) / 10)} g`}</b></span>)}</div>
+    {[['protein', '蛋白質'], ['carb', '碳水'], ['fat', '脂肪']].map(([k, label]) => <span key={k}>{label}<b>{entry?.[k] == null || (entry.partial?.[k] && !entry[k]) ? '—' : `${Math.round(entry[k] * 10) / 10}${entry.partial?.[k] ? '+' : ''} g`}</b></span>)}</div>
 )
+
+/** 自己填營養素：前三個直接看得到，糖、纖維、鈉收起來，已經有數字就先打開。 */
+function NutrientFields({ texts, onChange, fields = NUTRIENT_FIELDS, title = '營養素（可以不填，沒填的當作不知道）' }) {
+  const extra = fields.filter((f) => NUTRIENT_FIELDS.indexOf(f) > 2)
+  const [all, setAll] = useState(extra.some(([k]) => texts[k]))
+  return (
+    <>
+      <p class="soft-text">{title}</p>
+      <div class="fields3">{fields.filter((f) => all || !extra.includes(f)).map(([k, label, unit, max]) => (
+        <Field key={k} label={label} unit={unit} inputMode="decimal" value={texts[k]} onInput={(v) => onChange((old) => ({ ...old, [k]: v }))} error={texts[k].trim() && number(texts[k], 0, max) == null ? `0～${max}` : null} />
+      ))}</div>
+      {!all && extra.length > 0 && <button class="btn soft" onClick={() => setAll(true)}>再填{extra.map(([, label]) => label).join('、')}</button>}
+    </>
+  )
+}
 
 export function QuickSheet({ meal: firstMeal, day, name: firstName }) {
   const [meal, setMeal] = useState(firstMeal)
   const [name, setName] = useState(firstName)
   const [kcal, setKcal] = useState('')
   const [price, setPrice] = useState('')
+  const [texts, setTexts] = useState(nutrientTexts())
+  const nutrients = parseNutrients(texts)
   const value = number(kcal, 1, 5000)
   return (
-    <Sheet title="只記熱量" footer={<button class="btn" disabled={!value || (!!price && !toPrice(price))} onClick={() => addEntry(withPrice(quickEntry(name, value, meal, day), price)) && close(true)}>記到{MEALS[meal]}</button>}>
+    <Sheet title="輸入熱量" footer={<button class="btn" disabled={!value || !nutrients || (!!price && !toPrice(price))} onClick={() => addEntry(withPrice(quickEntry(name, value, meal, day, nutrients), price)) && close(true)}>記到{MEALS[meal]}</button>}>
       <Field label="熱量" unit="大卡" inputMode="numeric" value={kcal} onInput={setKcal} error={kcal && !value ? '請填 1～5000' : null} />
+      <NutrientFields texts={texts} onChange={setTexts} />
       <Field label="名稱（可以不填）" maxLength={40} value={name} onInput={setName} />
       <MealPicker value={meal} onChange={setMeal} />
       <Price value={price} onInput={setPrice} />
@@ -155,13 +177,26 @@ export function EntrySheet({ entry }) {
   const amount = per === 1 ? number(text, 1, 5000) : number(text, 0.1, 50)
   const value = amount && amount * per
   const [price, setPrice] = useState(String(entry.price ?? ''))
-  const change = entry.grams ? { grams: value, meal } : { kcal: value, meal }
-  const save = () => { set('diary', (d) => d.map((e) => (e.id === entry.id ? { ...rescale(e, change), price: toPrice(price) ?? null } : e))); close(); notice('改好了', () => set('diary', (d) => d.map((e) => (e.id === entry.id ? entry : e)))) }
+  const { foods } = useFoods()
+  const food = foods.find((f) => f.id === entry.foodId)
+  // 有克數的只補資料裡沒有的（店家沒公布）；補過的下次還能改。
+  const fields = entry.grams ? missingFields(entry, food ?? entry) : NUTRIENT_FIELDS
+  const [edits, setEdits] = useState({})
+  // 沒有克數的改熱量時，營養素不會自己變；按「一起調整」才等比例換算。
+  const [scaled, setScaled] = useState(entry)
+  const base = !value ? entry : entry.grams ? rescale(entry, { grams: value, meal }) : scaled
+  const nutrients = parseNutrients(edits, base)
+  const scale = () => { setScaled(rescale(entry, { kcal: value, meal })); setEdits({}) }
+  const canScale = !entry.grams && value && value !== Math.round(scaled.kcal * 10) / 10 && Object.values(nutrientTexts(entry)).some(Boolean)
+  const next = { ...base, meal, kcal: entry.grams ? base.kcal : value, ...nutrients }
+  const save = () => { set('diary', (d) => d.map((e) => (e.id === entry.id ? { ...next, price: toPrice(price) ?? null } : e))); close(); notice('改好了', () => set('diary', (d) => d.map((e) => (e.id === entry.id ? entry : e)))) }
   return (
-    <Sheet title={entry.name} footer={<div class="row2"><button class="btn soft" onClick={() => { close(); removeEntry(entry) }}>刪除</button><button class="btn" disabled={!value || (!!price && !toPrice(price))} onClick={save}>儲存</button></div>}>
+    <Sheet title={entry.name} footer={<div class="row2"><button class="btn soft" onClick={() => { close(); removeEntry(entry) }}>刪除</button><button class="btn" disabled={!value || !nutrients || (!!price && !toPrice(price))} onClick={save}>儲存</button></div>}>
       <Field label={entry.grams ? '份量' : '熱量'} unit={per === 100 ? '份' : entry.grams ? 'g' : '大卡'} inputMode="decimal" value={text} onInput={setText} error={text && !value ? `請填 ${per === 100 ? '0.1～50' : '1～5000'}` : null} />
+      {fields.length > 0 && <NutrientFields key={String(scaled.kcal)} fields={fields} title={entry.grams ? '資料裡沒有的營養素（可以不填）' : undefined} texts={{ ...nutrientTexts(base), ...edits }} onChange={setEdits} />}
+      {canScale && <button class="btn soft" onClick={scale}>營養素跟著熱量一起調整</button>}
       <MealPicker value={meal} onChange={setMeal} />
-      <Nutrition entry={value && rescale(entry, change)} />
+      {entry.grams && <Nutrition entry={value && next} />}
       <Price value={price} onInput={setPrice} />
     </Sheet>
   )

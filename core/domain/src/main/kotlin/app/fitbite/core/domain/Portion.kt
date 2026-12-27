@@ -1,6 +1,7 @@
 package app.fitbite.core.domain
 
 import app.fitbite.core.model.Food
+import app.fitbite.core.model.inputText
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -25,10 +26,7 @@ object Portion {
     }
 
     /** 填進輸入框的公克數：最多一位小數，整數不帶小數點。 */
-    fun input(grams: Double): String {
-        val tenths = (grams * 10).roundToInt()
-        return if (tenths % 10 == 0) "${tenths / 10}" else "${tenths / 10}.${tenths % 10}"
-    }
+    fun input(grams: Double): String = inputText(grams)
 
     /** 輸入框裡的公克數是不是這個選項。 */
     fun matches(option: Option, grams: Double?): Boolean = grams != null && input(option.grams) == input(grams)
