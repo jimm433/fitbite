@@ -26,6 +26,14 @@ test('常見打法找得到品牌品項', () => {
   assert.equal(first('摩斯漢堡'), '摩斯漢堡')
   assert.deepEqual(D.expandTerms('全家福'), [['全家福']])
 })
+test('現做飲料分杯型冰熱都找得到', () => {
+  assert.equal(first('711大杯冰拿鐵'), '7-ELEVEN 大冰拿鐵')
+  assert.equal(first('全家大杯冰拿鐵'), '全家 大冰拿鐵')
+  assert.equal(first('萊爾富 中杯熱美式'), '萊爾富 中熱美式')
+  assert.ok(first('citycafe拿鐵').startsWith('7-ELEVEN '))
+  assert.ok(first('711珍奶').endsWith('珍珠奶茶'))
+  assert.ok(!D.tagsOf(foods.find((f) => f.name.includes('這不是豬血糕'))).has('PORK'))
+})
 test('品牌名稱不算成分', () => {
   assert.equal(D.tagsOf(foods.find((f) => f.name === '麥當勞 可口可樂（大）')).size, 0)
   assert.ok(D.tagsOf(foods.find((f) => f.name === '7-ELEVEN 爆汁起司熱狗')).has('PORK'))

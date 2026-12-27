@@ -204,7 +204,7 @@ internal class FoodDatabaseHelper(private val context: Context) :
         const val ASSET_NAME = "foods_tfda.csv"
         const val COMMON_ASSET = "foods_common.csv"
         const val BRAND_ASSET = "foods_brand.csv"
-        const val DATA_VERSION = 6
+        const val DATA_VERSION = 7
     }
 }
 
