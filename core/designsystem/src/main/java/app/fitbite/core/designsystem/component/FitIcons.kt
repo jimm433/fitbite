@@ -68,6 +68,10 @@ object FitIcons {
     val PersonArmsSpread = R.drawable.ic_person_arms_spread
     val UsersThree = R.drawable.ic_users_three
     val ArrowsDownUp = R.drawable.ic_arrows_down_up
+    val UserPlus = R.drawable.ic_user_plus
+    val DotsThree = R.drawable.ic_dots_three
+    val Smiley = R.drawable.ic_smiley
+    val PaperPlaneRight = R.drawable.ic_paper_plane_right
     val HouseFill = R.drawable.ic_house_fill
     val NotebookFill = R.drawable.ic_notebook_fill
     val UsersFill = R.drawable.ic_users_fill

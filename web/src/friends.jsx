@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { epochDay, isWeekend, routineHour, MASCOTS, MEALS, petBond, petLevel } from './domain.js'
 import { FIREBASE, SITE } from './config.js'
-import { INTERACTIONS } from './interactions.js'
+import { INTERACTIONS, MIRROR } from './interactions.js'
 import { InstallSteps, isInAppBrowser, isInstalled, isIos } from './install.jsx'
-import { MascotHead } from './mascot.jsx'
+import { MascotHead, poseUrl } from './mascot.jsx'
 import { startSignIn } from './signin.js'
 import { flag, get, useStore } from './store.js'
-import { petOnce } from './today.jsx'
-import { Bar, close, ConfirmSheet, copyText, Field, Grid, Icon, notice, open, Page, Segments, Sheet, Toggle, useAction } from './ui.jsx'
+import { Bar, close, copyText, Field, Grid, Icon, notice, open, Page, Row, Segments, Sheet, Toggle, useAction } from './ui.jsx'
 
 export const cloudReady = __EMULATOR__ || !!FIREBASE.apiKey
 let cloud = null
@@ -27,17 +26,35 @@ export function useCloud() {
   }, [])
   return { state, failed }
 }
-export const unreadCount = (s) => (s ? s.inbox.filter((m) => !m.read).length + s.incoming.length : 0)
+/** 有新東西的好友人數，加上等我回覆的邀請。 */
+export const unreadCount = (s) => (s ? s.friends.filter((f) => unreadFrom(s, f.uid) > 0).length + s.incoming.length : 0)
+const unreadFrom = (s, uid) => s.inbox.filter((m) => m.from === uid && !m.read).length + (cloud.unreadChat(uid) ? 1 : 0)
 
 const SNACKS = { APPLE: '🍎 蘋果', STRAWBERRY: '🍓 草莓', BANANA: '🍌 香蕉', CARROT: '🥕 紅蘿蔔', WATERMELON: '🍉 西瓜', CORN: '🌽 玉米' }
 const MOODS = { GREAT: '😄 很棒', OK: '🙂 還不錯', TIRED: '😪 有點累', STRESSED: '😣 壓力大', HUNGRY: '🤤 好餓' }
 export const CHALLENGES = { LOG: ['一起記錄', '有記錄就打勾'], WATER: ['一起喝水', '喝水達標就打勾'], MEALS: ['規律三餐', '三餐都有記就打勾'], BREAKFAST: ['好好早餐', '有記早餐就打勾'], STEPS: ['一起走路', '網頁版讀不到步數'] }
 
-function inboxText(m) {
+function interactionText(m) {
   if (m.type === 'RECOMMEND' && m.food) return `推薦你：${m.food}`
   if (m.type === 'SNACK') return `送你的夥伴一份${SNACKS[m.snack] ? ` ${SNACKS[m.snack]}` : '點心'}`
   return INTERACTIONS[m.type]?.[1] ?? '跟你打了招呼'
 }
+/** 自己送出的互動，在聊天裡用按鈕的名稱。 */
+function sentText(m) {
+  if (m.type === 'RECOMMEND' && m.food) return `推薦食物：${m.food}`
+  if (m.type === 'SNACK' && SNACKS[m.snack]) return `送點心：${SNACKS[m.snack]}`
+  if (m.type === 'THANKS') return '謝謝你！'
+  return INTERACTIONS[m.type]?.[0] ?? '打招呼'
+}
+
+// ---- 夥伴貼圖，存成一行文字，格式和 Android 版的 ChatSticker 一致 ----
+const STICKERS = { WAVE: ['揮手', 'wave_2'], CHEER: ['歡呼', 'cheer'], MEAL: ['吃飯', 'meal_2'], WATER: ['喝水', 'water_2'], WALK: ['散步', 'walk_1'], SLEEP: ['睡覺', 'sleep_2'], FRUIT: ['抱蘋果', 'apple'] }
+function parseSticker(text) {
+  const [, action, mascot] = text.trim().match(/^〔貼圖:([A-Z_]+):([A-Z_]+)〕$/) ?? []
+  return Object.hasOwn(STICKERS, action ?? '') && Object.hasOwn(MASCOTS, mascot) ? { action, mascot, label: `${MASCOTS[mascot]}${STICKERS[action][0]}` } : null
+}
+const messageText = (text) => { const s = parseSticker(text); return s ? `傳了貼圖：${s.label}` : text }
+
 const activeStreak = (f, today) => (f.lastLoggedDay >= today - 2 ? f.streak ?? 0 : 0)
 function summary(f, today) {
   if (f.paused) return '暫停分享中'
@@ -58,8 +75,8 @@ const actionGroups = (day, hour) => [
   ['一起吃', [mealInvite(hour), 'SNACK', 'RECOMMEND']],
   ['一起動', [isWeekend(day) && hour >= 8 && hour <= 17 ? 'WEEKEND_WALK' : 'EVENING_WALK', 'STRETCH', 'CHALLENGE']],
 ]
-/** 好友卡上最多兩個互動，送過的不換成別的。 */
-function cardActions(f, day, hour) {
+/** 現在最適合送的，最多兩個；送過的不換成別的。 */
+function suggestions(f, day, hour) {
   const list = []
   if (!f.paused && f.moodDay === day && ['TIRED', 'STRESSED'].includes(f.mood)) list.push('HUG')
   if (!f.paused && f.lastLoggedDay !== day) list.push('POKE')
@@ -79,23 +96,24 @@ function useSend() {
 }
 const labelOf = (type) => (type === 'CHALLENGE' ? '發起挑戰' : INTERACTIONS[type][0])
 
-// ---- 分頁 ----
-export function Friends({ day, hour }) {
+// ---- 分頁：一個清單，點誰就打開跟誰的對話 ----
+export function Friends({ day }) {
   const { state, failed } = useCloud()
-  const [view, setView] = useState('friends')
+  const signedIn = !!state?.uid
   let body
   if (!cloudReady) body = <div class="card center"><p class="soft-text">好友功能還沒開通。</p></div>
   else if (failed) body = <div class="card center"><p>好友功能沒有載入成功</p><button class="btn soft" onClick={() => location.reload()}>重新整理</button></div>
   else if (!state?.ready) body = <p class="soft-text">載入中…</p>
-  else if (!state.uid) body = <SignIn />
-  else {
-    body = <>
-      <Segments label="檢視" options={[['friends', '好友'], ['challenges', '挑戰']]} value={view} onChange={setView} />
-      {state.error && <p class="warn">{state.error}</p>}
-      {view === 'friends' ? <FriendList {...{ state, day, hour }} /> : <ChallengeList {...{ state, day }} />}
-    </>
-  }
-  return <main class="tab"><header class="tab-head"><h1>好友</h1></header>{body}</main>
+  else if (!signedIn) body = <SignIn />
+  else body = <>{state.error && <p class="warn">{state.error}</p>}<FriendList {...{ state, day }} /></>
+  return (
+    <main class="tab">
+      <header class="tab-head friends-head"><h1>好友</h1>{signedIn && <span>
+        <button class="icon-btn" aria-label="加好友" onClick={() => open('addfriend')}><Icon icon="user_plus" size={24} /></button>
+        <button class="icon-btn" aria-label="我的好友設定" onClick={() => open('account')}><Icon icon="gear_six" size={24} /></button></span>}</header>
+      {body}
+    </main>
+  )
 }
 
 function SignIn() {
@@ -103,7 +121,7 @@ function SignIn() {
   const blocked = isInAppBrowser
   return (
     <>
-      <PetFriend />
+      <div class="card list"><PetRow /></div>
       <div class="card hero-card">
         <h2>找個朋友一起記錄</h2>
         <p>用 Google 登入後會有自己的好友代碼，iPhone 和 Android 都能互加。</p>
@@ -116,60 +134,92 @@ function SignIn() {
   )
 }
 
+const DAY_MS = 86_400_000
+/** 清單右邊的時間：今天寫幾點，之前寫日期。 */
+function shortTime(at) {
+  const d = new Date(at)
+  if (d.toDateString() === new Date().toDateString()) return d.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false })
+  return `${d.getMonth() + 1}/${d.getDate()}`
+}
+const Avatar = ({ mascot, done, size = 52 }) => <span class="avatar"><MascotHead mascot={mascot} size={size} />{done && <i title="今天記錄了" />}</span>
+
 /** 每個人預設都有一位好友：自己的夥伴。 */
-function PetFriend() {
+function PetRow() {
   useStore()
   const pet = get('pet')
-  const day = epochDay()
   const level = petLevel(new Set(get('diary').map((e) => e.day)).size)
-  const done = pet.days.includes(day)
+  return <button class="row person" onClick={() => open('pet')}><Avatar mascot={pet.mascot} /><span class="row-text"><b>{MASCOTS[pet.mascot]}</b><small>{pet.days.includes(epochDay()) ? '今天摸過了，很開心' : '在等你摸摸'}</small></span><small>你的夥伴 Lv.{level.level}</small></button>
+}
+
+/** 和這位好友最近一件事：留言、收到的、送出的，取最新的。 */
+function latest(state, uid) {
+  const m = state.last[uid]
+  const got = state.inbox.find((x) => x.from === uid)
+  const sent = cloud.sentHistory().findLast((x) => x.to === uid)
+  return [
+    m && { at: m.at.getTime(), text: (m.mine ? '你：' : '') + messageText(m.text) },
+    got && { at: got.createdAt?.toMillis?.() ?? 0, text: interactionText(got) },
+    sent && { at: sent.at, text: `你：${sentText(sent)}` },
+  ].filter(Boolean).sort((a, b) => b.at - a.at)[0]
+}
+
+function PersonRow({ f, state, day }) {
+  const news = unreadFrom(state, f.uid)
+  const last = latest(state, f.uid)
+  // 兩天以前的事就不佔位置，改看對方今天的狀態。
+  const recent = last && (news > 0 || last.at > Date.now() - 2 * DAY_MS)
   return (
-    <div class="card friend"><button class="friend-main" onClick={() => open('pet')}><MascotHead mascot={pet.mascot} /><span><b>{MASCOTS[pet.mascot]}</b><small>你的夥伴 · Lv.{level.level} · {petBond(pet.days.length).stage}</small></span></button>
-      <button class="btn small" disabled={done} onClick={() => { petOnce(day); notice(`${MASCOTS[pet.mascot]}：好開心`) }}>{done ? '摸過了' : '摸摸'}</button></div>
+    <button class={news ? 'row person unread' : 'row person'} onClick={() => open('friend', { uid: f.uid })}>
+      <Avatar mascot={cloud.mascotOf(f.mascot)} done={!f.paused && f.lastLoggedDay === day} />
+      <span class="row-text"><b>{f.name}</b><small>{recent ? last.text : summary(f, day)}</small></span>
+      <span class="row-end">{recent && <small>{shortTime(last.at)}</small>}{news > 0 && <em aria-label={`${news} 則新的`}>{news}</em>}</span>
+    </button>
   )
 }
 
-function FriendList({ state, day, hour }) {
+function FriendList({ state, day }) {
   const [busy, run] = useAction(explain)
-  const [sending, send] = useSend()
-  const { account, friends, incoming, outgoing, inbox } = state
-  const recent = inbox.slice(0, 3)
-  // 看過這一頁就算讀過；先記住哪些是新的，畫面上才標得出來。
-  const fresh = useRef(new Set())
-  inbox.forEach((m) => { if (!m.read) fresh.current.add(m.id) })
-  useEffect(() => { if (inbox.some((m) => !m.read)) cloud.markInboxRead().catch(() => {}) }, [inbox])
+  const { friends, incoming, outgoing, inbox } = state
+  // 已經不是好友的人送來的，不會出現在任何對話裡，直接算看過。
+  useEffect(() => {
+    if (!friends.length) return
+    const known = new Set(friends.map((f) => f.uid))
+    cloud.markInboxRead((m) => !known.has(m.from)).catch(() => {})
+  }, [inbox, friends.length])
+  const order = friends.map((f) => [f, unreadFrom(state, f.uid) > 0, latest(state, f.uid)?.at ?? 0])
+    .sort((a, b) => b[1] - a[1] || b[2] - a[2] || a[0].name.localeCompare(b[0].name, 'zh-TW')).map(([f]) => f)
+  const sharing = friends.filter((f) => !f.paused)
+  const logged = sharing.filter((f) => f.lastLoggedDay === day).length
+  const active = state.challenges.filter((c) => day < c.startDay + c.days)
   return (
     <>
       {incoming.map((l) => (
         <div class="card hero-card" key={l.id}><b>{l.name} 想加你好友</b><div class="row2"><button class="btn soft" disabled={busy} onClick={() => run(() => cloud.removeLink(l.id), '已婉拒')}>婉拒</button><button class="btn" disabled={busy} onClick={() => run(() => cloud.accept(l.id), `你和 ${l.name} 是好友了`)}>接受</button></div></div>
       ))}
-      {recent.length > 0 && <>
-        <h2 class="label">收到的互動</h2>
-        <div class="card list">{recent.map((m) => <InboxRow key={m.id} m={m} fresh={fresh.current.has(m.id)} />)}
-          {inbox.length > 3 && <button class="btn soft small" onClick={() => open('inbox')}>看全部 {inbox.length} 則</button>}</div>
-      </>}
-      <h2 class="label">我的好友</h2>
-      <PetFriend />
-      {friends.map((f) => (
-        <div class="card friend-card" key={f.uid}>
-          <button class="friend-main" onClick={() => open('friend', { uid: f.uid })}><MascotHead mascot={cloud.mascotOf(f.mascot)} /><span><b>{f.name}</b><small>{f.paused ? '' : `Lv.${f.petLevel} · `}{summary(f, day)}</small></span><Icon icon="caret_right" size={18} /></button>
-          <div class="row2">{cardActions(f, day, hour).map((t) => { const sent = cloud.sentToday(f.uid, t); return <button key={t} class="btn soft small" disabled={sending || sent} onClick={() => send(f, t)}>{sent ? '已送出' : labelOf(t)}</button> })}</div>
-        </div>
-      ))}
-      <AddFriend account={account} />
-      {outgoing.length > 0 && <><h2 class="label">等對方接受</h2><div class="card list">{outgoing.map((l) => <div class="row static" key={l.id}><span class="row-text"><b>{l.name}</b></span><button class="chip" disabled={busy} onClick={() => run(() => cloud.removeLink(l.id), '已取消邀請')}>取消</button></div>)}</div></>}
-      <button class="btn soft" onClick={() => open('account')}>我的好友帳號設定</button>
+      <div class="card list">
+        {outgoing.map((l) => <div class="row person" key={l.id}><Avatar mascot="KAKA" /><span class="row-text"><b>{l.name}</b><small>邀請送出了，等對方接受</small></span><button class="chip" disabled={busy} onClick={() => run(() => cloud.removeLink(l.id), '已取消邀請')}>取消</button></div>)}
+        {order.map((f) => <PersonRow key={f.uid} {...{ f, state, day }} />)}
+        <PetRow />
+      </div>
+      {sharing.length > 1 && <p class="soft-text sub-line">今天 {logged} / {sharing.length} 位好友記錄了</p>}
+      {friends.length === 0
+        ? <><h2 class="label">找朋友一起</h2><AddFriend account={state.account} /></>
+        : <>
+          <h2 class="label">一起挑戰</h2>
+          <div class="card list">
+            {active.map((c) => <ChallengeRow key={c.id} {...{ c, day }} />)}
+            <Row icon="plus" title="約朋友一起挑戰" text="一起連續記錄、喝水或好好吃三餐" onClick={() => open('challenge')} />
+            {state.challenges.length > active.length && <Row icon="medal" title="結束的挑戰" onClick={() => open('challenges')} />}
+          </div>
+        </>}
     </>
   )
 }
-const InboxRow = ({ m, fresh }) => (
-  <div class="row static"><MascotHead mascot={cloud.mascotOf(m.fromMascot)} size={36} /><span class="row-text"><b>{m.fromName}</b><small>{inboxText(m)}</small></span>{fresh && <span class="new">新</span>}</div>
-)
-export function InboxPage() {
-  const { state } = useCloud()
-  return <Page title="收到的互動"><div class="card list">{state?.inbox.map((m) => <InboxRow key={m.id} m={m} />)}</div></Page>
-}
 
+export function AddFriendPage() {
+  const { state } = useCloud()
+  return <Page title="加好友"><AddFriend account={state?.account} /></Page>
+}
 function AddFriend({ account }) {
   const [text, setText] = useState(flag.get('invite') ?? '')
   const [busy, run] = useAction(explain)
@@ -182,34 +232,119 @@ function AddFriend({ account }) {
   }
   const add = () => run(() => cloud.addFriend(text), (name) => { flag.set('invite', null); setText(''); return `已送出邀請給 ${name}` })
   return (
-    <div class="card">
-      <h3>加好友</h3>
-      <div class="my-code"><span><small>我的代碼</small><b>{code ?? '產生中…'}</b></span><button class="btn small" disabled={!code} onClick={share}>邀請朋友</button></div>
-      <Field label="朋友的代碼" placeholder="輸入或貼上 6 碼代碼" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellcheck={false} value={text} onInput={setText} />
-      <button class="btn" disabled={busy || !text.trim()} onClick={add}>送出邀請</button>
+    <>
+      <div class="card"><h3>把我的代碼給朋友</h3><b class="big-code">{code ? `${code.slice(0, 3)} ${code.slice(3)}` : '產生中…'}</b><button class="btn" disabled={!code} onClick={share}>傳給朋友</button></div>
+      <div class="card">
+        <h3>朋友給我代碼</h3>
+        <Field label="輸入代碼，或貼上朋友傳來的整段訊息" placeholder="6 碼代碼" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellcheck={false} value={text} onInput={setText} />
+        <button class={text.trim() ? 'btn' : 'btn soft'} disabled={busy || !text.trim()} onClick={add}>送出邀請</button>
+      </div>
+    </>
+  )
+}
+
+// ---- 和一位好友的對話：留言和互動照時間排在一起 ----
+export function FriendPage({ uid }) {
+  const { state } = useCloud()
+  const [busy, send] = useSend()
+  const [messages, setMessages] = useState(null)
+  const [error, setError] = useState(null)
+  const day = epochDay()
+  const f = state?.friends.find((x) => x.uid === uid)
+  const signedIn = !!state?.uid
+  const end = useRef()
+  useEffect(() => { if (signedIn) return cloud.watchMessages(uid, setMessages, setError) }, [uid, signedIn])
+  // 打開對話就算看過。
+  useEffect(() => { if (signedIn) { cloud.markInboxRead((m) => m.from === uid).catch(() => {}); cloud.markChatRead(uid) } }, [uid, signedIn, state?.inbox, state?.last[uid]?.id])
+  const got = (state?.inbox ?? []).filter((m) => m.from === uid).map((m) => ({ key: `i${m.id}`, at: m.createdAt?.toDate?.() ?? new Date(), got: m }))
+  const sent = signedIn ? cloud.sentHistory().filter((m) => m.to === uid).map((m) => ({ key: `s${m.at}`, at: new Date(m.at), sent: m })) : []
+  const items = [...(messages ?? []).map((m) => ({ key: m.id, at: m.at, message: m })), ...got, ...sent].sort((a, b) => a.at - b.at)
+  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [items.length])
+  if (!f) return <Page title="好友"><p class="soft-text">{state?.ready ? '你們現在不是好友。' : '載入中…'}</p></Page>
+  const mascot = cloud.mascotOf(f.mascot)
+  return (
+    <Page title={f.name}
+      head={<div class="talk-head"><Avatar mascot={mascot} size={44} done={!f.paused && f.lastLoggedDay === day} /><span><h1>{f.name}</h1><small>{summary(f, day)}</small></span></div>}
+      end={<button class="icon-btn" aria-label={`${f.name} 的資料與設定`} onClick={() => open('frienddetail', { uid })}><Icon icon="dots_three" size={26} /></button>}
+      footer={<Composer {...{ f, busy, send, onError: setError }} />}>
+      {error && <p class="warn">{error}</p>}
+      {messages && !items.length && <div class="talk-empty"><MascotHead mascot={mascot} size={120} /><p class="soft-text">還沒說過話，先打個招呼吧</p></div>}
+      <div class="chat">{items.map((x, i) => (
+        <div key={x.key} class="chat-item">
+          {(i === 0 || items[i - 1].at.toDateString() !== x.at.toDateString()) && <p class="chat-day">{dayLabel(x.at)}</p>}
+          <Bubble {...{ x, f, busy, send }} />
+        </div>
+      ))}<span ref={end} /></div>
+    </Page>
+  )
+}
+function dayLabel(d) {
+  const ago = epochDay(new Date()) - epochDay(d)
+  return ago === 0 ? '今天' : ago === 1 ? '昨天' : `${d.getMonth() + 1}月${d.getDate()}日`
+}
+const clockTime = (d) => d.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false })
+
+function Bubble({ x, f, busy, send }) {
+  const [working, run] = useAction(explain)
+  const { message, got, sent } = x
+  const mine = !!sent || !!message?.mine
+  const sticker = message && parseSticker(message.text)
+  // 今天收到、還沒回過的，可以直接回。
+  const reply = got && (MIRROR[got.type] ? got.type : 'THANKS')
+  const canReply = got && got.type !== 'THANKS' && x.at.toDateString() === new Date().toDateString() && !cloud.sentToday(f.uid, reply)
+  return (
+    <div class={mine ? 'msg mine' : 'msg'}>
+      {sticker ? <img class="sticker" src={poseUrl(sticker.mascot, STICKERS[sticker.action][1])} width="112" height="112" alt={`貼圖：${sticker.label}`} />
+        : <p class={message ? undefined : 'act'}>{!message && <MascotHead mascot={mine ? get('pet').mascot : cloud.mascotOf(f.mascot)} size={34} />}<span>{message ? message.text : got ? interactionText(got) : sentText(sent)}</span></p>}
+      {canReply && <button class="chip reply" disabled={busy} onClick={() => send(f, reply)}>{MIRROR[got.type] ?? '謝謝你'}</button>}
+      <small>{clockTime(x.at)}{message?.mine && <button disabled={working} onClick={() => run(() => cloud.deleteMessage(f.uid, message.id), '已收回')}>收回</button>}</small>
     </div>
   )
 }
 
-export function FriendPage({ uid }) {
-  const { state } = useCloud()
-  const [busy, send] = useSend()
-  const [, run] = useAction(explain)
+/** 下面的輸入列：平常只有打字和一兩個建議，笑臉打開才是全部互動和貼圖。 */
+function Composer({ f, busy, send, onError }) {
+  const [text, setText] = useState('')
+  const [panel, setPanel] = useState(null)
+  const [sending, run] = useAction(explain)
   const day = epochDay()
   const hour = routineHour()
+  const say = (t) => run(() => cloud.sendMessage(f.uid, t)).then((ok) => { if (ok) { onError(null); if (t === text) setText('') } })
+  const groups = [...actionGroups(day, hour), ['貼圖', null]]
+  const types = groups.find(([name]) => name === panel)?.[1]
+  const hints = suggestions(f, day, hour).filter((t) => !cloud.sentToday(f.uid, t))
+  const pet = get('pet').mascot
+  return (
+    <>
+      {panel ? <div class="talk-panel">
+        <Segments label="種類" options={groups.map(([name]) => [name, name])} value={panel} onChange={setPanel} />
+        {types ? <Grid label={panel} selected={() => false} onPick={(t) => { send(f, t); if (t !== 'CHALLENGE') setPanel(null) }} options={types.map((t) => { const done = t !== 'CHALLENGE' && cloud.sentToday(f.uid, t); return [t, done ? '今天送過了' : labelOf(t), busy || done] })} />
+          : <div class="stickers">{Object.entries(STICKERS).map(([k, [name, pose]]) => <button key={k} disabled={sending} aria-label={`傳貼圖：${name}`} onClick={() => { say(`〔貼圖:${k}:${pet}〕`); setPanel(null) }}><img src={poseUrl(pet, pose)} width="64" height="64" alt="" /></button>)}</div>}
+      </div>
+        : !text && hints.length > 0 && <div class="row2">{hints.map((t) => <button class="chip" key={t} disabled={busy} onClick={() => send(f, t)}>{labelOf(t)}</button>)}</div>}
+      <form class="chat-box" onSubmit={(e) => { e.preventDefault(); if (text.trim()) say(text) }}>
+        <button type="button" class="icon-btn" aria-label={panel ? '收起互動和貼圖' : '互動和貼圖'} aria-expanded={!!panel} onClick={() => setPanel(panel ? null : groups[0][0])}><Icon icon={panel ? 'caret_down' : 'smiley'} size={26} /></button>
+        <input aria-label="訊息" placeholder="說點什麼" maxLength={200} value={text} onFocus={() => setPanel(null)} onInput={(e) => setText(e.currentTarget.value)} />
+        <button class="send" aria-label="送出" disabled={sending || !text.trim()}><Icon icon="paper_plane_right" size={22} /></button>
+      </form>
+    </>
+  )
+}
+
+/** 對方的資料和不常用的設定。 */
+export function FriendDetailPage({ uid }) {
+  const { state } = useCloud()
+  const [, run] = useAction(explain)
+  const day = epochDay()
   const f = state?.friends.find((x) => x.uid === uid)
   if (!f) return <Page title="好友"><p class="soft-text">{state?.ready ? '你們現在不是好友。' : '載入中…'}</p></Page>
+  const mascot = cloud.mascotOf(f.mascot)
   const tile = (label, value) => <span><small>{label}</small><b>{value}</b></span>
   return (
     <Page title={f.name}>
-      <div class="card hero-card friend-top"><MascotHead mascot={cloud.mascotOf(f.mascot)} size={96} /><span><b>{MASCOTS[cloud.mascotOf(f.mascot)]}{f.paused ? '' : ` Lv.${f.petLevel}`}</b><small>{summary(f, day)}</small></span></div>
+      <div class="card hero-card friend-top"><MascotHead mascot={mascot} size={96} /><span><b>{MASCOTS[mascot]}{f.paused ? '' : ` Lv.${f.petLevel}`}</b><small>{summary(f, day)}</small></span></div>
       {!f.paused && <div class="card three">{tile('今天', f.lastLoggedDay === day ? '記錄了' : '還沒記')}{tile('連續', `${activeStreak(f, day)} 天`)}{tile('喝水', f.waterDoneDay === day ? '達標' : '還沒')}</div>}
-      <button class="btn" onClick={() => open('chat', { uid, name: f.name })}>聊天</button>
-      {actionGroups(day, hour).map(([title, types]) => (
-        <section key={title}><h2 class="label">{title}</h2>
-          <Grid label={title} selected={() => false} onPick={(t) => send(f, t)} options={types.map((t) => { const sent = t !== 'CHALLENGE' && cloud.sentToday(uid, t); return [t, sent ? '已送出' : labelOf(t), busy || sent] })} /></section>
-      ))}
-      <button class="btn soft danger-text" onClick={() => open('confirm', { title: `和 ${f.name} 解除好友？`, text: '你們會看不到對方的狀態，聊天內容會永久刪除，你們互相發起的挑戰也會分開。之後可以用代碼重新加。', action: '解除好友', onConfirm: () => run(() => cloud.unfriend(uid), '已解除好友').then((ok) => ok && close()) })}>解除好友</button>
+      <button class="btn soft danger-text" onClick={() => open('confirm', { title: `和 ${f.name} 解除好友？`, text: '你們會看不到對方的狀態，聊天內容會永久刪除，你們互相發起的挑戰也會分開。之後可以用代碼重新加。', action: '解除好友', onConfirm: () => run(() => cloud.unfriend(uid), '已解除好友').then((ok) => ok && close(true)) })}>解除好友</button>
     </Page>
   )
 }
@@ -229,49 +364,29 @@ export function RecommendSheet({ friend }) {
   )
 }
 
-const QUICK = ['加油！', '今天吃什麼？', '我記錄了 ✓', '一起去走走？', '記得喝水', '晚安～']
-export function ChatPage({ uid, name }) {
-  const { state } = useCloud()
-  const [messages, setMessages] = useState(null)
-  const [error, setError] = useState(null)
-  const [text, setText] = useState('')
-  const [busy, run] = useAction(explain)
-  const end = useRef()
-  const signedIn = !!state?.uid
-  useEffect(() => { if (signedIn) return cloud.watchMessages(uid, setMessages, setError) }, [uid, signedIn])
-  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [messages?.length])
-  const send = (t) => run(() => cloud.sendMessage(uid, t)).then((ok) => ok && t === text && setText(''))
-  const time = (d) => d.toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
-  return (
-    <Page title={name} footer={<form class="chat-box" onSubmit={(e) => { e.preventDefault(); if (text.trim()) send(text) }}><input aria-label="訊息" placeholder="說點什麼" maxLength={200} value={text} onInput={(e) => setText(e.currentTarget.value)} /><button class="btn small" disabled={busy || !text.trim()}>送出</button></form>}>
-      {error && <p class="warn">{error}</p>}
-      {messages?.length === 0 && <p class="soft-text center">還沒有訊息，打個招呼吧。</p>}
-      <div class="chat">{messages?.map((m) => (
-        <div key={m.id} class={m.mine ? 'msg mine' : 'msg'}><p>{m.text}</p><small>{time(m.at)}{m.mine && <button onClick={() => run(() => cloud.deleteMessage(uid, m.id), '已收回')}>收回</button>}</small></div>
-      ))}<span ref={end} /></div>
-      <div class="quick">{QUICK.map((q) => <button class="chip" key={q} disabled={busy} onClick={() => send(q)}>{q}</button>)}</div>
-    </Page>
-  )
-}
-
 // ---- 挑戰 ----
-function ChallengeList({ state, day }) {
-  const active = state.challenges.filter((c) => day < c.startDay + c.days)
-  const ended = state.challenges.filter((c) => day >= c.startDay + c.days).slice(0, 5)
+const doneDays = (c, u) => new Set((c.progress?.[u] ?? []).filter((d) => d >= c.startDay && d < c.startDay + c.days))
+/** 清單上的一列；點開才看每個人的進度。 */
+function ChallengeRow({ c, day }) {
+  const today = c.memberUids.filter((u) => doneDays(c, u).has(day)).length
+  return <Row icon="trophy" title={CHALLENGES[c.type]?.[0] ?? '挑戰'} text={`第 ${Math.max(1, day - c.startDay + 1)} 天，共 ${c.days} 天 · 今天 ${today} / ${c.memberUids.length} 人完成`} onClick={() => open('challenges', { id: c.id })} />
+}
+/** 一個挑戰的進度；沒指定就列出已經結束的。 */
+export function ChallengesPage({ id }) {
+  const { state } = useCloud()
+  const day = epochDay()
+  const list = (state?.challenges ?? []).filter((c) => (id ? c.id === id : day >= c.startDay + c.days)).slice(0, 10)
   return (
-    <>
-      <button class="btn" onClick={() => open('challenge')}>發起挑戰</button>
-      {!state.challenges.length && <div class="card center"><p class="soft-text">挑戰是一起完成，不排名。記錄或喝水達標後會自動打勾。</p></div>}
-      {active.map((c) => <Challenge key={c.id} {...{ c, day, uid: state.uid }} />)}
-      {ended.length > 0 && <h2 class="label">已結束</h2>}
-      {ended.map((c) => <Challenge key={c.id} {...{ c, day, uid: state.uid }} />)}
-    </>
+    <Page title={id ? CHALLENGES[list[0]?.type]?.[0] ?? '挑戰' : '結束的挑戰'}>
+      {list.map((c) => <Challenge key={c.id} {...{ c, day, uid: state.uid }} />)}
+      {!list.length && <p class="soft-text">{state?.ready ? '這個挑戰已經不在了。' : '載入中…'}</p>}
+    </Page>
   )
 }
 function Challenge({ c, day, uid }) {
   const [busy, run] = useAction(explain)
   const over = day >= c.startDay + c.days
-  const done = (u) => new Set((c.progress?.[u] ?? []).filter((d) => d >= c.startDay && d < c.startDay + c.days))
+  const done = (u) => doneDays(c, u)
   const total = c.memberUids.reduce((s, u) => s + done(u).size, 0) / (c.memberUids.length * c.days)
   return (
     <div class="card">
@@ -311,7 +426,7 @@ export function AccountPage() {
   const account = state?.account
   const [name, setName] = useState(null)
   const [busy, run] = useAction(explain)
-  if (!account) return <Page title="好友帳號設定"><p class="soft-text">{state?.ready ? '還沒登入。' : '載入中…'}</p></Page>
+  if (!account) return <Page title="我的好友設定"><p class="soft-text">{state?.ready ? '還沒登入。' : '載入中…'}</p></Page>
   const value = name ?? account.name
   const remove = () => {
     if (cloud.justConfirmed()) return run(() => cloud.deleteCloudData(), '已刪除好友帳號').then((ok) => ok && close())
@@ -319,7 +434,7 @@ export function AccountPage() {
     return startSignIn().catch(() => notice('沒有打開登入頁，請再按一次'))
   }
   return (
-    <Page title="好友帳號設定">
+    <Page title="我的好友設定">
       {cloud.appOwnsStatus(account) && <p class="card soft-text">這個帳號也在用 Android App，好友看到的進度以 App 的紀錄為準，網頁版不會蓋掉它。</p>}
       <div class="card"><Field label="好友看到的名字" maxLength={20} value={value} onInput={setName} /><button class="btn" disabled={busy || !value.trim() || value.trim() === account.name} onClick={() => run(() => cloud.rename(value), '名字改好了').then((ok) => ok && setName(null))}>儲存</button></div>
       <div class="card"><Toggle title="暫停分享" text="好友只看得到你的名字和夥伴，挑戰也不會打勾" checked={!!account.paused} onChange={(v) => run(() => cloud.setPaused(v), v ? '已暫停分享' : '已恢復分享')} /></div>

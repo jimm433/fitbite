@@ -2,7 +2,7 @@ import { render } from 'preact'
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks'
 import { defaultMeal, epochDay, routineHour } from './domain.js'
 import { BudgetSheet, Diary } from './diary.jsx'
-import { AccountPage, ChallengeSheet, ChatPage, cloudReady, FriendPage, Friends, InboxPage, loadCloud, RecommendSheet, SnackSheet, unreadCount } from './friends.jsx'
+import { AccountPage, AddFriendPage, ChallengeSheet, ChallengesPage, cloudReady, FriendDetailPage, FriendPage, Friends, loadCloud, RecommendSheet, SnackSheet, unreadCount } from './friends.jsx'
 import { InstallPage } from './install.jsx'
 import { LockScreen, LockSheet, useLock } from './lock.jsx'
 import { PhotoSheet, PhotosPage } from './photos.jsx'
@@ -22,7 +22,7 @@ const VIEWS = {
   scan: ScanPage, routine: RoutinePage, lock: LockSheet,
   photos: PhotosPage, photo: PhotoSheet, pdf: PdfSheet, budget: BudgetSheet, badges: BadgesPage, planner: PlannerPage, slot: SlotSheet, recipe: RecipeSheet, expiry: ExpirySheet, drink: DrinkSheet, eatout: EatOutSheet, templates: TemplatesSheet, saveTemplate: SaveTemplateSheet,
   goal: GoalPage, diet: DietPage, weight: WeightPage, pet: PetPage, wardrobe: WardrobeSheet, settings: SettingsPage, install: InstallPage,
-  friend: FriendPage, chat: ChatPage, snack: SnackSheet, recommend: RecommendSheet, challenge: ChallengeSheet, account: AccountPage, inbox: InboxPage,
+  friend: FriendPage, frienddetail: FriendDetailPage, addfriend: AddFriendPage, challenges: ChallengesPage, snack: SnackSheet, recommend: RecommendSheet, challenge: ChallengeSheet, account: AccountPage,
   confirm: ConfirmSheet,
 }
 const TABS = [['today', '今天', 'house'], ['diary', '日記', 'notebook'], null, ['friends', '好友', 'users'], ['me', '我的', 'user']]
@@ -77,7 +77,7 @@ function App() {
       <div inert={stack.length > 0}>
         <Tab {...now} />
         <nav class="tabs" aria-label="主選單">{TABS.map((t) => (t
-          ? <button key={t[0]} aria-current={tab === t[0] ? 'page' : undefined} onClick={() => goTab(t[0])}><Icon icon={tab === t[0] ? `${t[2]}_fill` : t[2]} /><span>{t[1]}</span>{t[0] === 'friends' && unread > 0 && <em aria-label={`${unread} 則新的`}>{unread}</em>}</button>
+          ? <button key={t[0]} aria-current={tab === t[0] ? 'page' : undefined} onClick={() => goTab(t[0])}><Icon icon={tab === t[0] ? `${t[2]}_fill` : t[2]} /><span>{t[1]}</span>{t[0] === 'friends' && unread > 0 && <em aria-label={`${unread} 個新的`}>{unread}</em>}</button>
           : <button key="add" class="record" aria-label="記一筆" onClick={() => open('record', { meal: defaultMeal(now.hour), day: now.day })}><Icon icon="plus" size={24} /></button>))}</nav>
       </div>
       {stack.map(({ name, props }, i) => { const View = VIEWS[name]; return <div key={`${i}${name}`} inert={i < stack.length - 1}><View {...props} /></div> })}

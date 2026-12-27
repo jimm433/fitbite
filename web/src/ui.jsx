@@ -83,12 +83,12 @@ export function useAction(explain = (e) => e.message || '沒有成功，等一�
 }
 
 // ---- 共用元件 ----
-export function Page({ title, children, footer }) {
+export function Page({ title, children, footer, head, end }) {
   const ref = useRef()
   useEffect(() => { ref.current.focus() }, [])
   return (
     <section class="page" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>
-      <header class="page-head"><button class="icon-btn" aria-label="返回" onClick={() => close()}><Icon icon="arrow_left" /></button><h1>{title}</h1></header>
+      <header class="page-head"><button class="icon-btn" aria-label="返回" onClick={() => close()}><Icon icon="arrow_left" /></button>{head ?? <h1>{title}</h1>}{end}</header>
       <div class="page-body">{children}</div>
       {footer && <footer class="page-foot">{footer}</footer>}
     </section>
