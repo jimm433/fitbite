@@ -1,6 +1,7 @@
 // 記一筆：搜尋、最近吃過、只記熱量、自訂食物，以及改份量。
 import { useState } from 'preact/hooks'
-import { amountText, brandOf, byPortion, MEALS, conflicts, defaultGrams, defaultMeal, entryFor, epochDay, newId, portionOptions, portionText, quickEntry, rescale, searchFoods, similarFoods } from './domain.js'
+import { barcodeId } from './barcode.js'
+import { amountText, brandOf, byPortion, MEALS, conflicts, defaultGrams, defaultMeal, entryFor, epochDay, newId, portionOptions, portionText, quickEntry, rescale, routineHour, searchFoods, similarFoods } from './domain.js'
 import { eatenIds, useFoods } from './foods.js'
 import { get, set, useStore } from './store.js'
 import { close, Field, fmt, Icon, notice, number, open, Page, Segments, Sheet, swap } from './ui.jsx'
@@ -26,7 +27,7 @@ export const Warning = ({ food }) => {
 
 export function RecordPage({ meal: firstMeal, day = epochDay() }) {
   const { foods, ready, failed, retry } = useFoods()
-  const [meal, setMeal] = useState(firstMeal ?? defaultMeal(new Date().getHours()))
+  const [meal, setMeal] = useState(firstMeal ?? defaultMeal(routineHour()))
   const [query, setQuery] = useState('')
   const eaten = eatenIds()
   const typed = query.trim()
@@ -41,7 +42,7 @@ export function RecordPage({ meal: firstMeal, day = epochDay() }) {
   return (
     <Page title="記一筆">
       <MealPicker value={meal} onChange={setMeal} />
-      <div class="search"><Icon icon="magnifying_glass" /><input type="search" enterkeyhint="search" placeholder="搜尋食物，例如 雞腿便當" aria-label="搜尋食物" value={query} onInput={(e) => setQuery(e.currentTarget.value)} /></div>
+      <div class="search"><Icon icon="magnifying_glass" /><input type="search" enterkeyhint="search" placeholder="搜尋食物，例如 雞腿便當" aria-label="搜尋食物" value={query} onInput={(e) => setQuery(e.currentTarget.value)} /><button class="icon-btn" aria-label="掃條碼" onClick={() => open('scan', { meal, day })}><Icon icon="barcode" /></button></div>
       {failed && <div class="card center"><p>食物資料沒有載入成功</p><button class="btn soft" onClick={retry}>再試一次</button></div>}
       {typed ? (
         <div class="card list">
@@ -91,6 +92,7 @@ export function PortionSheet({ food, meal: firstMeal, day, grams: firstGrams }) 
       <MealPicker value={meal} onChange={setMeal} />
       <Nutrition entry={preview} />
       <Price value={price} onInput={setPrice} />
+      {food.category === '包裝食品' && <p class="soft-text small">資料來源：Open Food Facts，請對照包裝。</p>}
       {brandOf(food) && <p class="soft-text small">{brandOf(food).note}</p>}
     </Sheet>
   )
@@ -118,9 +120,9 @@ export function QuickSheet({ meal: firstMeal, day, name: firstName }) {
 
 const EXTRA = ['protein', 'carb', 'fat', 'sugar', 'sodium']
 /** 新增或修改自訂食物。填的是一份的量，存的時候換算成每 100 g。 */
-export function FoodSheet({ meal, day, name: firstName = '', food }) {
-  const per = (k) => (food?.[k] == null ? '' : String(Math.round(food[k] * (food.serving / 100) * 10) / 10))
-  const [form, setForm] = useState({ name: food?.name ?? firstName, grams: String(food?.serving ?? ''), kcal: per('kcal'), protein: per('protein'), carb: per('carb'), fat: per('fat'), sugar: per('sugar'), sodium: per('sodium') })
+export function FoodSheet({ meal, day, name: firstName = '', food, code }) {
+  const per = (k) => (food?.[k] == null ? '' : String(Math.round(food[k] * ((food.serving ?? 100) / 100) * 10) / 10))
+  const [form, setForm] = useState({ name: food?.name ?? firstName, grams: String(food ? food.serving ?? 100 : ''), kcal: per('kcal'), protein: per('protein'), carb: per('carb'), fat: per('fat'), sugar: per('sugar'), sodium: per('sodium') })
   const field = (k) => ({ value: form[k], onInput: (v) => setForm({ ...form, [k]: v }) })
   const grams = number(form.grams, 1, 5000)
   const kcal = number(form.kcal, 0, 5000)
@@ -128,7 +130,7 @@ export function FoodSheet({ meal, day, name: firstName = '', food }) {
   const badMacro = EXTRA.some((k) => form[k].trim() && macro(k) == null)
   const save = () => {
     const f = 100 / grams
-    const saved = { id: food?.id ?? `U${newId()}`, name: form.name.trim(), alias: '', category: '', source: 'USER', serving: grams, unit: '份', kcal: kcal * f }
+    const saved = { id: food?.id ?? (code ? barcodeId(code) : `U${newId()}`), name: form.name.trim(), alias: '', category: '', source: 'USER', serving: grams, unit: '份', kcal: kcal * f }
     for (const k of EXTRA) saved[k] = macro(k) == null ? null : macro(k) * f
     try { set('foods', (list) => [saved, ...list.filter((x) => x.id !== saved.id)]) } catch { notice('手機空間不夠，沒有存進去'); return }
     if (food) { close(); notice('改好了') } else swap('portion', { food: saved, meal, day })

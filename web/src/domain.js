@@ -7,10 +7,18 @@ const mod = (a, n) => ((a % n) + n) % n
 
 // ---- 日子 ----
 const DAY = 86_400_000
-/** 本地日期換算成 epoch day，和 Java 的 LocalDate.toEpochDay() 相同。 */
-export const epochDay = (d = new Date()) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY
+/** 作息設定，由 store.js 載入：一天從幾點開始，以及旅行的日子 [[第一天, 最後一天]]。 */
+export const clock = { startHour: 0, trips: [] }
+/** 本地日期換算成 epoch day，和 Java 的 LocalDate.toEpochDay() 相同。不給日期就是今天，換日時間照作息設定。 */
+export const epochDay = (d = new Date(Date.now() - clock.startHour * 3_600_000)) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY
 export const dayToDate = (day) => { const u = new Date(day * DAY); return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate()) }
 export const isWeekend = (day) => [0, 6].includes(new Date(day * DAY).getUTCDay())
+/** 現在是一般作息的幾點。夜班（中午以後才開始一天）把起床當作早上 6 點，其他照原本的時間。 */
+export const routineHour = (hour = new Date().getHours()) => (clock.startHour < 12 ? hour : mod(hour - clock.startHour + 6, 24))
+export const currentTrip = (day = epochDay()) => clock.trips.find(([from, to]) => day >= from && day <= to)
+/** 今天以前的旅行留著，連續天數才接得起來；還沒結束的算到昨天。 */
+export const endTrip = (trips, today) => trips.map(([from, to]) => [from, Math.min(to, today - 1)]).filter(([from, to]) => to >= from)
+export const startTrip = (trips, today, days) => [...endTrip(trips, today), [today, today + days - 1]]
 
 // ---- 餐別 ----
 export const MEALS = { BREAKFAST: '早餐', LUNCH: '午餐', DINNER: '晚餐', SNACK: '點心', LATE_NIGHT: '宵夜' }
@@ -34,7 +42,8 @@ export const GOALS = { LOSE: '減重', MAINTAIN: '維持', GAIN: '增重' }
 
 /** 未滿 18 歲、懷孕或哺乳中：不提供減重或增重目標。 */
 export const isRestricted = (p, year = new Date().getFullYear()) => !!p.restricted || year - p.birthYear < 18
-export const effectiveGoal = (p, year) => (isRestricted(p, year) ? 'MAINTAIN' : p.goal)
+/** 旅行時先維持體重。 */
+export const effectiveGoal = (p, year) => (isRestricted(p, year) || currentTrip() ? 'MAINTAIN' : p.goal)
 
 export function bmr(p, year = new Date().getFullYear()) {
   const base = 10 * p.weightKg + 6.25 * p.heightCm - 5 * Math.max(0, year - p.birthYear)
@@ -52,7 +61,7 @@ export function dailyTarget(p, year = new Date().getFullYear()) {
   const maxDeficit = (p.weightKg * 0.01 * 7700) / 7
   const planned = goal === 'LOSE' ? burn - Math.min(500, maxDeficit) : goal === 'GAIN' ? burn + 300 : burn
   // 每週微調後仍不能超過減重速度上限。
-  const kcal = Math.max(round(Math.max(planned + (isRestricted(p, year) ? 0 : p.kcalOffset ?? 0), burn - maxDeficit)), minimumKcal(p.sex))
+  const kcal = Math.max(round(Math.max(planned + (isRestricted(p, year) || currentTrip() ? 0 : p.kcalOffset ?? 0), burn - maxDeficit)), minimumKcal(p.sex))
   const protein = round(p.weightKg * (goal === 'MAINTAIN' ? 1.2 : 1.6))
   const fat = round((kcal * 0.25) / 9)
   return { kcal, protein, fat, carb: Math.max(0, round((kcal - protein * 4 - fat * 9) / 4)) }
@@ -93,13 +102,14 @@ export function micros(entries) {
 let counter = 0
 export const newId = () => `${Date.now().toString(36)}${(counter++ % 1296).toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
-/** 連續記錄天數；今天還沒記不算中斷，每 7 天可以有一天休息日。 */
-export function streak(days, today) {
+/** 連續記錄天數；今天還沒記不算中斷，每 7 天可以有一天休息日。旅行的日子沒記也不中斷，但不算天數。 */
+export function streak(days, today, trips = clock.trips) {
   let day = days.has(today) ? today : today - 1
   let count = 0
   let lastRest = null
   for (;;) {
     if (days.has(day)) count++
+    else if (trips.some(([from, to]) => day >= from && day <= to)) { /* 旅行中，跳過 */ }
     else if (days.has(day - 1) && (lastRest === null || lastRest - day >= 7)) lastRest = day
     else return count
     day--

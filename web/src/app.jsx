@@ -1,11 +1,14 @@
 import { render } from 'preact'
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks'
-import { defaultMeal, epochDay } from './domain.js'
+import { defaultMeal, epochDay, routineHour } from './domain.js'
 import { BudgetSheet, Diary } from './diary.jsx'
 import { AccountPage, ChallengeSheet, ChatPage, cloudReady, FriendPage, Friends, InboxPage, loadCloud, RecommendSheet, SnackSheet, unreadCount } from './friends.jsx'
 import { InstallPage } from './install.jsx'
+import { LockScreen, LockSheet, useLock } from './lock.jsx'
 import { PhotoSheet, PhotosPage } from './photos.jsx'
 import { BadgesPage, PdfSheet, DietPage, GoalPage, Me, Onboarding, PetPage, SettingsPage, WardrobeSheet, WeightPage } from './me.jsx'
+import { RoutinePage } from './routine.jsx'
+import { ScanPage } from './scan.jsx'
 import { EntrySheet, FoodSheet, MyFoodsPage, PortionSheet, QuickSheet, RecordPage } from './record.jsx'
 import { takeSignInResult } from './signin.js'
 import { flag, get, subscribe, useStore } from './store.js'
@@ -16,6 +19,7 @@ import { ConfirmSheet, goTab, Icon, notice, NoticeHost, open, THEMES, useNav, us
 
 const VIEWS = {
   record: RecordPage, portion: PortionSheet, quick: QuickSheet, food: FoodSheet, entry: EntrySheet, myfoods: MyFoodsPage,
+  scan: ScanPage, routine: RoutinePage, lock: LockSheet,
   photos: PhotosPage, photo: PhotoSheet, pdf: PdfSheet, budget: BudgetSheet, badges: BadgesPage, planner: PlannerPage, slot: SlotSheet, recipe: RecipeSheet, expiry: ExpirySheet, drink: DrinkSheet, eatout: EatOutSheet, templates: TemplatesSheet, saveTemplate: SaveTemplateSheet,
   goal: GoalPage, diet: DietPage, weight: WeightPage, pet: PetPage, wardrobe: WardrobeSheet, settings: SettingsPage, install: InstallPage,
   friend: FriendPage, chat: ChatPage, snack: SnackSheet, recommend: RecommendSheet, challenge: ChallengeSheet, account: AccountPage, inbox: InboxPage,
@@ -25,13 +29,14 @@ const TABS = [['today', '今天', 'house'], ['diary', '日記', 'notebook'], nul
 
 /** 現在的日子和鐘點；跨日或從背景回來時更新。 */
 function useNow() {
-  const read = () => ({ day: epochDay(), hour: new Date().getHours() })
+  const read = () => ({ day: epochDay(), hour: routineHour() })
   const [now, setNow] = useState(read)
   useEffect(() => {
     const check = () => setNow((old) => { const n = read(); return n.day === old.day && n.hour === old.hour ? old : n })
     const t = setInterval(check, 30_000)
     document.addEventListener('visibilitychange', check)
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', check) }
+    const stop = subscribe(check) // 改了作息設定
+    return () => { stop(); clearInterval(t); document.removeEventListener('visibilitychange', check) }
   }, [])
   return now
 }
@@ -54,6 +59,7 @@ function App() {
   const { tab, stack } = useNav()
   const now = useNow()
   const unread = useUnread()
+  const [locked, covered, unlock] = useLock()
   const { style, theme, dark, layout } = useTheme()
   const sky = tab === 'today' && !stack.length && layout === 'ONSEN' && get('profile')
   useLayoutEffect(() => {
@@ -63,6 +69,7 @@ function App() {
     document.querySelectorAll('meta[name=theme-color]').forEach((m) => { m.content = color })
   }, [style, theme, dark, sky])
   useEffect(() => { document.body.classList.toggle('locked', stack.length > 0) }, [stack.length])
+  if (locked) return <LockScreen onUnlock={unlock} />
   if (!get('profile')) return <><Onboarding /><NoticeHost /></>
   const Tab = { today: Today, diary: Diary, friends: Friends, me: Me }[tab]
   return (
@@ -75,6 +82,7 @@ function App() {
       </div>
       {stack.map(({ name, props }, i) => { const View = VIEWS[name]; return <div key={`${i}${name}`} inert={i < stack.length - 1}><View {...props} /></div> })}
       <NoticeHost />
+      {covered && <div class="cover" />}
     </>
   )
 }
