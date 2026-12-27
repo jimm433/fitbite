@@ -28,6 +28,9 @@ val Huninn = FontFamily(
     Font(R.font.huninn_regular, FontWeight.SemiBold),
 )
 
+/** 對戰畫面的像素字，只收對戰會用到的字（tools/font/gen_pixel_font.py），其他字由系統字型補上。字級用 12 的倍數最清楚。 */
+val FusionPixel = FontFamily(Font(R.font.fusion_pixel))
+
 private fun style(weight: FontWeight, size: Int, line: Int, spacing: Double = 0.0) = TextStyle(
     fontFamily = NotoSansTc,
     fontWeight = weight,

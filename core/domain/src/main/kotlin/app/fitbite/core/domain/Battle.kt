@@ -25,11 +25,11 @@ object Battle {
     }
 
     /** 輔助技能。 */
-    enum class Trait(val cost: Int, val text: String) {
-        GUARD(1, "下一次受到的傷害少 65%"),
-        HEAL(2, "回復 28% 體力"),
-        FOCUS(1, "3 回合內攻擊多 40%"),
-        NUMB(1, "小小打一下，對手 2 回合內攻擊少 35%"),
+    enum class Trait(val cost: Int, val short: String, val text: String) {
+        GUARD(1, "擋住傷害", "下一次受到的傷害少 65%"),
+        HEAL(2, "回復體力", "回復 28% 體力"),
+        FOCUS(1, "攻擊提升", "3 回合內攻擊多 40%"),
+        NUMB(1, "對手變弱", "小小打一下，對手 2 回合內攻擊少 35%"),
     }
 
     /** [moves] 依序是普通、屬性、輔助、絕招。 */

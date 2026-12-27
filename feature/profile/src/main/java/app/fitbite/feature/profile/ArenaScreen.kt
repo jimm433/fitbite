@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.provider.Settings
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -12,12 +11,13 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -28,14 +28,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -52,20 +51,20 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -74,11 +73,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
@@ -88,21 +88,42 @@ import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.data.RewardStore
 import app.fitbite.core.designsystem.component.FitIcon
 import app.fitbite.core.designsystem.component.FitIcons
-import app.fitbite.core.designsystem.component.isLargeText
+import app.fitbite.core.designsystem.theme.FusionPixel
 import app.fitbite.core.domain.Battle
 import app.fitbite.core.domain.Rewards
 import app.fitbite.core.mascot.pixelSheet
 import app.fitbite.core.model.DayClock
 import app.fitbite.core.model.Mascot
+import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.random.Random
 
 /** 對戰畫面的底色。 */
-val ArenaBackground = Color(0xFF0B0A18)
-private val Glass = Color(0xE014102A)
-private val Edge = Color.White.copy(alpha = 0.18f)
+val ArenaBackground = Color(0xFF221A3A)
+
+private val Outline = Color(0xFF1A1230)
+private val Cream = Color(0xFFFFF3D9)
+private val Card = Color(0xFFEFE0C0)
+private val Brown = Color(0xFF33241C)
+private val Danger = Color(0xFFE0402F)
+
+private fun pixelText(size: Int, line: Int) =
+    TextStyle(fontFamily = FusionPixel, fontSize = size.sp, lineHeight = line.sp, fontSynthesis = FontSynthesis.None)
+
+private val Small = pixelText(12, 15)
+private val Normal = pixelText(18, 22)
+private val Large = pixelText(24, 26)
+
+/** 像素外框：四邊各推出一條線，四個角自然缺一格；裡面上緣亮、下緣暗。 */
+private fun Modifier.pixelBox(fill: Color, line: Color = Outline, shade: Dp = 3.dp) = drawBehind {
+    val p = 3.dp.toPx()
+    drawRect(line, Offset(0f, -p), Size(size.width, size.height + p * 2))
+    drawRect(line, Offset(-p, 0f), Size(size.width + p * 2, size.height))
+    drawRect(fill)
+    drawRect(Color.White, size = Size(size.width, p), alpha = 0.5f)
+    drawRect(Color.Black, Offset(0f, size.height - shade.toPx()), Size(size.width, shade.toPx()), alpha = 0.18f)
+}
 
 /** 對戰。[rival] 是朋友的夥伴時是練習賽，不算關卡。 */
 @Composable
@@ -262,73 +283,93 @@ fun ArenaScreen(
         }
     }
 
-    CompositionLocalProvider(LocalContentColor provides Color.White) {
+    val element = Battle.fighter(pet).element
+    val edge = Battle.matchup(element, Battle.fighter(foe.pet).element)
+    val power = if (edge > 1) "剋對手" else if (edge < 1) "效果較差" else "${element.nameZh}屬性"
+    fun attack(move: Int) {
+        if (!fight.busy) play(Battle.takeTurn(battle, move))
+    }
+    CompositionLocalProvider(LocalContentColor provides Color.White, LocalTextStyle provides Normal) {
         Column(Modifier.fillMaxSize().background(ArenaBackground)) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val foeSpot = arenaSpots(maxWidth.value, maxHeight.value, foe.boss, LocalDensity.current.density).foe
                 ArenaCanvas({ ArenaScene(fight.shown ?: shown, foe.boss, fight.act, fight.at) }, pet, foe.pet, Modifier.fillMaxSize())
                 // 天空很亮的場地，上面的白字也要看得清楚。
-                Box(Modifier.fillMaxWidth().height(72.dp).background(Brush.verticalGradient(listOf(ArenaBackground.copy(alpha = 0.7f), Color.Transparent))))
-                Row(Modifier.fillMaxWidth().padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onBack) { FitIcon(FitIcons.ArrowLeft, description = "離開對戰") }
-                    Text(
-                        if (practice) "練習賽" else "第 $stage 關" + if (foe.boss) "　關主" else "",
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text("第 ${shown.turn} 回合", style = MaterialTheme.typography.labelMedium)
+                Box(Modifier.fillMaxWidth().height(60.dp).background(Brush.verticalGradient(listOf(ArenaBackground.copy(alpha = 0.75f), Color.Transparent))))
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        IconButton(onClick = onBack) { FitIcon(FitIcons.ArrowLeft, description = "離開對戰") }
+                        Text(if (practice) "練習賽" else "第 $stage 關")
+                        if (foe.boss) Text("關主", style = Small, color = Brown, modifier = Modifier.pixelBox(Gold).padding(horizontal = 8.dp, vertical = 5.dp))
+                    }
+                    Row(
+                        Modifier.align(Alignment.CenterHorizontally).widthIn(max = 640.dp).fillMaxWidth().padding(start = 13.dp, end = 13.dp, top = 5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Plate(shown.me, pet.nameZh, mine = true)
+                        Column(Modifier.pixelBox(Gold).padding(horizontal = 7.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("回合", style = Small, color = Brown)
+                            Text("${shown.turn}", style = Large, color = Brown)
+                        }
+                        Plate(shown.foe, name, mine = false)
+                    }
                 }
-                Column(
-                    Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 52.dp).fillMaxWidth(0.48f).widthIn(max = 230.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Plate(shown.foe, name)
-                    if (fight.result == null) Intent(foe.pet, battle.next)
-                }
-                Box(
-                    Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 14.dp).fillMaxWidth(0.48f).widthIn(max = 230.dp),
-                ) { Plate(shown.me, pet.nameZh) }
+                if (fight.result == null && !fight.busy) Intent(foe.pet, battle.next, foeSpot)
             }
+            Box(Modifier.fillMaxWidth().height(6.dp).drawBehind {
+                drawRect(Outline)
+                drawRect(Color(0xFF4A3A78), Offset(0f, size.height / 2))
+            })
             // 固定高度，打完換成結果時畫面不會跳。
-            Box(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 560.dp).fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 14.dp)) {
+            Box(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 560.dp).fillMaxWidth().padding(15.dp)) {
                 val result = fight.result
                 Column(
                     Modifier.alpha(if (result == null) 1f else 0f).then(if (result == null) Modifier else Modifier.clearAndSetSemantics {}),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    Row(Modifier.heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            fight.line,
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-                        )
-                        if (!practice) BagButton(bag, enabled = !fight.busy && battle.canItem && mine.isNotEmpty()) { bag = !bag }
-                    }
+                    Text(
+                        fight.line, color = Brown,
+                        modifier = Modifier.fillMaxWidth().pixelBox(Cream).padding(horizontal = 12.dp, vertical = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                    )
                     if (bag) {
-                        Tiles(mine) { item ->
-                            Tile(itemIcon(item), "${item.nameZh} ×${rewards.items[item]}", item.text, enabled = !fight.busy) {
-                                if (!fight.busy) {
-                                    onSpend(item)
-                                    play(Battle.useItem(battle, item))
+                        mine.chunked(2).forEach { pair ->
+                            Keys {
+                                pair.forEach { item ->
+                                    PixelKey(enabled = !fight.busy, onClick = {
+                                        if (!fight.busy) {
+                                            onSpend(item)
+                                            play(Battle.useItem(battle, item))
+                                        }
+                                    }) { KeyFace(itemIcon(item), "${item.nameZh} ×${rewards.items[item]}", item.text) }
                                 }
+                                if (pair.size == 1) Box(Modifier.weight(1f))
                             }
                         }
                     } else {
-                        val f = Battle.fighter(pet)
-                        val edge = Battle.matchup(f.element, Battle.fighter(foe.pet).element)
-                        Tiles((0..3).toList()) { i ->
-                            val own = i == Battle.ELEMENTAL || i == Battle.ULTIMATE
-                            val text = when {
-                                own && edge > 1 -> "剋對手"
-                                own && edge < 1 -> "效果較差"
-                                own -> "${f.element.nameZh}屬性"
-                                i == Battle.BASIC -> "回復能量"
-                                else -> f.trait.text
+                        Keys {
+                            for (i in Battle.BASIC..Battle.HELP) {
+                                val own = i == Battle.ELEMENTAL
+                                PixelKey(enabled = !fight.busy && battle.canUse(i), fill = if (own) tones(element).deep else Card, onClick = { attack(i) }) {
+                                    KeyFace(
+                                        moveIcon(pet, i), Battle.fighter(pet).moves[i],
+                                        if (own) power else if (i == Battle.BASIC) "回復能量" else Battle.fighter(pet).trait.short, cost = Battle.cost(pet, i),
+                                    )
+                                }
                             }
-                            Tile(
-                                moveIcon(pet, i), f.moves[i], text, enabled = !fight.busy && battle.canUse(i),
-                                tones = if (own) tones(f.element) else null, cost = Battle.cost(pet, i), glowing = i == Battle.ULTIMATE,
-                            ) { if (!fight.busy) play(Battle.takeTurn(battle, i)) }
                         }
+                    }
+                    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        if (!practice) PixelKey(
+                            enabled = !fight.busy && battle.canItem && mine.isNotEmpty(), fill = if (bag) Gold else Card,
+                            modifier = Modifier.width(66.dp).fillMaxHeight(), onClick = { bag = !bag },
+                        ) {
+                            FitIcon(FitIcons.BackpackFill, Modifier.size(24.dp))
+                            Text(if (bag) "收起" else "道具", style = Small, maxLines = 1)
+                        }
+                        Finisher(
+                            Battle.fighter(pet).moves[Battle.ULTIMATE], "絕招 · $power", shown.me.energy, tones(element).deep,
+                            enabled = !fight.busy && battle.canUse(Battle.ULTIMATE), Modifier.weight(1f).fillMaxHeight(),
+                        ) { attack(Battle.ULTIMATE) }
                     }
                 }
                 if (result != null) {
@@ -350,8 +391,7 @@ internal fun ArenaCanvas(scene: () -> ArenaScene, me: Mascot, foe: Mascot, modif
     var images by remember { mutableStateOf(emptyMap<Int, ImageBitmap>()) }
     var ms by remember { mutableFloatStateOf(0f) }
     val measurer = rememberTextMeasurer(cacheSize = 16)
-    val style = MaterialTheme.typography.titleLarge
-    val painter = remember(images, style) { ArenaPainter(images, measurer, style) }
+    val painter = remember(images) { ArenaPainter(images, measurer, Large) }
     LaunchedEffect(me, foe) {
         val all = setOf(pixelSheet(me), pixelSheet(foe)) + fieldImages(Battle.fighter(foe).element)
         images = withContext(Dispatchers.Default) { all.associateWith { decode(context, it) } }
@@ -366,142 +406,174 @@ internal fun ArenaCanvas(scene: () -> ArenaScene, me: Mascot, foe: Mascot, modif
 private fun decode(context: Context, res: Int): ImageBitmap =
     BitmapFactory.decodeResource(context.resources, res, BitmapFactory.Options().apply { inScaled = false }).asImageBitmap()
 
-/** 名字、屬性、體力與能量。 */
+/** 名字、屬性、體力與能量；對手那邊左右相反。 */
 @Composable
-private fun Plate(side: Battle.Side, name: String) {
-    val shape = RoundedCornerShape(16.dp)
-    Column(
-        Modifier.fillMaxWidth().background(Glass, shape).border(1.5.dp, Edge, shape).padding(horizontal = 12.dp, vertical = 9.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            ElementTag(Battle.fighter(side.pet).element)
+private fun RowScope.Plate(side: Battle.Side, name: String, mine: Boolean) {
+    val element = Battle.fighter(side.pet).element
+    Column(Modifier.weight(1f).pixelBox(Cream).padding(horizontal = 10.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            val badge: @Composable () -> Unit = {
+                Box(Modifier.size(20.dp).background(tones(element).deep), contentAlignment = Alignment.Center) {
+                    FitIcon(elementIcon(element), Modifier.size(14.dp), tint = Color.White, description = "${element.nameZh}屬性")
+                }
+            }
+            if (mine) badge()
+            Text(
+                name, color = Brown, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                textAlign = if (mine) TextAlign.Start else TextAlign.End, modifier = Modifier.weight(1f),
+            )
+            if (!mine) badge()
         }
         val left = side.hp.toFloat() / side.max
         val hp by animateFloatAsState(left, tween(250), label = "體力")
         // 白色的慢一拍，看得出這次扣了多少。
         val ghost by animateFloatAsState(left, tween(500, delayMillis = 350), label = "剛扣的體力")
-        val color by animateColorAsState(if (left > 0.5f) Color(0xFF6FE07A) else if (left > 0.2f) Gold else Color(0xFFFF5A4D), label = "體力顏色")
-        Canvas(Modifier.fillMaxWidth().height(10.dp).semantics { contentDescription = "體力 ${side.hp}，最多 ${side.max}" }) {
-            val r = CornerRadius(size.height / 2)
-            drawRoundRect(Color.White.copy(alpha = 0.15f), cornerRadius = r)
-            if (ghost > 0) drawRoundRect(Color.White, size = Size(size.width * ghost, size.height), cornerRadius = r)
-            if (hp > 0) drawRoundRect(color, size = Size(size.width * hp, size.height), cornerRadius = r)
+        val (light, dark) = when {
+            left > 0.5f -> Color(0xFFA6F08C) to Color(0xFF4FB85A)
+            left > 0.2f -> Color(0xFFFFE88A) to Color(0xFFEFB01E)
+            else -> Color(0xFFFF9C84) to Danger
+        }
+        Canvas(Modifier.fillMaxWidth().height(12.dp).semantics { contentDescription = "體力 ${side.hp}，最多 ${side.max}" }) {
+            val p = 3.dp.toPx()
+            val room = size.width - p * 2
+            fun bar(part: Float, color: Color, top: Float, tall: Float) {
+                if (part > 0) drawRect(color, Offset(if (mine) p else size.width - p - room * part, top), Size(room * part, tall))
+            }
+            drawRect(Brown)
+            bar(ghost, Color.White, p, p * 2)
+            bar(hp, light, p, p)
+            bar(hp, dark, p * 2, p)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Canvas(Modifier.size(width = 82.dp, height = 8.dp).semantics { contentDescription = "能量 ${side.energy}" }) {
-                val lean = 2.dp.toPx()
-                val cell = 13.dp.toPx()
-                for (i in 0 until Battle.MAX_ENERGY) {
-                    val x = i * 17.dp.toPx()
-                    val bar = Path().apply {
-                        moveTo(x + lean, 0f)
-                        lineTo(x + cell, 0f)
-                        lineTo(x + cell - lean, size.height)
-                        lineTo(x, size.height)
-                        close()
-                    }
-                    drawPath(bar, if (i < side.energy) Color(0xFFFFE14D) else Color.White.copy(alpha = 0.15f))
-                }
-            }
-            Text("${side.hp} / ${side.max}", fontSize = 12.sp, textAlign = TextAlign.End, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
+            Gems(side.energy, Battle.MAX_ENERGY, Modifier.semantics { contentDescription = "能量 ${side.energy}" })
+            Text("${side.hp}", color = Brown, textAlign = TextAlign.End, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
         }
     }
 }
 
-/** 對手下一招會先亮出來；要放絕招時變紅。 */
+/** 一格一格的能量，[on] 格是亮的。 */
 @Composable
-private fun Intent(pet: Mascot, move: Int) {
+private fun Gems(on: Int, all: Int, modifier: Modifier = Modifier, wide: Dp = 9.dp, tall: Dp = 9.dp) {
+    if (all == 0) return
+    Canvas(modifier.size(width = wide * all + 3.dp * (all - 1), height = tall)) {
+        val band = Size(wide.toPx(), size.height / 3)
+        for (i in 0 until all) {
+            val x = i * (wide + 3.dp).toPx()
+            if (i < on) {
+                listOf(Color(0xFFFFF3A8), Color(0xFFFFC81E), Color(0xFFD98A00)).forEachIndexed { k, color -> drawRect(color, Offset(x, band.height * k), band) }
+            } else {
+                drawRect(Color.Black, Offset(x, 0f), Size(band.width, size.height), alpha = 0.22f)
+            }
+        }
+    }
+}
+
+/** 對手頭上的泡泡，先說下一招；要放絕招時變紅。頭上放不下就放到兩隻中間。 */
+@Composable
+private fun Intent(pet: Mascot, move: Int, spot: Spot) {
+    val danger = move == Battle.ULTIMATE
+    val fill = if (danger) Danger else Cream
+    val head = spot.foot - spot.s * 0.76f
+    val above = head > 200
     Column(
-        Modifier.background(if (move == Battle.ULTIMATE) Color(0xFFC62828) else Glass, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
-    ) {
-        Text("對手下一招", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            FitIcon(moveIcon(pet, move), Modifier.size(16.dp))
-            Text(Battle.fighter(pet).moves[move], style = MaterialTheme.typography.labelLarge)
-        }
-    }
-}
-
-@Composable
-private fun BagButton(open: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier
-            .alpha(if (enabled) 1f else 0.42f)
-            .clip(CircleShape)
-            .background(if (open) Color.White else Color.White.copy(alpha = 0.12f))
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-    ) {
-        val color = if (open) Ink else Color.White
-        FitIcon(FitIcons.BackpackFill, Modifier.size(20.dp), tint = color)
-        Text("道具", style = MaterialTheme.typography.labelLarge, color = color)
-    }
-}
-
-/** 兩個一排的格子，同一排一樣高。 */
-@Composable
-private fun <T> Tiles(all: List<T>, tile: @Composable RowScope.(T) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        all.chunked(2).forEach { row ->
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEach { tile(it) }
-                if (row.size == 1) Box(Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-@Composable
-private fun RowScope.Tile(
-    icon: Int, title: String, text: String, enabled: Boolean, tones: Tones? = null, cost: Int = 0, glowing: Boolean = false, onClick: () -> Unit,
-) {
-    val shape = RoundedCornerShape(18.dp)
-    val ready = glowing && enabled && tones != null
-    Box(
         Modifier
-            .weight(1f)
-            .fillMaxHeight()
+            .layout { measurable, limits ->
+                val it = measurable.measure(limits.copy(minWidth = 0, minHeight = 0))
+                val x = if (above) spot.x.dp.roundToPx() - it.width / 2 else (limits.maxWidth - it.width) / 2
+                val y = if (above) (head - 14).dp.roundToPx() - it.height else 140.dp.roundToPx()
+                layout(limits.maxWidth, limits.maxHeight) { it.place(x.coerceIn(0, maxOf(0, limits.maxWidth - it.width - 6.dp.roundToPx())), y) }
+            }
+            .pixelBox(fill)
             .drawBehind {
-                // 絕招可以放時，外圍亮起來。
-                if (ready && tones != null) for (i in 1..4) {
-                    val out = i * 2.5.dp.toPx()
-                    drawRoundRect(tones.main, Offset(-out, -out), Size(size.width + out * 2, size.height + out * 2), CornerRadius(18.dp.toPx() + out), alpha = 0.16f)
-                }
+                if (!above) return@drawBehind
+                val p = 3.dp.toPx()
+                val x = size.width / 2 - p * 2
+                drawRect(Outline, Offset(x - p, size.height), Size(p * 6, p * 2))
+                drawRect(fill, Offset(x, size.height), Size(p * 4, p * 2))
+                drawRect(Outline, Offset(x, size.height + p * 2), Size(p * 4, p))
             }
-            .alpha(if (enabled) 1f else 0.42f)
-            .clip(shape)
-            .background(tones?.deep ?: Color(0xFF2B2646))
-            .border(if (ready) 2.5.dp else 1.5.dp, tones?.main ?: Edge, shape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .heightIn(min = 72.dp),
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Column(
-            Modifier.align(Alignment.CenterStart).padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            Row(
-                Modifier.padding(end = if (cost > 0) 20.dp else 0.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                if (!isLargeText()) FitIcon(icon, Modifier.size(20.dp))
-                Text(title, style = MaterialTheme.typography.titleSmall)
-            }
-            Text(text, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.88f))
+        val color = if (danger) Color.White else Brown
+        Text("下一招", style = Small, color = color)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            FitIcon(moveIcon(pet, move), Modifier.size(18.dp), tint = color)
+            Text(Battle.fighter(pet).moves[move], color = color, maxLines = 1, softWrap = false)
         }
-        if (cost > 0) CostDot(cost)
     }
 }
 
+/** 一排一樣寬、一樣高的按鍵。 */
 @Composable
-private fun BoxScope.CostDot(cost: Int) {
-    Box(
-        Modifier.align(Alignment.TopEnd).padding(8.dp).size(22.dp).background(Color(0xFFFFE14D), CircleShape).semantics { contentDescription = "能量 $cost" },
-        contentAlignment = Alignment.Center,
-    ) { Text("$cost", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Ink, modifier = Modifier.clearAndSetSemantics {}) }
+private fun Keys(content: @Composable RowScope.() -> Unit) =
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(14.dp), content = content)
+
+@Composable
+private fun RowScope.PixelKey(enabled: Boolean, onClick: () -> Unit, fill: Color = Card, content: @Composable ColumnScope.() -> Unit) =
+    PixelKey(enabled, onClick, Modifier.weight(1f).fillMaxHeight(), fill, content)
+
+@Composable
+private fun PixelKey(enabled: Boolean, onClick: () -> Unit, modifier: Modifier, fill: Color = Card, content: @Composable ColumnScope.() -> Unit) {
+    CompositionLocalProvider(LocalContentColor provides if (fill == Card || fill == Gold) Brown else Color.White) {
+        Column(
+            modifier
+                .dimmed(!enabled)
+                .pixelBox(fill, shade = 6.dp)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .heightIn(min = 54.dp)
+                .padding(start = 6.dp, end = 6.dp, top = 10.dp, bottom = 13.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
+            content = content,
+        )
+    }
+}
+
+/** 還不能按的時候蓋暗。 */
+private fun Modifier.dimmed(on: Boolean) = drawWithContent {
+    drawContent()
+    val p = 3.dp.toPx()
+    if (on) drawRect(ArenaBackground, Offset(-p, -p), Size(size.width + p * 2, size.height + p * 2), alpha = 0.55f)
+}
+
+@Composable
+private fun ColumnScope.KeyFace(icon: Int, title: String, text: String, cost: Int = 0) {
+    FitIcon(icon, Modifier.size(28.dp))
+    Text(title, textAlign = TextAlign.Center)
+    Text(text, style = Small, textAlign = TextAlign.Center)
+    Gems(cost, cost, Modifier.semantics { contentDescription = "能量 $cost" })
+}
+
+/** 絕招：能量集滿才能放，可以放的時候外框閃金色。 */
+@Composable
+private fun Finisher(name: String, text: String, energy: Int, fill: Color, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    var lit by remember { mutableStateOf(false) }
+    LaunchedEffect(enabled) {
+        lit = enabled
+        if (enabled) {
+            val start = withInfiniteAnimationFrameNanos { it }
+            while (true) withInfiniteAnimationFrameNanos { lit = (it - start) / 450_000_000L % 2 == 0L }
+        }
+    }
+    CompositionLocalProvider(LocalContentColor provides Color.White) {
+        Row(
+            modifier
+                .dimmed(!enabled)
+                .pixelBox(fill, line = if (lit) Gold else Outline, shade = 6.dp)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 13.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            FitIcon(FitIcons.CrownSimpleFill, Modifier.size(28.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(name)
+                Text(text, style = Small)
+            }
+            Gems(energy, Battle.MAX_ENERGY, Modifier.semantics { contentDescription = "能量 $energy" }, wide = 10.dp, tall = 18.dp)
+        }
+    }
 }
 
 @Composable
@@ -511,13 +583,11 @@ private fun BoxScope.ResultPanel(result: Result, practice: Boolean, more: Boolea
     Column(
         Modifier.matchParentSize().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
     ) {
         Text(
-            if (result.win) "勝利" else "再接再厲",
-            fontSize = 44.sp, lineHeight = 48.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic,
-            color = if (result.win) Gold else Color.White,
-            modifier = Modifier.scale(slam.value),
+            if (result.win) "勝利" else "再接再厲", style = pixelText(48, 54),
+            color = if (result.win) Gold else Color.White, modifier = Modifier.scale(slam.value),
         )
         Text(
             when {
@@ -526,15 +596,15 @@ private fun BoxScope.ResultPanel(result: Result, practice: Boolean, more: Boolea
                 practice -> "換個屬性再試試看"
                 else -> "輸了不扣次數。換個屬性，或帶點道具再來"
             },
-            style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        // 外框畫在按鍵外面，留一點邊才不會被捲動的範圍切掉。
+        Row(Modifier.padding(3.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             when {
-                !result.win || practice -> ArenaButton("再打一次", onAgain, Modifier.weight(1f))
-                more -> ArenaButton("下一關", onNext, Modifier.weight(1f))
+                !result.win || practice -> PixelKey(true, onAgain, Gold) { Text("再打一次") }
+                more -> PixelKey(true, onNext, Gold) { Text("下一關") }
             }
-            ArenaButton("回大廳", onBack, Modifier.weight(1f), quiet = !result.win || practice || more)
+            PixelKey(true, onBack, if (result.win && !practice && !more) Gold else Card) { Text("回大廳") }
         }
     }
 }

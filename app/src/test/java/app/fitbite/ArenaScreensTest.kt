@@ -63,6 +63,7 @@ class ArenaScreensTest {
         open(Battle.Entrant(Mascot.CAT, 260, 1)) { wins++; 5 }
         snap("start")
         tap("道具")
+        playUntil("${Battle.Item.TEA.nameZh} ×1")
         forward(100)
         snap("bag")
         tap("${Battle.Item.TEA.nameZh} ×1")
@@ -102,6 +103,13 @@ class ArenaScreensTest {
         playUntil("再接再厲")
         forward(600)
         snap("lose")
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rTW-w320dp-h568dp-xhdpi")
+    fun smallScreen() {
+        open(Battle.Entrant(Mascot.BEAR, 300, 20, boss = true))
+        snap("small")
     }
 
     /** 平板和攤開的折疊機。 */

@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -270,7 +273,7 @@ private fun PetPicker(state: Rewards.State, chosen: Mascot, onChoose: (Mascot) -
     val cells = state.pets.map<Mascot, Mascot?> { it } + if (state.hasEgg) listOf(null) else emptyList()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         cells.chunked(3).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { pet ->
                     val on = pet == chosen
                     Column(
@@ -278,6 +281,7 @@ private fun PetPicker(state: Rewards.State, chosen: Mascot, onChoose: (Mascot) -
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier
                             .weight(1f)
+                            .fillMaxHeight()
                             .clip(shape)
                             .background(MaterialTheme.colorScheme.surfaceContainer)
                             .border(2.dp, if (on) MaterialTheme.colorScheme.primary else Color.Transparent, shape)
@@ -404,16 +408,16 @@ private fun RivalRow(rival: Battle.Rival, onClick: () -> Unit) {
 
 /** 對戰相關畫面的主要按鈕，不跟主題變色。 */
 @Composable
-internal fun ArenaButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, quiet: Boolean = false) {
+internal fun ArenaButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier
             .clip(RoundedCornerShape(27.dp))
-            .background(if (quiet) Color.White.copy(alpha = 0.12f) else Gold)
+            .background(Gold)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 15.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.titleMedium, color = if (quiet) Color.White else Ink, textAlign = TextAlign.Center)
+        Text(text, style = MaterialTheme.typography.titleMedium, color = Ink, textAlign = TextAlign.Center)
     }
 }
 
