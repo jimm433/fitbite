@@ -14,7 +14,7 @@ export function useTheme() {
   const { theme, style: saved } = get('settings')
   const [system, setSystem] = useState(night.matches)
   useEffect(() => { const f = () => setSystem(night.matches); night.addEventListener('change', f); return () => night.removeEventListener('change', f) }, [])
-  const style = THEMES[saved] ? saved : 'BENTO'
+  const style = Object.hasOwn(THEMES, saved) ? saved : 'BENTO'
   const dark = theme === 'dark' || (theme === 'auto' && system)
   return { style, theme, dark, layout: THEMES[style].light.layout }
 }

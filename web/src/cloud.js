@@ -1,10 +1,10 @@
 // 好友功能的雲端存取，資料格式和 Android 版的 FriendsRepository、firebase/firestore.rules 一致。
 // 規則有欄位白名單：要新增欄位時，先改規則並發布，否則寫入會被拒。
 import { initializeApp } from 'firebase/app'
-import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, connectAuthEmulator, OAuthProvider, GoogleAuthProvider, onAuthStateChanged, signInWithCredential, signOut as authSignOut, deleteUser } from 'firebase/auth'
+import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, connectAuthEmulator, OAuthProvider, GoogleAuthProvider, onAuthStateChanged, reauthenticateWithCredential, signInWithCredential, signOut as authSignOut, deleteUser } from 'firebase/auth'
 import {
   getFirestore, connectFirestoreEmulator, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, onSnapshot,
-  query, where, orderBy, limit, writeBatch, serverTimestamp, deleteField, arrayUnion,
+  query, where, orderBy, limit, writeBatch, serverTimestamp, deleteField, arrayUnion, arrayRemove,
 } from 'firebase/firestore'
 import { FIREBASE } from './config.js'
 import { epochDay, petLevel, streak, waterGoal, MAIN_MEALS, MASCOTS } from './domain.js'
@@ -107,9 +107,24 @@ export async function signIn({ idToken, nonce }) {
   const credential = __EMULATOR__ && !nonce
     ? GoogleAuthProvider.credential(idToken)
     : new OAuthProvider('google.com').credential({ idToken, rawNonce: nonce })
+  await auth.authStateReady()
+  const confirming = flag.get('confirming')
+  flag.set('confirming', null)
+  if (confirming && confirming === auth.currentUser?.uid) {
+    await reauthenticateWithCredential(auth.currentUser, credential).catch((e) => fail(e.code === 'auth/user-mismatch' ? '這不是原本的帳號，請選同一個 Google 帳號' : '沒有確認成功，請再試一次'))
+    confirmedAt = Date.now()
+    return true
+  }
   await signInWithCredential(auth, credential)
+  confirmedAt = Date.now()
   await ensureAccount()
+  return false
 }
+// 登入太久時 Firebase 不讓刪登入帳號，所以刪除前要剛登入過。
+let confirmedAt = 0
+export const justConfirmed = () => Date.now() - confirmedAt < 4 * 60_000
+/** 接下來的 Google 登入是為了確認身分，不是換帳號。 */
+export const startConfirming = () => flag.set('confirming', me().uid)
 export const signOut = () => authSignOut(auth)
 
 const CODE_CHARS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
@@ -186,7 +201,8 @@ async function publish() {
     await setDoc(users(uid), { ...status, updatedAt: serverTimestamp(), webAt: serverTimestamp() }, { merge: true })
     flag.set('published', key)
   }
-  if (state.uid === uid) await syncChallenges(uid, days, waterDone, new Set(diary.filter((e) => e.day === today).map((e) => e.meal)), today)
+  // 暫停分享時，挑戰也不打勾。
+  if (state.uid === uid && !account.paused) await syncChallenges(uid, days, waterDone, new Set(diary.filter((e) => e.day === today).map((e) => e.meal)), today)
 }
 
 async function syncChallenges(uid, loggedDays, waterDone, meals, today) {
@@ -230,7 +246,39 @@ export async function addFriend(text) {
   return target.name
 }
 export const accept = (id) => updateDoc(doc(db, 'friendships', id), { status: 'accepted', since: serverTimestamp() })
+/** 婉拒、取消邀請。 */
 export const removeLink = (id) => deleteDoc(doc(db, 'friendships', id))
+
+const BATCH = 500
+/** 解除好友：共同的挑戰和整段聊天一起處理掉。中途失敗可以再按一次。 */
+export async function unfriend(friendUid) {
+  const { uid } = me()
+  const shared = await getDocs(query(collection(db, 'challenges'), where('memberUids', 'array-contains', uid)))
+  for (const c of shared.docs) {
+    const { owner, memberUids } = c.data()
+    if (!memberUids.includes(friendUid)) continue
+    if (owner === friendUid) await leaveChallenge(c.id)
+    else if (owner === uid) await (memberUids.length > 2 ? dropMember(c.id, friendUid) : deleteDoc(c.ref))
+  }
+  await dropFriendship(doc(db, 'friendships', pairId(uid, friendUid)), uid)
+}
+/** 對方的留言只能和好友關係在同一批刪掉；一批放不下時，先刪自己的。 */
+async function dropFriendship(ref, uid) {
+  let messages = (await getDocs(query(collection(ref, 'messages'), orderBy('createdAt', 'desc')))).docs
+  if (messages.length >= BATCH) {
+    const mine = messages.filter((m) => m.data().from === uid)
+    for (let i = 0; i < mine.length; i += BATCH) {
+      const part = writeBatch(db)
+      mine.slice(i, i + BATCH).forEach((m) => part.delete(m.ref))
+      await part.commit()
+    }
+    messages = messages.filter((m) => m.data().from !== uid).slice(0, BATCH - 1)
+  }
+  const batch = writeBatch(db)
+  messages.forEach((m) => batch.delete(m.ref))
+  batch.delete(ref)
+  await batch.commit()
+}
 
 const sentKey = (uid) => `sent.${uid}`
 /** 每種互動對同一個人一天限送一次。 */
@@ -286,30 +334,33 @@ export async function createChallenge(type, days, friends) {
   })
 }
 export const deleteChallenge = (id) => deleteDoc(doc(db, 'challenges', id))
+const dropMember = (id, uid) => updateDoc(doc(db, 'challenges', id), { memberUids: arrayRemove(uid), [`names.${uid}`]: deleteField(), [`progress.${uid}`]: deleteField() })
+/** 退出別人發起的挑戰，名稱和進度一起移除。 */
+export const leaveChallenge = (id) => dropMember(id, me().uid)
 
-/** 刪除雲端上所有屬於我的好友資料，最後登出。中途失敗可以再按一次。 */
+/** 刪除雲端上所有屬於我的好友資料和登入帳號。中途失敗可以再按一次。 */
 export async function deleteCloudData() {
   const user = me()
   const { uid } = user
+  if (!justConfirmed()) fail('請先重新登入一次，再刪除')
   clearTimeout(timer)
-  const links = await getDocs(query(collection(db, 'friendships'), where('members', 'array-contains', uid)))
-  for (const f of links.docs) {
-    if (f.data().status === 'accepted') {
-      const mine = await getDocs(query(collection(f.ref, 'messages'), where('from', '==', uid)))
-      for (const m of mine.docs) await deleteDoc(m.ref)
-    }
-    await deleteDoc(f.ref)
+  // 先停止同步，刪到一半才不會又寫回去。
+  stopAll()
+  try {
+    const links = await getDocs(query(collection(db, 'friendships'), where('members', 'array-contains', uid)))
+    for (const f of links.docs) await (f.data().status === 'accepted' ? dropFriendship(f.ref, uid) : deleteDoc(f.ref))
+    const challenges = await getDocs(query(collection(db, 'challenges'), where('memberUids', 'array-contains', uid)))
+    for (const c of challenges.docs) await (c.data().owner === uid ? deleteDoc(c.ref) : leaveChallenge(c.id))
+    for (const m of (await getDocs(collection(db, 'users', uid, 'inbox'))).docs) await deleteDoc(m.ref)
+    const code = (await getDoc(users(uid))).data()?.friendCode
+    if (code) await deleteDoc(doc(db, 'friendCodes', code))
+    await deleteDoc(users(uid))
+    flag.set('published', null)
+    await deleteUser(user)
+  } catch (e) {
+    if (auth.currentUser) listen(user)
+    throw e
   }
-  const owned = await getDocs(query(collection(db, 'challenges'), where('owner', '==', uid), where('memberUids', 'array-contains', uid)))
-  for (const c of owned.docs) await deleteDoc(c.ref)
-  for (const m of (await getDocs(collection(db, 'users', uid, 'inbox'))).docs) await deleteDoc(m.ref)
-  const code = (await getDoc(users(uid))).data()?.friendCode
-  if (code) await deleteDoc(doc(db, 'friendCodes', code))
-  await deleteDoc(users(uid))
-  flag.set('published', null)
-  // 登入太久時 Firebase 不讓刪帳號本身；上面的資料已經刪完，登出就好。
-  await deleteUser(user).catch(() => {})
-  await signOut()
 }
 
-export const mascotOf = (key) => (key in MASCOTS ? key : 'KAKA')
+export const mascotOf = (key) => (Object.hasOwn(MASCOTS, key) ? key : 'KAKA')

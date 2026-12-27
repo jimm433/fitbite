@@ -76,7 +76,8 @@ object FriendStatusPublisher {
                         // 舊版暫停時沒清掉的欄位，在這裡補清。
                         if (paused) repo.hideLeftovers()
                         repo.publish(status)
-                        repo.syncChallengeProgress(days, waterDone, threeMeals, breakfast)
+                        // 暫停分享時，挑戰也不打勾。
+                        if (!paused) repo.syncChallengeProgress(days, waterDone, threeMeals, breakfast)
                     } catch (_: Exception) {
                         // 離線或權限問題：下次變動再同步。
                     }

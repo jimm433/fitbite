@@ -38,6 +38,8 @@ internal fun ChallengeCard(
     today: Long,
     myUid: String?,
     onDelete: () -> Unit,
+    /** 退出別人發起的挑戰。 */
+    onLeave: () -> Unit,
     /** 可以送提醒的對象（必須是自己的好友）。 */
     remindable: List<String> = emptyList(),
     busy: Boolean = false,
@@ -47,7 +49,7 @@ internal fun ChallengeCard(
     onHighFive: (List<String>) -> Unit = {},
     /** 挑戰結束後「再約一次」；null 表示不顯示（例如成員都不是自己的好友）。 */
     onAgain: (() -> Unit)? = null,
-    /** 不是自己發起的挑戰可以在這支手機上藏起來。 */
+    /** 不是自己發起的挑戰，結束後可以在這支手機上藏起來。 */
     onHide: (() -> Unit)? = null,
 ) {
     var confirm by remember { mutableStateOf(false) }
@@ -56,9 +58,19 @@ internal fun ChallengeCard(
         AlertDialog(
             onDismissRequest = { confirmHide = false },
             title = { Text("不再顯示這個挑戰？") },
-            text = { Text("只會在你的手機上藏起來，其他人不會知道；你的打勾進度仍會照常更新。") },
+            text = { Text("只會在你的手機上藏起來，其他人不會知道。") },
             confirmButton = { TextButton(onClick = { confirmHide = false; onHide() }) { Text("不顯示") } },
             dismissButton = { TextButton(onClick = { confirmHide = false }) { Text("取消") } },
+        )
+    }
+    var confirmLeave by remember { mutableStateOf(false) }
+    if (confirmLeave) {
+        AlertDialog(
+            onDismissRequest = { confirmLeave = false },
+            title = { Text("退出這個挑戰？") },
+            text = { Text("你的名字和進度會從挑戰裡移除，其他人可以繼續。") },
+            confirmButton = { TextButton(onClick = { confirmLeave = false; onLeave() }) { Text("退出") } },
+            dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("取消") } },
         )
     }
     if (confirm) {
@@ -97,6 +109,8 @@ internal fun ChallengeCard(
                 }
                 if (challenge.ownerUid == myUid) {
                     TextButton(onClick = { confirm = true }) { Text("刪除") }
+                } else if (!finished) {
+                    TextButton(onClick = { confirmLeave = true }) { Text("退出") }
                 } else if (onHide != null) {
                     TextButton(onClick = { confirmHide = true }) { Text("不顯示") }
                 }

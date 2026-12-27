@@ -209,7 +209,7 @@ export function FriendPage({ uid }) {
         <section key={title}><h2 class="label">{title}</h2>
           <Grid label={title} selected={() => false} onPick={(t) => send(f, t)} options={types.map((t) => { const sent = t !== 'CHALLENGE' && cloud.sentToday(uid, t); return [t, sent ? '已送出' : labelOf(t), busy || sent] })} /></section>
       ))}
-      <button class="btn soft danger-text" onClick={() => open('confirm', { title: `和 ${f.name} 解除好友？`, text: '你們會看不到對方的狀態，也不能再聊天。之後可以用代碼重新加。', action: '解除好友', onConfirm: () => run(() => cloud.removeLink(f.linkId), '已解除好友').then((ok) => ok && close()) })}>解除好友</button>
+      <button class="btn soft danger-text" onClick={() => open('confirm', { title: `和 ${f.name} 解除好友？`, text: '你們會看不到對方的狀態，聊天內容會永久刪除，你們互相發起的挑戰也會分開。之後可以用代碼重新加。', action: '解除好友', onConfirm: () => run(() => cloud.unfriend(uid), '已解除好友').then((ok) => ok && close()) })}>解除好友</button>
     </Page>
   )
 }
@@ -276,6 +276,7 @@ function Challenge({ c, day, uid }) {
   return (
     <div class="card">
       <div class="next-head"><span><b>{CHALLENGES[c.type]?.[0] ?? '挑戰'}</b><small>{over ? '結束了' : `第 ${Math.max(1, day - c.startDay + 1)} 天，共 ${c.days} 天`} · 全隊完成 {Math.floor(total * 100)}%</small></span>
+        {c.owner !== uid && !over && <button class="chip" disabled={busy} onClick={() => open('confirm', { title: '退出這個挑戰？', text: '你的名字和進度會從挑戰裡移除，其他人可以繼續。', action: '退出', onConfirm: () => run(() => cloud.leaveChallenge(c.id), '已退出挑戰') })}>退出</button>}
         {c.owner === uid && <button class="icon-btn" aria-label="刪除挑戰" disabled={busy} onClick={() => open('confirm', { title: '刪除這個挑戰？', text: '所有成員都會看不到，不能復原。', action: '刪除', onConfirm: () => run(() => cloud.deleteChallenge(c.id), '已刪除挑戰') })}><Icon icon="trash" size={20} /></button>}</div>
       {c.note && <p>{c.note}</p>}
       <Bar value={total} />
@@ -312,13 +313,18 @@ export function AccountPage() {
   const [busy, run] = useAction(explain)
   if (!account) return <Page title="好友帳號設定"><p class="soft-text">{state?.ready ? '還沒登入。' : '載入中…'}</p></Page>
   const value = name ?? account.name
+  const remove = () => {
+    if (cloud.justConfirmed()) return run(() => cloud.deleteCloudData(), '已刪除好友帳號').then((ok) => ok && close())
+    cloud.startConfirming()
+    return startSignIn().catch(() => notice('沒有打開登入頁，請再按一次'))
+  }
   return (
     <Page title="好友帳號設定">
       {cloud.appOwnsStatus(account) && <p class="card soft-text">這個帳號也在用 Android App，好友看到的進度以 App 的紀錄為準，網頁版不會蓋掉它。</p>}
       <div class="card"><Field label="好友看到的名字" maxLength={20} value={value} onInput={setName} /><button class="btn" disabled={busy || !value.trim() || value.trim() === account.name} onClick={() => run(() => cloud.rename(value), '名字改好了').then((ok) => ok && setName(null))}>儲存</button></div>
-      <div class="card"><Toggle title="暫停分享" text="好友只看得到你的名字和夥伴" checked={!!account.paused} onChange={(v) => run(() => cloud.setPaused(v), v ? '已暫停分享' : '已恢復分享')} /></div>
+      <div class="card"><Toggle title="暫停分享" text="好友只看得到你的名字和夥伴，挑戰也不會打勾" checked={!!account.paused} onChange={(v) => run(() => cloud.setPaused(v), v ? '已暫停分享' : '已恢復分享')} /></div>
       <button class="btn soft" onClick={() => run(() => cloud.signOut(), '已登出').then((ok) => ok && close())}>登出</button>
-      <button class="btn soft danger-text" disabled={busy} onClick={() => open('confirm', { title: '刪除好友帳號？', text: `好友、聊天、挑戰和代碼都會從雲端刪掉，不能復原。${cloud.appOwnsStatus(account) ? 'Android App 的好友也會一起消失。' : ''}這支手機裡的飲食紀錄會留著。`, action: '刪除', onConfirm: () => run(() => cloud.deleteCloudData(), '已刪除好友帳號').then((ok) => ok && close()) })}>刪除好友帳號</button>
+      <button class="btn soft danger-text" disabled={busy} onClick={() => open('confirm', { title: '刪除好友帳號？', text: `好友、聊天、挑戰、代碼和登入帳號都會從雲端刪掉，不能復原。${cloud.appOwnsStatus(account) ? 'Android App 的好友也會一起消失。' : ''}這支手機裡的飲食紀錄會留著。${cloud.justConfirmed() ? '' : '為了確認是你本人，要先用同一個 Google 帳號登入一次。'}`, action: cloud.justConfirmed() ? '刪除' : '登入確認', onConfirm: remove })}>刪除好友帳號</button>
     </Page>
   )
 }

@@ -89,7 +89,9 @@ service cloud.firestore {
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 200;
-        allow delete: if signedIn() && resource.data.from == me();
+        // 自己的留言隨時能收回；解除好友（同一批寫入刪掉好友關係）時，整段聊天一起刪。
+        allow delete: if signedIn() && (resource.data.from == me()
+          || (isAcceptedMember(id) && !existsAfter(/databases/$(database)/documents/friendships/$(id))));
       }
     }
 
@@ -120,6 +122,23 @@ service cloud.firestore {
           && d.progress.values().hasOnly([[]])
           && membersOk(d.memberUids);
       }
+      // 移出成員：發起人可以移出別人，其他人只能自己退出；剩下的人的名稱與進度不能動。
+      function keepsRest(before, after, members) {
+        return after.keys().hasOnly(members)
+          && after.diff(before).addedKeys().size() == 0
+          && after.diff(before).changedKeys().size() == 0
+          && after.diff(before).removedKeys().hasOnly(resource.data.memberUids.removeAll(members));
+      }
+      function removesMembers(before, after) {
+        return after.diff(before).affectedKeys().hasOnly(['memberUids', 'names', 'progress'])
+          && after.memberUids is list
+          && after.memberUids.size() < before.memberUids.size()
+          && after.memberUids == before.memberUids.removeAll(before.memberUids.removeAll(after.memberUids))
+          && before.owner in after.memberUids
+          && (before.owner == me() || after.memberUids == before.memberUids.removeAll([me()]))
+          && keepsRest(before.names, after.names, after.memberUids)
+          && keepsRest(before.progress, after.progress, after.memberUids);
+      }
       allow read: if signedIn() && me() in resource.data.memberUids;
       allow create: if signedIn() && validChallenge(request.resource.data);
       allow update: if signedIn() && me() in resource.data.memberUids
@@ -127,6 +146,8 @@ service cloud.firestore {
         && request.resource.data.progress.diff(resource.data.progress).affectedKeys().hasOnly([me()])
         && request.resource.data.progress[me()] is list
         && request.resource.data.progress[me()].size() <= 400;
+      allow update: if signedIn() && me() in resource.data.memberUids
+        && removesMembers(resource.data, request.resource.data);
       allow delete: if signedIn() && resource.data.owner == me();
     }
   }

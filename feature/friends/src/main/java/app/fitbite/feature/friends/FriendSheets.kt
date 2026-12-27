@@ -373,7 +373,7 @@ fun MyFriendSettings(
                 RowDivider()
                 LinkRow(FitIcons.Bell, "好友通知", "選擇要收哪些通知", onNotify)
                 RowDivider()
-                SwitchRow(FitIcons.PauseCircle, "暫停分享", "好友只看得到名稱和夥伴", paused, { onSetPaused(!paused) }, enabled = !busy)
+                SwitchRow(FitIcons.PauseCircle, "暫停分享", "好友只看得到名稱和夥伴，挑戰也不會打勾", paused, { onSetPaused(!paused) }, enabled = !busy)
                 RowDivider()
                 LinkRow(FitIcons.Question, "玩法說明", "好友可以一起做什麼", onHelp)
                 RowDivider()

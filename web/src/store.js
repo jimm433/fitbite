@@ -1,5 +1,6 @@
 // 使用者的紀錄只存在這支手機的瀏覽器裡（localStorage），體重與熱量不會上傳。
 import { useEffect, useState } from 'preact/hooks'
+import { ACTIVITY, GOALS, MASCOTS, MEALS } from './domain.js'
 
 const PREFIX = 'fitbite.'
 const DEFAULTS = {
@@ -69,6 +70,7 @@ export const exportBackup = () =>
   JSON.stringify({ app: 'fitbite-web', version: 1, savedAt: new Date().toISOString(), data: Object.fromEntries(BACKUP_KEYS.map((k) => [k, get(k)])) })
 
 const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v)
+const oneOf = (all, key) => Object.hasOwn(all, key)
 const finite = (v) => typeof v === 'number' && Number.isFinite(v)
 /** 檢查備份檔內容，格式不對就整份不還原。 */
 export function parseBackup(text) {
@@ -76,8 +78,10 @@ export function parseBackup(text) {
   try { file = JSON.parse(text) } catch { throw new Error('這個檔案不是 FitBite 網頁版的備份') }
   if (file?.app !== 'fitbite-web' || !isObject(file.data)) throw new Error('這個檔案不是 FitBite 網頁版的備份')
   const d = file.data
-  const ok = (d.profile === null || (isObject(d.profile) && finite(d.profile.weightKg) && finite(d.profile.heightCm) && finite(d.profile.birthYear)))
-    && Array.isArray(d.diary) && d.diary.every((e) => finite(e?.day) && finite(e.kcal) && typeof e.name === 'string' && typeof e.meal === 'string')
+  const ok = (d.profile === null || (isObject(d.profile) && finite(d.profile.weightKg) && finite(d.profile.heightCm) && finite(d.profile.birthYear)
+    && oneOf(ACTIVITY, d.profile.activity) && oneOf(GOALS, d.profile.goal)))
+    && Array.isArray(d.diary) && d.diary.every((e) => finite(e?.day) && finite(e.kcal) && typeof e.name === 'string' && oneOf(MEALS, e.meal)
+      && [e.grams, e.protein, e.carb, e.fat].every((v) => v == null || finite(v)))
     && Array.isArray(d.foods) && d.foods.every((f) => finite(f?.kcal) && typeof f.name === 'string' && typeof f.id === 'string')
     // 舊備份沒有常用組合、飲食計畫和互動次數。
     && (d.goalWeight == null || (finite(d.goalWeight.start) && finite(d.goalWeight.goal)))
@@ -90,7 +94,7 @@ export function parseBackup(text) {
     && isObject(d.water) && Object.values(d.water).every(finite)
     && isObject(d.weights) && Object.values(d.weights).every(finite)
     && isObject(d.diet) && Array.isArray(d.diet.avoid) && Array.isArray(d.diet.dislikes)
-    && isObject(d.pet) && Array.isArray(d.pet.days) && isObject(d.settings)
+    && isObject(d.pet) && oneOf(MASCOTS, d.pet.mascot) && Array.isArray(d.pet.days) && isObject(d.settings)
   if (!ok) throw new Error('備份檔的內容不完整，沒有還原')
   return d
 }

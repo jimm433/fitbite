@@ -15,8 +15,10 @@ import app.fitbite.core.domain.Mood
 import app.fitbite.core.domain.MorningCall
 import app.fitbite.core.domain.friendshipId
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -145,28 +147,30 @@ class FriendsRepository private constructor(private val context: Context) {
     }
 
     /**
-     * 刪除雲端上所有屬於我的好友資料，最後登出。中途失敗可以再按一次，已刪的不會有影響。
+     * 刪除雲端上所有屬於我的好友資料和登入帳號。中途失敗可以再按一次，已刪的不會有影響。
+     * 登入太久時 Firebase 不讓刪登入帳號，所以先用剛拿到的 [idToken] 確認身分。
      */
-    suspend fun deleteCloudData() {
+    suspend fun deleteCloudData(idToken: String) {
         val u = auth?.currentUser ?: throw FriendError("請先登入")
+        try {
+            u.reauthenticate(GoogleAuthProvider.getCredential(idToken, null)).await()
+        } catch (_: FirebaseAuthInvalidCredentialsException) {
+            throw FriendError("這不是原本的帳號，請選同一個 Google 帳號")
+        }
         val store = db!!
         val me = store.collection("users").document(u.uid)
         store.collection("friendships").whereArrayContains("members", u.uid).get().await().documents.forEach { f ->
             // 還沒接受的邀請沒有留言，規則也不給讀。
-            if (f.getString("status") == "accepted") {
-                f.reference.collection("messages").whereEqualTo("from", u.uid).get().await()
-                    .documents.forEach { it.reference.delete().await() }
-            }
-            f.reference.delete().await()
+            if (f.getString("status") == "accepted") dropFriendship(f.reference, u.uid) else f.reference.delete().await()
         }
-        store.collection("challenges").whereEqualTo("owner", u.uid).whereArrayContains("memberUids", u.uid).get().await()
-            .documents.forEach { it.reference.delete().await() }
+        store.collection("challenges").whereArrayContains("memberUids", u.uid).get().await().documents.forEach { c ->
+            if (c.getString("owner") == u.uid) c.reference.delete().await() else dropMember(c.reference, u.uid)
+        }
         me.collection("inbox").get().await().documents.forEach { it.reference.delete().await() }
         me.get().await().getString("friendCode")?.let { store.collection("friendCodes").document(it).delete().await() }
         me.delete().await()
         hiddenBirthday.edit().remove(u.uid).apply()
-        // 登入太久時 Firebase 不讓刪帳號本身；上面的資料已經刪完，登出就好。
-        runCatching { u.delete().await() }
+        u.delete().await()
         auth?.signOut()
     }
 
@@ -388,8 +392,56 @@ class FriendsRepository private constructor(private val context: Context) {
             ?.update(mapOf("status" to "accepted", "since" to FieldValue.serverTimestamp()))?.await()
     }
 
+    /** 婉拒、取消邀請。 */
     suspend fun remove(id: String) {
         db?.collection("friendships")?.document(id)?.delete()?.await()
+    }
+
+    /** 解除好友：共同的挑戰和整段聊天一起處理掉。中途失敗可以再按一次。 */
+    suspend fun unfriend(friendUid: String) {
+        val u = auth?.currentUser ?: throw FriendError("請先登入")
+        val store = db!!
+        store.collection("challenges").whereArrayContains("memberUids", u.uid).get().await().documents.forEach { c ->
+            val members = c.stringList("memberUids")
+            if (friendUid !in members) return@forEach
+            when (c.getString("owner")) {
+                friendUid -> dropMember(c.reference, u.uid)
+                u.uid -> if (members.size > 2) dropMember(c.reference, friendUid) else c.reference.delete().await()
+            }
+        }
+        dropFriendship(store.collection("friendships").document(friendshipId(u.uid, friendUid)), u.uid)
+    }
+
+    /** 對方的留言只能和好友關係在同一批刪掉（規則這樣限制）；一批放不下時，先刪自己的。 */
+    private suspend fun dropFriendship(ref: DocumentReference, myUid: String) {
+        val all = ref.collection("messages").orderBy("createdAt", Query.Direction.DESCENDING).get().await().documents
+        val last = if (all.size < BATCH) all else {
+            val (mine, theirs) = all.partition { it.getString("from") == myUid }
+            mine.chunked(BATCH).forEach { part ->
+                db!!.batch().apply { part.forEach { delete(it.reference) } }.commit().await()
+            }
+            theirs.take(BATCH - 1)
+        }
+        db!!.batch().apply {
+            last.forEach { delete(it.reference) }
+            delete(ref)
+        }.commit().await()
+    }
+
+    private suspend fun dropMember(challenge: DocumentReference, uid: String) {
+        challenge.update(
+            mapOf(
+                "memberUids" to FieldValue.arrayRemove(uid),
+                "names.$uid" to FieldValue.delete(),
+                "progress.$uid" to FieldValue.delete(),
+            ),
+        ).await()
+    }
+
+    /** 退出別人發起的挑戰，名稱和進度一起移除。 */
+    suspend fun leaveChallenge(id: String) {
+        val u = auth?.currentUser ?: throw FriendError("請先登入")
+        dropMember(db!!.collection("challenges").document(id), u.uid)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -607,6 +659,8 @@ class FriendsRepository private constructor(private val context: Context) {
     suspend fun markStepsDoneToday() {
         val u = auth?.currentUser ?: return
         val store = db!!
+        // 暫停分享時，挑戰也不打勾。
+        if (store.collection("users").document(u.uid).get().await().getBoolean("paused") == true) return
         val today = LocalDate.now().toEpochDay()
         val snap = store.collection("challenges").whereArrayContains("memberUids", u.uid).get().await()
         snap.documents.mapNotNull { it.toChallenge() }
@@ -780,6 +834,9 @@ class FriendsRepository private constructor(private val context: Context) {
     }
 
     companion object {
+        /** Firestore 一批最多幾個寫入。 */
+        private const val BATCH = 500
+
         @Volatile private var instance: FriendsRepository? = null
 
         fun getInstance(context: Context): FriendsRepository =
