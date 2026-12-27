@@ -2,7 +2,7 @@ package app.fitbite.core.domain
 
 /**
  * 搜尋字詞處理：空白分開的多個關鍵字要全部符合，
- * 每個關鍵字再展開成常見同義詞（食藥署資料庫用的名稱常和日常說法不同）。
+ * 品牌和品名黏在一起時先分開，每個關鍵字再展開成常見同義詞（食藥署資料庫用的名稱常和日常說法不同）。
  */
 object FoodSearchTerms {
 
@@ -37,6 +37,7 @@ object FoodSearchTerms {
         listOf("珍奶", "珍珠奶茶"),
         listOf("乳清", "高蛋白"),
         listOf("抓餅", "蔥抓餅"),
+        listOf("起司", "吉士", "吉事"),
     )
 
     private val LOOKUP: Map<String, List<String>> = buildMap {
@@ -48,9 +49,15 @@ object FoodSearchTerms {
     /** 回傳每個關鍵字及其同義詞（原詞排第一），最多 [MAX_TERMS] 個關鍵字。 */
     fun expand(query: String): List<List<String>> =
         query.split(' ', '\u3000', ',', '，')
-            .map { it.trim() }
+            .flatMap { FoodBrand.split(it.trim()) }
             .filter { it.isNotEmpty() }
             .distinct()
             .take(MAX_TERMS)
-            .map { term -> listOf(term) + LOOKUP[term].orEmpty().filter { it != term } }
+            .map { term -> (listOf(term) + variants(term)).distinct() }
+
+    private fun variants(term: String): List<String> {
+        FoodBrand.named(term)?.let { return listOf(it.prefix) }
+        // 超商的品名多半寫「飯糰」，不寫「御飯糰」。
+        return LOOKUP[term].orEmpty() + if ("御飯糰" in term) listOf(term.replace("御飯糰", "飯糰")) else emptyList()
+    }
 }

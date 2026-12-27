@@ -71,6 +71,10 @@ object DietCheck {
     fun tagsOf(food: Food): Set<FoodTag> {
         // 外食已有人工標示，不再用名稱推測。
         if (food.source == FoodSource.COMMON) return food.tags
+        if (food.source == FoodSource.BRAND) {
+            // 品牌名稱裡的字（麥當勞的麥、漢堡王的漢堡）不是成分；店家沒列的再由品名補。
+            return food.tags + infer(FoodBrand.shortName(food), "")
+        }
         return food.tags + infer(food.nameZh + " " + food.alias, food.category)
     }
 

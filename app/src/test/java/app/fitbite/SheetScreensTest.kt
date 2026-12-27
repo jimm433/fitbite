@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -97,7 +98,20 @@ class SheetScreensTest {
     fun drink() = sheet("sheet-drink", "加入點心", tap = "手搖飲") { Ways() }
 
     @Test
-    fun eatOut() = sheet("sheet-eatout", "加入點心", tap = "外食快選") { Ways() }
+    fun eatOut() = sheet("sheet-eatout", "加入點心", tap = "外食快選", awaitText = "雙蔬鮪魚飯糰") { Ways() }
+
+    @Test
+    @Config(qualifiers = "zh-rTW-w320dp-h480dp-xhdpi")
+    fun eatOutOnSmallScreen() = sheet("sheet-eatout-small", "加入點心", tap = "外食快選", fontScale = 1.5f, awaitText = "雙蔬鮪魚飯糰") { Ways() }
+
+    /** 店家沒公布重量的品項只能選幾份，不顯示公克。 */
+    @Test
+    fun addByPortion() = sheet("sheet-add-portion", "加入晚餐") {
+        AddFoodSheet(
+            food = Food("BP1", "漢堡王 華堡", "", "", "漢堡王・牛肉堡", 630.0, 30.8, 32.4, 54.9, 15.3, null, 986.0, FoodSource.BRAND, servingG = 100.0, servingUnit = "個"),
+            initialMeal = MealType.DINNER, onDismiss = {}, onAdd = { _, _, _ -> },
+        )
+    }
 
     @Test
     fun nextMeal() = sheet("next-meal", "收起", tap = "更多選擇") { Next(planned = null) }
@@ -139,7 +153,7 @@ class SheetScreensTest {
         dietWarning = "含有豬肉", onFavoriteChange = { _, _ -> },
     )
 
-    private fun sheet(name: String, button: String, tap: String? = null, dark: Boolean = false, fontScale: Float = 1f, content: @Composable () -> Unit) {
+    private fun sheet(name: String, button: String, tap: String? = null, dark: Boolean = false, fontScale: Float = 1f, awaitText: String? = null, content: @Composable () -> Unit) {
         rule.setContent {
             FitBiteTheme(darkTheme = dark) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
@@ -153,6 +167,7 @@ class SheetScreensTest {
             runCatching { performScrollTo() }
             performClick()
         }
+        if (awaitText != null) rule.waitUntil(30_000) { rule.onAllNodesWithText(awaitText).fetchSemanticsNodes().isNotEmpty() }
         rule.waitForIdle()
         if (name.startsWith("next-meal")) rule.onNodeWithText(button).performScrollTo()
         rule.onNodeWithText(button).assertIsDisplayed()

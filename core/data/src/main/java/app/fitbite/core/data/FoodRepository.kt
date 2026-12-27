@@ -14,7 +14,7 @@ import app.fitbite.core.model.FoodTag
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** 食物搜尋。資料來自 App 內建的食藥署資料與常見外食估算值，存在本機 SQLite，離線可用。 */
+/** 食物搜尋。資料來自 App 內建的食藥署資料、常見外食估算值與各品牌公布的營養，存在本機 SQLite，離線可用。 */
 interface FoodRepository {
     /** [eatenIds] 是吃過的食物（最近的在前），同樣符合時排前面。 */
     suspend fun search(query: String, limit: Int = 50, eatenIds: List<String> = emptyList()): List<Food>
@@ -37,6 +37,9 @@ interface FoodRepository {
     /** 內建的常見外食（有一般份量），下一餐外食推薦用。 */
     suspend fun commonFoods(): List<Food> = emptyList()
 
+    /** 超商、速食店與包裝食品，照資料檔的順序（人常點的在前）。 */
+    suspend fun brandFoods(): List<Food> = emptyList()
+
     /** 刪除自訂食物（內建資料不能刪）。已記錄的紀錄不受影響。 */
     suspend fun deleteCustom(id: String)
 
@@ -52,7 +55,7 @@ interface FoodRepository {
 }
 
 /**
- * 食物資料庫。版本號跟著內建資料走：更新 foods_tfda.csv 或 foods_common.csv 時遞增 [DATA_VERSION]，
+ * 食物資料庫。版本號跟著內建資料走：更新 foods_tfda.csv、foods_common.csv 或 foods_brand.csv 時遞增 [DATA_VERSION]，
  * App 啟動後會重建資料表並重新匯入。
  */
 internal class FoodDatabaseHelper(private val context: Context) :
@@ -97,17 +100,18 @@ internal class FoodDatabaseHelper(private val context: Context) :
 
     private fun importAssets(db: SQLiteDatabase) {
         importTfda(db)
-        importCommon(db)
+        importServings(db, COMMON_ASSET, FoodSource.COMMON)
+        importServings(db, BRAND_ASSET, FoodSource.BRAND)
     }
 
     /**
-     * 常見外食：CSV 裡的營養素是「一份」的量（方便核對），匯入時換算成每 100 g，
-     * 並記下一份幾公克與單位。
+     * 常見外食與品牌品項：CSV 裡的營養素是「一份」的量（方便核對），匯入時換算成每 100 g，
+     * 並記下一份幾公克與單位。店家沒公布重量的品項（[Food.byPortion]）把一份當成 100 g 換算。
      */
-    private fun importCommon(db: SQLiteDatabase) {
+    private fun importServings(db: SQLiteDatabase, asset: String, source: FoodSource) {
         db.beginTransaction()
         try {
-            context.assets.open(COMMON_ASSET).bufferedReader(Charsets.UTF_8).useLines { lines ->
+            context.assets.open(asset).bufferedReader(Charsets.UTF_8).useLines { lines ->
                 var header: List<String>? = null
                 lines.forEach { line ->
                     if (line.isBlank()) return@forEach
@@ -117,7 +121,8 @@ internal class FoodDatabaseHelper(private val context: Context) :
                         return@forEach
                     }
                     val row = header.zip(fields).toMap()
-                    val serving = row["serving_g"]?.toDoubleOrNull()?.takeIf { it > 0 } ?: return@forEach
+                    val serving = row["serving_g"]?.toDoubleOrNull()?.takeIf { it > 0 }
+                        ?: if (Food.isByPortion(row["id"])) 100.0 else return@forEach
                     val kcal = row["kcal"]?.toDoubleOrNull() ?: return@forEach
                     val per100 = 100.0 / serving
                     val values = ContentValues().apply {
@@ -133,7 +138,7 @@ internal class FoodDatabaseHelper(private val context: Context) :
                         putScaled("sugar_g", row["sugar_g"], per100)
                         putScaled("fiber_g", row["fiber_g"], per100)
                         putScaled("sodium_mg", row["sodium_mg"], per100)
-                        put("source", FoodSource.COMMON.name)
+                        put("source", source.name)
                         put("tags", row["tags"].orEmpty())
                         put("serving_g", serving)
                         put("serving_unit", row["unit"].orEmpty())
@@ -198,7 +203,8 @@ internal class FoodDatabaseHelper(private val context: Context) :
     companion object {
         const val ASSET_NAME = "foods_tfda.csv"
         const val COMMON_ASSET = "foods_common.csv"
-        const val DATA_VERSION = 5
+        const val BRAND_ASSET = "foods_brand.csv"
+        const val DATA_VERSION = 6
     }
 }
 
@@ -260,6 +266,12 @@ internal class SqliteFoodRepository(private val helper: FoodDatabaseHelper) : Fo
 
     override suspend fun commonFoods(): List<Food> = withContext(Dispatchers.IO) {
         helper.readableDatabase.rawQuery("SELECT * FROM food WHERE source = 'COMMON'", null).use { c ->
+            buildList { while (c.moveToNext()) add(c.toFood()) }
+        }
+    }
+
+    override suspend fun brandFoods(): List<Food> = withContext(Dispatchers.IO) {
+        helper.readableDatabase.rawQuery("SELECT * FROM food WHERE source = 'BRAND' ORDER BY rowid", null).use { c ->
             buildList { while (c.moveToNext()) add(c.toFood()) }
         }
     }

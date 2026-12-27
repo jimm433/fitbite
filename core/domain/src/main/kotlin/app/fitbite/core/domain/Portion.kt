@@ -11,6 +11,7 @@ object Portion {
 
     private val GRAM_OPTIONS = listOf(50.0, 100.0, 150.0, 200.0, 300.0)
     private val SERVING_COUNTS = listOf(0.5, 1.0, 1.5, 2.0)
+    private val PORTION_ONLY_COUNTS = SERVING_COUNTS + 3.0
 
     /** 第一次加這個食物時預設的公克數：有一般份量就是 1 份，否則 100 g。 */
     fun defaultGrams(food: Food): Double = food.servingG ?: 100.0
@@ -19,7 +20,8 @@ object Portion {
         val serving = food.servingG
         val unit = food.servingUnit
         if (serving == null || unit.isNullOrBlank()) return GRAM_OPTIONS.map { Option("${it.roundToInt()} g", it) }
-        return SERVING_COUNTS.map { Option("${countLabel(it)} $unit", serving * it) }
+        // 沒有重量可以填的，多給一個選項。
+        return (if (food.byPortion) PORTION_ONLY_COUNTS else SERVING_COUNTS).map { Option("${countLabel(it)} $unit", serving * it) }
     }
 
     /** 填進輸入框的公克數：最多一位小數，整數不帶小數點。 */
@@ -38,7 +40,7 @@ object Portion {
         else -> "%.1f".format(count)
     }
 
-    /** 份量說明，例如「1 碗（200 g）」或「約 1.3 碗（260 g）」；沒有一般份量時只寫公克。 */
+    /** 份量說明，例如「1 碗（200 g）」或「約 1.3 碗（260 g）」；沒有一般份量時只寫公克，不知道重量時只寫份數。 */
     fun describe(food: Food, grams: Double): String {
         val g = "${grams.roundToInt()} g"
         val serving = food.servingG ?: return g
@@ -47,7 +49,8 @@ object Portion {
         val rounded = (count * 10).roundToInt() / 10.0
         val exact = SERVING_COUNTS.any { abs(it - count) < 1e-6 } || abs(count - count.roundToInt()) < 1e-6
         val prefix = if (exact) "" else "約 "
-        return "$prefix${countLabel(if (exact) count else rounded)} $unit（$g）"
+        val text = "$prefix${countLabel(if (exact) count else rounded)} $unit"
+        return if (food.byPortion) text else "$text（$g）"
     }
 
     /** 一份的熱量（有一般份量才有）。 */
