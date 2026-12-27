@@ -9,6 +9,7 @@ import {
 import { FIREBASE } from './config.js'
 import { epochDay, petLevel, streak, waterGoal, MAIN_MEALS, MASCOTS } from './domain.js'
 import { get, set, flag } from './store.js'
+import { sparkOf } from './spark.js'
 
 const app = initializeApp(__EMULATOR__ ? { ...FIREBASE, apiKey: 'emulator' } : FIREBASE)
 const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] })
@@ -30,7 +31,7 @@ const me = () => auth.currentUser ?? fail('請先登入')
 const pairId = (a, b) => (a < b ? `${a}_${b}` : `${b}_${a}`)
 
 // ---- 畫面看的狀態 ----
-const EMPTY = { ready: false, uid: null, account: null, friends: [], incoming: [], outgoing: [], inbox: [], challenges: [], error: null }
+const EMPTY = { ready: false, uid: null, account: null, friends: [], incoming: [], outgoing: [], inbox: [], challenges: [], last: {}, error: null }
 let state = EMPTY
 const watchers = new Set()
 const update = (patch) => { state = { ...state, ...patch }; watchers.forEach((f) => f(state)) }
@@ -40,6 +41,20 @@ export function watch(f) { watchers.add(f); f(state); return () => watchers.dele
 let stops = []
 const friendStops = new Map()
 const stopAll = () => { [...stops, ...friendStops.values()].forEach((f) => f()); stops = []; friendStops.clear() }
+
+// ---- 看過哪些聊天，只記在這支手機 ----
+const readKey = (uid) => `chatRead.${state.uid}.${uid}`
+/** 和這位好友的最後一則留言還沒看過。沒開過聊天的，只把一天內的當成新的。 */
+export const unreadChat = (uid) => {
+  const m = state.last[uid]
+  return !!m && !m.mine && m.at.getTime() > (flag.get(readKey(uid)) ?? Date.now() - 86_400_000)
+}
+export function markChatRead(uid) {
+  const at = state.last[uid]?.at.getTime()
+  if (!at || at <= (flag.get(readKey(uid)) ?? 0)) return
+  flag.set(readKey(uid), at)
+  update({})
+}
 
 onAuthStateChanged(auth, (user) => {
   stopAll()
@@ -76,17 +91,21 @@ function listen(user) {
     const count = links.filter((l) => l.accepted).length
     if (count !== get('social').now) set('social', (x) => ({ ...x, now: count, friends: Math.max(x.friends, count) }))
     const accepted = new Set(links.filter((l) => l.accepted).map((l) => l.uid))
-    for (const [id, stop] of friendStops) if (!accepted.has(id)) { stop(); friendStops.delete(id); profiles.delete(id) }
+    for (const [id, stop] of friendStops) if (!accepted.has(id)) { stop(); friendStops.delete(id); profiles.delete(id); const { [id]: gone, ...last } = state.last; update({ last }) }
     for (const id of accepted) {
       if (friendStops.has(id)) continue
       // 剛解除好友時會先收到「沒有權限」，等好友清單更新就會消失。
-      friendStops.set(id, onSnapshot(users(id), (p) => { profiles.set(id, p.data()); refresh() }, () => { friendStops.delete(id) }))
+      const stopProfile = onSnapshot(users(id), (p) => { profiles.set(id, p.data()); refresh() }, () => { friendStops.delete(id) })
+      // 清單上顯示最後一則留言。
+      const stopLast = onSnapshot(query(messagesOf(id), orderBy('createdAt', 'desc'), limit(1)), (q) => { const last = q.docs.map((d) => readMessage(d, uid)); noteMessages(uid, id, last); update({ last: { ...state.last, [id]: last[0] } }) }, () => {})
+      friendStops.set(id, () => { stopProfile(); stopLast() })
     }
     refresh()
   })
   watchQuery(query(collection(db, 'users', uid, 'inbox'), orderBy('createdAt', 'desc'), limit(30)), (s) => {
     const today = epochDay()
     const hour = new Date().getHours()
+    for (const d of s.docs) { const m = d.data({ serverTimestamps: 'estimate' }); if (m.createdAt) noteSpark(uid, m.from, { got: [calendarDay(m.createdAt.toMillis())] }) }
     update({
       inbox: s.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }))
         // 早安叫醒要到約好的早上 7 點才出現。
@@ -280,6 +299,26 @@ async function dropFriendship(ref, uid) {
   await batch.commit()
 }
 
+// ---- 火花：記下和每位好友哪幾天你傳過、哪幾天對方傳過 ----
+const sparkKey = (uid) => `spark.${uid}`
+const calendarDay = (at) => epochDay(new Date(at))
+function noteSpark(uid, friendUid, { sent = [], got = [] }) {
+  const log = flag.get(sparkKey(uid)) ?? {}
+  const old = log[friendUid] ?? { sent: [], got: [] }
+  const add = (known, days) => [...new Set([...known, ...days])].sort((a, b) => a - b).slice(-1000)
+  const next = { sent: add(old.sent, sent), got: add(old.got, got) }
+  if (next.sent.length !== old.sent.length || next.got.length !== old.got.length) flag.set(sparkKey(uid), { ...log, [friendUid]: next })
+}
+const noteMessages = (uid, friendUid, list) => noteSpark(uid, friendUid, { sent: list.filter((m) => m.mine).map((m) => calendarDay(m.at)), got: list.filter((m) => !m.mine).map((m) => calendarDay(m.at)) })
+export function spark(friendUid) {
+  const { sent, got } = flag.get(sparkKey(state.uid))?.[friendUid] ?? { sent: [], got: [] }
+  return sparkOf(sent, got, calendarDay(Date.now()))
+}
+
+const HISTORY_MS = 14 * 86_400_000
+const historyKey = (uid) => `sentHistory.${uid}`
+/** 兩週內從這支手機送出的互動，和收到的一起排在聊天裡。 */
+export const sentHistory = () => flag.get(historyKey(state.uid)) ?? []
 const sentKey = (uid) => `sent.${uid}`
 /** 每種互動對同一個人一天限送一次。 */
 export const sentToday = (friendUid, type) => flag.get(sentKey(state.uid))?.[`${friendUid}/${type}`] === epochDay()
@@ -293,12 +332,15 @@ export async function send(friendUid, type, extra = {}) {
   const today = epochDay()
   const log = Object.entries(flag.get(sentKey(uid)) ?? {}).filter(([, d]) => d === today)
   flag.set(sentKey(uid), { ...Object.fromEntries(log), [`${friendUid}/${type}`]: today })
+  flag.set(historyKey(uid), [...sentHistory().filter((s) => s.at > Date.now() - HISTORY_MS).slice(-99), { to: friendUid, type, at: Date.now(), ...extra }])
+  noteSpark(uid, friendUid, { sent: [calendarDay(Date.now())] })
   set('social', (x) => ({ ...x, sent: x.sent + 1, sentDay: today }))
   update({})
 }
-export async function markInboxRead() {
+/** 把符合條件的互動標成看過。 */
+export async function markInboxRead(which = () => true) {
   const { uid } = me()
-  const unread = state.inbox.filter((m) => !m.read)
+  const unread = state.inbox.filter((m) => !m.read && which(m))
   if (!unread.length) return
   const batch = writeBatch(db)
   unread.forEach((m) => batch.update(doc(db, 'users', uid, 'inbox', m.id), { read: true }))
@@ -306,18 +348,20 @@ export async function markInboxRead() {
 }
 
 // ---- 聊天 ----
+const messagesOf = (friendUid) => collection(db, 'friendships', pairId(me().uid, friendUid), 'messages')
+const readMessage = (d, uid) => {
+  const m = d.data({ serverTimestamps: 'estimate' })
+  return { id: d.id, mine: m.from === uid, text: m.text, at: m.createdAt?.toDate() ?? new Date() }
+}
 export function watchMessages(friendUid, f, onError) {
   const { uid } = me()
-  const q = query(collection(db, 'friendships', pairId(uid, friendUid), 'messages'), orderBy('createdAt', 'desc'), limit(50))
-  return onSnapshot(q, (s) => f(s.docs.map((d) => {
-    const m = d.data({ serverTimestamps: 'estimate' })
-    return { id: d.id, mine: m.from === uid, text: m.text, at: m.createdAt?.toDate() ?? new Date() }
-  }).reverse()), (e) => onError(explain(e)))
+  const q = query(messagesOf(friendUid), orderBy('createdAt', 'desc'), limit(50))
+  return onSnapshot(q, (s) => { const list = s.docs.map((d) => readMessage(d, uid)).reverse(); noteMessages(uid, friendUid, list); f(list) }, (e) => onError(explain(e)))
 }
 export async function sendMessage(friendUid, text) {
   const { uid } = me()
   const clean = text.trim().slice(0, 200)
-  if (clean) await addDoc(collection(db, 'friendships', pairId(uid, friendUid), 'messages'), { from: uid, text: clean, createdAt: serverTimestamp() })
+  if (clean) await addDoc(messagesOf(friendUid), { from: uid, text: clean, createdAt: serverTimestamp() })
 }
 export const deleteMessage = (friendUid, id) => deleteDoc(doc(db, 'friendships', pairId(me().uid, friendUid), 'messages', id))
 

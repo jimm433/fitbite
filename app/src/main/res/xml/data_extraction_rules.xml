@@ -21,6 +21,7 @@
         <include domain="sharedpref" path="badge_progress.xml" />
         <include domain="sharedpref" path="chat_read_state.xml" />
         <include domain="sharedpref" path="interaction_days.xml" />
+        <include domain="sharedpref" path="spark_days.xml" />
         <include domain="sharedpref" path="friend_notes.xml" />
         <include domain="sharedpref" path="friend_groups.xml" />
         <include domain="sharedpref" path="friend_notify.xml" />
@@ -48,6 +49,7 @@
         <include domain="sharedpref" path="badge_progress.xml" />
         <include domain="sharedpref" path="chat_read_state.xml" />
         <include domain="sharedpref" path="interaction_days.xml" />
+        <include domain="sharedpref" path="spark_days.xml" />
         <include domain="sharedpref" path="friend_notes.xml" />
         <include domain="sharedpref" path="friend_groups.xml" />
         <include domain="sharedpref" path="friend_notify.xml" />

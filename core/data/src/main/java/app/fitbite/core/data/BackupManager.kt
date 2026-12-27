@@ -27,7 +27,7 @@ object BackupManager {
     // 重灌後還想留著的本機小資料（好友暱稱、置頂、一起記錄天數、互動次數、徽章、夥伴親密度）。
     private val PREF_FILES = listOf(
         "friend_nicknames", "pinned_friends", "duo_days", "social_stats",
-        "hidden_challenges", "badge_progress", "chat_read_state", "interaction_days",
+        "hidden_challenges", "badge_progress", "chat_read_state", "interaction_days", "spark_days",
         "friend_notes", "friend_groups", "friend_notify", "muted_friends", "pet_bond", "advice", "search_history", "notification_rules", "food_budget", "routine", "outfit", "hidden_birthday",
     ).map { "$it.xml" }
 

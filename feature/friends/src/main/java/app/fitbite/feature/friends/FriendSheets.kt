@@ -3,12 +3,7 @@ package app.fitbite.feature.friends
 import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.domain.FriendActions
 import app.fitbite.core.designsystem.component.isLargeText
-import app.fitbite.core.designsystem.component.SegmentedSelector
 import app.fitbite.core.designsystem.component.PillButton
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +27,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import app.fitbite.core.designsystem.component.LocalBarInset
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -50,6 +47,7 @@ import app.fitbite.core.designsystem.component.heroBackground
 import app.fitbite.core.domain.FriendDays
 import app.fitbite.core.domain.FriendPetAction
 import app.fitbite.core.domain.FriendStatus
+import app.fitbite.core.domain.Spark
 import app.fitbite.core.domain.WeekGoal
 import app.fitbite.core.mascot.MascotAnimation
 import app.fitbite.core.model.Mascot
@@ -58,25 +56,22 @@ import java.time.LocalTime
 /** 從下面拉出來的整頁面板，內容太長時可以捲動。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun FriendsSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+internal fun FriendsSheet(onDismiss: () -> Unit, notice: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.background,
     ) {
-        Column(Modifier.verticalScroll(rememberScrollState())) { content() }
+        Box {
+            Column(Modifier.verticalScroll(rememberScrollState())) { content() }
+            CompositionLocalProvider(LocalBarInset provides 0.dp) { notice() }
+        }
     }
 }
 
-/** 好友頁面上能做的事；做完要不要關掉頁面由呼叫的人決定。 */
+/** 好友資料頁上能做的事；做完要不要關掉頁面由呼叫的人決定。 */
 class FriendProfileActions(
-    val onChat: () -> Unit = {},
     val onMemories: () -> Unit = {},
-    val onSnack: () -> Unit = {},
-    val onSend: (FriendInteraction) -> Unit = {},
-    val onMorningCall: () -> Unit = {},
-    val onChallenge: () -> Unit = {},
-    val onRecommend: () -> Unit = {},
     val onJoinGoal: (WeekGoal) -> Unit = {},
     val onNickname: () -> Unit = {},
     val onNote: () -> Unit = {},
@@ -86,7 +81,7 @@ class FriendProfileActions(
     val onRemove: () -> Unit = {},
 )
 
-/** 一位好友的專屬頁面：上面是對方的夥伴和近況，接著是分成四類的互動，最下面是只有自己看得到的整理。 */
+/** 從對話右上角打開的好友資料：對方的夥伴和近況，以及只有自己看得到的整理。 */
 @Composable
 fun FriendProfile(
     friend: FriendStatus,
@@ -94,30 +89,21 @@ fun FriendProfile(
     actions: FriendProfileActions,
     modifier: Modifier = Modifier,
     busy: Boolean = false,
-    unreadChat: Boolean = false,
     /** 近況，一行一件事。 */
     news: List<String> = emptyList(),
     duoStreak: Int = 0,
-    hour: Int = LocalTime.now().hour,
-    sentToday: (FriendInteraction) -> Boolean = { false },
     myWeekGoal: WeekGoal? = null,
     note: String? = null,
     group: String? = null,
     pinned: Boolean = false,
     muted: Boolean = false,
+    spark: Spark? = null,
 ) {
     Column(
         modifier = modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         ProfileHero(friend, today, duoStreak)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
-            ActionTile(FitIcons.ChatCircle, "聊天", actions.onChat, Modifier.weight(1f), state = if (unreadChat) "有新留言" else null)
-            ActionTile(FitIcons.IdentificationCard, "我們的小檔案", actions.onMemories, Modifier.weight(1f))
-        }
-        SectionLabel("互動")
-        InteractionPicker(friend, today, hour, actions, busy, sentToday)
-
         val goal = friend.weekGoalOn(today)?.takeIf { it != myWeekGoal }
         if (news.isNotEmpty() || goal != null) {
             SectionLabel("近況")
@@ -135,6 +121,16 @@ fun FriendProfile(
             }
         }
 
+        GroupCard {
+            Column(modifier = Modifier.padding(vertical = 6.dp)) {
+                if (spark != null) {
+                    IconRow(FitIcons.FlameFill, if (spark.shown) "火花 ${spark.days} 天" else "還沒有火花", subtitle = spark.hint)
+                    RowDivider()
+                }
+                LinkRow(FitIcons.IdentificationCard, "我們的小檔案", "一起走過的紀錄", actions.onMemories)
+            }
+        }
+
         SectionLabel("只有你看得到")
         GroupCard {
             Column(modifier = Modifier.padding(vertical = 6.dp)) {
@@ -144,7 +140,7 @@ fun FriendProfile(
                 RowDivider()
                 LinkRow(FitIcons.FolderSimple, "分組", group ?: "還沒分組", actions.onGroup)
                 RowDivider()
-                SwitchRow(FitIcons.PushPin, "置頂", "排在好友清單最前面", pinned, actions.onTogglePin)
+                SwitchRow(FitIcons.PushPin, "置頂", "排在好友清單前面", pinned, actions.onTogglePin)
                 RowDivider()
                 SwitchRow(FitIcons.BellSlash, "靜音", "不收這位好友的通知", muted, actions.onToggleMute)
             }
@@ -154,18 +150,18 @@ fun FriendProfile(
     }
 }
 
-/** 四類互動，一次只看一類的三個。 */
+/** 一類互動的三個方塊；送出一個之後呼叫 [onDone]。 */
 @Composable
-private fun InteractionPicker(
+internal fun InteractionTiles(
+    group: FriendActions.Group,
     friend: FriendStatus,
     today: Long,
     hour: Int,
-    actions: FriendProfileActions,
+    actions: FriendTalkActions,
     busy: Boolean,
     sentToday: (FriendInteraction) -> Boolean,
+    onDone: () -> Unit,
 ) {
-    var group by rememberSaveable { mutableStateOf(FriendActions.Group.CHEER) }
-    SegmentedSelector(FriendActions.Group.entries.map { it to it.label }, group, { group = it })
     TileRow(group.actions) { action, modifier ->
         when (action) {
             FriendActions.Action.SNACK -> ActionTile(iconOf(action), "送點心", actions.onSnack, modifier)
@@ -197,7 +193,10 @@ private fun InteractionPicker(
                 ActionTile(
                     iconOf(action),
                     if (type == FriendInteraction.MORNING) "約明天早餐" else type.label,
-                    { if (type == FriendInteraction.MORNING) actions.onMorningCall() else actions.onSend(type) },
+                    {
+                        if (type == FriendInteraction.MORNING) actions.onMorningCall() else actions.onSend(type)
+                        onDone()
+                    },
                     modifier,
                     enabled = !busy && state == null,
                     state = state,
@@ -242,11 +241,8 @@ class TogetherAction(val action: FriendActions.Action, val label: String, val ui
 /** 一次跟大家（或某個分組）互動的面板。 */
 @Composable
 fun TogetherActions(groupName: String?, actions: List<TogetherAction>, modifier: Modifier = Modifier, busy: Boolean = false) {
-    Column(
-        modifier = modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(if (groupName == null) "一次跟大家互動" else "一次跟「$groupName」互動", style = MaterialTheme.typography.headlineSmall)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionLabel(if (groupName == null) "一次跟大家互動" else "一次跟「$groupName」互動")
         TileRow(actions) { a, tile ->
             val any = a.uids.isNotEmpty()
             ActionTile(
@@ -345,7 +341,7 @@ private fun DangerButton(text: String, onClick: () -> Unit) {
     }
 }
 
-/** 自己的好友設定。 */
+/** 自己的好友設定；[sharing] 是今天想讓好友看到的事。 */
 @Composable
 fun MyFriendSettings(
     account: MyAccount?,
@@ -358,6 +354,7 @@ fun MyFriendSettings(
     onDeleteCloud: () -> Unit,
     modifier: Modifier = Modifier,
     busy: Boolean = false,
+    sharing: @Composable () -> Unit = {},
 ) {
     val paused = account?.paused == true
     Column(
@@ -365,6 +362,7 @@ fun MyFriendSettings(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text("我的好友設定", style = MaterialTheme.typography.headlineSmall)
+        if (!paused) sharing()
         GroupCard {
             Column(modifier = Modifier.padding(vertical = 6.dp)) {
                 LinkRow(FitIcons.PencilSimple, "名稱", account?.name.orEmpty(), onRename)

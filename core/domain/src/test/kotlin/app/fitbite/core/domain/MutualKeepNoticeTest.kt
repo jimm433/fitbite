@@ -8,8 +8,8 @@ import org.junit.Test
 
 class MutualKeepNoticeTest {
     @Test fun notice() {
-        assertEquals("你和阿明已經連續 3 天互相關心，今天也打聲招呼吧 💞", MutualCare.keepNotice(listOf("阿明" to 3, "小美" to 2)))
-        assertEquals("你和 2 位好友連續互相關心中，今天也打聲招呼吧 💞", MutualCare.keepNotice(listOf("阿明" to 3, "小美" to 5)))
+        assertEquals("你和阿明的火花 3 天了，今天傳一則就能續上", MutualCare.keepNotice(listOf("阿明" to 3, "小美" to 2)))
+        assertEquals("你和 2 位好友的火花今天還沒續，傳一則就能續上", MutualCare.keepNotice(listOf("阿明" to 3, "小美" to 5)))
         assertNull(MutualCare.keepNotice(listOf("阿明" to 2)))
     }
 

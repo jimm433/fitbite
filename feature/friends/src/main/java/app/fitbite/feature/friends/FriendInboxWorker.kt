@@ -1,5 +1,6 @@
 package app.fitbite.feature.friends
 
+import app.fitbite.core.data.SparkDays
 import app.fitbite.core.domain.Challenge
 import app.fitbite.core.domain.FriendInteraction
 import app.fitbite.core.domain.MorningCall
@@ -79,9 +80,6 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
                 emptyList()
             }
             if (messages.isNotEmpty()) {
-                messages.filter { it.fromUid.isNotEmpty() }.forEach {
-                    ChatReadState.markIncoming(applicationContext, it.fromUid, it.message.createdAtMillis)
-                }
                 val audible = messages.filter { it.fromUid !in muted }
                 if (audible.isNotEmpty()) notifyMessages(applicationContext, audible.map { it.copy(fromName = nick.display(it.fromUid, it.fromName)) })
                 prefs.edit().putLong(KEY_LAST_MSG, messages.maxOf { it.message.createdAtMillis }).apply()
@@ -462,53 +460,39 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         post(applicationContext, CARE_NOTIFICATION_ID, "好友需要一點溫暖", text, action)
     }
 
-    /** 晚上提醒：連續互相關心 3 天以上、今天還沒關心對方的好友。 */
-    private suspend fun notifyMutualKeep(repo: FriendsRepository, friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
+    /** 晚上提醒續火花：連續互傳 3 天以上、今天還沒傳給對方的好友。前面已經讀過最近的互動和留言。 */
+    private fun notifyMutualKeep(friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
         val last = prefs.getLong(KEY_MUTUAL_KEEP_DAY, -1L).takeIf { it >= 0 }
         if (!app.fitbite.core.domain.MutualCare.shouldNotifyKeep(java.time.LocalTime.now().hour, today, last)) return
-        val inbox = try {
-            kotlinx.coroutines.withTimeoutOrNull(5000) { repo.inbox.first() }.orEmpty()
-        } catch (_: Exception) {
-            return
-        }
-        val received = inbox.filter { it.type != FriendInteraction.THANKS }.groupBy { it.fromUid }
-            .mapValues { (_, items) -> items.map { it.receivedDay() }.toSet() }
         val targets = friends.filterNot { it.paused }.mapNotNull { f ->
-            val sent = app.fitbite.core.data.InteractionDays.get(applicationContext, f.uid)
+            val sent = SparkDays.sent(applicationContext, f.uid)
             if (today in sent) return@mapNotNull null
-            val streak = app.fitbite.core.domain.MutualCare.streak(sent, received[f.uid].orEmpty(), today)
+            val streak = app.fitbite.core.domain.MutualCare.streak(sent, SparkDays.got(applicationContext, f.uid), today)
             if (streak >= 3) f to streak else null
         }
         val text = app.fitbite.core.domain.MutualCare.keepNotice(targets.map { it.first.name to it.second }) ?: return
         prefs.edit().putLong(KEY_MUTUAL_KEEP_DAY, today).apply()
         val single = targets.singleOrNull()?.first
         val action = single?.let { sendAction(applicationContext, it.uid, MUTUAL_KEEP_NOTIFICATION_ID, FriendInteraction.CHEER, "加油 💪") }
-        post(applicationContext, MUTUAL_KEEP_NOTIFICATION_ID, "延續互相關心", text, action, chatUid = single?.uid)
+        post(applicationContext, MUTUAL_KEEP_NOTIFICATION_ID, "續火花", text, action, chatUid = single?.uid)
     }
 
-    /** 連續互相關心到 7、14、30 天那天通知一次（每位好友每天最多一次）。 */
-    private suspend fun notifyMutualMilestones(repo: FriendsRepository, friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
-        val candidates = friends.filter { today in app.fitbite.core.data.InteractionDays.get(applicationContext, it.uid) }
+    /** 火花到 7、14、30 天那天通知一次（每位好友每天最多一次）。 */
+    private fun notifyMutualMilestones(friends: List<FriendStatus>, today: Long, prefs: android.content.SharedPreferences) {
+        val candidates = friends.filter { today in SparkDays.sent(applicationContext, it.uid) }
         if (candidates.isEmpty()) return
-        val inbox = try {
-            kotlinx.coroutines.withTimeoutOrNull(5000) { repo.inbox.first() }.orEmpty()
-        } catch (_: Exception) {
-            return
-        }
-        val received = inbox.filter { it.type != FriendInteraction.THANKS }.groupBy { it.fromUid }
-            .mapValues { (_, items) -> items.map { it.receivedDay() }.toSet() }
         val notified = prefs.getStringSet(KEY_MUTUAL_MILESTONES, emptySet()).orEmpty().filter { it.endsWith("@$today") }.toSet()
         val fresh = candidates.mapNotNull { f ->
-            val got = received[f.uid].orEmpty()
+            val got = SparkDays.got(applicationContext, f.uid)
             if (today !in got) return@mapNotNull null
-            val streak = app.fitbite.core.domain.MutualCare.streak(app.fitbite.core.data.InteractionDays.get(applicationContext, f.uid), got, today)
+            val streak = app.fitbite.core.domain.MutualCare.streak(SparkDays.sent(applicationContext, f.uid), got, today)
             if (streak in app.fitbite.core.domain.FriendFeed.MUTUAL_MILESTONES && "${f.uid}@$today" !in notified) f to streak else null
         }
         val text = app.fitbite.core.domain.MutualCare.milestoneNotice(fresh.map { it.first.name to it.second }) ?: return
         prefs.edit().putStringSet(KEY_MUTUAL_MILESTONES, notified + fresh.map { "${it.first.uid}@$today" }).apply()
         val single = fresh.singleOrNull()?.first
         val action = single?.let { sendAction(applicationContext, it.uid, MUTUAL_MILESTONE_NOTIFICATION_ID, FriendInteraction.HIGH_FIVE, "擊掌 ✋") }
-        post(applicationContext, MUTUAL_MILESTONE_NOTIFICATION_ID, "互相關心里程碑 💞", text, action, chatUid = single?.uid)
+        post(applicationContext, MUTUAL_MILESTONE_NOTIFICATION_ID, "火花里程碑", text, action, chatUid = single?.uid)
     }
 
     /** 12/31 晚上的「今年和好友」小回顧（一年一次）。 */
@@ -673,8 +657,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         val missed = friends.filter { f ->
             !f.paused && app.fitbite.core.domain.InteractionStreak.wantsHello(
                 app.fitbite.core.domain.InteractionStreak.lastDay(
-                    app.fitbite.core.data.InteractionDays.get(applicationContext, f.uid),
-                    received[f.uid].orEmpty().toSet(),
+                    SparkDays.sent(applicationContext, f.uid),
+                    received[f.uid].orEmpty().toSet() + SparkDays.got(applicationContext, f.uid),
                 ),
                 today,
             )
@@ -810,8 +794,8 @@ class FriendInboxWorker(context: Context, params: WorkerParameters) : CoroutineW
         notifyQuestsTogether(friends, today, prefs)
         notifyYearRecap(allFriends.size, today, prefs)
         notifyCare(repo, friends, today, prefs)
-        notifyMutualKeep(repo, friends, today, prefs)
-        notifyMutualMilestones(repo, friends, today, prefs)
+        notifyMutualKeep(friends, today, prefs)
+        notifyMutualMilestones(friends, today, prefs)
         notifyQuestion(repo, friends, today, prefs)
         notifySameAnswer(repo, friends, today, prefs)
         notifySleepTogether(repo, friends, today, prefs)

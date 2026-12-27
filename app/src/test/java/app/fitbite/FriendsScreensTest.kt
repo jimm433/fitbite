@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -29,7 +31,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** 好友分頁真的點點看：切到「好友」、點好友卡打開對方的頁面。 */
+/** 好友分頁真的點點看：點好友打開對話，再從對話打開對方的資料。 */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], application = Application::class, qualifiers = "zh-rTW-w384dp-h832dp-xhdpi")
@@ -64,17 +66,38 @@ class FriendsScreensTest {
             }
         }
         settle()
-        tap("柚子")
-        shot("friends-my-card")
-        tap("柚子")
-        tap("好友")
-        shot("friends-tab")
+        // 清單、加好友、大家的今天、設定都在這一頁打得開。
+        shot("friends-page")
+        tap("大家的今天")
+        rule.onNodeWithText("一次跟大家互動").assertExists()
+        back()
+        rule.onNodeWithText("一次跟大家互動").assertDoesNotExist()
+        tapIcon("加好友")
+        rule.onNodeWithText("朋友給我代碼").assertExists()
+        back()
+        tapIcon("我的好友設定")
+        rule.onNodeWithText("暫停分享").assertExists()
+        back()
+
         tap("林廷叡")
-        rule.onNodeWithText("我們的小檔案").assertExists()
-        // 互動分四類，切過去才看得到那一類的三個。
+        // 互動收在笑臉裡，分四類，切過去才看得到那一類的三個。
         rule.onNodeWithText("推薦食物").assertDoesNotExist()
+        tapIcon("互動和貼圖")
         tap("一起吃")
         rule.onNodeWithText("推薦食物").assertExists()
+        // 點名字看對方的資料。
+        tapIcon("林廷叡 的資料與設定")
+        rule.onNodeWithText("我們的小檔案").assertExists()
+    }
+
+    private fun back() {
+        rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss)).performSemanticsAction(SemanticsActions.Dismiss)
+        settle()
+    }
+
+    private fun tapIcon(description: String) {
+        rule.onNode(hasContentDescription(description) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
     }
 
     private fun tap(text: String) {

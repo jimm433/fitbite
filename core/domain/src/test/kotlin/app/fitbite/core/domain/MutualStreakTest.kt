@@ -11,7 +11,7 @@ class MutualStreakTest {
 
     @Test fun todayNotYet_startsYesterday() {
         assertEquals(2, MutualCare.streak(setOf(8L, 9L), setOf(8L, 9L, 10L), 10))
-        assertEquals("🔥 已經連續 2 天互相關心", MutualCare.streakLine(setOf(8L, 9L), setOf(8L, 9L), 10))
+        assertEquals("🔥 你們的火花 3 天", MutualCare.streakLine(setOf(7L, 8L, 9L), setOf(7L, 8L, 9L), 10))
     }
 
     @Test fun oneDay_noLine() {

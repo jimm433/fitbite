@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** 首頁上方：今天有朋友來加油或來拜訪時顯示，點了到好友分頁。 */
+/** 首頁上方：今天有朋友來加油或來拜訪時顯示，點了打開和對方的對話。 */
 @Composable
 fun FriendVisitBanner(onOpen: () -> Unit) {
     val context = LocalContext.current
@@ -67,7 +67,11 @@ fun FriendVisitBanner(onOpen: () -> Unit) {
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.secondaryContainer,
-        modifier = Modifier.cardShadow().fillMaxWidth().clickable(onClick = onOpen),
+        modifier = Modifier.cardShadow().fillMaxWidth().clickable {
+            // 直接打開和這位好友的對話。
+            PendingChat.uid.value = latest.fromUid
+            onOpen()
+        },
     ) {
         Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             MascotAnimation(mascot, action, modifier = Modifier.size(56.dp))

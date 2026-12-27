@@ -103,10 +103,6 @@ class FriendsWidget : GlanceAppWidget() {
         } else {
             emptyList()
         }
-        val receivedDays: Map<String, Set<Long>> = inboxItems
-            .filter { it.type != app.fitbite.core.domain.FriendInteraction.THANKS }
-            .groupBy { it.fromUid }
-            .mapValues { (_, items) -> items.map { it.receivedDay() }.toSet() }
         val receivedToday = inboxItems.count { it.type != app.fitbite.core.domain.FriendInteraction.THANKS && it.receivedDay() == today }
         // 今天揪我、跟我問候，我還沒回的好友：名字旁標 💌。
         val toAnswer = inboxItems
@@ -210,8 +206,8 @@ class FriendsWidget : GlanceAppWidget() {
                                             app.fitbite.core.domain.CareHint.answerMark(f.uid in toAnswer) +
                                             app.fitbite.core.domain.CareHint.streakMark(
                                                 app.fitbite.core.domain.MutualCare.streak(
-                                                    app.fitbite.core.data.InteractionDays.get(context, f.uid),
-                                                    receivedDays[f.uid].orEmpty(),
+                                                    app.fitbite.core.data.SparkDays.sent(context, f.uid),
+                                                    app.fitbite.core.data.SparkDays.got(context, f.uid),
                                                     today,
                                                 ),
                                             ),
