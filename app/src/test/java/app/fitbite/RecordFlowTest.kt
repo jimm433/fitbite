@@ -99,7 +99,11 @@ class RecordFlowTest {
         awaitText("已把 麥當勞 大麥克 等 2 項 加入午餐")
         assertEquals(setOf("麥當勞 大麥克" to MealType.LUNCH, "麥當勞 麥香魚" to MealType.LUNCH), logged().toSet())
         rule.onNodeWithText("復原").performClick()
-        rule.waitUntil("復原後應該沒有紀錄", 10_000) { logged().isEmpty() }
+        // 兩筆是一筆刪完再刪下一筆，中間要讓畫面執行緒跑。
+        rule.waitUntil("復原後應該沒有紀錄", 10_000) {
+            rule.waitForIdle()
+            logged().isEmpty()
+        }
     }
 
     @Test
