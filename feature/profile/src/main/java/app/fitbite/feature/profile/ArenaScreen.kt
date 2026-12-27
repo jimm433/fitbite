@@ -119,7 +119,7 @@ import kotlinx.coroutines.withContext
 val ArenaBackground = Color(0xFF1C1230)
 
 private val Frame = Color(0xFFE8C070)
-private val Ink = Color(0xFF2A1A10)
+private val Cocoa = Color(0xFF2A1A10)
 private val Butter = Color(0xFFFFE8B0)
 private val Violet = Color(0xFF3A2E5C)
 private val Danger = Color(0xFFD8301F)
@@ -536,7 +536,7 @@ private fun BattleCard(
         }
         if (pet == null) Pixel(icon, Modifier.align(Alignment.TopCenter).padding(top = (unit * 30 - 54.dp) / 2), size = 54.dp)
         Box(Modifier.offset(y = unit * 30).size(unit * 29, unit * 8).background(if (pet != null) Gold else Frame), contentAlignment = Alignment.Center) {
-            Text(name, color = Ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, style = fixed(if (name.length > 4) 5.4f else 6f, 8f))
+            Text(name, color = Cocoa, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, style = fixed(if (name.length > 4) 5.4f else 6f, 8f))
         }
         Box(Modifier.offset(y = unit * 38).size(unit * 29, unit * 8), contentAlignment = Alignment.Center) {
             Text(text, color = Color(0xFFF4E4C8), maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, style = fixed(maxOf(4f, 11.dp / unit), 8f))
@@ -548,7 +548,7 @@ private fun BattleCard(
                 val p = 3.dp.toPx()
                 drawRect(ArenaBackground, Offset(-p, -p), Size(size.width + p * 2, size.height + p * 2))
                 drawRect(Gold)
-            }.padding(horizontal = 8.dp, vertical = 2.dp)) { Text("$count", color = Ink, style = number, modifier = Modifier.semantics { contentDescription = "有 $count 個" }) }
+            }.padding(horizontal = 8.dp, vertical = 2.dp)) { Text("$count", color = Cocoa, style = number, modifier = Modifier.semantics { contentDescription = "有 $count 個" }) }
         } else {
             Box(corner.size(36.dp).semantics { contentDescription = "能量 $cost" }, contentAlignment = Alignment.Center) {
                 Pixel(PixelIcon.GEM, size = 36.dp)
@@ -621,7 +621,7 @@ private fun Plan(pet: Mascot, move: Int, visible: Boolean) = Row(
 private fun RowScope.ResultKey(text: String, gold: Boolean, onClick: () -> Unit) = Box(
     Modifier.weight(1f).framed(if (gold) Gold else Violet).clickable(role = Role.Button, onClick = onClick).heightIn(min = 51.dp),
     contentAlignment = Alignment.Center,
-) { Text(text, color = if (gold) Ink else Color.White) }
+) { Text(text, color = if (gold) Cocoa else Color.White) }
 
 @Composable
 private fun BoxScope.ResultPanel(result: Result, practice: Boolean, more: Boolean, onBack: () -> Unit, onNext: () -> Unit, onAgain: () -> Unit) {
