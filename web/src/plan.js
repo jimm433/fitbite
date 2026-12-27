@@ -1,5 +1,5 @@
 // 七日計畫、採購清單、冰箱與報表的計算。規則和 Android 版的 WeekPlanner、ShoppingList、Recipes、WeeklyReport、NutritionReport 一致。
-import { conflicts, DIETS, isWeekend, MAIN_MEALS, MEALS, newId, totals } from './domain.js'
+import { missingMacros, conflicts, DIETS, isWeekend, MAIN_MEALS, MEALS, newId, totals } from './domain.js'
 
 // ---- 七日計畫 ----
 export const STYLES = { EAT_OUT: '外食', COOK: '自己煮', MIXED: '平日外食、假日煮' }
@@ -134,6 +134,8 @@ export function report(diary, { today, span, target, water, waterGoal }) {
   })
   const breakfasts = new Set(counted.filter((e) => e.meal === 'BREAKFAST').map((e) => e.day)).size
   const protein = Math.round((macros[0].average * 100) / Math.max(1, macros[0].target))
+  // 很多熱量不知道含多少蛋白質時，不能說吃得不夠。
+  const proteinKnown = counted.filter((e) => e.protein == null).reduce((s, e) => s + e.kcal, 0) <= all * 0.1
   const times = new Map()
   for (const e of entries) times.set(e.name.trim(), (times.get(e.name.trim()) ?? 0) + 1)
   // 90 天改成每週一根長條，最後一根到今天。
@@ -141,7 +143,7 @@ export function report(diary, { today, span, target, water, waterGoal }) {
     .map((week) => { const l = week.filter((d) => d.logged); return { day: week.at(-1).day, logged: l.length > 0, kcal: mean(l.map((d) => d.kcal)) } })
   const waters = days.map((d) => water[d.day] ?? 0).filter((ml) => ml > 0)
   return {
-    days, bars, macros, meals, loggedDays: n, withoutToday: past.length > 0 && past.length < logged.length,
+    days, bars, macros, missing: missingMacros(counted), meals, loggedDays: n, withoutToday: past.length > 0 && past.length < logged.length,
     average: mean(finished.map((d) => d.kcal)),
     inRange: logged.filter((d) => d.kcal >= target.kcal * LOW && d.kcal <= target.kcal * HIGH).length,
     tooLow: past.filter((d) => d.kcal < target.kcal * LOW).length,
@@ -150,7 +152,7 @@ export function report(diary, { today, span, target, water, waterGoal }) {
     top: [...times].filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5),
     // 提醒只往「吃夠」的方向。
     tips: [
-      n >= 3 && macros[0].target > 0 && protein < 80 && `蛋白質平均只有目標的 ${protein}%，每餐加一份豆魚蛋肉會更有飽足感`,
+      n >= 3 && proteinKnown && macros[0].target > 0 && protein < 80 && `蛋白質平均只有目標的 ${protein}%，每餐加一份豆魚蛋肉會更有飽足感`,
       n >= 3 && breakfasts * 2 < n && '早餐常常沒記到，早上吃一點東西，下午比較不會餓過頭',
     ].filter(Boolean),
   }

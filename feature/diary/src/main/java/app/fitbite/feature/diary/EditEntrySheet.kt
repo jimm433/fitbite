@@ -21,7 +21,11 @@ import app.fitbite.core.designsystem.component.PrimaryButton
 import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.designsystem.component.SegmentedSelector
 import app.fitbite.core.domain.DiaryMath
+import app.fitbite.core.domain.NutrientInput
+import app.fitbite.core.domain.Nutrients
 import app.fitbite.core.domain.Portion
+import app.fitbite.core.domain.nutrients
+import app.fitbite.core.domain.with
 import app.fitbite.core.model.DiaryEntry
 import app.fitbite.core.model.MealType
 import kotlin.math.roundToInt
@@ -45,16 +49,24 @@ fun EditEntrySheet(
     var priceText by rememberSaveable(entry.id) { mutableStateOf(entry.price?.toString().orEmpty()) }
     // 份量沒改就用原本的數字，只改餐別或花費時熱量才不會跟著變。
     val value = if (amount == original) (if (byGrams) entry.grams else entry.kcal) else amount.toDoubleOrNull()?.takeIf { it > 0 && it <= 5000 }
-    val preview = value?.let {
-        DiaryMath.rescale(entry, if (byGrams) it else null, if (byGrams) null else it, meal).copy(price = priceText.toPrice())
-    }
+    // 沒有克數的（自己輸入熱量、外食估算）可以直接改營養素。
+    var nutrientTexts by rememberSaveable(entry.id) { mutableStateOf(NutrientInput.texts(entry.nutrients)) }
+    // 按過「跟著調整」之後，沒再動過的欄位用調整後的精確數字。
+    var scaledKcal by rememberSaveable(entry.id) { mutableStateOf<Double?>(null) }
+    val base = scaledKcal?.let { DiaryMath.rescale(entry, null, it, meal).nutrients } ?: entry.nutrients
+    val nutrients = NutrientInput.parse(nutrientTexts, base)
+    val preview = when {
+        value == null -> null
+        byGrams -> DiaryMath.rescale(entry, value, null, meal)
+        else -> nutrients?.let { entry.copy(mealType = meal, kcal = value).with(it) }
+    }?.copy(price = priceText.toPrice())
 
     FormSheet(
         onDismiss = onDismiss,
         actions = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = preview?.let { "${it.kcal.roundToInt()} 大卡" } ?: "—",
+                    text = value?.let { if (byGrams) preview?.kcal else it }?.let { "${it.roundToInt()} 大卡" } ?: "—",
                     style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier.weight(1f),
                 )
@@ -88,6 +100,18 @@ fun EditEntrySheet(
                 placeholder = "100",
                 isError = amount.isNotEmpty() && value == null,
             )
+        }
+        if (!byGrams) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                NutrientFields(texts = nutrientTexts, onChange = { nutrientTexts = it })
+                val hasNutrients = entry.nutrients != Nutrients()
+                if (hasNutrients && value != null && entry.kcal > 0 && value != (scaledKcal ?: entry.kcal)) {
+                    TextButton(onClick = {
+                        scaledKcal = value
+                        nutrientTexts = NutrientInput.texts(DiaryMath.rescale(entry, null, value, meal).nutrients)
+                    }) { Text("營養素跟著熱量一起調整") }
+                }
+            }
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionLabel("餐別")

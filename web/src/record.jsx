@@ -1,7 +1,7 @@
 // 記一筆：搜尋、最近吃過、只記熱量、自訂食物，以及改份量。
 import { useState } from 'preact/hooks'
 import { barcodeId } from './barcode.js'
-import { amountText, brandOf, byPortion, MEALS, conflicts, defaultGrams, defaultMeal, entryFor, epochDay, newId, portionOptions, portionText, quickEntry, rescale, routineHour, searchFoods, similarFoods } from './domain.js'
+import { amountText, brandOf, byPortion, MEALS, conflicts, defaultGrams, defaultMeal, entryFor, epochDay, newId, NUTRIENT_FIELDS, nutrientTexts, parseNutrients, portionOptions, portionText, quickEntry, rescale, routineHour, searchFoods, similarFoods } from './domain.js'
 import { eatenIds, useFoods } from './foods.js'
 import { get, set, useStore } from './store.js'
 import { close, Field, fmt, Icon, notice, number, open, Page, Segments, Sheet, swap } from './ui.jsx'
@@ -102,15 +102,32 @@ export const Nutrition = ({ entry }) => (
     {[['protein', '蛋白質'], ['carb', '碳水'], ['fat', '脂肪']].map(([k, label]) => <span key={k}>{label}<b>{entry?.[k] == null ? '—' : `${(Math.round(entry[k] * 10) / 10)} g`}</b></span>)}</div>
 )
 
+/** 自己填營養素：前三個直接看得到，糖、纖維、鈉收起來，已經有數字就先打開。 */
+function NutrientFields({ texts, onChange }) {
+  const [all, setAll] = useState(NUTRIENT_FIELDS.slice(3).some(([k]) => texts[k]))
+  return (
+    <>
+      <p class="label">營養素（可以不填，沒填的當作不知道）</p>
+      <div class="fields3">{NUTRIENT_FIELDS.slice(0, all ? 6 : 3).map(([k, label, unit, max]) => (
+        <Field key={k} label={label} unit={unit} inputMode="decimal" value={texts[k]} onInput={(v) => onChange({ ...texts, [k]: v })} error={texts[k].trim() && number(texts[k], 0, max) == null ? `0～${max}` : null} />
+      ))}</div>
+      {!all && <button class="btn soft" onClick={() => setAll(true)}>再填糖、纖維、鈉</button>}
+    </>
+  )
+}
+
 export function QuickSheet({ meal: firstMeal, day, name: firstName }) {
   const [meal, setMeal] = useState(firstMeal)
   const [name, setName] = useState(firstName)
   const [kcal, setKcal] = useState('')
   const [price, setPrice] = useState('')
+  const [texts, setTexts] = useState(nutrientTexts())
+  const nutrients = parseNutrients(texts)
   const value = number(kcal, 1, 5000)
   return (
-    <Sheet title="只記熱量" footer={<button class="btn" disabled={!value || (!!price && !toPrice(price))} onClick={() => addEntry(withPrice(quickEntry(name, value, meal, day), price)) && close(true)}>記到{MEALS[meal]}</button>}>
+    <Sheet title="只記熱量" footer={<button class="btn" disabled={!value || !nutrients || (!!price && !toPrice(price))} onClick={() => addEntry(withPrice(quickEntry(name, value, meal, day, nutrients), price)) && close(true)}>記到{MEALS[meal]}</button>}>
       <Field label="熱量" unit="大卡" inputMode="numeric" value={kcal} onInput={setKcal} error={kcal && !value ? '請填 1～5000' : null} />
+      <NutrientFields texts={texts} onChange={setTexts} />
       <Field label="名稱（可以不填）" maxLength={40} value={name} onInput={setName} />
       <MealPicker value={meal} onChange={setMeal} />
       <Price value={price} onInput={setPrice} />
@@ -155,13 +172,22 @@ export function EntrySheet({ entry }) {
   const amount = per === 1 ? number(text, 1, 5000) : number(text, 0.1, 50)
   const value = amount && amount * per
   const [price, setPrice] = useState(String(entry.price ?? ''))
-  const change = entry.grams ? { grams: value, meal } : { kcal: value, meal }
-  const save = () => { set('diary', (d) => d.map((e) => (e.id === entry.id ? { ...rescale(e, change), price: toPrice(price) ?? null } : e))); close(); notice('改好了', () => set('diary', (d) => d.map((e) => (e.id === entry.id ? entry : e)))) }
+  // 沒有克數的（自己輸入熱量、外食估算）可以直接改營養素；熱量改了，填過的數字不會自己變。
+  const [texts, setTexts] = useState(nutrientTexts(entry))
+  // 按過「一起調整」之後，沒再動過的欄位用調整後的精確數字。
+  const [scaled, setScaled] = useState(entry)
+  const nutrients = parseNutrients(texts, scaled)
+  const scale = () => { const next = rescale(entry, { kcal: value, meal }); setScaled(next); setTexts(nutrientTexts(next)) }
+  const canScale = !entry.grams && value && value !== Math.round(scaled.kcal * 10) / 10 && Object.values(nutrientTexts(entry)).some(Boolean)
+  const changed = (e) => (entry.grams ? rescale(e, { grams: value, meal }) : { ...e, meal, kcal: value, ...nutrients })
+  const save = () => { set('diary', (d) => d.map((e) => (e.id === entry.id ? { ...changed(e), price: toPrice(price) ?? null } : e))); close(); notice('改好了', () => set('diary', (d) => d.map((e) => (e.id === entry.id ? entry : e)))) }
   return (
-    <Sheet title={entry.name} footer={<div class="row2"><button class="btn soft" onClick={() => { close(); removeEntry(entry) }}>刪除</button><button class="btn" disabled={!value || (!!price && !toPrice(price))} onClick={save}>儲存</button></div>}>
+    <Sheet title={entry.name} footer={<div class="row2"><button class="btn soft" onClick={() => { close(); removeEntry(entry) }}>刪除</button><button class="btn" disabled={!value || !nutrients || (!!price && !toPrice(price))} onClick={save}>儲存</button></div>}>
       <Field label={entry.grams ? '份量' : '熱量'} unit={per === 100 ? '份' : entry.grams ? 'g' : '大卡'} inputMode="decimal" value={text} onInput={setText} error={text && !value ? `請填 ${per === 100 ? '0.1～50' : '1～5000'}` : null} />
+      {!entry.grams && <NutrientFields key={String(scaled.kcal)} texts={texts} onChange={setTexts} />}
+      {canScale && <button class="btn soft" onClick={scale}>營養素跟著熱量一起調整</button>}
       <MealPicker value={meal} onChange={setMeal} />
-      <Nutrition entry={value && rescale(entry, change)} />
+      {entry.grams && <Nutrition entry={value && changed(entry)} />}
       <Price value={price} onInput={setPrice} />
     </Sheet>
   )

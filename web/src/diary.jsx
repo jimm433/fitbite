@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks'
-import { amountText, dailyTarget, dayToDate, MEALS, micros, newId, totals, waterGoal } from './domain.js'
+import { missingMacros, amountText, dailyTarget, dayToDate, MEALS, micros, newId, totals, waterGoal } from './domain.js'
 import { report, spending } from './plan.js'
 import { addEntries, removeEntry } from './record.jsx'
 import { get, set, useStore } from './store.js'
@@ -23,6 +23,7 @@ function Day({ today }) {
   const day = today - back
   const entries = get('diary').filter((e) => e.day === day).sort((a, b) => a.at - b.at)
   const sum = totals(entries)
+  const missing = missingMacros(entries)
   const target = dailyTarget(get('profile'))
   const title = back === 0 ? '今天' : back === 1 ? '昨天' : `${back} 天前`
   return (
@@ -30,7 +31,7 @@ function Day({ today }) {
       <div class="day-nav"><span><small>{longDate(day)}</small><h2>{title}</h2></span>
         <button class="icon-btn" aria-label="前一天" onClick={() => setBack(back + 1)}><Icon icon="arrow_left" /></button>
         <button class="icon-btn flip" aria-label="後一天" disabled={!back} onClick={() => setBack(back - 1)}><Icon icon="arrow_left" /></button></div>
-      <div class="card hero"><span><small>已攝取</small><strong>{fmt(sum.kcal)} 大卡</strong><small>目標 {fmt(target.kcal)}{day === today && sum.kcal < target.kcal ? `，還可以吃 ${fmt(target.kcal - sum.kcal)}` : ''}</small></span>
+      <div class="card hero"><span><small>已攝取</small><strong>{fmt(sum.kcal)} 大卡</strong><small>目標 {fmt(target.kcal)}{day === today && sum.kcal < target.kcal ? `，還可以吃 ${fmt(target.kcal - sum.kcal)}` : ''}</small>{missing > 0 && <small>有 {missing} 筆營養素沒填齊，實際會再多一點</small>}</span>
         <span class="right">蛋白質 {sum.protein} g<br />碳水 {sum.carb} g<br />脂肪 {sum.fat} g</span></div>
       <div class="card list">{Object.keys(MEALS).map((m) => {
         const list = entries.filter((e) => e.meal === m)
@@ -117,6 +118,7 @@ function Report({ today }) {
       <div class="card">
         <p class="label">營養素（有記錄的 {r.loggedDays} 天平均）</p>
         {r.macros.map((m) => <span class="macro-line" key={m.label}><span>{m.label}</span><small>{m.average} / {m.target} g</small><Bar value={m.average / m.target} /></span>)}
+        {r.missing > 0 && <small>有 {r.missing} 筆營養素沒填齊，實際會再多一點。點那筆紀錄可以補填。</small>}
         <p class="label">三餐熱量分布（平均大卡）</p>
         <div class="shares">{r.meals.map((m) => <span key={m.meal}><b>{m.percent}%</b><small>{MEALS[m.meal]}</small><small>{fmt(m.average)}</small></span>)}</div>
         {r.tips.map((t) => <p class="soft-text" key={t}>{t}</p>)}

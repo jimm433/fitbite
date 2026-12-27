@@ -21,6 +21,7 @@ import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.domain.HabitReport
 import app.fitbite.core.domain.Hydration
 import app.fitbite.core.domain.NutritionCalculator
+import app.fitbite.core.domain.Nutrients
 import app.fitbite.core.domain.NutritionReport
 import app.fitbite.core.domain.Spending
 import app.fitbite.core.domain.TopFoods
@@ -62,6 +63,7 @@ data class DiaryUiState(
             val grams = e.grams ?: return@mapNotNull null
             e.id to Portion.describe(food, grams)
         }.toMap()
+    val missingMacros: Int get() = DiaryMath.missingMacros(entries)
     val micros: DiaryMath.Micros get() = DiaryMath.micros(entries)
     val previousByMeal: Map<MealType, List<DiaryEntry>> get() = previousDay.groupBy { it.mealType }
     val byMeal: Map<MealType, List<DiaryEntry>> get() = entries.groupBy { it.mealType }
@@ -261,6 +263,7 @@ class DiaryViewModel(
         mealType: MealType,
         macros: DiaryMath.Macros? = null,
         price: Int? = null,
+        nutrients: Nutrients? = null,
         day: LocalDate = date.value,
         then: (List<Long>) -> Unit = {},
     ) {
@@ -274,6 +277,7 @@ class DiaryViewModel(
                     nowMillis = System.currentTimeMillis(),
                     macros = macros,
                     price = price,
+                    nutrients = nutrients,
                 ),
             )
             then(listOf(id))

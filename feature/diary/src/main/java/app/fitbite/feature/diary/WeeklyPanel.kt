@@ -184,6 +184,13 @@ internal fun NutritionPanel(summary: app.fitbite.core.domain.NutritionReport.Sum
                     ThinBar(m.percent / 100f)
                 }
             }
+            if (summary.missingMacros > 0) {
+                Text(
+                    text = "有 ${summary.missingMacros} 筆營養素沒填齊，實際會再多一點。點那筆紀錄可以補填。",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             SectionLabel("三餐熱量分布（平均大卡）")
             Row(modifier = Modifier.fillMaxWidth()) {
                 summary.meals.forEach { s ->

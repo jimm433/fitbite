@@ -61,7 +61,11 @@ object DiaryMath {
         )
     }
 
-    /** 手動輸入熱量的紀錄；外食估算另外帶三大營養素。 */
+    /** 有熱量、但蛋白質／碳水／脂肪沒有填齊的筆數：這些加總時只能當 0，畫面上要說明實際會更多。 */
+    fun missingMacros(entries: List<DiaryEntry>): Int =
+        entries.count { it.kcal > 0 && (it.proteinG == null || it.carbG == null || it.fatG == null) }
+
+    /** 手動輸入熱量的紀錄；外食估算另外帶三大營養素，自己填的放 [nutrients]。 */
     fun quickEntry(
         name: String,
         kcal: Double,
@@ -70,6 +74,7 @@ object DiaryMath {
         nowMillis: Long,
         macros: Macros? = null,
         price: Int? = null,
+        nutrients: Nutrients? = null,
     ) = DiaryEntry(
         epochDay = epochDay,
         mealType = mealType,
@@ -82,7 +87,7 @@ object DiaryMath {
         fatG = macros?.fatG,
         createdAtMillis = nowMillis,
         price = price,
-    )
+    ).let { if (nutrients == null) it else it.with(nutrients) }
 
     /** 改份量：營養素依新舊克數等比例換算；沒有克數的手動紀錄則直接換成新熱量。 */
     fun rescale(entry: DiaryEntry, newGrams: Double?, newKcal: Double?, mealType: MealType): DiaryEntry {
@@ -110,6 +115,9 @@ object DiaryMath {
             proteinG = entry.proteinG?.times(f),
             carbG = entry.carbG?.times(f),
             fatG = entry.fatG?.times(f),
+            sugarG = entry.sugarG?.times(f),
+            fiberG = entry.fiberG?.times(f),
+            sodiumMg = entry.sodiumMg?.times(f),
         )
     }
 

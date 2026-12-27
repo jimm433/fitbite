@@ -24,6 +24,8 @@ object NutritionReport {
         /** 有記錄的日子裡，有記早餐的天數。 */
         val breakfastDays: Int,
         val tips: List<String>,
+        /** 蛋白質／碳水／脂肪沒有填齊的筆數，平均會比實際少。 */
+        val missingMacros: Int = 0,
     )
 
     fun of(entries: List<DiaryEntry>, fromDay: Long, toDay: Long, target: NutritionTarget, today: Long = Long.MIN_VALUE): Summary? {
@@ -50,15 +52,18 @@ object NutritionReport {
             )
         }
         val breakfastDays = inRange.filter { it.mealType == MealType.BREAKFAST }.map { it.epochDay }.distinct().size
+        // 很多熱量不知道含多少蛋白質時，不能說吃得不夠。
+        val unknownKcal = inRange.filter { it.proteinG == null }.sumOf { it.kcal }
+        val proteinKnown = unknownKcal <= totalKcal * 0.1
         val tips = buildList {
             val protein = macros[0]
-            if (days.size >= 3 && protein.targetG > 0 && protein.percent < 80) {
+            if (days.size >= 3 && proteinKnown && protein.targetG > 0 && protein.percent < 80) {
                 add("蛋白質平均只有目標的 ${protein.percent}%，每餐加一份豆魚蛋肉會更有飽足感")
             }
             if (days.size >= 3 && breakfastDays * 2 < days.size) {
                 add("早餐常常沒記到，早上吃一點東西，下午比較不會餓過頭")
             }
         }
-        return Summary(days.size, macros, meals, breakfastDays, tips)
+        return Summary(days.size, macros, meals, breakfastDays, tips, DiaryMath.missingMacros(inRange))
     }
 }

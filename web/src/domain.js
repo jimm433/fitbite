@@ -79,8 +79,27 @@ export function entryFor(food, grams, meal, day) {
   for (const k of NUTRIENTS) e[k] = scale(food[k], grams / 100)
   return e
 }
-export const quickEntry = (name, kcal, meal, day) =>
-  ({ id: newId(), day, meal, foodId: null, name: name.trim() || '自訂熱量', grams: null, kcal, protein: null, carb: null, fat: null, at: Date.now() })
+/** 自己輸入熱量；知道的營養素放 nutrients，沒填的是 null（不知道），不是 0。 */
+export const quickEntry = (name, kcal, meal, day, nutrients = {}) =>
+  ({ id: newId(), day, meal, foodId: null, name: name.trim() || '自訂熱量', grams: null, kcal, protein: null, carb: null, fat: null, ...nutrients, at: Date.now() })
+
+/** 自己填營養素的欄位：名稱、單位、上限。前三個一定顯示。 */
+export const NUTRIENT_FIELDS = [['protein', '蛋白質', 'g', 1000], ['carb', '碳水', 'g', 1000], ['fat', '脂肪', 'g', 1000], ['sugar', '糖', 'g', 1000], ['fiber', '纖維', 'g', 1000], ['sodium', '鈉', 'mg', 20_000]]
+export const nutrientTexts = (entry = {}) => Object.fromEntries(NUTRIENT_FIELDS.map(([k]) => [k, entry[k] == null ? '' : String(Math.round(entry[k] * 10) / 10)]))
+/** 輸入框的文字轉成數字，有欄位填錯時是 null。沒改過的沿用原本的數字，不會被四捨五入。 */
+export function parseNutrients(texts, original = {}) {
+  const shown = nutrientTexts(original)
+  const out = {}
+  for (const [k, , , max] of NUTRIENT_FIELDS) {
+    const text = texts[k].trim()
+    const value = text === '' ? null : Number(text)
+    if (value != null && !(value >= 0 && value <= max)) return null
+    out[k] = text === shown[k] ? original[k] ?? null : value
+  }
+  return out
+}
+/** 有熱量、但蛋白質／碳水／脂肪沒有填齊的筆數：加總會比實際少。 */
+export const missingMacros = (entries) => entries.filter((e) => e.kcal > 0 && [e.protein, e.carb, e.fat].some((v) => v == null)).length
 
 /** 改份量：有克數就依克數等比例換算，沒有就直接換熱量。 */
 export function rescale(entry, { grams, kcal, meal }) {

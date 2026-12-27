@@ -338,6 +338,13 @@ private fun SummaryPanel(state: DiaryUiState) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = brand.onHero.copy(alpha = 0.75f),
             )
+            if (state.missingMacros > 0) {
+                Text(
+                    text = "有 ${state.missingMacros} 筆營養素沒填齊，實際會再多一點",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = brand.onHero.copy(alpha = 0.75f),
+                )
+            }
             // 字體放大時放在下面，左邊的數字才不會被擠到換行。
             if (isLargeText()) Box(Modifier.padding(top = 8.dp)) { macros() }
         }

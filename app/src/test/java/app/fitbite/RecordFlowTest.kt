@@ -24,11 +24,14 @@ import app.fitbite.core.data.WeighIn
 import app.fitbite.core.data.WeightRepository
 import app.fitbite.core.designsystem.theme.FitBiteTheme
 import app.fitbite.core.domain.DiaryMath
+import app.fitbite.core.domain.Nutrients
+import app.fitbite.core.domain.nutrients
 import app.fitbite.core.model.DayClock
 import app.fitbite.core.model.DiaryEntry
 import app.fitbite.core.model.Food
 import app.fitbite.core.model.FoodSource
 import app.fitbite.core.model.MealType
+import app.fitbite.feature.diary.EditEntrySheet
 import app.fitbite.feature.diary.QuickWays
 import app.fitbite.feature.profile.WeightRoute
 import app.fitbite.feature.search.SearchRoute
@@ -104,6 +107,43 @@ class RecordFlowTest {
             rule.waitForIdle()
             logged().isEmpty()
         }
+    }
+
+    /** 自己輸入熱量時填的營養素要存起來，沒填的是「不知道」；事後可以補填，也能跟著熱量調整。 */
+    @Test
+    fun typedNutrientsAreSavedAndEditable() {
+        background { wipe() }
+        show { SearchRoute(onBack = {}, initialMeal = MealType.LUNCH, quickWays = { meal, onMessage -> QuickWays(meal, DayClock.today(), onMessage) }) }
+        rule.onNodeWithText("輸入熱量").performClick()
+        awaitText("快速輸入熱量")
+        // 依序是搜尋框、名稱、熱量、蛋白質、碳水、脂肪、花費。
+        type(2, "600")
+        type(3, "30")
+        type(5, "20.5")
+        rule.onNodeWithText("加入午餐").performClick()
+        rule.waitUntil("記下營養素", 10_000) { background { diary.entriesFor(today).first() }.isNotEmpty() }
+        val saved = background { diary.entriesFor(today).first() }.single()
+        assertEquals(Nutrients(proteinG = 30.0, fatG = 20.5), saved.nutrients)
+    }
+
+    @Test
+    fun missingNutrientsCanBeFilledLater() {
+        var saved: DiaryEntry? = null
+        val entry = DiaryMath.quickEntry("便當", 600.0, MealType.LUNCH, today, 1, nutrients = Nutrients(proteinG = 30.0))
+        show { EditEntrySheet(entry, onDismiss = {}, onSave = { saved = it }, onDelete = {}) }
+        // 依序是熱量、蛋白質、碳水、脂肪、花費。只改熱量，填過的數字不會自己變。
+        type(0, "300")
+        rule.onNodeWithText("儲存").performClick()
+        assertEquals(300.0 to 30.0, saved?.let { it.kcal to it.proteinG })
+        rule.onNodeWithText("營養素跟著熱量一起調整").performScrollTo().performClick()
+        type(2, "45")
+        rule.onNodeWithText("儲存").performClick()
+        assertEquals(Nutrients(proteinG = 15.0, carbG = 45.0), saved?.nutrients)
+    }
+
+    private fun type(index: Int, text: String) {
+        rule.onAllNodes(hasSetTextAction())[index].performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString(text)) }
+        rule.waitForIdle()
     }
 
     @Test

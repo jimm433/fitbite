@@ -31,6 +31,14 @@ class NutritionReportTest {
         assertTrue(s.tips[0].contains("44%"))
     }
 
+    /** 只記熱量、沒填蛋白質的，不能當成沒吃到蛋白質。 */
+    @Test fun unknownProteinIsNotLowProtein() {
+        val entries = (0L..3L).map { e(it, MealType.BREAKFAST, 600.0, 0.0).copy(proteinG = null) }
+        val s = NutritionReport.of(entries, 0, 6, target)!!
+        assertEquals(4, s.missingMacros)
+        assertTrue(s.tips.isEmpty())
+    }
+
     @Test fun noTipsWhenFewDays() {
         val s = NutritionReport.of(listOf(e(0, MealType.LUNCH, 500.0, 5.0)), 0, 6, target)!!
         assertTrue(s.tips.isEmpty())

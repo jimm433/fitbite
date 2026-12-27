@@ -91,7 +91,17 @@ class SheetScreensTest {
     @Test
     @Config(qualifiers = "zh-rTW-w320dp-h480dp-xhdpi")
     fun kcalOnSmallScreen() = sheet("sheet-kcal-small", "加入晚餐", fontScale = 1.5f) {
-        QuickAddSheet(MealType.DINNER, onDismiss = {}, onAdd = { _, _, _, _ -> })
+        QuickAddSheet(MealType.DINNER, onDismiss = {}, onAdd = { _, _, _, _, _ -> })
+    }
+
+    @Test
+    fun kcal() = sheet("sheet-kcal", "加入晚餐", tap = "再填糖、膳食纖維、鈉") {
+        QuickAddSheet(MealType.DINNER, onDismiss = {}, onAdd = { _, _, _, _, _ -> })
+    }
+
+    @Test
+    fun editKcal() = sheet("sheet-edit-kcal", "儲存", dark = true) {
+        EditEntrySheet(egg.copy(foodId = null, name = "公司便當", grams = null, kcal = 720.0, carbG = null), onDismiss = {}, onSave = {}, onDelete = {})
     }
 
     @Test
