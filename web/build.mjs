@@ -156,6 +156,7 @@ const themePlugin = {
   },
 }
 const result = await build({
+  external: ['*.woff2'],
   plugins: [themePlugin],
   entryPoints: { app: 'src/app.jsx', style: 'src/style.css' },
   absWorkingDir: new URL('.', import.meta.url).pathname,

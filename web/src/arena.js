@@ -374,8 +374,8 @@ function field(g, w, h, ms, element, spots, c) {
 function pad(q, p, c, [face, light, side, dark]) {
   const cx = Math.round(p.x / c) + MARGIN
   const cy = Math.round(p.foot / c) + MARGIN
-  const rx = Math.round((p.s * 0.6) / c)
-  const ry = Math.round((p.s * 0.17) / c)
+  const rx = Math.round((p.s * 0.44) / c)
+  const ry = Math.round((p.s * 0.1) / c)
   const oval = (dy, grow, color) => {
     q.fillStyle = color
     for (let y = -ry - grow; y <= ry + grow; y++) {
@@ -389,21 +389,28 @@ function pad(q, p, c, [face, light, side, dark]) {
   oval(1, -1, face)
 }
 
+/** 兩隻面對面站在哪裡、多大；[k] 是一點有幾個實際像素。 */
+export function arenaSpots(w, h, boss, k = 1) {
+  // 一格多大：場地要鋪滿、角色大約半個畫面寬，再對齊螢幕的實際像素。
+  const c = Math.round(Math.max(Math.min(w, h * 0.8) / 128, w / 184, (h * 0.42) / 72, (h * 0.58) / 100) * k) / k
+  // 放不下就用小一號的圖；關主比平常大一號。
+  const fits = SIZES.big[1] * c <= Math.min(w * 0.64, h * 0.6)
+  const size = { me: fits ? 'big' : 'small', foe: fits ? (boss ? 'cut' : 'big') : boss ? 'big' : 'small' }
+  const far = Math.min(w * 0.25, SIZES.big[1] * c)
+  return {
+    c, size,
+    me: { x: w / 2 - far, foot: h * 0.86, s: SIZES[size.me][1] * c },
+    foe: { x: w / 2 + far, foot: h * 0.79, s: SIZES[size.foe][1] * c },
+  }
+}
+
 /**
  * 畫一格。[scene]：me、foe 是現在顯示的狀態，boss 是不是關主，event 是正在演的事、at 是演到第幾毫秒。
  * [ms] 是一直往前走的時間，[calm] 是使用者關掉動態效果。
  */
 export function drawArena(g, w, h, ms, scene, calm) {
   const { event, at = 0, boss } = scene
-  const unit = Math.min(w, h * 0.92)
-  // 一格多大：我方剛好佔半個畫面寬、場地也要鋪滿，再對齊螢幕的實際像素。
-  const k = g.getTransform().a
-  const c = Math.round(Math.max(unit * 0.5 / SIZES.big[1], w / 184, (h * 0.42) / 72, (h * 0.58) / 100) * k) / k
-  const size = { me: 'big', foe: boss ? 'big' : 'small' }
-  const spot = {
-    me: { x: w * 0.27, foot: h * 0.9, s: SIZES[size.me][1] * c },
-    foe: { x: w * 0.72, foot: h * 0.52, s: SIZES[size.foe][1] * c },
-  }
+  const { c, size, ...spot } = arenaSpots(w, h, boss, g.getTransform().a)
   for (const p of Object.values(spot)) p.y = p.foot - p.s * 0.4
   const time = event ? timing(event) : null
   /** 特效也畫成一格一格的。 */
@@ -543,7 +550,7 @@ export function drawArena(g, w, h, ms, scene, calm) {
 
 function text(g, words, x, y, size, color, alpha, edge = '#120D26') {
   g.globalAlpha = clamp(alpha)
-  g.font = `900 ${Math.round(size)}px system-ui, "PingFang TC", "Noto Sans TC", sans-serif`
+  g.font = `${Math.round(size / 6) * 6}px "Fusion Pixel", system-ui, "PingFang TC", "Noto Sans TC", sans-serif`
   g.textAlign = 'center'
   g.textBaseline = 'middle'
   g.lineJoin = 'round'

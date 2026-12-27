@@ -362,7 +362,7 @@ export function SettingsPage() {
       <input ref={file} type="file" accept="application/json,.json" hidden onChange={restore} />
       <p class="soft-text small">紀錄只存在這支手機。刪掉主畫面的 FitBite 會一起刪掉紀錄，記得偶爾備份。</p>
       <button class="btn soft danger-text" onClick={() => open('confirm', { title: '清除這支手機的紀錄？', text: '飲食、喝水、體重、照片和夥伴都會刪掉，不能復原。好友帳號不受影響。', action: '全部清除', onConfirm: () => { close(true); eraseAll(); clearPhotos().catch(() => notice('照片沒有刪乾淨，請再試一次')) } })}>清除所有紀錄</button>
-      <p class="soft-text small">食物資料：衛生福利部食品藥物管理署「食品營養成分資料集」（政府資料開放授權條款第 1 版）。超商與速食店品項整理自各品牌公布的營養標示。圖示：Phosphor Icons（MIT）。每日目標是估算，不能代替醫師或營養師的建議。</p>
+      <p class="soft-text small">食物資料：衛生福利部食品藥物管理署「食品營養成分資料集」（政府資料開放授權條款第 1 版）。超商與速食店品項整理自各品牌公布的營養標示。圖示：Phosphor Icons（MIT）。對戰字型：Fusion Pixel（SIL OFL）。每日目標是估算，不能代替醫師或營養師的建議。</p>
     </Page>
   )
 }

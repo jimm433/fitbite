@@ -16,10 +16,10 @@ export const matchup = (attack, defend) => (ELEMENTS[attack].beats === defend ? 
 export const MAX_ENERGY = 5
 /** 輔助技能：花費與說明。 */
 export const TRAITS = {
-  GUARD: { cost: 1, text: '下一次受到的傷害少 65%' },
-  HEAL: { cost: 2, text: '回復 28% 體力' },
-  FOCUS: { cost: 1, text: '3 回合內攻擊多 40%' },
-  NUMB: { cost: 1, text: '小小打一下，對手 2 回合內攻擊少 35%' },
+  GUARD: { cost: 1, short: '擋住傷害', text: '下一次受到的傷害少 65%' },
+  HEAL: { cost: 2, short: '回復體力', text: '回復 28% 體力' },
+  FOCUS: { cost: 1, short: '攻擊提升', text: '3 回合內攻擊多 40%' },
+  NUMB: { cost: 1, short: '對手變弱', text: '小小打一下，對手 2 回合內攻擊少 35%' },
 }
 /** 每隻夥伴的屬性與四招：普通、屬性、輔助、絕招。 */
 export const FIGHTERS = {

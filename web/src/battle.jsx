@@ -1,6 +1,6 @@
 // 寵物對戰：闖關、朋友練習賽、道具商店、孵蛋。規則在 battle.js，畫面動畫在 arena.js。
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { COLORS, drawArena, posterStyle, preload, timing } from './arena.js'
+import { arenaSpots, COLORS, drawArena, posterStyle, preload, timing } from './arena.js'
 import { canItem, canUse, ELEMENTS, FIGHTERS, friendStats, GEAR, isBoss, ITEMS, ITEMS_PER_BATTLE, matchup, MAX_ENERGY, MOVE_COST, stageFoe, startBattle, STRONG, takeTurn, TRAITS, useItem, WEAK } from './battle.js'
 import { epochDay, MASCOTS } from './domain.js'
 import { useFriendPets } from './friends.jsx'
@@ -198,6 +198,8 @@ export function ArenaPage({ stage, friend, me: pet }) {
   const [bag, setBag] = useState(false)
   const [result, setResult] = useState(null)
   const canvas = useRef()
+  const view = useRef()
+  const [room, setRoom] = useState(true)
   const scene = useRef({})
   const alive = useRef(true)
   const root = useRef()
@@ -214,7 +216,16 @@ export function ArenaPage({ stage, friend, me: pet }) {
       const w = c.clientWidth
       const h = c.clientHeight
       const k = Math.min(devicePixelRatio || 1, 2)
-      if (c.width !== Math.round(w * k) || c.height !== Math.round(h * k)) { c.width = Math.round(w * k); c.height = Math.round(h * k) }
+      if (c.width !== Math.round(w * k) || c.height !== Math.round(h * k)) {
+        c.width = Math.round(w * k)
+        c.height = Math.round(h * k)
+        // 「下一招」的泡泡放在對手頭上。
+        const { foe: at } = arenaSpots(w, h, foe.boss, k)
+        view.current.style.setProperty('--foe-x', `${w - at.x}px`)
+        // 頭上放不下就放到兩隻中間。
+        setRoom(at.foot - at.s * 0.76 > 215)
+        view.current.style.setProperty('--foe-head', `${h - at.foot + at.s * 0.76}px`)
+      }
       g.setTransform(k, 0, 0, k, 0, 0)
       const { state, event, from } = scene.current
       drawArena(g, w, h, now, { me: state.me, foe: state.foe, over: state.over, boss: foe.boss, event, at: event ? now - from : 0 }, calm)
@@ -276,45 +287,58 @@ export function ArenaPage({ stage, friend, me: pet }) {
   const items = Object.keys(ITEMS).filter((k) => game().items[k] > 0)
   const { element } = FIGHTERS[pet]
   const edge = matchup(element, FIGHTERS[foe.pet].element)
+  const power = edge === STRONG ? '剋對手' : edge === WEAK ? '效果較差' : `${ELEMENTS[element].name}屬性`
   return (
     <section class="arena" role="dialog" aria-modal="true" aria-label="對戰" tabIndex={-1} ref={root}>
-      <div class="arena-view">
+      <div class="arena-view" ref={view}>
         <canvas ref={canvas} aria-hidden="true" />
-        <header><button class="icon-btn" aria-label="離開對戰" onClick={() => close()}><span class="x" /></button><b>{friend ? '練習賽' : `第 ${stage} 關${foe.boss ? '　關主' : ''}`}</b><span>第 {shown.turn} 回合</span></header>
-        <Plate side={shown.foe} name={foeName} where="foe" />
-        {!result && <p class={battle.next === 3 ? 'intent danger' : 'intent'}><small>對手下一招</small><b><Icon icon={moveIcon(foe.pet, battle.next)} size={16} />{FIGHTERS[foe.pet].moves[battle.next]}</b></p>}
-        <Plate side={shown.me} name={MASCOTS[pet]} where="me" />
+        <header><button class="icon-btn" aria-label="離開對戰" onClick={() => close()}><span class="x" /></button><b>{friend ? '練習賽' : `第 ${stage} 關`}</b>{foe.boss && <em class="px">關主</em>}</header>
+        <div class="plates">
+          <Plate side={shown.me} name={MASCOTS[pet]} where="me" />
+          <span class="turn"><small>回合</small><b>{shown.turn}</b></span>
+          <Plate side={shown.foe} name={foeName} where="foe" />
+        </div>
+        {!result && !busy && <p class={`intent px ${battle.next === 3 ? 'danger' : ''} ${room ? '' : 'mid'}`}><small>下一招</small><b><Icon icon={moveIcon(foe.pet, battle.next)} size={18} />{FIGHTERS[foe.pet].moves[battle.next]}</b></p>}
       </div>
       <div class="arena-panel">
         {result ? <div class="result">
           <h2 class={result.win ? 'win' : ''}>{result.win ? '勝利' : '再接再厲'}</h2>
           <p>{result.win ? (result.points ? `拿到 ${result.points} 點` : friend ? '贏了練習賽' : '這關過了') : friend ? '換個屬性再試試看' : '輸了不扣次數。換個屬性，或帶點道具再來'}</p>
-          <div class="row2">{result.win && !friend ? <button class="btn" onClick={next}>{chances(game(), epochDay()) ? '下一關' : '完成'}</button> : <button class="btn" onClick={again}>再打一次</button>}<button class="btn soft" onClick={() => close()}>回大廳</button></div>
+          <div class="row2">{result.win && !friend ? <button class="key gold" onClick={next}>{chances(game(), epochDay()) ? '下一關' : '完成'}</button> : <button class="key gold" onClick={again}>再打一次</button>}<button class="key" onClick={() => close()}>回大廳</button></div>
         </div> : <>
-          <div class="arena-line"><p role="status">{line}</p><button class="bag" aria-expanded={bag} disabled={busy || !!friend || !canItem(battle) || !items.length} onClick={() => setBag(!bag)}><Icon icon="backpack_fill" size={20} />道具</button></div>
-          {bag ? <div class="moves">{items.map((k) => <button key={k} class="move" onClick={() => use(k)}><b><Icon icon={ITEM_ICONS[k]} size={20} />{ITEMS[k].name} ×{game().items[k]}</b><small>{ITEMS[k].text}</small></button>)}</div>
-            : <div class="moves">{FIGHTERS[pet].moves.map((name, i) => {
+          <p class="arena-line px" role="status">{line}</p>
+          {bag ? <div class="keys two">{items.map((k) => <button key={k} class="key" onClick={() => use(k)}><Icon icon={ITEM_ICONS[k]} size={28} /><b>{ITEMS[k].name} ×{game().items[k]}</b><small>{ITEMS[k].text}</small></button>)}</div>
+            : <div class="keys">{[0, 1, 2].map((i) => {
               const cost = MOVE_COST(pet, i)
-              const own = i === 1 || i === 3
-              return <button key={name} class={`move ${own ? 'own' : ''} ${i === 3 ? 'ult' : ''}`} style={own ? tint(element) : null} disabled={busy || !canUse(battle, i)} onClick={() => attack(i)}>
-                <b><Icon icon={moveIcon(pet, i)} size={20} />{name}</b>
-                <small>{own ? (edge === STRONG ? '剋對手' : edge === WEAK ? '效果較差' : `${ELEMENTS[element].name}屬性`) : i === 0 ? '回復能量' : TRAITS[FIGHTERS[pet].trait].text}</small>
-                {cost > 0 && <em aria-label={`能量 ${cost}`}>{cost}</em>}
+              return <button key={i} class={i === 1 ? 'key own' : 'key'} style={i === 1 ? tint(element) : null} disabled={busy || !canUse(battle, i)} onClick={() => attack(i)}>
+                <Icon icon={moveIcon(pet, i)} size={28} /><b>{FIGHTERS[pet].moves[i]}</b>
+                <small>{i === 1 ? power : i === 0 ? '回復能量' : TRAITS[FIGHTERS[pet].trait].short}</small>
+                <Gems n={cost} label={cost ? `能量 ${cost}` : '不用能量'} />
               </button>
             })}</div>}
+          <div class="finisher">
+            <button class="key bag" aria-expanded={bag} disabled={busy || !!friend || !canItem(battle) || !items.length} onClick={() => setBag(!bag)}><Icon icon="backpack_fill" size={24} /><small>{bag ? '收起' : '道具'}</small></button>
+            <button class="key own ult" style={tint(element)} disabled={busy || !canUse(battle, 3)} onClick={() => attack(3)}>
+              <Icon icon="crown_simple_fill" size={28} /><span><b>{FIGHTERS[pet].moves[3]}</b><small>絕招 · {power}</small></span>
+              <Charge n={shown.me.energy} />
+            </button>
+          </div>
         </>}
       </div>
     </section>
   )
 }
+const Gems = ({ n, label }) => <span class="gems" role="img" aria-label={label}>{Array.from({ length: n }, (_, i) => <i key={i} class="on" />)}</span>
+/** 存了幾格能量。 */
+const Charge = ({ n }) => <span class="gems" role="img" aria-label={`能量 ${n}`}>{Array.from({ length: MAX_ENERGY }, (_, i) => <i key={i} class={i < n ? 'on' : ''} />)}</span>
 /** 名字、屬性、體力與能量。 */
 function Plate({ side, name, where }) {
   const hp = side.hp / side.max
   return (
-    <div class={`plate ${where}`}>
-      <span><b>{name}</b><ElementTag element={FIGHTERS[side.pet].element} /></span>
+    <div class={`plate px ${where}`}>
+      <span><i class="el" role="img" aria-label={`${ELEMENTS[FIGHTERS[side.pet].element].name}屬性`} style={tint(FIGHTERS[side.pet].element)}><Icon icon={ELEMENT_ICONS[FIGHTERS[side.pet].element]} size={14} /></i><b>{name}</b></span>
       <div class="hp" role="img" aria-label={`體力 ${side.hp} / ${side.max}`}><i class="ghost" style={{ width: `${hp * 100}%` }} /><i class={hp > 0.5 ? '' : hp > 0.2 ? 'mid' : 'low'} style={{ width: `${hp * 100}%` }} /></div>
-      <span><span class="energy-dots" role="img" aria-label={`能量 ${side.energy}`}>{Array.from({ length: MAX_ENERGY }, (_, i) => <i key={i} class={i < side.energy ? 'on' : ''} />)}</span><small>{side.hp} / {side.max}</small></span>
+      <span><Charge n={side.energy} /><small>{side.hp}</small></span>
     </div>
   )
 }

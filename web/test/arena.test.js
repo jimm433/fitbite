@@ -25,3 +25,10 @@ test('每隻都有像素圖，每個動作都在圖裡', () => {
     for (const pose of ['idle', 'attack', 'cast', 'help', 'hurt', 'down', 'win']) for (let n = 0; n < 4; n++) assert.ok(frameOf(pet, pose, n) < frames)
   }
 })
+
+test('對戰會用到的字，像素字型都有', () => {
+  const have = new Set(readFileSync(new URL('./pixel-font.txt', import.meta.url), 'utf8'))
+  const texts = ['battle.js', 'battle.jsx'].map((f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8')).join('').replace(/\/\*[^]*?\*\/|\/\/ .*/g, '')
+  const missing = [...new Set(texts.match(/[\u4e00-\u9fff]/g))].filter((c) => !have.has(c))
+  assert.deepEqual(missing, [], '重跑 tools/font/gen_pixel_font.py')
+})
