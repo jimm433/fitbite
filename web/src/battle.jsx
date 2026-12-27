@@ -1,6 +1,6 @@
 // 寵物對戰：闖關、朋友練習賽、道具商店、孵蛋。規則在 battle.js，畫面動畫在 arena.js。
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { COLORS, drawArena, preload, timing } from './arena.js'
+import { COLORS, drawArena, posterStyle, preload, timing } from './arena.js'
 import { canItem, canUse, ELEMENTS, FIGHTERS, friendStats, GEAR, isBoss, ITEMS, ITEMS_PER_BATTLE, matchup, MAX_ENERGY, MOVE_COST, stageFoe, startBattle, STRONG, takeTurn, TRAITS, useItem, WEAK } from './battle.js'
 import { epochDay, MASCOTS } from './domain.js'
 import { useFriendPets } from './friends.jsx'
@@ -26,6 +26,7 @@ const tint = (element) => ({ '--el': COLORS[element][1], '--deep': COLORS[elemen
 
 const ElementTag = ({ element }) => <span class="element" style={tint(element)}><Icon icon={ELEMENT_ICONS[element]} size={14} />{ELEMENTS[element].name}</span>
 /** 我方打這個對手有沒有優勢。 */
+const Fighter = ({ pet }) => <span class="fighter" style={posterStyle(pet, 128)} />
 function Edge({ mine, theirs }) {
   const attack = matchup(FIGHTERS[mine].element, FIGHTERS[theirs].element)
   const defend = matchup(FIGHTERS[theirs].element, FIGHTERS[mine].element)
@@ -52,9 +53,9 @@ export function BattlePage() {
       <div class="versus" style={{ '--a': COLORS[FIGHTERS[me].element][2], '--b': COLORS[FIGHTERS[foe.pet].element][2] }}>
         <span class="stage-name"><b>第 {stage} 關</b>{foe.boss && <em>關主</em>}</span>
         <div class="versus-pets">
-          <span class="mine"><MascotHead mascot={me} size={124} /><b>{MASCOTS[me]}</b><ElementTag element={FIGHTERS[me].element} /></span>
+          <span class="mine"><Fighter pet={me} /><b>{MASCOTS[me]}</b><ElementTag element={FIGHTERS[me].element} /></span>
           <i>VS</i>
-          <span><MascotHead mascot={foe.pet} size={124} /><b>{MASCOTS[foe.pet]}</b><ElementTag element={FIGHTERS[foe.pet].element} /></span>
+          <span><Fighter pet={foe.pet} /><b>{MASCOTS[foe.pet]}</b><ElementTag element={FIGHTERS[foe.pet].element} /></span>
         </div>
         <Edge mine={me} theirs={foe.pet} />
         <button class="btn fight" onClick={start}>開始對戰</button>

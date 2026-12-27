@@ -86,8 +86,3 @@ fun RoutineRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
     }
 }
-
-@Composable
-private fun Hint(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}

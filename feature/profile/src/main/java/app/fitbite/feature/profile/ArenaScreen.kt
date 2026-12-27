@@ -91,7 +91,7 @@ import app.fitbite.core.designsystem.component.FitIcons
 import app.fitbite.core.designsystem.component.isLargeText
 import app.fitbite.core.domain.Battle
 import app.fitbite.core.domain.Rewards
-import app.fitbite.core.mascot.battleFrames
+import app.fitbite.core.mascot.pixelSheet
 import app.fitbite.core.model.DayClock
 import app.fitbite.core.model.Mascot
 import kotlinx.coroutines.Dispatchers
@@ -353,7 +353,7 @@ internal fun ArenaCanvas(scene: () -> ArenaScene, me: Mascot, foe: Mascot, modif
     val style = MaterialTheme.typography.titleLarge
     val painter = remember(images, style) { ArenaPainter(images, measurer, style) }
     LaunchedEffect(me, foe) {
-        val all = battleFrames(me) + battleFrames(foe) + fieldImages(Battle.fighter(foe).element)
+        val all = setOf(pixelSheet(me), pixelSheet(foe)) + fieldImages(Battle.fighter(foe).element)
         images = withContext(Dispatchers.Default) { all.associateWith { decode(context, it) } }
     }
     LaunchedEffect(Unit) {

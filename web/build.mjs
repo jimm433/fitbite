@@ -136,8 +136,7 @@ const POSES = 'core/mascot/src/main/res/drawable-nodpi/'
 for (const file of await readdir(new URL(POSES, ROOT))) {
   const m = file.match(/^daily_([a-z]+)_(.+\.webp)$/)
   if (m) await cp(new URL(POSES + file, ROOT), new URL(`mascot/${m[1]}/${m[2]}`, OUT))
-  const battle = file.match(/^battle_([a-z]+)_(.+\.webp)$/)
-  if (battle) await cp(new URL(POSES + file, ROOT), new URL(`mascot/${battle[1]}/battle_${battle[2]}`, OUT))
+  if (file.startsWith('pixel_')) await cp(new URL(POSES + file, ROOT), new URL(`mascot/pixel/${file.slice(6)}`, OUT))
   if (file.startsWith('field_')) await cp(new URL(POSES + file, ROOT), new URL(`mascot/field/${file.slice(6)}`, OUT))
   if (file.startsWith('egg_')) await cp(new URL(POSES + file, ROOT), new URL(`mascot/egg/${file.slice(4)}`, OUT))
   const outfit = file.match(/^outfit_(.+\.webp)$/)

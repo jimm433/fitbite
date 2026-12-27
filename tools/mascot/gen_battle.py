@@ -1,4 +1,6 @@
-"""把一張 4×4 的對戰圖切成 16 格，對齊腳底和大小，輸出 battle_<角色>_<動作>_<0–3>.webp。
+"""把一張 4×4 的對戰圖切成 16 格，對齊腳底和大小，輸出 tools/mascot/battle/battle_<角色>_<動作>_<0–3>.webp。
+
+切完再跑 gen_pixel.py 轉成對戰用的像素版，並在 BattleFrames.kt 和 web/src/arena.js 的 DRAWN 加上這隻。
 
 需要 numpy、pillow、scipy。用法：python3 tools/mascot/gen_battle.py <角色> <圖.png>
 圖由上到下是攻擊、放招、受傷、倒下，每列從左到右四格，背景透明。
@@ -11,7 +13,8 @@ from PIL import Image
 from scipy import ndimage
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-OUT = os.path.join(ROOT, 'core/mascot/src/main/res/drawable-nodpi')
+RES = os.path.join(ROOT, 'core/mascot/src/main/res/drawable-nodpi')
+OUT = os.path.join(ROOT, 'tools/mascot/battle')
 ROWS = ['attack', 'cast', 'hurt', 'down']
 SIZE = 384
 FOOT = 351   # 腳底在 384 畫格裡的高度，和平常的圖一樣
@@ -37,7 +40,7 @@ def main(pet, path):
     if len(cells) != 16:
         raise SystemExit('有角色跑出自己的格子')
     boxes = {k: ndimage.find_objects((labels == i).astype(int))[0] for k, i in cells.items()}
-    usual = np.array(Image.open(f'{OUT}/daily_{pet}_wave_0.webp').convert('RGBA'))[..., 3] > 128
+    usual = np.array(Image.open(f'{RES}/daily_{pet}_wave_0.webp').convert('RGBA'))[..., 3] > 128
     ys = np.where(usual.any(1))[0]
     tall = np.median([boxes[k][0].stop - boxes[k][0].start for k in STANDING])
     scale = (ys[-1] - ys[0]) / tall

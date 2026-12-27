@@ -10,12 +10,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,6 +45,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import app.fitbite.core.data.MascotPreference
 import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.data.RewardStore
@@ -63,6 +67,10 @@ import app.fitbite.core.mascot.EggIdle
 import app.fitbite.core.mascot.mascotPortrait
 import app.fitbite.core.model.DayClock
 import app.fitbite.core.model.Mascot
+import app.fitbite.core.mascot.BattlePose
+import app.fitbite.core.mascot.PixelSize
+import app.fitbite.core.mascot.battleFrame
+import app.fitbite.core.mascot.pixelSheet
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.cos
@@ -226,13 +234,21 @@ private fun Versus(me: Mascot, stage: Int, left: Int, onFight: () -> Unit) {
 @Composable
 private fun RowScope.Contender(pet: Mascot, flip: Boolean) {
     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Image(
-            painterResource(mascotPortrait(pet)), contentDescription = null,
-            modifier = Modifier.widthIn(max = 160.dp).fillMaxWidth().aspectRatio(1f).scale(scaleX = if (flip) -1f else 1f, scaleY = 1f),
-        )
+        PixelPet(pet, Modifier.size(128.dp).scale(scaleX = if (flip) -1f else 1f, scaleY = 1f))
         Text(pet.nameZh, style = MaterialTheme.typography.titleMedium, color = Color.White)
         ElementTag(Battle.fighter(pet).element)
     }
+}
+
+/** 站著的像素夥伴。 */
+@Composable
+private fun PixelPet(pet: Mascot, modifier: Modifier) {
+    val sheet = ImageBitmap.imageResource(pixelSheet(pet))
+    val painter = remember(sheet) {
+        val size = PixelSize.BIG
+        BitmapPainter(sheet, IntOffset(battleFrame(pet, BattlePose.IDLE) * size.cells, size.top), IntSize(size.cells, size.cells), FilterQuality.None)
+    }
+    Image(painter, contentDescription = null, modifier = modifier)
 }
 
 @Composable

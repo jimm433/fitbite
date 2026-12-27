@@ -1,7 +1,6 @@
 // 對戰畫面的動畫：背景、角色、招式特效、大招特寫都畫在同一張畫布上。
 // 每一格只由「演到第幾毫秒」決定，和 Android 版的 ArenaArt.kt 用同一套算式。
 import { FIGHTERS } from './battle.js'
-import { poseUrl } from './mascot.jsx'
 
 /** 每個屬性三種顏色：亮、主色、深。 */
 export const COLORS = {
@@ -12,17 +11,21 @@ export const COLORS = {
   BOLT: ['#FFFFFF', '#FFE14D', '#9A5BFF'],
   NONE: ['#FFFFFF', '#FFE9A8', '#FFB85C'],
 }
-/** 有四格對戰圖的角色；還沒有的用平常的姿勢代替。 */
+/** 有十六格對戰動作的角色；還沒有的用平常的姿勢代替。圖由 tools/mascot/gen_pixel.py 產生。 */
 export const DRAWN = ['CAT', 'SHIBA']
-const DRAWN_POSES = ['attack', 'cast', 'hurt', 'down'].flatMap((k) => [0, 1, 2, 3].map((i) => `battle_${k}_${i}`)).concat('cheer')
-const POSES = { idle: 'wave_0', attack: 'laugh', cast: 'cheer', help: 'crown', hurt: 'surprise', down: 'sleep_1', win: 'cheer' }
-/** 現在該用哪張圖。[n] 是四格裡的第幾格。 */
-function poseName(pet, pose, n) {
+const POSES = { idle: 0, attack: 1, cast: 2, help: 3, hurt: 4, down: 5, win: 2 }
+const ROWS = { attack: 0, cast: 4, help: 4, hurt: 8, down: 12 }
+/** 現在該用左邊數來第幾張。[n] 是四格裡的第幾格。 */
+export function frameOf(pet, pose, n = 0) {
   if (!DRAWN.includes(pet)) return POSES[pose]
-  if (pose === 'idle') return 'battle_cast_3'
-  if (pose === 'win') return 'cheer'
-  return `battle_${pose === 'help' ? 'cast' : pose}_${n}`
+  return pose === 'idle' ? 7 : pose === 'win' ? 16 : ROWS[pose] + n
 }
+/** 一張圖裡有三種大小：[從上面第幾列開始, 幾格寬高]。 */
+export const SIZES = { cut: [0, 72], big: [72, 64], small: [136, 52] }
+const SHEET = 188
+export const sheetUrl = (pet) => `mascot/pixel/${pet.toLowerCase()}.png`
+/** 腳底在圖的多高。 */
+const FOOT = 0.915
 /** 演到第幾格：過了幾個時間點。 */
 const step = (ms, ...marks) => marks.filter((m) => ms >= m).length
 
@@ -42,17 +45,17 @@ const out = (t) => 1 - (1 - t) ** 3
 const TAU = Math.PI * 2
 
 const cache = new Map()
-function sprite(pet, pose) {
-  const url = poseUrl(pet, pose)
+function sprite(pet) {
+  const url = sheetUrl(pet)
   if (!cache.has(url)) {
     const s = { img: new Image(), white: null }
     s.img.onload = () => {
-      const c = Object.assign(document.createElement('canvas'), { width: 384, height: 384 })
+      const c = Object.assign(document.createElement('canvas'), { width: s.img.naturalWidth, height: s.img.naturalHeight })
       const g = c.getContext('2d')
-      g.drawImage(s.img, 0, 0, 384, 384)
+      g.drawImage(s.img, 0, 0)
       g.globalCompositeOperation = 'source-in'
       g.fillStyle = '#fff'
-      g.fillRect(0, 0, 384, 384)
+      g.fillRect(0, 0, c.width, c.height)
       s.white = c
     }
     s.img.src = url
@@ -61,7 +64,7 @@ function sprite(pet, pose) {
   return cache.get(url)
 }
 /** 先把兩隻的圖讀好，開打才不會閃。 */
-export const preload = (pets) => { cache.clear(); const f = FIGHTERS[pets[1]].element.toLowerCase(); plain(f); plain(`${f}_cloud`); pets.forEach((p) => (DRAWN.includes(p) ? DRAWN_POSES : Object.values(POSES)).forEach((pose) => sprite(p, pose))) }
+export const preload = (pets) => { cache.clear(); const f = FIGHTERS[pets[1]].element.toLowerCase(); plain(f); plain(`${f}_cloud`); pets.forEach(sprite) }
 
 // ---- 基本圖形 ----
 function dot(g, x, y, r, color, alpha) {
@@ -284,6 +287,25 @@ const FIELDS = {
   EARTH: { pad: ['#F0C080', '#FFE0A8', '#AC7440', '#7C4C2C'], bits: ['#FFE8B8', '#F0C080', '#C88C50'], rise: false },
   BOLT: { pad: ['#7460B8', '#A890E8', '#32265E', '#1A1238'], bits: ['#FFF6B0', '#FFD83D', '#C8A0FF'], rise: true },
 }
+/** 蓋上一張圖；[white] 是受傷時閃白的程度。 */
+function stamp(g, pet, frame, size, at, alpha, white) {
+  const { img, white: mask } = sprite(pet)
+  if (!mask) return
+  const [top, n] = SIZES[size]
+  g.globalAlpha = alpha
+  g.drawImage(img, frame * n, top, n, n, ...at)
+  if (white) { g.globalAlpha = white; g.drawImage(mask, frame * n, top, n, n, ...at) }
+}
+/** 對戰海報上的像素夥伴：背景圖的樣式，寬度是 [width] 的一格。 */
+export function posterStyle(pet, width) {
+  const [top, n] = SIZES.big
+  const k = width / n
+  const cols = SIZES.cut[1] * (DRAWN.includes(pet) ? 17 : 6)
+  return {
+    width: `${width}px`, height: `${width}px`, imageRendering: 'pixelated', backgroundImage: `url(${sheetUrl(pet)})`,
+    backgroundSize: `${cols * k}px ${SHEET * k}px`, backgroundPosition: `${-frameOf(pet, 'idle') * n * k}px ${-top * k}px`,
+  }
+}
 const plain = (name) => {
   const url = `mascot/field/${name}.png`
   if (!cache.has(url)) { const s = { img: new Image() }; s.img.src = url; cache.set(url, s) }
@@ -374,18 +396,22 @@ function pad(q, p, c, [face, light, side, dark]) {
 export function drawArena(g, w, h, ms, scene, calm) {
   const { event, at = 0, boss } = scene
   const unit = Math.min(w, h * 0.92)
+  // 一格多大：我方剛好佔半個畫面寬、場地也要鋪滿，再對齊螢幕的實際像素。
+  const k = g.getTransform().a
+  const c = Math.round(Math.max(unit * 0.5 / SIZES.big[1], w / 184, (h * 0.42) / 72, (h * 0.58) / 100) * k) / k
+  const size = { me: 'big', foe: boss ? 'big' : 'small' }
   const spot = {
-    me: { x: w * 0.27, foot: h * 0.9, s: unit * 0.5 },
-    foe: { x: w * 0.72, foot: h * 0.52, s: unit * (boss ? 0.48 : 0.4) },
+    me: { x: w * 0.27, foot: h * 0.9, s: SIZES[size.me][1] * c },
+    foe: { x: w * 0.72, foot: h * 0.52, s: SIZES[size.foe][1] * c },
   }
   for (const p of Object.values(spot)) p.y = p.foot - p.s * 0.4
   const time = event ? timing(event) : null
   /** 特效也畫成一格一格的。 */
-  const pixels = (draw) => {
+  const pixels = (draw, soft = true) => {
     const l = low(1, w, h, c)
     l.g.setTransform(1 / c, 0, 0, 1 / c, MARGIN, MARGIN)
     draw(l.g)
-    crisp(l)
+    if (soft) crisp(l)
     blow(g, l, c)
   }
   const attack = event?.type === 'move' && !(event.move === 2 && event.damage === 0 && !event.blocked)
@@ -399,9 +425,6 @@ export function drawArena(g, w, h, ms, scene, calm) {
     const power = [5, 9, 4, 22][event.move] * (event.crit ? 1.6 : 1) * Math.max(0, 1 - after / 420)
     g.translate((rnd(Math.floor(at / 30), 1) - 0.5) * power * 2, (rnd(Math.floor(at / 30), 2) - 0.5) * power * 2)
   }
-  // 一格約 3 點，對齊螢幕的實際像素；大螢幕放大到鋪滿。
-  const k = g.getTransform().a
-  const c = Math.round(Math.max(3, w / 184, (h * 0.42) / 72, (h * 0.58) / 100) * k) / k
   field(g, w, h, calm ? 0 : ms, FIGHTERS[scene.foe.pet].element, [spot.foe, spot.me], c)
 
   for (const who of ['foe', 'me']) {
@@ -459,42 +482,39 @@ export function drawArena(g, w, h, ms, scene, calm) {
         dot(l, p.x + dx + (rnd(i, 2) - 0.5) * p.s * 0.8, p.foot + dy - q * p.s * 0.95, p.s * 0.06 * (1 - q), COLORS.FIRE[1 + (i % 2)], 1)
       }
     })
-    const { img, white: mask } = sprite(f.pet, poseName(f.pet, pose, n))
-    g.save()
-    g.translate(p.x + dx, p.foot + dy)
-    g.rotate(tilt)
-    // 圖都朝左，我方翻過來朝右。
-    g.scale(who === 'me' ? -1 : 1, 1)
-    g.scale(2 - sy, sy)
-    if (img.complete && img.naturalWidth) {
-      g.globalAlpha = fade
-      g.drawImage(img, -p.s / 2, -p.s * 0.915, p.s, p.s)
-      if (white && mask) { g.globalAlpha = white; g.drawImage(mask, -p.s / 2, -p.s * 0.915, p.s, p.s) }
-    }
-    g.restore()
+    // 和場地畫在同樣大小的格子上，移動也是一格一格的。
+    pixels((l) => {
+      l.translate(Math.round((p.x + dx) / c) * c, Math.round((p.foot + dy) / c) * c)
+      l.rotate(tilt)
+      // 圖都朝左，我方翻過來朝右。
+      l.scale(who === 'me' ? -1 : 1, 1)
+      l.scale(2 - sy, sy)
+      const at = [-p.s / 2, -Math.round((p.s * FOOT) / c) * c, p.s, p.s]
+      stamp(l, f.pet, frameOf(f.pet, pose, n), size[who], at, fade, white)
+    }, false)
     const mid = { x: p.x + dx, y: p.y + dy }
-    if (f.guard || f.bubble) {
-      const c = f.bubble ? COLORS.WATER : COLORS.EARTH
+    if (f.guard || f.bubble) pixels((g) => {
+      const tones = f.bubble ? COLORS.WATER : COLORS.EARTH
       const r = p.s * 0.52
       g.globalAlpha = 0.16
-      g.fillStyle = c[1]
+      g.fillStyle = tones[1]
       g.beginPath()
       if (f.bubble) g.arc(mid.x, mid.y, r, 0, TAU)
       else poly(mid.x, mid.y, r, 6, Math.PI / 6).forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)))
       g.closePath()
       g.fill()
       g.globalAlpha = 0.65 + (calm ? 0 : 0.25 * Math.sin(ms / 300))
-      g.strokeStyle = c[0]
+      g.strokeStyle = tones[0]
       g.lineWidth = 2.5
       g.stroke()
-    }
-    if (f.numb > 0) for (let i = 0; i < 4; i++) {
+    })
+    if (f.numb > 0) pixels((g) => { for (let i = 0; i < 4; i++) {
       const k = Math.floor(ms / 130) + i * 7
       if (!calm && rnd(k, 3) < 0.45) continue
       const x = mid.x + (rnd(k, 1) - 0.5) * p.s * 0.8
       const y = mid.y + (rnd(k, 2) - 0.5) * p.s * 0.8
       line(g, [[x, y], [x + p.s * 0.05, y + p.s * 0.05], [x, y + p.s * 0.08], [x + p.s * 0.06, y + p.s * 0.14]], 2.5, COLORS.BOLT[1], 0.95)
-    }
+    } })
   }
 
   if (event?.type === 'move') {
@@ -586,17 +606,14 @@ function cutIn(g, w, h, at, size, pet, f, who) {
     q.fillRect(Math.round(dir > 0 ? cols - x : x), y, Math.round(cols * (0.12 + 0.25 * rnd(i, 4))), i % 3 ? 1 : 2)
   }
   blow(g, l, size)
-  const s = Math.min(w * 0.62, h * 0.62)
+  const s = SIZES.cut[1] * size
   const slide = at < 220 ? mix(0.9, 0, out(at / 220)) : at < 820 ? -0.05 * ((at - 220) / 600) : -0.05 - 1.2 * ((at - 820) / 200) ** 2
-  const { img } = sprite(pet, poseName(pet, 'cast', at < 320 ? 1 : 2))
-  if (img.complete && img.naturalWidth) {
-    g.save()
-    g.globalAlpha = 1
-    g.translate(w * (dir > 0 ? 0.27 : 0.73) - dir * slide * w, mid + s * 0.1)
-    g.scale(-dir, 1)
-    g.drawImage(img, -s / 2, -s / 2, s, s)
-    g.restore()
-  }
+  g.save()
+  g.translate(Math.round((w * (dir > 0 ? 0.27 : 0.73) - dir * slide * w) / size) * size, Math.round((mid + s * 0.1) / size) * size)
+  g.scale(-dir, 1)
+  g.imageSmoothingEnabled = false
+  stamp(g, pet, frameOf(pet, 'cast', at < 320 ? 1 : 2), 'cut', [-s / 2, -s / 2, s, s], 1, 0)
+  g.restore()
   const t = out(clamp((at - 120) / 200))
   text(g, f.moves[3], w * (dir > 0 ? 0.68 : 0.32) + dir * (1 - t) * w * 0.6, mid + tall * 0.3, Math.min(w * 0.44 / f.moves[3].length * 1.12, 46), '#FFFFFF', t, '#1A1030')
   g.restore()

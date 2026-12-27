@@ -25,6 +25,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
@@ -34,8 +35,10 @@ import app.fitbite.core.domain.Battle.Item
 import app.fitbite.core.domain.Battle.Trait
 import app.fitbite.core.mascot.R as MascotR
 import app.fitbite.core.mascot.BattlePose
+import app.fitbite.core.mascot.PixelSize
 import app.fitbite.core.mascot.battleFrame
 import app.fitbite.core.mascot.hasBattleArt
+import app.fitbite.core.mascot.pixelSheet
 import app.fitbite.core.model.Mascot
 import kotlin.math.PI
 import kotlin.math.abs
@@ -104,6 +107,9 @@ internal sealed interface Act {
 internal class ArenaScene(val state: Battle.State, val boss: Boolean, val act: Act?, val at: Float)
 
 private const val CUT = 1000
+
+/** 腳底在角色圖的多高。 */
+private const val FOOT = 0.915f
 private const val TAU = (2 * PI).toFloat()
 
 private fun rnd(i: Int, k: Int = 0): Float {
@@ -142,6 +148,9 @@ private fun leaf(x: Float, y: Float, r: Float, a: Float) =
 
 /** 基本圖形。 */
 private class Pen(private val d: DrawScope) {
+    /** 直接畫圖用。 */
+    val on get() = d
+
     fun dot(x: Float, y: Float, r: Float, color: Color, alpha: Float) {
         if (r > 0 && alpha > 0) d.drawCircle(color, r, Offset(x, y), clamp(alpha))
     }
@@ -476,8 +485,8 @@ private class PixelLayers {
         return px
     }
 
-    /** 用平常的單位畫；透明度收成三階，中間用網點過渡，邊緣才會是一格一格的。 */
-    fun DrawScope.paint(w: Float, h: Float, c: Float, draw: DrawScope.() -> Unit) {
+    /** 用平常的單位畫；[soft] 時透明度收成三階，中間用網點過渡，邊緣才會是一格一格的。 */
+    fun DrawScope.paint(w: Float, h: Float, c: Float, soft: Boolean, draw: DrawScope.() -> Unit) {
         val bitmap = next(ceil(w / c).toInt() + MARGIN * 2, ceil(h / c).toInt() + MARGIN * 2)
         bitmap.eraseColor(0)
         scope.draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap.asImageBitmap()), Size(bitmap.width.toFloat(), bitmap.height.toFloat())) {
@@ -486,6 +495,7 @@ private class PixelLayers {
                 scale(1 / c, 1 / c, Offset.Zero)
             }) { draw() }
         }
+        if (!soft) return blow(bitmap, c)
         val all = buffer(bitmap.width * bitmap.height)
         bitmap.getPixels(all, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
         for (i in all.indices) {
@@ -511,7 +521,7 @@ private class PixelLayers {
     private fun DrawScope.blow(bitmap: Bitmap, c: Float) = pixelImage(bitmap.asImageBitmap(), -MARGIN * c, -MARGIN * c, c)
 
     private companion object {
-        const val RING = 16
+        const val RING = 32
     }
 }
 
@@ -558,7 +568,8 @@ internal class ArenaPainter(private val images: Map<Int, ImageBitmap>, private v
         }
     }
 
-    private fun DrawScope.pixels(w: Float, h: Float, c: Float, draw: Pen.() -> Unit) = with(layers) { paint(w, h, c) { Pen(this).draw() } }
+    private fun DrawScope.pixels(w: Float, h: Float, c: Float, soft: Boolean = true, draw: Pen.() -> Unit) =
+        with(layers) { paint(w, h, c, soft) { Pen(this).draw() } }
 
     /** 畫一格。[ms] 是一直往前走的時間，[calm] 是使用者關掉動態效果。 */
     fun DrawScope.arena(scene: ArenaScene, ms: Float, calm: Boolean) = scale(density, density, Offset.Zero) {
@@ -568,10 +579,11 @@ internal class ArenaPainter(private val images: Map<Int, ImageBitmap>, private v
         val at = scene.at
         val state = scene.state
         val unit = minOf(w, h * 0.92f)
-        val mySpot = Spot(w * 0.27f, h * 0.9f, unit * 0.5f)
-        val foeSpot = Spot(w * 0.72f, h * 0.52f, unit * if (scene.boss) 0.48f else 0.4f)
-        // 一格約 3 dp，對齊螢幕的實際像素；大螢幕放大到鋪滿。
-        val c = (maxOf(3f, w / 184, h * 0.42f / 72, h * 0.58f / 100) * density).roundToInt() / density
+        // 一格多大：我方剛好佔半個畫面寬、場地也要鋪滿，再對齊螢幕的實際像素。
+        val c = (maxOf(unit * 0.5f / PixelSize.BIG.cells, w / 184, h * 0.42f / 72, h * 0.58f / 100) * density).roundToInt() / density
+        val foeSize = if (scene.boss) PixelSize.BIG else PixelSize.SMALL
+        val mySpot = Spot(w * 0.27f, h * 0.9f, PixelSize.BIG.cells * c)
+        val foeSpot = Spot(w * 0.72f, h * 0.52f, foeSize.cells * c)
         val move = (act as? Act.Hit)?.move
         val attack = move != null && !(move.move == Battle.HELP && move.damage == 0 && !move.blocked)
         val ult = move?.move == Battle.ULTIMATE
@@ -613,7 +625,6 @@ internal class ArenaPainter(private val images: Map<Int, ImageBitmap>, private v
         val f = if (mine) scene.state.me else scene.state.foe
         val act = scene.act
         val at = scene.at
-        val pen = Pen(this)
         val toward = if (mine) 1 else -1
         val drawn = hasBattleArt(f.pet)
         val element = Battle.fighter(f.pet).element
@@ -682,49 +693,60 @@ internal class ArenaPainter(private val images: Map<Int, ImageBitmap>, private v
                 dot(p.x + dx + (rnd(i, 2) - 0.5f) * p.s * 0.8f, p.foot + dy - q * p.s * 0.95f, p.s * 0.06f * (1 - q), Fire[1 + i % 2], 1f)
             }
         }
-        // 圖都朝左，我方翻過來朝右。
-        withTransform({
-            translate(p.x + dx, p.foot + dy)
-            rotate(tilt * 360 / TAU, Offset.Zero)
-            scale(if (mine) -1f else 1f, 1f, Offset.Zero)
-            scale(2 - sy, sy, Offset.Zero)
-        }) {
-            sprite(battleFrame(f.pet, pose, n), -p.s / 2, -p.s * 0.915f, p.s, fade, white)
+        // 和場地畫在同樣大小的格子上，移動也是一格一格的。
+        pixels(w, h, c, soft = false) {
+            on.withTransform({
+                translate(((p.x + dx) / c).roundToInt() * c, ((p.foot + dy) / c).roundToInt() * c)
+                rotate(tilt * 360 / TAU, Offset.Zero)
+                // 圖都朝左，我方翻過來朝右。
+                scale(if (mine) -1f else 1f, 1f, Offset.Zero)
+                scale(2 - sy, sy, Offset.Zero)
+            }) {
+                val size = if (mine || scene.boss) PixelSize.BIG else PixelSize.SMALL
+                stamp(f.pet, battleFrame(f.pet, pose, n), size, -p.s / 2, -(p.s * FOOT / c).roundToInt() * c, c, fade, white)
+            }
         }
         val x = p.x + dx
         val y = p.y + dy
-        if (f.guard || f.bubble) {
+        if (f.guard || f.bubble) pixels(w, h, c) {
             val tones = if (f.bubble) Water else Earth
             val r = p.s * 0.52f
             val pulse = 0.65f + if (calm) 0f else 0.25f * sin(ms / 300)
             if (f.bubble) {
-                pen.dot(x, y, r, tones.main, 0.16f)
-                pen.ring(x, y, r, 2.5f, tones.light, pulse)
+                dot(x, y, r, tones.main, 0.16f)
+                ring(x, y, r, 2.5f, tones.light, pulse)
             } else {
                 val hex = poly(x, y, r, 6, TAU / 12)
-                pen.shape(hex, tones.main, 0.16f)
-                pen.line(hex + hex.first(), 2.5f, tones.light, pulse)
+                shape(hex, tones.main, 0.16f)
+                line(hex + hex.first(), 2.5f, tones.light, pulse)
             }
         }
-        if (f.numb > 0) for (i in 0 until 4) {
-            val k = (ms / 130).toInt() % 1000 + i * 7
-            if (!calm && rnd(k, 3) < 0.45f) continue
-            val sx = x + (rnd(k, 1) - 0.5f) * p.s * 0.8f
-            val st = y + (rnd(k, 2) - 0.5f) * p.s * 0.8f
-            val spark = listOf(
-                Offset(sx, st), Offset(sx + p.s * 0.05f, st + p.s * 0.05f), Offset(sx, st + p.s * 0.08f), Offset(sx + p.s * 0.06f, st + p.s * 0.14f),
-            )
-            pen.line(spark, 2.5f, Bolt.main, 0.95f)
+        if (f.numb > 0) pixels(w, h, c) {
+            for (i in 0 until 4) {
+                val k = (ms / 130).toInt() % 1000 + i * 7
+                if (!calm && rnd(k, 3) < 0.45f) continue
+                val sx = x + (rnd(k, 1) - 0.5f) * p.s * 0.8f
+                val st = y + (rnd(k, 2) - 0.5f) * p.s * 0.8f
+                val spark = listOf(
+                    Offset(sx, st), Offset(sx + p.s * 0.05f, st + p.s * 0.05f), Offset(sx, st + p.s * 0.08f), Offset(sx + p.s * 0.06f, st + p.s * 0.14f),
+                )
+                line(spark, 2.5f, Bolt.main, 0.95f)
+            }
         }
     }
 
-    private fun DrawScope.sprite(res: Int, left: Float, top: Float, side: Float, alpha: Float, white: Float = 0f) {
-        val image = images[res] ?: return
-        translate(left, top) {
-            scale(side / image.width, side / image.height, Offset.Zero) {
-                val whole = IntSize(image.width, image.height)
-                drawImage(image, dstSize = whole, alpha = alpha, filterQuality = FilterQuality.Medium)
-                if (white > 0) drawImage(image, dstSize = whole, alpha = white, colorFilter = ColorFilter.tint(Color.White))
+    /** 蓋上一張像素圖；[white] 是受傷時閃白的程度。 */
+    private fun DrawScope.stamp(pet: Mascot, frame: Int, size: PixelSize, left: Float, top: Float, c: Float, alpha: Float, white: Float = 0f) {
+        val sheet = images[pixelSheet(pet)] ?: return
+        val from = IntOffset(frame * size.cells, size.top)
+        val whole = IntSize(size.cells, size.cells)
+        withTransform({
+            translate(left, top)
+            scale(c, c, Offset.Zero)
+        }) {
+            drawImage(sheet, from, whole, dstSize = whole, alpha = alpha, filterQuality = FilterQuality.None)
+            if (white > 0) {
+                drawImage(sheet, from, whole, dstSize = whole, alpha = white, colorFilter = ColorFilter.tint(Color.White), filterQuality = FilterQuality.None)
             }
         }
     }
@@ -831,16 +853,16 @@ internal class ArenaPainter(private val images: Map<Int, ImageBitmap>, private v
                 }
             }
         }
-        val s = minOf(w * 0.62f, h * 0.62f)
+        val s = PixelSize.CUT.cells * c
         val slide = when {
             at < 220 -> mix(0.9f, 0f, ease(at / 220))
             at < 820 -> -0.05f * ((at - 220) / 600)
             else -> -0.05f - 1.2f * ((at - 820) / 200).pow(2)
         }
         withTransform({
-            translate(w * (if (mine) 0.27f else 0.73f) - dir * slide * w, mid + s * 0.1f)
+            translate(((w * (if (mine) 0.27f else 0.73f) - dir * slide * w) / c).roundToInt() * c, ((mid + s * 0.1f) / c).roundToInt() * c)
             scale(-dir.toFloat(), 1f, Offset.Zero)
-        }) { sprite(battleFrame(pet, BattlePose.CAST, if (at < 320) 1 else 2), -s / 2, -s / 2, s, 1f) }
+        }) { stamp(pet, battleFrame(pet, BattlePose.CAST, if (at < 320) 1 else 2), PixelSize.CUT, -s / 2, -s / 2, c, 1f) }
         val q = ease(clamp((at - 120) / 200))
         val name = f.moves[Battle.ULTIMATE]
         val x = w * (if (mine) 0.68f else 0.32f) + dir * (1 - q) * w * 0.6f
