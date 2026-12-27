@@ -126,22 +126,14 @@ await rm(OUT, { recursive: true, force: true })
 await mkdir(OUT, { recursive: true })
 await cp(new URL('./public/', import.meta.url), OUT, { recursive: true })
 
-// 寵物圖：原圖與補間圖放在同一個資料夾。
+// 寵物圖。
 const POSES = 'core/mascot/src/main/res/drawable-nodpi/'
-const TWEENS = 'core/mascot/src/main/assets/mascot/'
-await cp(new URL(TWEENS, ROOT), new URL('mascot/', OUT), { recursive: true })
 for (const file of await readdir(new URL(POSES, ROOT))) {
   const m = file.match(/^daily_([a-z]+)_(.+\.webp)$/)
   if (m) await cp(new URL(POSES + file, ROOT), new URL(`mascot/${m[1]}/${m[2]}`, OUT))
   const outfit = file.match(/^outfit_(.+\.webp)$/)
   if (outfit) await cp(new URL(POSES + file, ROOT), new URL(`mascot/outfit/${outfit[1]}`, OUT))
 }
-const pairSets = await Promise.all((await readdir(new URL(TWEENS, ROOT))).map(async (d) => {
-  const files = new Set(await readdir(new URL(`${TWEENS}${d}/`, ROOT)))
-  return new Set([...files].filter((f) => f.endsWith('-1.webp')).map((f) => f.slice(0, -7))
-    .filter((p) => [1, 2, 3, 4, 5, 6, 7].every((k) => files.has(`${p}-${k}.webp`))))
-}))
-const pairs = [...pairSets[0]].filter((p) => pairSets.every((s) => s.has(p)))
 
 const foodJson = await foods()
 const foodFile = `foods-${hash(foodJson)}.json`
@@ -163,7 +155,7 @@ const result = await build({
   entryNames: '[name]-[hash]', chunkNames: 'chunk-[hash]', target: ['safari15.4'],
   jsx: 'automatic', jsxImportSource: 'preact', legalComments: 'none',
   define: {
-    __EMULATOR__: String(EMULATOR), __TWEEN_PAIRS__: JSON.stringify(pairs), __FOOD_FILE__: JSON.stringify(foodFile),
+    __EMULATOR__: String(EMULATOR), __FOOD_FILE__: JSON.stringify(foodFile),
     __ICONS__: JSON.stringify(await icons()), __THEMES__: JSON.stringify(palettes), __EAT_OUT__: JSON.stringify(await eatOut()), __RECIPES__: JSON.stringify(await recipes()), __HAT_ANCHORS__: JSON.stringify(await hatAnchors()),
   },
 })

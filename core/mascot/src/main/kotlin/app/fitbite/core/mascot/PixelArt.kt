@@ -5,7 +5,6 @@ import android.graphics.Color
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.ScaleFactor
-import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
@@ -13,48 +12,30 @@ import kotlin.math.roundToInt
 private const val CELL = 6
 private const val OUTLINE = 0xFF241A14.toInt()
 
-/** 和上一格差不到這麼多的方塊沿用上一格的顏色，沒在動的地方才不會一直閃。 */
-private const val STEADY = 14
-
 /**
- * 把連續的畫格一格一格變成像素畫：平均成方塊、減少顏色、外圍描一圈深色。
- * 要照播放順序餵進來；回傳的圖很小，放大時要關掉平滑。請在背景執行緒呼叫。
+ * 把一格角色變成像素畫：平均成方塊、減少顏色、外圍描一圈深色。
+ * 回傳的圖很小，放大時要關掉平滑。請在背景執行緒呼叫。
  */
-internal class PixelArtist {
-    private var previous: IntArray? = null
+internal fun pixelArt(source: Bitmap): Bitmap {
+    val w = source.width / CELL
+    val h = source.height / CELL
+    val pixels = IntArray(source.width * source.height)
+    source.getPixels(pixels, 0, source.width, 0, 0, source.width, source.height)
+    val small = IntArray(w * h) { i -> averageCell(pixels, source.width, i % w, i / w) }
 
-    fun draw(source: Bitmap): Bitmap {
-        val w = source.width / CELL
-        val h = source.height / CELL
-        val pixels = IntArray(source.width * source.height)
-        source.getPixels(pixels, 0, source.width, 0, 0, source.width, source.height)
-        val before = previous?.takeIf { it.size == w * h }
-        val small = IntArray(w * h) { i ->
-            val color = averageCell(pixels, source.width, i % w, i / w)
-            if (before != null && nearlySame(before[i], color)) before[i] else color
+    fun solid(x: Int, y: Int) = x in 0 until w && y in 0 until h && Color.alpha(small[y * w + x]) >= 128
+    val hsv = FloatArray(3)
+    val out = IntArray(w * h) { i ->
+        val x = i % w
+        val y = i / w
+        when {
+            solid(x, y) -> fewerColors(small[i], hsv)
+            solid(x + 1, y) || solid(x - 1, y) || solid(x, y + 1) || solid(x, y - 1) -> OUTLINE
+            else -> Color.TRANSPARENT
         }
-        previous = small
-
-        fun solid(x: Int, y: Int) = x in 0 until w && y in 0 until h && Color.alpha(small[y * w + x]) >= 128
-        val hsv = FloatArray(3)
-        val out = IntArray(w * h) { i ->
-            val x = i % w
-            val y = i / w
-            when {
-                solid(x, y) -> fewerColors(small[i], hsv)
-                solid(x + 1, y) || solid(x - 1, y) || solid(x, y + 1) || solid(x, y - 1) -> OUTLINE
-                else -> Color.TRANSPARENT
-            }
-        }
-        return Bitmap.createBitmap(out, w, h, Bitmap.Config.ARGB_8888)
     }
+    return Bitmap.createBitmap(out, w, h, Bitmap.Config.ARGB_8888)
 }
-
-private fun nearlySame(a: Int, b: Int): Boolean =
-    abs(Color.alpha(a) - Color.alpha(b)) < STEADY &&
-        abs(Color.red(a) - Color.red(b)) < STEADY &&
-        abs(Color.green(a) - Color.green(b)) < STEADY &&
-        abs(Color.blue(a) - Color.blue(b)) < STEADY
 
 /** 以透明度加權平均一個方塊，邊緣才不會混進黑色。 */
 private fun averageCell(pixels: IntArray, stride: Int, cx: Int, cy: Int): Int {

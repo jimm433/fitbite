@@ -10,44 +10,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.MascotAction
 import app.fitbite.core.model.Outfit
-import kotlin.math.roundToInt
-
-/** 兩張原圖之間補了幾格，由 tools/mascot/gen_tweens.py 產生。 */
-internal const val TWEENS = 7
-
-/** 換姿勢最多花這麼久；原圖停留時間更長時，剩下的時間停在原圖。 */
-private const val MAX_MOVE_MS = 280f
-
-/** 實際播放的一格：沒有 [tween] 就是原圖，有的話是往 [next] 走到一半的補間圖。 */
-internal data class ClipFrame(
-    val key: MascotFrame,
-    val next: MascotFrame,
-    /** 第幾張補間（1..[TWEENS]），0 是原圖。 */
-    val tween: Int,
-    val tweenAsset: String?,
-    val durationMs: Float,
-)
-
-/** 補間圖只存一個方向，反過來播就倒著拿。 */
-internal fun tweenAsset(mascot: Mascot, from: String, to: String, step: Int, exists: (String) -> Boolean): String? {
-    val dir = "mascot/${mascot.name.lowercase()}"
-    return "$dir/$from-$to-$step.webp".takeIf(exists)
-        ?: "$dir/$to-$from-${TWEENS + 1 - step}.webp".takeIf(exists)
-}
-
-/** 把原圖的動畫排成含補間的時間表，總長度和原本一樣。 */
-internal fun clipFrames(mascot: Mascot, action: MascotAction, exists: (String) -> Boolean): List<ClipFrame> {
-    val keys = mascotFrames(mascot, action)
-    return keys.flatMapIndexed { i, key ->
-        val next = keys[(i + 1) % keys.size]
-        val assets = (1..TWEENS).mapNotNull { tweenAsset(mascot, key.pose, next.pose, it, exists) }
-        if (assets.size < TWEENS) return@flatMapIndexed listOf(ClipFrame(key, next, 0, null, key.durationMs.toFloat()))
-        val move = minOf(key.durationMs.toFloat(), MAX_MOVE_MS)
-        val step = move / (TWEENS + 1)
-        listOf(ClipFrame(key, next, 0, null, key.durationMs - move + step)) +
-            assets.mapIndexed { k, asset -> ClipFrame(key, next, k + 1, asset, step) }
-    }
-}
 
 /** 依經過的時間決定現在該播第幾格。時間都是從開始播放起算的毫秒。 */
 internal class ClipClock(private val durations: List<Float>) {
@@ -106,23 +68,18 @@ internal fun cacheClip(key: ClipKey, images: List<ImageBitmap>) {
     clips.put(key, images)
 }
 
-/** 依播放順序把一段動畫的每一格畫好。[draw] 請在背景執行緒、從第一格開始依序呼叫。 */
+/** 把一段動畫的每一格畫好。[draw] 請在背景執行緒呼叫。 */
 internal class ClipPainter(private val context: Context, private val key: ClipKey) {
-    val frames: List<ClipFrame> = run {
-        val dir = "mascot/${key.mascot.name.lowercase()}"
-        val files = context.assets.list(dir).orEmpty().mapTo(HashSet()) { "$dir/$it" }
-        clipFrames(key.mascot, key.action, files::contains)
-    }
-    private val artist = PixelArtist()
-    private val done = HashMap<Any, ImageBitmap>()
+    val frames: List<MascotFrame> = mascotFrames(key.mascot, key.action)
+    private val done = HashMap<Int, ImageBitmap>()
 
     fun draw(index: Int): ImageBitmap {
-        val frame = frames[index]
+        val res = frames[index].resId
         // 同一格在一輪裡可能出現好幾次（例如揮手來回），只畫一次。
-        return done.getOrPut(frame.tweenAsset ?: frame.key.resId) { paint(frame).asImageBitmap() }
+        return done.getOrPut(res) { paint(res).asImageBitmap() }
     }
 
-    private fun paint(frame: ClipFrame): Bitmap {
+    private fun paint(res: Int): Bitmap {
         // 裝扮和像素化都要用原尺寸算，最後才縮小。
         val processed = key.pixelated || !key.outfit.isPlain
         val options = BitmapFactory.Options().apply {
@@ -130,33 +87,12 @@ internal class ClipPainter(private val context: Context, private val key: ClipKe
             inMutable = processed
             inSampleSize = if (key.small && !processed) 2 else 1
         }
-        var bitmap = if (frame.tweenAsset == null) {
-            BitmapFactory.decodeResource(context.resources, frame.key.resId, options)
-        } else {
-            context.assets.open(frame.tweenAsset).use { checkNotNull(BitmapFactory.decodeStream(it, null, options)) }
-        }
-        if (!key.outfit.isPlain) bitmap = dress(context, bitmap, anchor(frame), key.outfit, key.action == MascotAction.SLEEP)
+        var bitmap = BitmapFactory.decodeResource(context.resources, res, options)
+        if (!key.outfit.isPlain) bitmap = dress(context, bitmap, hatAnchors[res], key.outfit, key.action == MascotAction.SLEEP)
         return when {
-            key.pixelated -> artist.draw(bitmap)
+            key.pixelated -> pixelArt(bitmap)
             key.small && processed -> Bitmap.createScaledBitmap(bitmap, bitmap.width / 2, bitmap.height / 2, true)
             else -> bitmap
         }
     }
-}
-
-/** 補間畫格的帽子位置，跟著頭從前一張移到下一張。 */
-private fun anchor(frame: ClipFrame): HatAnchor? {
-    val from = hatAnchors[frame.key.resId]
-    if (frame.tween == 0) return from
-    val to = hatAnchors[frame.next.resId]
-    val t = frame.tween / (TWEENS + 1f)
-    if (from == null || to == null) return if (t < 0.5f) from else to
-    fun mix(a: Int, b: Int) = (a + (b - a) * t).roundToInt()
-    return HatAnchor(
-        x = mix(from.x, to.x),
-        y = mix(from.y, to.y),
-        radius = mix(from.radius, to.radius),
-        angle = mix(from.angle, to.angle),
-        side = if (t < 0.5f) from.side else to.side,
-    )
 }
