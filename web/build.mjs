@@ -174,5 +174,7 @@ await writeFile(new URL('index.html', OUT), html)
 // 條碼辨識要用到才下載。
 const shell = ['./', ...outputs.filter((f) => !f.endsWith('.wasm')), foodFile, 'manifest.webmanifest', 'icon-180.png', 'icon-192.png']
 const sw = (await readFile(new URL('./src/sw.js', import.meta.url), 'utf8')).replace('__SHELL__', JSON.stringify(shell))
-await writeFile(new URL('sw.js', OUT), sw.replace('__VERSION__', JSON.stringify(hash(html + sw))))
+const { INTERACTIONS } = await import('./src/interactions.js')
+const say = JSON.stringify(Object.fromEntries(Object.entries(INTERACTIONS).map(([k, [, text]]) => [k, text])))
+await writeFile(new URL('sw.js', OUT), sw.replace('__SAY__', () => say).replace('__VERSION__', JSON.stringify(hash(html + sw + say))))
 for (const [f, o] of Object.entries(result.metafile.outputs)) if (o.bytes > 1000) console.log(f, `${Math.round(o.bytes / 1024)} KB`)

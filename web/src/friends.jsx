@@ -105,7 +105,7 @@ export function Friends({ day }) {
   else if (failed) body = <div class="card center"><p>好友功能沒有載入成功</p><button class="btn soft" onClick={() => location.reload()}>重新整理</button></div>
   else if (!state?.ready) body = <p class="soft-text">載入中…</p>
   else if (!signedIn) body = <SignIn />
-  else body = <>{state.error && <p class="warn">{state.error}</p>}<FriendList {...{ state, day }} /></>
+  else body = <>{state.error && <p class="warn">{state.error}</p>}<PushCard /><FriendList {...{ state, day }} /></>
   return (
     <main class="tab">
       <header class="tab-head friends-head"><h1>好友</h1>{signedIn && <span>
@@ -477,6 +477,18 @@ function Composer({ chat, f, busy, send, onError }) {
   )
 }
 
+/** 還沒開通知時，在好友分頁問一次。 */
+function PushCard() {
+  const [busy, run] = useAction(explain)
+  const [asked, setAsked] = useState(flag.get('pushAsked'))
+  if (asked || cloud.pushOn()) return null
+  const later = <button class="btn soft small" onClick={() => { flag.set('pushAsked', true); setAsked(true); notice('之後可以在好友設定裡打開') }}>先不要</button>
+  // iPhone 要從主畫面打開才能收通知。
+  if (isIos && !isInstalled) return <div class="card banner"><span><b>想收到訊息通知？</b><small>先把 FitBite 加到主畫面，再從那個圖示打開。</small></span><span class="row2">{later}<button class="btn small" onClick={() => open('install')}>看做法</button></span></div>
+  if (!cloud.canPush) return null
+  return <div class="card banner"><span><b>開啟通知</b><small>好友傳訊息或跟你互動時，馬上通知你。</small></span><span class="row2">{later}<button class="btn small" disabled={busy} onClick={() => run(() => cloud.turnOnPush(), '通知開好了')}>開啟通知</button></span></div>
+}
+
 /** 對方的資料和不常用的設定。 */
 export function FriendDetailPage({ uid }) {
   const { state } = useCloud()
@@ -586,6 +598,8 @@ export function AccountPage() {
       {cloud.appOwnsStatus(account) && <p class="card soft-text">這個帳號也在用 Android App，好友看到的進度以 App 的紀錄為準，網頁版不會蓋掉它。</p>}
       <div class="card"><Field label="好友看到的名字" maxLength={20} value={value} onInput={setName} /><button class="btn" disabled={busy || !value.trim() || value.trim() === account.name} onClick={() => run(() => cloud.rename(value), '名字改好了').then((ok) => ok && setName(null))}>儲存</button></div>
       <div class="card"><Toggle title="暫停分享" text="好友只看得到你的名字和夥伴，挑戰也不會打勾" checked={!!account.paused} onChange={(v) => run(() => cloud.setPaused(v), v ? '已暫停分享' : '已恢復分享')} /></div>
+      {cloud.canPush ? <div class="card"><Toggle title="訊息通知" text="好友傳訊息或跟你互動時，馬上通知你" checked={cloud.pushOn()} onChange={(v) => run(() => (v ? cloud.turnOnPush() : cloud.turnOffPush()), v ? '通知開好了' : '已關閉通知')} /></div>
+        : isIos && !isInstalled && <button class="card soft-text" onClick={() => open('install')}>想收到訊息通知，要先把 FitBite 加到主畫面。點這裡看做法。</button>}
       <button class="btn soft" onClick={() => run(() => cloud.signOut(), '已登出').then((ok) => ok && close())}>登出</button>
       <button class="btn soft danger-text" disabled={busy} onClick={() => open('confirm', { title: '刪除好友帳號？', text: `好友、聊天、挑戰、代碼和登入帳號都會從雲端刪掉，不能復原。${cloud.appOwnsStatus(account) ? 'Android App 的好友也會一起消失。' : ''}這支手機裡的飲食紀錄會留著。${cloud.justConfirmed() ? '' : '為了確認是你本人，要先用同一個 Google 帳號登入一次。'}`, action: cloud.justConfirmed() ? '刪除' : '登入確認', onConfirm: remove })}>刪除好友帳號</button>
     </Page>

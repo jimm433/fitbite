@@ -14,6 +14,14 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/app_share_paths" />
         </provider>
+        <!-- 好友傳訊息時，通知小程式（push/Code.js）會叫醒這裡。 -->
+        <service
+            android:name=".PushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
         <receiver
             android:name=".ThankReceiver"
             android:exported="false" />

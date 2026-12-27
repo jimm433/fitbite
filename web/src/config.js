@@ -7,4 +7,6 @@ export const FIREBASE = {
   messagingSenderId: '535874451450',
 }
 export const GOOGLE_CLIENT_ID = '535874451450-g6r24k8c247ndqomuivmqcueq3ojhiqm.apps.googleusercontent.com'
+/** 即時通知的小程式（push/Code.js）。 */
+export const PUSH_URL = '%PUSH_URL%'
 export const SITE = 'https://jimm433.github.io/fitbite/'
