@@ -17,7 +17,10 @@ class BattleTest {
             assertEquals(Battle.STRONG, Battle.matchup(e, e.beats), 0.0)
             assertEquals(Battle.WEAK, Battle.matchup(e.beats, e), 0.0)
         }
-        for (m in Mascot.entries) assertEquals(4, Battle.fighter(m).moves.size)
+        for (m in Mascot.entries) {
+            assertEquals(3, Battle.fighter(m).moves.size)
+            assertEquals(Battle.Ult.entries.size, Battle.fighter(m).ults.size)
+        }
     }
 
     @Test
@@ -45,6 +48,36 @@ class BattleTest {
         assertTrue(Battle.stageFoe(1).hp < Battle.stageFoe(20).hp)
     }
 
+    private fun ult(which: Battle.Ult, foe: Battle.Entrant = pet(Mascot.PENGUIN)): Pair<Battle.State, Battle.Move> {
+        val start = Battle.start(pet(Mascot.CAT).copy(ult = which), foe, 5)
+        val ready = start.copy(me = start.me.copy(energy = 5, hp = 100), foe = start.foe.copy(guard = true, bubble = true))
+        val (after, events) = Battle.takeTurn(ready, Battle.ULTIMATE)
+        return after to events.first() as Battle.Move
+    }
+
+    @Test
+    fun pierceIgnoresGuardAndBubble() {
+        assertTrue(ult(Battle.Ult.BLAST).second.blocked)
+        val hit = ult(Battle.Ult.PIERCE).second
+        assertTrue(hit.damage > 60)
+        assertTrue(hit.after.foe.guard && hit.after.foe.bubble)
+    }
+
+    @Test
+    fun finalMoveOnlyOncePerBattle() {
+        val (after, hit) = ult(Battle.Ult.FINAL)
+        assertEquals("萬雷貓王", hit.name)
+        assertEquals(Battle.Ult.BLAST, after.me.ult)
+    }
+
+    @Test
+    fun drainHealsHalfTheDamage() {
+        val start = Battle.start(pet(Mascot.CAT).copy(ult = Battle.Ult.DRAIN), Battle.Entrant(Mascot.PENGUIN, 900, 1), 5)
+        val hit = Battle.takeTurn(start.copy(me = start.me.copy(energy = 4, hp = 50)), Battle.ULTIMATE).second.first() as Battle.Move
+        assertEquals(hit.damage / 2, hit.heal)
+        assertEquals(50 + hit.heal, hit.after.me.hp)
+    }
+
     /** 和網頁版打同樣的 60 場，結果要一模一樣。場次怎麼打見 web/test/battle.sample.mjs。 */
     @Test
     fun sameResultsAsTheWebVersion() {
@@ -52,8 +85,8 @@ class BattleTest {
         val items = Battle.Item.entries
         val gear = listOf(null) + Battle.Gear.entries
         val lines = (0 until 60).map { n ->
-            val me = Battle.Entrant(pets[n % pets.size], 150 + n * 3, 20 + n / 2)
-            var b = Battle.start(me, Battle.stageFoe(n + 1), n * 7919 + 13, gear[n % gear.size])
+            val me = Battle.Entrant(pets[n % pets.size], 150 + n * 3, 20 + n / 2, ult = Battle.Ult.entries[n / 9 % 4])
+            var b = Battle.start(me, Battle.stageFoe(n + 1).copy(ult = Battle.Ult.entries[n % 4]), n * 7919 + 13, gear[n % gear.size])
             while (b.won == null && b.turn <= 40) {
                 if (b.turn % 3 == 2 && b.canItem) b = Battle.useItem(b, items[(n + b.turn) % items.size]).first
                 val pick = listOf(3, 1, 2, 0).drop((n + b.turn) % 3).first { b.canUse(it) }

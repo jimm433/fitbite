@@ -32,21 +32,32 @@ object Battle {
         NUMB(1, "對手變弱", "小小打一下，對手 2 回合內攻擊少 35%"),
     }
 
-    /** [moves] 依序是普通、屬性、輔助、絕招。 */
-    class Fighter(val element: Element, val trait: Trait, val moves: List<String>)
+    /**
+     * 絕招的四種打法，一次帶一種。[level] 是夥伴幾級學會；夥伴等級只看記錄了幾天，不看吃多少。
+     * 必殺技一場只能放一次，放完換回第一個絕招。
+     */
+    enum class Ult(val level: Int, val cost: Int, val power: Double, val short: String, val text: String) {
+        BLAST(1, 5, 3.4, "威力強大", "威力強大的一擊"),
+        DRAIN(2, 4, 2.1, "打完補血", "打出多少傷害，就回復一半的體力"),
+        PIERCE(4, 3, 2.4, "無視防護", "花的能量少，擋住傷害和泡泡盾都沒用"),
+        FINAL(6, 5, 5.0, "一場一次", "必殺技，最強的一擊，一場只能放一次"),
+    }
+
+    /** [moves] 依序是普通、屬性、輔助；[ults] 照 [Ult] 的順序。 */
+    class Fighter(val element: Element, val trait: Trait, val moves: List<String>, val ults: List<String>)
 
     fun fighter(pet: Mascot): Fighter = checkNotNull(FIGHTERS[pet])
 
     private val FIGHTERS = mapOf(
-        Mascot.KAKA to Fighter(Element.WATER, Trait.HEAL, listOf("肚肚撞", "溫泉水柱", "泡湯休息", "大湧泉")),
-        Mascot.CAT to Fighter(Element.BOLT, Trait.NUMB, listOf("貓貓拳", "靜電毛毛", "呼嚕電波", "九命閃電")),
-        Mascot.SHIBA to Fighter(Element.FIRE, Trait.FOCUS, listOf("頭槌", "熱血衝刺", "搖尾打氣", "烈焰柴柴")),
-        Mascot.PENGUIN to Fighter(Element.WATER, Trait.GUARD, listOf("滑冰撞", "冰水噴射", "冰磚牆", "南極大浪")),
-        Mascot.BUNNY to Fighter(Element.GRASS, Trait.HEAL, listOf("兔子踢", "蘿蔔飛彈", "啃啃青草", "月光花海")),
-        Mascot.BEAR to Fighter(Element.EARTH, Trait.GUARD, listOf("熊抱", "落石滾滾", "蜂蜜護甲", "大地震")),
-        Mascot.FOX to Fighter(Element.FIRE, Trait.NUMB, listOf("尾巴掃", "狐火", "迷惑眨眼", "千狐火雨")),
-        Mascot.PANDA to Fighter(Element.GRASS, Trait.FOCUS, listOf("翻滾", "竹葉飛刀", "竹林冥想", "萬竹齊發")),
-        Mascot.MOCHI to Fighter(Element.BOLT, Trait.GUARD, listOf("黏黏彈", "麻麻電", "軟Q防護", "雷神大麻薯")),
+        Mascot.KAKA to Fighter(Element.WATER, Trait.HEAL, listOf("肚肚撞", "溫泉水柱", "泡湯休息"), listOf("大湧泉", "暖泉擁抱", "水花連打", "卡卡大海嘯")),
+        Mascot.CAT to Fighter(Element.BOLT, Trait.NUMB, listOf("貓貓拳", "靜電毛毛", "呼嚕電波"), listOf("九命閃電", "貓薄荷時光", "閃電貓步", "萬雷貓王")),
+        Mascot.SHIBA to Fighter(Element.FIRE, Trait.FOCUS, listOf("頭槌", "熱血衝刺", "搖尾打氣"), listOf("烈焰柴柴", "太陽曬毛", "烈火三連咬", "柴犬流星雨")),
+        Mascot.PENGUIN to Fighter(Element.WATER, Trait.GUARD, listOf("滑冰撞", "冰水噴射", "冰磚牆"), listOf("南極大浪", "冰涼特飲", "滑壘突擊", "冰河世紀")),
+        Mascot.BUNNY to Fighter(Element.GRASS, Trait.HEAL, listOf("兔子踢", "蘿蔔飛彈", "啃啃青草"), listOf("月光花海", "花蜜午茶", "蹦蹦連踢", "滿月花神")),
+        Mascot.BEAR to Fighter(Element.EARTH, Trait.GUARD, listOf("熊抱", "落石滾滾", "蜂蜜護甲"), listOf("大地震", "冬眠補眠", "岩石重拳", "山神之怒")),
+        Mascot.FOX to Fighter(Element.FIRE, Trait.NUMB, listOf("尾巴掃", "狐火", "迷惑眨眼"), listOf("千狐火雨", "溫暖狐燈", "幻影快攻", "九尾天火")),
+        Mascot.PANDA to Fighter(Element.GRASS, Trait.FOCUS, listOf("翻滾", "竹葉飛刀", "竹林冥想"), listOf("萬竹齊發", "竹筍大餐", "竹節連打", "翠竹神龍")),
+        Mascot.MOCHI to Fighter(Element.BOLT, Trait.GUARD, listOf("黏黏彈", "麻麻電", "軟Q防護"), listOf("雷神大麻薯", "奶油充電", "彈彈衝撞", "超級麻糬雷")),
     )
 
     const val MAX_ENERGY = 5
@@ -55,14 +66,17 @@ object Battle {
     const val HELP = 2
     const val ULTIMATE = 3
 
-    fun cost(pet: Mascot, move: Int): Int = when (move) {
+    fun cost(pet: Mascot, move: Int, ult: Ult = Ult.BLAST): Int = when (move) {
         BASIC -> 0
         ELEMENTAL -> 2
         HELP -> fighter(pet).trait.cost
-        else -> MAX_ENERGY
+        else -> ult.cost
     }
 
-    private val POWER = doubleArrayOf(1.0, 1.8, 0.5, 3.4)
+    fun moveName(pet: Mascot, move: Int, ult: Ult = Ult.BLAST): String =
+        fighter(pet).let { if (move == ULTIMATE) it.ults[ult.ordinal] else it.moves[move] }
+
+    private val POWER = doubleArrayOf(1.0, 1.8, 0.5)
 
     /** 對戰中用的道具，每回合可以用一個，用了還能出招。 */
     enum class Item(val nameZh: String, val price: Int, val short: String, val text: String) {
@@ -91,8 +105,8 @@ object Battle {
     fun isBoss(stage: Int): Boolean = stage % BOSS_EVERY == 0
     fun winPoints(stage: Int): Int = if (isBoss(stage)) 20 else 5
 
-    /** 上場的一隻：角色、體力、攻擊。 */
-    data class Entrant(val pet: Mascot, val hp: Int, val atk: Int, val boss: Boolean = false)
+    /** 上場的一隻：角色、體力、攻擊、帶哪個絕招。 */
+    data class Entrant(val pet: Mascot, val hp: Int, val atk: Int, val boss: Boolean = false, val ult: Ult = Ult.BLAST)
 
     data class Stats(val hp: Int, val atk: Int)
 
@@ -135,7 +149,11 @@ object Battle {
         val focus: Int = 0,
         val numb: Int = 0,
         val gear: Gear? = null,
-    )
+        val ult: Ult = Ult.BLAST,
+    ) {
+        fun cost(move: Int): Int = cost(pet, move, ult)
+        fun moveName(move: Int): String = moveName(pet, move, ult)
+    }
 
     data class State(
         val seed: Int,
@@ -149,7 +167,7 @@ object Battle {
         /** 分出勝負後才有值。 */
         val won: Boolean? = null,
     ) {
-        fun canUse(move: Int): Boolean = won == null && me.energy >= cost(me.pet, move)
+        fun canUse(move: Int): Boolean = won == null && me.energy >= me.cost(move)
         val canItem: Boolean get() = won == null && itemsUsed < ITEMS_PER_BATTLE && !itemThisTurn
     }
 
@@ -166,6 +184,9 @@ object Battle {
         val crit: Boolean = false,
         val match: Double = 1.0,
         val blocked: Boolean = false,
+        /** 放的是哪個絕招；不是絕招就沒有。 */
+        val ult: Ult? = null,
+        val name: String,
         override val after: State,
     ) : Event
 
@@ -184,7 +205,7 @@ object Battle {
     private fun side(e: Entrant, gear: Gear?): Side {
         val max = if (gear == Gear.BRACELET) floor(e.hp * 1.15).toInt() else e.hp
         val atk = if (gear == Gear.CLIP) floor(e.atk * 1.1).toInt() else e.atk
-        return Side(e.pet, max, max, atk, energy = if (gear == Gear.BELL) 4 else 2, gear = gear)
+        return Side(e.pet, max, max, atk, energy = if (gear == Gear.BELL) 4 else 2, gear = gear, ult = e.ult)
     }
 
     fun start(me: Entrant, foe: Entrant, seed: Int, gear: Gear? = null): State = plan(State(seed, 1, side(me, gear), side(foe, null)))
@@ -201,7 +222,7 @@ object Battle {
             Trait.GUARD -> !f.guard
         }
         val next = when {
-            f.energy >= MAX_ENERGY -> ULTIMATE
+            f.energy >= f.cost(ULTIMATE) -> ULTIMATE
             helps && f.energy >= trait.cost && r < 0.2 -> HELP
             f.energy >= 2 && r < 0.55 -> ELEMENTAL
             else -> BASIC
@@ -226,7 +247,9 @@ object Battle {
         var a = if (byMe) b.me else b.foe
         var d = if (byMe) b.foe else b.me
         val f = fighter(a.pet)
-        a = a.copy(energy = minOf(MAX_ENERGY, a.energy - cost(a.pet, move) + if (move == BASIC) 1 else 0))
+        val ult = a.ult.takeIf { move == ULTIMATE }
+        val name = a.moveName(move)
+        a = a.copy(energy = minOf(MAX_ENERGY, a.energy - a.cost(move) + if (move == BASIC) 1 else 0))
         var heal = 0
         if (move == HELP) when (f.trait) {
             Trait.GUARD -> a = a.copy(guard = true)
@@ -249,16 +272,23 @@ object Battle {
             val spread = 0.92 + 0.16 * r1
             crit = r2 < 0.1
             if (move == ELEMENTAL || move == ULTIMATE) match = matchup(f.element, fighter(d.pet).element)
-            blocked = d.bubble
-            val raw = a.atk * POWER[move] * match * spread * (if (crit) 1.5 else 1.0) * (if (a.focus > 0) 1.4 else 1.0) *
-                (if (a.numb > 0) 0.65 else 1.0) * (if (d.guard) 0.35 else 1.0)
+            // 快攻型的絕招直接穿過防護，防護會留著。
+            val pierce = ult == Ult.PIERCE
+            blocked = d.bubble && !pierce
+            val raw = a.atk * (ult?.power ?: POWER[move]) * match * spread * (if (crit) 1.5 else 1.0) * (if (a.focus > 0) 1.4 else 1.0) *
+                (if (a.numb > 0) 0.65 else 1.0) * (if (d.guard && !pierce) 0.35 else 1.0)
             if (!blocked) damage = minOf(d.hp, maxOf(1, floor(raw).toInt()))
-            d = d.copy(hp = d.hp - damage, bubble = false, guard = blocked && d.guard, numb = if (move == HELP && !blocked) 2 else d.numb)
+            d = d.copy(hp = d.hp - damage, bubble = d.bubble && pierce, guard = d.guard && (blocked || pierce), numb = if (move == HELP && !blocked) 2 else d.numb)
+            if (ult == Ult.DRAIN) {
+                heal = minOf(a.max - a.hp, damage / 2)
+                a = a.copy(hp = a.hp + heal)
+            }
+            if (ult == Ult.FINAL) a = a.copy(ult = Ult.BLAST)
         }
         // 打完才扣自己的回合數；剛用的這一招不算。
         a = a.copy(focus = if (move == HELP && f.trait == Trait.FOCUS) a.focus else maxOf(0, a.focus - 1), numb = maxOf(0, a.numb - 1))
         val after = b.copy(seed = seed, me = if (byMe) a else d, foe = if (byMe) d else a, won = if (d.hp <= 0) byMe else null)
-        return Move(byMe, move, damage, heal, crit, match, blocked, after)
+        return Move(byMe, move, damage, heal, crit, match, blocked, ult, name, after)
     }
 
     /** 我方出招，接著對手出招、進入下一回合。能量不夠就不動。 */

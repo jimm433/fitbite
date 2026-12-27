@@ -9,7 +9,7 @@ export function play() {
   const items = Object.keys(ITEMS)
   const gear = [null, ...Object.keys(GEAR)]
   for (let n = 0; n < 60; n++) {
-    let b = startBattle({ pet: pets[n % pets.length], hp: 150 + n * 3, atk: 20 + Math.floor(n / 2) }, stageFoe(n + 1), n * 7919 + 13, gear[n % gear.length])
+    let b = startBattle({ pet: pets[n % pets.length], hp: 150 + n * 3, atk: 20 + Math.floor(n / 2), ult: Math.floor(n / 9) % 4 }, { ...stageFoe(n + 1), ult: n % 4 }, n * 7919 + 13, gear[n % gear.length])
     while (!b.over && b.turn <= 40) {
       if (b.turn % 3 === 2 && canItem(b)) [b] = useItem(b, items[(n + b.turn) % items.length])
       const pick = [3, 1, 2, 0].slice((n + b.turn) % 3).find((i) => canUse(b, i))

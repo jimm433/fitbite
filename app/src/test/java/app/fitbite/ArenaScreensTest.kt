@@ -8,11 +8,13 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import app.fitbite.core.designsystem.theme.FitBiteTheme
 import app.fitbite.core.domain.Battle
 import app.fitbite.core.domain.Rewards
 import app.fitbite.core.model.Mascot
 import app.fitbite.feature.profile.ArenaScreen
+import app.fitbite.feature.profile.BattleScreen
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -33,7 +35,7 @@ class ArenaScreensTest {
 
     private val dir = System.getProperty("screens.dir") ?: "build/screens"
     private val rewards = Rewards.State(0, pastDays = 20, items = mapOf(Battle.Item.TEA to 1, Battle.Item.ORANGE to 2))
-    private val shiba = Battle.fighter(Mascot.SHIBA).moves
+    private val shiba = Battle.fighter(Mascot.SHIBA).let { it.moves + it.ults.last() }
 
     private fun snap(name: String) = rule.onRoot().captureRoboImage("$dir/arena-$name.png")
     private fun tap(text: String) = rule.onNodeWithText(text).performClick()
@@ -50,7 +52,7 @@ class ArenaScreensTest {
 
     private fun open(foe: Battle.Entrant, onWin: () -> Int = { 0 }) {
         rule.setContent {
-            FitBiteTheme(darkTheme = false) { ArenaScreen(Mascot.SHIBA, foe, stage = 3, rewards = rewards, today = 1, onWin = onWin) }
+            FitBiteTheme(darkTheme = false) { ArenaScreen(Mascot.SHIBA, foe, stage = 3, rewards = rewards, today = 1, ult = Battle.Ult.FINAL, onWin = onWin) }
         }
         rule.mainClock.autoAdvance = false
         // 圖在背景讀，等它畫上去。
@@ -119,5 +121,22 @@ class ArenaScreensTest {
     fun wideScreen() {
         open(Battle.Entrant(Mascot.PENGUIN, 200, 20, boss = true))
         snap("wide")
+    }
+
+    /** 大廳的絕招卡：點還沒學會的看得到要幾級，點會的就帶上。 */
+    @Test
+    fun ultDeck() {
+        var worn: Battle.Ult? = null
+        rule.setContent {
+            FitBiteTheme(darkTheme = false) { BattleScreen(rewards, Mascot.SHIBA, today = 1, level = 4, onEquip = { _, ult -> worn = ult }) }
+        }
+        val names = Battle.fighter(Mascot.SHIBA).ults
+        rule.onNodeWithText(names[3]).performScrollTo().performClick()
+        assertEquals(null, worn)
+        rule.onNodeWithText(names[2]).performClick()
+        assertEquals(Battle.Ult.PIERCE, worn)
+        // 圖在背景讀，等它畫上去。
+        Thread.sleep(1_000)
+        snap("deck")
     }
 }

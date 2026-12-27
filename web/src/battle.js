@@ -21,20 +21,30 @@ export const TRAITS = {
   FOCUS: { cost: 1, short: '攻擊提升', text: '3 回合內攻擊多 40%' },
   NUMB: { cost: 1, short: '對手變弱', text: '小小打一下，對手 2 回合內攻擊少 35%' },
 }
-/** 每隻夥伴的屬性與四招：普通、屬性、輔助、絕招。 */
+/** 每隻夥伴的屬性、三招（普通、屬性、輔助）和四個絕招，絕招照 ULTS 的順序，一次帶一個。 */
 export const FIGHTERS = {
-  KAKA: { element: 'WATER', trait: 'HEAL', moves: ['肚肚撞', '溫泉水柱', '泡湯休息', '大湧泉'] },
-  CAT: { element: 'BOLT', trait: 'NUMB', moves: ['貓貓拳', '靜電毛毛', '呼嚕電波', '九命閃電'] },
-  SHIBA: { element: 'FIRE', trait: 'FOCUS', moves: ['頭槌', '熱血衝刺', '搖尾打氣', '烈焰柴柴'] },
-  PENGUIN: { element: 'WATER', trait: 'GUARD', moves: ['滑冰撞', '冰水噴射', '冰磚牆', '南極大浪'] },
-  BUNNY: { element: 'GRASS', trait: 'HEAL', moves: ['兔子踢', '蘿蔔飛彈', '啃啃青草', '月光花海'] },
-  BEAR: { element: 'EARTH', trait: 'GUARD', moves: ['熊抱', '落石滾滾', '蜂蜜護甲', '大地震'] },
-  FOX: { element: 'FIRE', trait: 'NUMB', moves: ['尾巴掃', '狐火', '迷惑眨眼', '千狐火雨'] },
-  PANDA: { element: 'GRASS', trait: 'FOCUS', moves: ['翻滾', '竹葉飛刀', '竹林冥想', '萬竹齊發'] },
-  MOCHI: { element: 'BOLT', trait: 'GUARD', moves: ['黏黏彈', '麻麻電', '軟Q防護', '雷神大麻薯'] },
+  KAKA: { element: 'WATER', trait: 'HEAL', moves: ['肚肚撞', '溫泉水柱', '泡湯休息'], ults: ['大湧泉', '暖泉擁抱', '水花連打', '卡卡大海嘯'] },
+  CAT: { element: 'BOLT', trait: 'NUMB', moves: ['貓貓拳', '靜電毛毛', '呼嚕電波'], ults: ['九命閃電', '貓薄荷時光', '閃電貓步', '萬雷貓王'] },
+  SHIBA: { element: 'FIRE', trait: 'FOCUS', moves: ['頭槌', '熱血衝刺', '搖尾打氣'], ults: ['烈焰柴柴', '太陽曬毛', '烈火三連咬', '柴犬流星雨'] },
+  PENGUIN: { element: 'WATER', trait: 'GUARD', moves: ['滑冰撞', '冰水噴射', '冰磚牆'], ults: ['南極大浪', '冰涼特飲', '滑壘突擊', '冰河世紀'] },
+  BUNNY: { element: 'GRASS', trait: 'HEAL', moves: ['兔子踢', '蘿蔔飛彈', '啃啃青草'], ults: ['月光花海', '花蜜午茶', '蹦蹦連踢', '滿月花神'] },
+  BEAR: { element: 'EARTH', trait: 'GUARD', moves: ['熊抱', '落石滾滾', '蜂蜜護甲'], ults: ['大地震', '冬眠補眠', '岩石重拳', '山神之怒'] },
+  FOX: { element: 'FIRE', trait: 'NUMB', moves: ['尾巴掃', '狐火', '迷惑眨眼'], ults: ['千狐火雨', '溫暖狐燈', '幻影快攻', '九尾天火'] },
+  PANDA: { element: 'GRASS', trait: 'FOCUS', moves: ['翻滾', '竹葉飛刀', '竹林冥想'], ults: ['萬竹齊發', '竹筍大餐', '竹節連打', '翠竹神龍'] },
+  MOCHI: { element: 'BOLT', trait: 'GUARD', moves: ['黏黏彈', '麻麻電', '軟Q防護'], ults: ['雷神大麻薯', '奶油充電', '彈彈衝撞', '超級麻糬雷'] },
 }
-export const MOVE_COST = (pet, i) => [0, 2, TRAITS[FIGHTERS[pet].trait].cost, MAX_ENERGY][i]
-const POWER = [1, 1.8, 0.5, 3.4]
+/** 絕招的四種打法。level 是夥伴幾級學會；夥伴等級只看記錄了幾天。必殺技一場只能放一次，放完換回第一個絕招。 */
+export const ULTS = [
+  { level: 1, cost: 5, power: 3.4, short: '威力強大', text: '威力強大的一擊' },
+  { level: 2, cost: 4, power: 2.1, short: '打完補血', text: '打出多少傷害，就回復一半的體力' },
+  { level: 4, cost: 3, power: 2.4, short: '無視防護', text: '花的能量少，擋住傷害和泡泡盾都沒用' },
+  { level: 6, cost: 5, power: 5, short: '一場一次', text: '必殺技，最強的一擊，一場只能放一次' },
+]
+export const FINAL = 3
+export const ultsAt = (level) => ULTS.map((_, i) => i).filter((i) => ULTS[i].level <= level)
+export const moveName = (side, i) => (i === 3 ? FIGHTERS[side.pet].ults[side.ult] : FIGHTERS[side.pet].moves[i])
+export const moveCost = (side, i) => [0, 2, TRAITS[FIGHTERS[side.pet].trait].cost, ULTS[side.ult].cost][i]
+const POWER = [1, 1.8, 0.5]
 
 /** 對戰中用的道具，每回合可以用一個，用了還能出招。 */
 export const ITEMS = {
@@ -79,12 +89,12 @@ function roll(seed) {
   return [next, ((t ^ (t >>> 14)) >>> 0) / 4294967296]
 }
 
-const side = (pet, { hp, atk }, gear) => {
+const side = (pet, { hp, atk, ult = 0 }, gear) => {
   const max = gear === 'BRACELET' ? Math.floor(hp * 1.15) : hp
-  return { pet, max, hp: max, atk: gear === 'CLIP' ? Math.floor(atk * 1.1) : atk, energy: gear === 'BELL' ? 4 : 2, guard: false, bubble: false, focus: 0, numb: 0, gear: gear ?? null }
+  return { pet, ult, max, hp: max, atk: gear === 'CLIP' ? Math.floor(atk * 1.1) : atk, energy: gear === 'BELL' ? 4 : 2, guard: false, bubble: false, focus: 0, numb: 0, gear: gear ?? null }
 }
 
-/** [me]、[foe] 是 { pet, hp, atk }。對手下一招會先亮出來。 */
+/** [me]、[foe] 是 { pet, hp, atk, ult }，ult 是帶第幾個絕招。對手下一招會先亮出來。 */
 export function startBattle(me, foe, seed, gear = null) {
   return plan({ seed: seed | 0, turn: 1, me: side(me.pet, me, gear), foe: side(foe.pet, foe, null), next: 0, used: 0, usedNow: false, over: null })
 }
@@ -96,13 +106,13 @@ function plan(b) {
   const trait = FIGHTERS[f.pet].trait
   const helps = trait === 'HEAL' ? f.hp < f.max * 0.6 : trait === 'FOCUS' ? f.focus === 0 : trait === 'NUMB' ? b.me.numb === 0 : !f.guard
   let next = 0
-  if (f.energy >= MAX_ENERGY) next = 3
+  if (f.energy >= moveCost(f, 3)) next = 3
   else if (helps && f.energy >= TRAITS[trait].cost && r < 0.2) next = 2
   else if (f.energy >= 2 && r < 0.55) next = 1
   return { ...b, seed, next }
 }
 
-export const canUse = (b, i) => !b.over && b.me.energy >= MOVE_COST(b.me.pet, i)
+export const canUse = (b, i) => !b.over && b.me.energy >= moveCost(b.me, i)
 export const canItem = (b) => !b.over && b.used < ITEMS_PER_BATTLE && !b.usedNow
 
 /** 用道具，不佔這回合的出招。回傳 [新狀態, 事件]。 */
@@ -124,8 +134,9 @@ function act(b, who, i, events) {
   const a = { ...b[who] }
   const d = { ...b[other] }
   const { element, trait } = FIGHTERS[a.pet]
-  a.energy = Math.min(MAX_ENERGY, a.energy - MOVE_COST(a.pet, i) + (i === 0 ? 1 : 0))
-  const event = { type: 'move', who, move: i, damage: 0, heal: 0, crit: false, match: 1, blocked: false }
+  a.energy = Math.min(MAX_ENERGY, a.energy - moveCost(a, i) + (i === 0 ? 1 : 0))
+  const ult = i === 3 ? a.ult : null
+  const event = { type: 'move', who, move: i, ult, name: moveName(a, i), damage: 0, heal: 0, crit: false, match: 1, blocked: false }
   let seed = b.seed
   if (i === 2 && trait === 'GUARD') a.guard = true
   if (i === 2 && trait === 'FOCUS') a.focus = 3
@@ -140,12 +151,19 @@ function act(b, who, i, events) {
     ;[seed, r] = roll(seed)
     event.crit = r < 0.1
     event.match = i === 1 || i === 3 ? matchup(element, FIGHTERS[d.pet].element) : 1
-    event.blocked = d.bubble
-    const raw = a.atk * POWER[i] * event.match * spread * (event.crit ? 1.5 : 1) * (a.focus > 0 ? 1.4 : 1) * (a.numb > 0 ? 0.65 : 1) * (d.guard ? 0.35 : 1)
-    event.damage = d.bubble ? 0 : Math.min(d.hp, Math.max(1, Math.floor(raw)))
+    // 快攻型的絕招直接穿過防護，防護會留著。
+    const pierce = ult === 2
+    event.blocked = d.bubble && !pierce
+    const raw = a.atk * (ult === null ? POWER[i] : ULTS[ult].power) * event.match * spread * (event.crit ? 1.5 : 1) * (a.focus > 0 ? 1.4 : 1) * (a.numb > 0 ? 0.65 : 1) * (d.guard && !pierce ? 0.35 : 1)
+    event.damage = event.blocked ? 0 : Math.min(d.hp, Math.max(1, Math.floor(raw)))
     d.hp -= event.damage
-    if (d.bubble) d.bubble = false
-    else d.guard = false
+    if (event.blocked) d.bubble = false
+    else if (!pierce) d.guard = false
+    if (ult === 1) {
+      event.heal = Math.min(a.max - a.hp, Math.floor(event.damage / 2))
+      a.hp += event.heal
+    }
+    if (ult === FINAL) a.ult = 0
     if (i === 2 && !event.blocked) d.numb = 2
   }
   // 打完才扣自己的回合數；剛用的這一招不算。

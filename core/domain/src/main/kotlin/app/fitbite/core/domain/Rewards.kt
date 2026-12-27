@@ -50,6 +50,8 @@ object Rewards {
         val hatched: Boolean = false,
         /** 派誰對戰；沒選過就是現在的夥伴。 */
         val fighter: Mascot? = null,
+        /** 每隻夥伴帶哪個絕招；沒選過就是第一個。 */
+        val ults: Map<Mascot, Battle.Ult> = emptyMap(),
     ) {
         val points: Int
             get() = pastDays * FULL_DAY + earned.values.sumOf { it.size } * PER_QUEST + bonus - spent
@@ -110,6 +112,11 @@ object Rewards {
 
         /** 可以選的夥伴：糯糯要先從蛋裡孵出來。 */
         val pets: List<Mascot> get() = Mascot.entries.filter { it != Mascot.MOCHI || hatched }
+
+        /** 等級不夠就先用第一個；[level] 是夥伴等級。 */
+        fun ultOf(pet: Mascot, level: Int): Battle.Ult = ults[pet]?.takeIf { it.level <= level } ?: Battle.Ult.BLAST
+
+        fun equip(pet: Mascot, ult: Battle.Ult): State = copy(ults = ults + (pet to ult))
 
         fun fighterOr(mascot: Mascot): Mascot = fighter?.takeIf { it in pets } ?: mascot
     }
