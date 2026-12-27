@@ -5,7 +5,8 @@ import { goalProgress, healthyRange, toCsv } from './advice.js'
 import { badges } from './badges.js'
 import { FOOD_TAGS } from './fooddata.js'
 import { InstallSteps, isInstalled } from './install.jsx'
-import { hatUrl, Mascot, MascotHead, propUrl } from './mascot.jsx'
+import { eggUrl, hatUrl, Mascot, MascotHead, propUrl } from './mascot.jsx'
+import { hasEgg, myPets } from './battle.jsx'
 import { eraseAll, exportBackup, flag, get, parseBackup, restoreBackup, set, useStore } from './store.js'
 import { Bar, close, Field, fmt, Grid, Icon, notice, number, open, Page, Row, Segments, Sheet, STYLES, THEMES, Toggle, useTheme } from './ui.jsx'
 import { petOnce } from './today.jsx'
@@ -31,7 +32,7 @@ export function Me() {
           <Row icon="calendar_dots" title="飲食計畫" text="七日計畫、採購、冰箱" onClick={() => open('planner')} />
           <Row icon="sun_horizon" title="作息與旅行" text={currentTrip() ? `旅行中，到 ${tripEnd(currentTrip())} 為止` : '夜班換日時間、旅行模式'} onClick={() => open('routine')} />
           <Row icon="orange" title="飲食偏好" text="吃素、過敏、不喜歡的" onClick={() => open('diet')} />
-          <Row icon="trophy" title="獎勵" text="用小任務的點數換自己訂的獎勵" onClick={() => open('rewards')} />
+          {!get('pet').hidden && <Row icon="trophy" title="寵物對戰" text="闖關、和朋友練習、買道具" onClick={() => open('battle')} />}
           <Row icon="medal" title="成就徽章" text="持續記錄和關心朋友就會解鎖" onClick={() => open('badges')} />
           <Row icon="tag" title="我新增的食物" text="修改或刪除" onClick={() => open('myfoods')} />
           <Row icon="gear_six" title="設定" text="主題、App 鎖、備份" onClick={() => open('settings')} />
@@ -253,8 +254,9 @@ export function PetPage() {
         <span><b>親密度：{bond.stage}</b><br /><small>摸摸 {pet.days.length} 天{bond.toNext ? `，再 ${bond.toNext} 天升一階` : '，已經是最親的了'}</small></span>
         {days > 0 && <b>連續記錄 {days} 天</b>}
       </div>
+      <div class="card list"><Row icon="trophy" title="寵物對戰" text="闖關、和朋友練習、買道具" onClick={() => open('battle')} /></div>
       <h3>換夥伴</h3>
-      <div class="pets" role="group" aria-label="換夥伴">{Object.entries(MASCOTS).map(([k, label]) => <button key={k} aria-pressed={pet.mascot === k} onClick={() => { setTapped(null); setSaid(null); changePet({ mascot: k }) }}><MascotHead mascot={k} size={64} />{label}</button>)}</div>
+      <div class="pets" role="group" aria-label="換夥伴">{myPets().map((k) => <button key={k} aria-pressed={pet.mascot === k} onClick={() => { setTapped(null); setSaid(null); changePet({ mascot: k }) }}><MascotHead mascot={k} size={64} />{MASCOTS[k]}</button>)}{hasEgg() && <button onClick={() => open('egg')}><img src={eggUrl('idle_0')} width="64" height="64" alt="" />敲敲蛋</button>}</div>
       <Toggle title={`在首頁顯示${name}`} checked={!pet.hidden} onChange={(on) => changePet({ hidden: !on })} />
       {!pet.hidden && layout === 'BENTO' && <><h3>首頁寵物機裡的樣子</h3><Segments label="首頁寵物機裡的樣子" options={[[true, '像素'], [false, '毛絨']]} value={pet.pixel} onChange={(pixel) => changePet({ pixel })} /></>}
     </Page>
@@ -360,7 +362,7 @@ export function SettingsPage() {
       <input ref={file} type="file" accept="application/json,.json" hidden onChange={restore} />
       <p class="soft-text small">紀錄只存在這支手機。刪掉主畫面的 FitBite 會一起刪掉紀錄，記得偶爾備份。</p>
       <button class="btn soft danger-text" onClick={() => open('confirm', { title: '清除這支手機的紀錄？', text: '飲食、喝水、體重、照片和夥伴都會刪掉，不能復原。好友帳號不受影響。', action: '全部清除', onConfirm: () => { close(true); eraseAll(); clearPhotos().catch(() => notice('照片沒有刪乾淨，請再試一次')) } })}>清除所有紀錄</button>
-      <p class="soft-text small">食物資料：衛生福利部食品藥物管理署「食品營養成分資料集」（政府資料開放授權條款第 1 版）。超商與速食店品項整理自各品牌公布的營養標示。圖示：Phosphor Icons（MIT）。每日目標是估算，不能代替醫師或營養師的建議。</p>
+      <p class="soft-text small">食物資料：衛生福利部食品藥物管理署「食品營養成分資料集」（政府資料開放授權條款第 1 版）。超商與速食店品項整理自各品牌公布的營養標示。圖示：Phosphor Icons（MIT）。對戰字型：Fusion Pixel（SIL OFL）。每日目標是估算，不能代替醫師或營養師的建議。</p>
     </Page>
   )
 }

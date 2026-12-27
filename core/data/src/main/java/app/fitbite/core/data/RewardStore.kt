@@ -1,10 +1,12 @@
 package app.fitbite.core.data
 
 import android.content.Context
+import app.fitbite.core.domain.Battle
 import app.fitbite.core.domain.DailyQuests
 import app.fitbite.core.domain.Hydration
 import app.fitbite.core.domain.Rewards
 import app.fitbite.core.model.DayClock
+import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.MealType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,7 +16,7 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-/** 獎勵點數、自己訂的獎勵與兌換紀錄，只存在本機，會進備份。 */
+/** 小任務點數、道具、對戰進度，只存在本機，會進備份。 */
 class RewardStore private constructor(private val context: Context) {
     private val prefs = context.getSharedPreferences("rewards", Context.MODE_PRIVATE)
     private val _state = MutableStateFlow(load())
@@ -82,13 +84,20 @@ class RewardStore private constructor(private val context: Context) {
             .put("start", s.startDay)
             .put("past", s.pastDays)
             .put("earned", JSONObject().apply { s.earned.forEach { (day, ids) -> put(day.toString(), JSONArray(ids.toList())) } })
-            .put("rewards", JSONArray(s.rewards.map { JSONObject().put("id", it.id).put("title", it.title).put("cost", it.cost) }))
-            .put(
-                "redeemed",
-                JSONArray(s.redeemed.map { JSONObject().put("id", it.id).put("title", it.title).put("cost", it.cost).put("day", it.day) }),
-            )
+            .put("bonus", s.bonus)
+            .put("spent", s.spent)
+            .put("items", JSONObject().apply { s.items.forEach { (item, n) -> put(item.name, n) } })
+            .put("gear", JSONArray(s.gear.map { it.name }))
+            .put("worn", s.worn?.name.orEmpty())
+            .put("stage", s.stage)
+            .put("wonDay", s.wonDay)
+            .put("won", s.won)
+            .put("claimed", JSONArray(s.claimed.toList()))
+            .put("hatched", s.hatched)
+            .put("fighter", s.fighter?.name.orEmpty())
             .toString()
 
+        /** 舊版換過的現實獎勵不再讀，花掉的點數等於都還回來。 */
         fun decode(text: String): Rewards.State {
             val o = JSONObject(text)
             val earned = o.getJSONObject("earned")
@@ -99,12 +108,20 @@ class RewardStore private constructor(private val context: Context) {
                     val ids = earned.getJSONArray(key)
                     key.toLongOrNull()?.let { day -> day to (0 until ids.length()).map(ids::getString).toSet() }
                 }.toMap(),
-                rewards = o.getJSONArray("rewards").objects().map { Rewards.Reward(it.getLong("id"), it.getString("title"), it.getInt("cost")) },
-                redeemed = o.getJSONArray("redeemed").objects()
-                    .map { Rewards.Redeemed(it.getLong("id"), it.getString("title"), it.getInt("cost"), it.getLong("day")) },
+                bonus = o.optInt("bonus"),
+                spent = o.optInt("spent"),
+                items = o.optJSONObject("items")?.let { bag -> Battle.Item.entries.associateWith { bag.optInt(it.name) }.filterValues { it > 0 } }.orEmpty(),
+                gear = o.optJSONArray("gear")?.let { list -> (0 until list.length()).mapNotNull { gearOf(list.getString(it)) }.toSet() }.orEmpty(),
+                worn = gearOf(o.optString("worn")),
+                stage = o.optInt("stage"),
+                wonDay = o.optLong("wonDay"),
+                won = o.optInt("won"),
+                claimed = o.optJSONArray("claimed")?.let { list -> (0 until list.length()).map(list::getString).toSet() }.orEmpty(),
+                hatched = o.optBoolean("hatched"),
+                fighter = Mascot.entries.firstOrNull { it.name == o.optString("fighter") },
             )
         }
 
-        private fun JSONArray.objects(): List<JSONObject> = (0 until length()).map(::getJSONObject)
+        private fun gearOf(name: String): Battle.Gear? = Battle.Gear.entries.firstOrNull { it.name == name }
     }
 }

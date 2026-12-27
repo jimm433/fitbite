@@ -27,6 +27,16 @@ KEYS = {
     'fox': '195,83,0 184,81,0 192,80,0 198,81,0 188,82,0 197,92,3 200,92,3 183,105,4 196,91,3 212,82,8 128,180,-8',
     'panda': '188,62,0 189,61,0 194,63,0 195,63,0 180,63,-3 207,70,4 213,70,4 199,72,4 207,73,4 235,75,10 108,190,-14',
 }
+# 糯糯沒有耳朵，四張都有對齊，直接標每張的頭頂 x,y。戴皇冠的 reward 不用標。
+MOCHI = {
+    'wave': [(186, 134), (185, 134), (184, 134), (178, 134)],
+    'meal': [(186, 120), (186, 120), (186, 120), (186, 120)],
+    'water': [(186, 120), (186, 120), (186, 120), (186, 120)],
+    'walk': [(186, 114), (186, 115), (186, 116), (186, 116)],
+    'sleep': [(186, 160), (186, 152), (186, 142), (186, 136)],
+    'cheer': [(186, 132), (186, 132), (186, 132), (186, 132)],
+    'fruit': [(186, 132), (186, 129), (186, 129), (186, 132)],
+}
 # 臉朝左的畫格用轉向的帽子。
 FRONT = {'wave_0', 'laugh', 'cheer', 'surprise', 'apple', 'sleep_0'}
 ALWAYS_FRONT = {'cat': {'meal_0', 'meal_2', 'water_0', 'water_2'}}
@@ -64,6 +74,9 @@ def main():
             rows[f'{mascot}_{name}'] = (x, y, r, angle, side)
             for other in FOLLOW.get(name, ()):
                 rows[f'{mascot}_{other}'] = (*follow(mascot, name, other, x, y, angle)[:2], r, follow(mascot, name, other, x, y, angle)[2], side)
+    for name, places in MOCHI.items():
+        for i, (x, y) in enumerate(places):
+            rows[f'mochi_{name}_{i}'] = (x, y, 42, 0, False)
     lines = ['package app.fitbite.core.mascot', '', '// 由 tools/mascot/gen_hat_anchors.py 產生，請勿手動修改。', '',
              '/**',
              ' * 帽子位置：雙耳中間的頭頂 ([x], [y])、帽口半徑 [radius]，單位是 384×384 畫格的像素；',

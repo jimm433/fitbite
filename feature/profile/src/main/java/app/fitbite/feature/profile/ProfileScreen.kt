@@ -102,7 +102,7 @@ fun ProfileRoute(
     onOpenHealthSync: () -> Unit = {},
     onOpenCustomFoods: () -> Unit = {},
     onOpenBadges: () -> Unit = {},
-    onOpenRewards: () -> Unit = {},
+    onOpenBattle: () -> Unit = {},
     onOpenDiet: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
     onOpenPlanner: () -> Unit = {},
@@ -147,7 +147,7 @@ fun ProfileRoute(
             onOpenHealthSync = onOpenHealthSync,
             onOpenCustomFoods = onOpenCustomFoods,
             onOpenBadges = onOpenBadges,
-            onOpenRewards = onOpenRewards,
+            onOpenBattle = onOpenBattle,
             onOpenDiet = onOpenDiet,
             onOpenNotifications = onOpenNotifications,
             onOpenPlanner = onOpenPlanner,
@@ -209,7 +209,7 @@ fun ProfileScreen(
     onOpenHealthSync: () -> Unit = {},
     onOpenCustomFoods: () -> Unit = {},
     onOpenBadges: () -> Unit = {},
-    onOpenRewards: () -> Unit = {},
+    onOpenBattle: () -> Unit = {},
     onOpenDiet: () -> Unit = {},
     dietSummary: String = "",
     onOpenNotifications: () -> Unit = {},
@@ -251,7 +251,7 @@ fun ProfileScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             when (section) {
-                ProfileSection.HUB -> Hub(state, dietSummary, onOpenSection, onOpenPet, onOpenPlanner, onOpenBadges, onOpenRewards)
+                ProfileSection.HUB -> Hub(state, dietSummary, onOpenSection, onOpenPet, onOpenPlanner, onOpenBadges, onOpenBattle)
                 ProfileSection.BODY -> {
                     TargetCard(state)
                     Panel {
@@ -390,7 +390,7 @@ fun ProfileScreen(
                             Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(text = "資料都存在這支手機，記得偶爾備份", style = MaterialTheme.typography.bodyLarge)
                                 Text(
-                                    text = "食物營養資料來自衛福部食藥署「食品營養成分資料庫」（政府資料開放授權條款第 1 版），超商與速食店品項整理自各品牌公布的營養標示。字型為 Noto Sans TC 與粉圓（SIL OFL），圖示為 Phosphor Icons（MIT）。",
+                                    text = "食物營養資料來自衛福部食藥署「食品營養成分資料庫」（政府資料開放授權條款第 1 版），超商與速食店品項整理自各品牌公布的營養標示。字型為 Noto Sans TC、粉圓與 Fusion Pixel（SIL OFL），圖示為 Phosphor Icons（MIT）。",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -412,7 +412,7 @@ private fun Hub(
     onOpenPet: () -> Unit,
     onOpenPlanner: () -> Unit,
     onOpenBadges: () -> Unit,
-    onOpenRewards: () -> Unit,
+    onOpenBattle: () -> Unit,
 ) {
     val s = state.settings
     val mascot = state.mascot.mascot
@@ -457,7 +457,7 @@ private fun Hub(
                 LinkRow(FitIcons.Scales, "身體與目標", "體重、照片、健康同步") { onOpenSection(ProfileSection.BODY) }
                 LinkRow(FitIcons.CalendarDots, "飲食計畫", "七日計畫、採購、冰箱", onOpenPlanner)
                 LinkRow(FitIcons.Orange, "飲食偏好", dietSummary.ifEmpty { "過敏原、自訂食物" }) { onOpenSection(ProfileSection.FOOD) }
-                LinkRow(FitIcons.Trophy, "獎勵", "用小任務的點數換自己訂的獎勵", onOpenRewards)
+                if (state.mascot.visible) LinkRow(FitIcons.Trophy, "寵物對戰", "闖關、和朋友練習、買道具", onOpenBattle)
                 LinkRow(FitIcons.Medal, "成就徽章", "累積了哪些好習慣", onOpenBadges)
                 LinkRow(FitIcons.Bell, "提醒", "三餐、喝水、回顧、作息") { onOpenSection(ProfileSection.REMINDERS) }
                 LinkRow(FitIcons.GearSix, "設定", "通知、主題、隱私、備份、更新") { onOpenSection(ProfileSection.SETTINGS) }

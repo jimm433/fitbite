@@ -158,7 +158,7 @@ private fun HomePet(state: DashboardUiState, onOpen: () -> Unit, modifier: Modif
 
 /** 「留白」的首頁上半：日期、大字、夥伴、一條進度。 */
 @Composable
-internal fun PlainHero(state: DashboardUiState, onOpenPet: () -> Unit) {
+internal fun PlainHero(state: DashboardUiState, onOpenPet: () -> Unit, mail: @Composable (Modifier) -> Unit) = Box {
     val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
@@ -178,6 +178,7 @@ internal fun PlainHero(state: DashboardUiState, onOpenPet: () -> Unit) {
         )
         MacroRow(state)
     }
+    mail(Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-10).dp))
 }
 
 private const val SCENE_WIDTH = 390f
@@ -217,7 +218,7 @@ internal fun Modifier.skyBehindStatusBar(): Modifier = composed {
 
 /** 「卡卡湯屋」：夥伴泡在溫泉裡，背景是山和天空。 */
 @Composable
-internal fun OnsenScene(state: DashboardUiState, onOpenPet: () -> Unit) {
+internal fun OnsenScene(state: DashboardUiState, onOpenPet: () -> Unit, mail: @Composable (Modifier) -> Unit) {
     val scene = sceneColors()
     val sheet = MaterialTheme.colorScheme.background
     val hillFar = remember { path("M0 175C60 110 120 120 170 165C230 90 310 80 390 150V330H0Z") }
@@ -250,6 +251,7 @@ internal fun OnsenScene(state: DashboardUiState, onOpenPet: () -> Unit) {
             val r = 28.dp.toPx()
             drawRoundRect(sheet, topLeft = Offset(0f, size.height - r), size = Size(size.width, r * 2), cornerRadius = CornerRadius(r))
         }
+        mail(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 10.dp))
     }
 }
 

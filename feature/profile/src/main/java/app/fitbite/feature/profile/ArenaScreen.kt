@@ -1,0 +1,658 @@
+package app.fitbite.feature.profile
+
+import android.app.Activity
+import android.content.Context
+import android.graphics.BitmapFactory
+import android.provider.Settings
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontSynthesis
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.fitbite.core.data.MascotPreference
+import app.fitbite.core.data.MascotRepository
+import app.fitbite.core.data.RewardStore
+import app.fitbite.core.designsystem.theme.FusionPixel
+import app.fitbite.core.domain.Battle
+import app.fitbite.core.domain.Battle.Element
+import app.fitbite.core.domain.Rewards
+import app.fitbite.core.mascot.BattlePose
+import app.fitbite.core.mascot.PixelSize
+import app.fitbite.core.mascot.R
+import app.fitbite.core.mascot.battleFrame
+import app.fitbite.core.mascot.pixelSheet
+import app.fitbite.core.model.DayClock
+import app.fitbite.core.model.Mascot
+import kotlin.math.roundToInt
+import kotlin.random.Random
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** 對戰畫面的底色。 */
+val ArenaBackground = Color(0xFF1C1230)
+
+private val Frame = Color(0xFFE8C070)
+private val Cocoa = Color(0xFF2A1A10)
+private val Butter = Color(0xFFFFE8B0)
+private val Violet = Color(0xFF3A2E5C)
+private val Danger = Color(0xFFD8301F)
+
+private fun pixelText(size: Int, line: Int) =
+    TextStyle(fontFamily = FusionPixel, fontSize = size.sp, lineHeight = line.sp, fontSynthesis = FontSynthesis.None)
+
+private val Small = pixelText(12, 18)
+private val Normal = pixelText(18, 22)
+private val Large = pixelText(24, 30)
+
+/** 深、金、深三層外框，畫在元件外面 9dp。 */
+private fun Modifier.framed(fill: Color, gold: Color = Frame) = drawBehind {
+    listOf(9.dp to ArenaBackground, 6.dp to gold, 3.dp to ArenaBackground, 0.dp to fill).forEach { (out, color) ->
+        val p = out.toPx()
+        drawRect(color, Offset(-p, -p), Size(size.width + p * 2, size.height + p * 2))
+    }
+}
+
+/** 對戰用的像素圖示，照順序排在 battle_icons 裡。和網頁版的 PIXEL_ICONS 一致。 */
+private enum class PixelIcon { PAW, FIRE, WATER, GRASS, EARTH, BOLT, GUARD, HEAL, FOCUS, NUMB, ORANGE, TEA, CHILI, BUBBLE, BAG, GEM, CLOSE }
+
+private fun movePixel(pet: Mascot, move: Int): PixelIcon = when (move) {
+    Battle.BASIC -> PixelIcon.PAW
+    Battle.HELP -> PixelIcon.valueOf(Battle.fighter(pet).trait.name)
+    else -> PixelIcon.valueOf(Battle.fighter(pet).element.name)
+}
+
+/** 圖示一格的邊長。 */
+private const val ICON = 18
+
+private val LocalPixels = staticCompositionLocalOf<Map<Int, ImageBitmap>> { emptyMap() }
+
+/** 在背景讀像素圖，讀好才有。 */
+@Composable
+private fun rememberPixels(all: Set<Int>): Map<Int, ImageBitmap> {
+    val context = LocalContext.current
+    var images by remember { mutableStateOf(emptyMap<Int, ImageBitmap>()) }
+    LaunchedEffect(all) { images = withContext(Dispatchers.Default) { all.associateWith { decode(context, it) } } }
+    return images
+}
+
+/** 把像素圖的一塊放大畫滿，邊緣保持一格一格。 */
+private fun DrawScope.pixels(image: ImageBitmap, x: Int, y: Int, w: Int, h: Int, filter: ColorFilter? = null) = drawImage(
+    image, IntOffset(x, y), IntSize(w, h), dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+    colorFilter = filter, filterQuality = FilterQuality.None,
+)
+
+/** 用掉的能量變成灰色。 */
+private val Spent = ColorFilter.colorMatrix(ColorMatrix().apply {
+    setToSaturation(0f)
+    timesAssign(ColorMatrix().apply { setToScale(0.42f, 0.42f, 0.42f, 1f) })
+})
+
+@Composable
+private fun Pixel(icon: PixelIcon, modifier: Modifier = Modifier, size: Dp = ICON.dp, filter: ColorFilter? = null) {
+    val sheet = LocalPixels.current[R.drawable.battle_icons]
+    Canvas(modifier.size(size)) { if (sheet != null) pixels(sheet, icon.ordinal * ICON, 0, ICON, ICON, filter) }
+}
+
+/** 有深色外框的字，壓在場地上也看得清楚。 */
+@Composable
+private fun Lined(text: String, modifier: Modifier = Modifier, style: TextStyle = Normal, color: Color = Color.White, align: TextAlign? = null) = Box(modifier) {
+    val width = with(LocalDensity.current) { 4.dp.toPx() }
+    Text(
+        text, Modifier.matchParentSize().clearAndSetSemantics {}, ArenaBackground, textAlign = align, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        style = style.copy(drawStyle = Stroke(width, join = StrokeJoin.Miter)),
+    )
+    Text(text, Modifier.then(if (align == null) Modifier else Modifier.fillMaxWidth()), color, textAlign = align, maxLines = 1, overflow = TextOverflow.Ellipsis, style = style)
+}
+
+/** 對戰。[rival] 是朋友的夥伴時是練習賽，不算關卡。 */
+@Composable
+fun ArenaRoute(stage: Int, rival: Battle.Rival?, onBack: () -> Unit, onNext: () -> Unit) {
+    val context = LocalContext.current
+    val store = remember { RewardStore.getInstance(context) }
+    val state by store.state.collectAsStateWithLifecycle()
+    val preference by remember { MascotRepository.getInstance(context).preference }
+        .collectAsStateWithLifecycle<MascotPreference?>(initialValue = null)
+    val pet = state.fighterOr((preference ?: return).mascot)
+    DarkBars()
+    ArenaScreen(
+        pet = pet,
+        foe = rival?.entrant ?: Battle.stageFoe(stage),
+        foeName = rival?.let { "${it.name}的${it.pet.nameZh}" },
+        stage = stage,
+        practice = rival != null,
+        rewards = state,
+        today = DayClock.today().toEpochDay(),
+        onSpend = { item -> store.update { it.spend(item) } },
+        onWin = {
+            val before = store.state.value
+            // 同一關只算一次。
+            if (rival == null && before.stage == stage - 1) store.update { it.clearStage(DayClock.today().toEpochDay()) }
+            store.state.value.bonus - before.bonus
+        },
+        onBack = onBack,
+        onNext = onNext,
+    )
+}
+
+/** 對戰時整個畫面是深色，上下的系統列換成白色圖示。 */
+@Composable
+private fun DarkBars() {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val window = (view.context as? Activity)?.window ?: return@DisposableEffect onDispose {}
+        val bars = WindowCompat.getInsetsController(window, view)
+        val before = bars.isAppearanceLightStatusBars to bars.isAppearanceLightNavigationBars
+        bars.isAppearanceLightStatusBars = false
+        bars.isAppearanceLightNavigationBars = false
+        onDispose {
+            bars.isAppearanceLightStatusBars = before.first
+            bars.isAppearanceLightNavigationBars = before.second
+        }
+    }
+}
+
+/** 打完的結果；[points] 是這場拿到的點數。 */
+private class Result(val win: Boolean, val points: Int)
+
+/** 一場對戰演到哪裡：[battle] 是真正的狀態，[shown] 是畫面上已經演到的狀態。 */
+@Stable
+private class Stage(private val pet: Mascot, private val foe: Battle.Entrant, private val foeName: String) {
+    private fun begin(rewards: Rewards.State) =
+        Battle.start(Battle.Entrant(pet, rewards.stats.hp, rewards.stats.atk), foe, Random.nextInt(), rewards.worn)
+
+    var battle by mutableStateOf<Battle.State?>(null)
+    var shown by mutableStateOf<Battle.State?>(null)
+    var act by mutableStateOf<Act?>(null)
+    var at by mutableFloatStateOf(0f)
+    var busy by mutableStateOf(false)
+    var line by mutableStateOf("")
+    var result by mutableStateOf<Result?>(null)
+
+    fun reset(rewards: Rewards.State, words: String) {
+        battle = begin(rewards)
+        shown = battle
+        act = null
+        result = null
+        line = words
+    }
+
+    /** 自己數時間；系統動畫速度調成 0 時也看得到每一招。 */
+    private suspend fun run(from: Float, until: Int) {
+        val start = withFrameNanos { it }
+        do {
+            val now = withFrameNanos { from + (it - start) / 1e6f }
+            at = minOf(now, until.toFloat())
+        } while (now < until)
+    }
+
+    /** 一件一件演：打到的那一刻才扣血。 */
+    suspend fun play(turn: Pair<Battle.State, List<Battle.Event>>, onHit: (Battle.Move) -> Unit, onOver: (Boolean) -> Result) {
+        busy = true
+        for (event in turn.second) {
+            val now = when (event) {
+                is Battle.NextTurn -> {
+                    shown = event.after
+                    continue
+                }
+                is Battle.Move -> Act.Hit(event)
+                is Battle.Used -> Act.Use(event)
+            }
+            line = say(event)
+            at = 0f
+            act = now
+            run(0f, now.hit)
+            shown = event.after
+            if (event is Battle.Move && event.damage > 0) onHit(event)
+            run(now.hit.toFloat(), now.end)
+            act = null
+        }
+        battle = turn.first
+        val won = turn.first.won
+        if (won != null) {
+            at = 0f
+            act = Act.Finish
+            run(0f, Act.Finish.end)
+            act = null
+            result = onOver(won)
+        } else {
+            line = if (turn.first.itemThisTurn) "還可以出招" else "換你出招"
+        }
+        busy = false
+    }
+
+    private fun say(event: Battle.Event): String = when (event) {
+        is Battle.Used -> "使用${event.item.nameZh}"
+        is Battle.Move -> (if (event.byMe) pet.nameZh else foeName) + "使出" + Battle.fighter(if (event.byMe) pet else foe.pet).moves[event.move]
+        is Battle.NextTurn -> ""
+    }
+}
+
+@Composable
+fun ArenaScreen(
+    pet: Mascot,
+    foe: Battle.Entrant,
+    stage: Int,
+    rewards: Rewards.State,
+    today: Long,
+    foeName: String? = null,
+    practice: Boolean = false,
+    onSpend: (Battle.Item) -> Unit = {},
+    onWin: () -> Int = { 0 },
+    onBack: () -> Unit = {},
+    onNext: () -> Unit = {},
+) {
+    val name = foeName ?: foe.pet.nameZh
+    val fight = remember { Stage(pet, foe, name).also { it.reset(rewards, "${name}出現了") } }
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    var bag by remember { mutableStateOf(false) }
+    var played by remember { mutableStateOf<Int?>(null) }
+    val battle = fight.battle ?: return
+    val shown = fight.shown ?: return
+    val mine = rewards.items.filterValues { it > 0 }.keys.sorted()
+
+    fun play(turn: Pair<Battle.State, List<Battle.Event>>) {
+        bag = false
+        fight.busy = true
+        scope.launch {
+            fight.play(
+                turn,
+                onHit = { haptic.performHapticFeedback(if (it.move == Battle.ULTIMATE || it.crit) HapticFeedbackType.LongPress else HapticFeedbackType.ContextClick) },
+                onOver = { won -> Result(won, if (won) onWin() else 0) },
+            )
+            played = null
+        }
+    }
+
+    val element = Battle.fighter(pet).element
+    val edge = Battle.matchup(element, Battle.fighter(foe.pet).element)
+    val power = if (edge > 1) "剋對手" else if (edge < 1) "效果較差" else "${element.nameZh}屬性"
+    fun attack(move: Int) {
+        if (fight.busy) return
+        played = move
+        play(Battle.takeTurn(battle, move))
+    }
+    val lands = remember { Element.entries.associateWith { fieldImages(it).first() } }
+    val images = rememberPixels(remember(pet) { lands.values.toSet() + R.drawable.battle_icons + pixelSheet(pet) })
+    val hideLife by remember { derivedStateOf { cuttingIn(fight.act, fight.at) } }
+    CompositionLocalProvider(LocalContentColor provides Color.White, LocalTextStyle provides Normal, LocalPixels provides images) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(ArenaBackground)) {
+            // 卡片上一格像素多大：四張剛好排滿，矮的螢幕小一點。
+            val unit = minOf((maxWidth - 26.dp) / 124, maxHeight * 0.0065f).coerceIn(2.3.dp, 3.6.dp)
+            val short = maxHeight < 640.dp
+            Column {
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                    val spot = arenaSpots(maxWidth.value, maxHeight.value, foe.boss, LocalDensity.current.density).foe
+                    val wide = (maxWidth * 0.36f).coerceIn(120.dp, 190.dp)
+                    ArenaCanvas({ ArenaScene(fight.shown ?: shown, foe.boss, fight.act, fight.at) }, pet, foe.pet, Modifier.fillMaxSize())
+                    // 上下都融進深色，字才看得清楚。
+                    Canvas(Modifier.fillMaxSize()) {
+                        drawRect(Brush.verticalGradient(listOf(ArenaBackground.copy(alpha = 0.8f), Color.Transparent), endY = 110.dp.toPx()))
+                        drawRect(Brush.verticalGradient(listOf(Color.Transparent, ArenaBackground), startY = size.height - 96.dp.toPx()))
+                    }
+                    Header(if (practice) "練習賽" else "第 $stage 關", foe.boss, shown.turn, short, onBack) {
+                        if (practice) return@Header
+                        val ready = !fight.busy && battle.canItem && mine.isNotEmpty()
+                        Box(
+                            Modifier.size(48.dp).background(if (bag) Gold else Color.Transparent)
+                                .clickable(remember { MutableInteractionSource() }, indication = null, enabled = ready, role = Role.Button) { bag = !bag }
+                                .alpha(if (ready) 1f else 0.4f).semantics { contentDescription = if (bag) "收起道具" else "道具" },
+                            contentAlignment = Alignment.Center,
+                        ) { Pixel(PixelIcon.BAG, size = 36.dp) }
+                    }
+                    if (!hideLife) {
+                        val top = if (maxWidth >= 600.dp) 96.dp else if (short) 128.dp else 152.dp
+                        Column(
+                            Modifier.align(Alignment.BottomEnd)
+                                .padding(
+                                    end = maxOf(18.dp, maxWidth - spot.x.dp - wide / 2),
+                                    bottom = minOf(maxHeight - (spot.foot - spot.s * 0.76f).dp + 8.dp, maxHeight - top).coerceAtLeast(0.dp),
+                                ).width(wide),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Life(shown.foe, name)
+                            Plan(foe.pet, battle.next, visible = fight.result == null && !fight.busy)
+                        }
+                        Box(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 12.dp).width(wide)) { Life(shown.me, pet.nameZh) }
+                        Row(
+                            Modifier.align(Alignment.BottomEnd).padding(end = 11.dp, bottom = 6.dp)
+                                .semantics { contentDescription = "能量 ${shown.me.energy}，最多 ${Battle.MAX_ENERGY}" },
+                            horizontalArrangement = Arrangement.spacedBy((-4).dp),
+                        ) { repeat(Battle.MAX_ENERGY) { Pixel(PixelIcon.GEM, size = 36.dp, filter = if (it < shown.me.energy) null else Spent) } }
+                    }
+                }
+                // 固定高度，打完換成結果時畫面不會跳。
+                Box(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 640.dp).fillMaxWidth().height(unit * 47 + 74.dp)) {
+                    val result = fight.result
+                    if (result != null) {
+                        ResultPanel(
+                            result, practice, more = rewards.chances(today) > 0, onBack = onBack, onNext = onNext,
+                            onAgain = { fight.reset(rewards, "再來一次") },
+                        )
+                    } else {
+                        Text(
+                            fight.line, color = Butter, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                        key(bag) {
+                            Hand(fight.busy, Modifier.align(Alignment.BottomCenter).padding(bottom = 30.dp), unit) {
+                                if (bag) {
+                                    mine.forEachIndexed { i, item ->
+                                        BattleCard(unit, i - (mine.size - 1) / 2f, lands.getValue(Element.GRASS), PixelIcon.valueOf(item.name), item.nameZh, item.short, count = rewards.items[item]) {
+                                            if (!fight.busy) {
+                                                onSpend(item)
+                                                play(Battle.useItem(battle, item))
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    for (i in Battle.BASIC..Battle.ULTIMATE) {
+                                        val plain = if (i == Battle.BASIC) Element.EARTH else Element.GRASS
+                                        val land = if (i == Battle.ELEMENTAL || i == Battle.ULTIMATE) element else if (element == plain) Element.WATER else plain
+                                        BattleCard(
+                                            unit, i - 1.5f, lands.getValue(land), movePixel(pet, i), Battle.fighter(pet).moves[i],
+                                            if (i == Battle.BASIC) "回復能量" else if (i == Battle.HELP) Battle.fighter(pet).trait.short else power,
+                                            cost = Battle.cost(pet, i), pet = pet.takeIf { i == Battle.ULTIMATE },
+                                            enabled = battle.canUse(i), away = fight.busy && played != i, played = played == i,
+                                        ) { attack(i) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 上面一排：離開、第幾關、道具。 */
+@Composable
+private fun Header(title: String, boss: Boolean, turn: Int, short: Boolean, onBack: () -> Unit, end: @Composable () -> Unit) = Box(Modifier.fillMaxWidth().padding(8.dp)) {
+    Box(Modifier.size(48.dp).clickable(role = Role.Button, onClick = onBack).semantics { contentDescription = "離開對戰" }, contentAlignment = Alignment.Center) {
+        Pixel(PixelIcon.CLOSE, size = 36.dp)
+    }
+    Column(Modifier.align(Alignment.TopCenter).padding(top = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Lined(title, style = Large, color = Butter)
+        if (boss) Lined("關主", style = Small, color = Color(0xFFFF9C84))
+        if (!short) Lined("第 $turn 回合", style = Small, color = Color(0xFFD8C8FF))
+    }
+    Box(Modifier.align(Alignment.TopEnd)) { end() }
+}
+
+/** 手牌：從下面發上來；演招式的時候往下退。 */
+@Composable
+private fun Hand(busy: Boolean, modifier: Modifier, unit: Dp, content: @Composable RowScope.() -> Unit) {
+    val deal = remember { Animatable(60f) }
+    LaunchedEffect(Unit) { deal.animateTo(0f, tween(250)) }
+    val away by animateFloatAsState(if (busy) 18f else 0f, tween(200), label = "手牌退後")
+    Row(modifier.graphicsLayer { translationY = (deal.value + away).dp.toPx() }, horizontalArrangement = Arrangement.spacedBy(unit * 2), content = content)
+}
+
+/** 一張手牌：場地當底圖，中間是圖示，絕招是 [pet] 的特寫。左上角的水晶是要花的能量，道具是剩幾個。[mid] 是離正中間幾張。 */
+@Composable
+private fun BattleCard(
+    unit: Dp, mid: Float, land: Int, icon: PixelIcon, name: String, text: String,
+    cost: Int = 0, count: Int? = null, pet: Mascot? = null, enabled: Boolean = true, away: Boolean = false, played: Boolean = false, onClick: () -> Unit,
+) {
+    val images = LocalPixels.current
+    val fly = remember { Animatable(0f) }
+    LaunchedEffect(played) { if (played) fly.animateTo(1f, tween(450, easing = FastOutLinearInEasing)) else fly.snapTo(0f) }
+    var lit by remember { mutableStateOf(false) }
+    val ready = pet != null && enabled
+    LaunchedEffect(ready) {
+        lit = false
+        if (ready) {
+            val start = withInfiniteAnimationFrameNanos { it }
+            while (true) withInfiniteAnimationFrameNanos { lit = (it - start) / 450_000_000L % 2 == 1L }
+        }
+    }
+    // 卡片大小固定，字也跟著卡片，不跟系統字級放大。
+    @Composable
+    fun fixed(size: Float, line: Float) = with(LocalDensity.current) {
+        TextStyle(fontFamily = FusionPixel, fontSize = (unit * size).toSp(), lineHeight = (unit * line).toSp(), fontSynthesis = FontSynthesis.None, textAlign = TextAlign.Center)
+    }
+    Box(
+        Modifier
+            .zIndex(if (played) 1f else 0f)
+            .graphicsLayer {
+                val t = fly.value
+                val up = if (t < 0.4f) -60 * t / 0.4f else -60 - 110 * (t - 0.4f) / 0.6f
+                translationY = (mid * mid * 2 + up).dp.toPx() - if (ready) unit.toPx() * 4 else 0f
+                rotationZ = mid * 2 * (1 - (t / 0.4f).coerceAtMost(1f))
+                val grow = if (t < 0.4f) 1 + 0.45f * t else 1.18f - 0.68f * (t - 0.4f) / 0.6f
+                scaleX = grow
+                scaleY = grow
+                alpha = if (t < 0.4f) 1f else 1 - (t - 0.4f) / 0.6f
+            }
+            .size(unit * 29, unit * 46)
+            .drawBehind {
+                if (!lit) return@drawBehind
+                val p = 12.dp.toPx()
+                drawRect(Color(0xFFFF8A1E), Offset(-p, -p), Size(size.width + p * 2, size.height + p * 2))
+            }
+            .framed(ArenaBackground, if (lit) Color(0xFFFFF3A8) else if (pet != null) Gold else Frame)
+            .drawWithContent {
+                drawContent()
+                val dark = if (away) 0.5f else if (!enabled) 0.42f else return@drawWithContent
+                val p = 9.dp.toPx()
+                drawRect(ArenaBackground, Offset(-p, -p), Size(size.width + p * 2, size.height + p * 2), dark)
+            }
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+    ) {
+        Canvas(Modifier.size(unit * 29, unit * 30)) {
+            images[land]?.let { pixels(it, 85, 58, 29, 30) }
+            if (pet != null) images[pixelSheet(pet)]?.let {
+                // 圖裡的角色朝左，翻成朝右。
+                scale(-1f, 1f) { pixels(it, battleFrame(pet, BattlePose.CAST, 2) * PixelSize.CUT.cells + 22, 9, 29, 30) }
+            }
+        }
+        if (pet == null) Pixel(icon, Modifier.align(Alignment.TopCenter).padding(top = (unit * 30 - 54.dp) / 2), size = 54.dp)
+        Box(Modifier.offset(y = unit * 30).size(unit * 29, unit * 8).background(if (pet != null) Gold else Frame), contentAlignment = Alignment.Center) {
+            Text(name, color = Cocoa, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, style = fixed(if (name.length > 4) 5.4f else 6f, 8f))
+        }
+        Box(Modifier.offset(y = unit * 38).size(unit * 29, unit * 8), contentAlignment = Alignment.Center) {
+            Text(text, color = Color(0xFFF4E4C8), maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, style = fixed(maxOf(4f, 11.dp / unit), 8f))
+        }
+        val corner = Modifier.offset(unit * -4.5f, unit * -4.5f)
+        val number = with(LocalDensity.current) { fixed(6f, 8f).copy(fontSize = 18.dp.toSp(), lineHeight = 20.dp.toSp()) }
+        if (count != null) {
+            Box(corner.drawBehind {
+                val p = 3.dp.toPx()
+                drawRect(ArenaBackground, Offset(-p, -p), Size(size.width + p * 2, size.height + p * 2))
+                drawRect(Gold)
+            }.padding(horizontal = 8.dp, vertical = 2.dp)) { Text("$count", color = Cocoa, style = number, modifier = Modifier.semantics { contentDescription = "有 $count 個" }) }
+        } else {
+            Box(corner.size(36.dp).semantics { contentDescription = "能量 $cost" }, contentAlignment = Alignment.Center) {
+                Pixel(PixelIcon.GEM, size = 36.dp)
+                Box(Modifier.clearAndSetSemantics {}) { Lined("$cost", style = number) }
+            }
+        }
+    }
+}
+
+/** 場地。[scene] 在畫的時候才讀，換格不會重新排版。 */
+@Composable
+internal fun ArenaCanvas(scene: () -> ArenaScene, me: Mascot, foe: Mascot, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val calm = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    val images = rememberPixels(remember(me, foe) { setOf(pixelSheet(me), pixelSheet(foe)) + fieldImages(Battle.fighter(foe).element) })
+    var ms by remember { mutableFloatStateOf(0f) }
+    val measurer = rememberTextMeasurer(cacheSize = 16)
+    val painter = remember(images) { ArenaPainter(images, measurer, Large) }
+    LaunchedEffect(Unit) {
+        val start = withInfiniteAnimationFrameNanos { it }
+        while (true) withInfiniteAnimationFrameNanos { ms = (it - start) / 1e6f }
+    }
+    Canvas(modifier.clipToBounds()) { with(painter) { arena(scene(), ms, calm) } }
+}
+
+private fun decode(context: Context, res: Int): ImageBitmap =
+    BitmapFactory.decodeResource(context.resources, res, BitmapFactory.Options().apply { inScaled = false }).asImageBitmap()
+
+/** 名字、屬性和體力。 */
+@Composable
+private fun Life(side: Battle.Side, name: String) = Column(Modifier.fillMaxWidth()) {
+    val element = Battle.fighter(side.pet).element
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Pixel(PixelIcon.valueOf(element.name), Modifier.semantics { contentDescription = "${element.nameZh}屬性" })
+        Lined(name, Modifier.weight(1f), align = TextAlign.Start)
+        Lined("${side.hp}")
+    }
+    val left = side.hp.toFloat() / side.max
+    val hp by animateFloatAsState(left, tween(250), label = "體力")
+    // 白色的慢一拍，看得出這次扣了多少。
+    val ghost by animateFloatAsState(left, tween(500, delayMillis = 350), label = "剛扣的體力")
+    val tones = when {
+        left > 0.5f -> listOf(0xFFC8FFB0, 0xFF5CD86A, 0xFF2A9850)
+        left > 0.2f -> listOf(0xFFFFF3A8, 0xFFFFC81E, 0xFFD98A00)
+        else -> listOf(0xFFFFC0B0, 0xFFF04A38, 0xFFA82318)
+    }.map { Color(it) }
+    Canvas(
+        Modifier.padding(start = 9.dp, end = 9.dp, top = 9.dp, bottom = 9.dp).fillMaxWidth().height(15.dp).framed(ArenaBackground)
+            .semantics { contentDescription = "體力 ${side.hp}，最多 ${side.max}" },
+    ) {
+        val p = 3.dp.toPx()
+        drawRect(Color.White, size = Size(size.width * ghost, size.height))
+        listOf(0f to 1f, 1f to 2f, 3f to 2f).forEachIndexed { i, (top, tall) -> drawRect(tones[i], Offset(0f, top * p), Size(size.width * hp, tall * p)) }
+        for (i in 1..(size.width / (p * 7)).toInt()) drawRect(ArenaBackground, Offset(i * p * 7 - p, 0f), Size(p, size.height), 0.5f)
+    }
+}
+
+/** 對手先說下一招；要放絕招時變紅。演招式時先藏起來，位置留著才不會跳。 */
+@Composable
+private fun Plan(pet: Mascot, move: Int, visible: Boolean) = Row(
+    Modifier.wrapContentWidth(unbounded = true).then(if (visible) Modifier else Modifier.alpha(0f).clearAndSetSemantics {})
+        .background(if (move == Battle.ULTIMATE) Danger else ArenaBackground.copy(alpha = 0.9f)).padding(start = 5.dp, end = 9.dp, top = 3.dp, bottom = 3.dp),
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+) {
+    Pixel(movePixel(pet, move))
+    Text("準備放${Battle.fighter(pet).moves[move]}", style = Small, maxLines = 1, softWrap = false)
+}
+
+@Composable
+private fun RowScope.ResultKey(text: String, gold: Boolean, onClick: () -> Unit) = Box(
+    Modifier.weight(1f).framed(if (gold) Gold else Violet).clickable(role = Role.Button, onClick = onClick).heightIn(min = 51.dp),
+    contentAlignment = Alignment.Center,
+) { Text(text, color = if (gold) Cocoa else Color.White) }
+
+@Composable
+private fun BoxScope.ResultPanel(result: Result, practice: Boolean, more: Boolean, onBack: () -> Unit, onNext: () -> Unit, onAgain: () -> Unit) {
+    val slam = remember { Animatable(2.4f) }
+    LaunchedEffect(Unit) { slam.animateTo(1f, tween(350, easing = FastOutSlowInEasing)) }
+    Column(
+        Modifier.align(Alignment.TopCenter).widthIn(max = 440.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
+    ) {
+        Text(
+            if (result.win) "勝利" else "再接再厲", style = pixelText(48, 54),
+            color = if (result.win) Gold else Color.White, modifier = Modifier.scale(slam.value),
+        )
+        Text(
+            when {
+                result.win && result.points > 0 -> "拿到 ${result.points} 點"
+                result.win -> if (practice) "贏了練習賽" else "這關過了"
+                practice -> "換個屬性再試試看"
+                else -> "輸了不扣次數。換個屬性，或帶點道具再來"
+            },
+            textAlign = TextAlign.Center,
+        )
+        // 外框畫在按鍵外面，留一點邊才不會被捲動的範圍切掉。
+        Row(Modifier.padding(9.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            when {
+                !result.win || practice -> ResultKey("再打一次", gold = true, onAgain)
+                more -> ResultKey("下一關", gold = true, onNext)
+            }
+            ResultKey("回大廳", gold = result.win && !practice && !more, onBack)
+        }
+    }
+}

@@ -1,6 +1,7 @@
 """依 KAKA-Daily 素材包的 animation-list XML 產生 MascotFrames.kt，並把畫格轉成 WebP。
 
 用法：python3 tools/mascot/gen_frames.py <素材包解壓後的 res 目錄>
+糯糯（mochi）是另外一包，先把兩包的 res 合在一起再執行。
 """
 import glob
 import os
@@ -9,7 +10,7 @@ import sys
 
 from PIL import Image
 
-MASCOTS = ['kaka', 'cat', 'shiba', 'penguin', 'bunny', 'bear', 'fox', 'panda']
+MASCOTS = ['kaka', 'cat', 'shiba', 'penguin', 'bunny', 'bear', 'fox', 'panda', 'mochi']
 ACTIONS = ['wave', 'meal', 'water', 'walk', 'sleep', 'cheer', 'fruit', 'reward']
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT_KT = os.path.join(ROOT, 'core/mascot/src/main/kotlin/app/fitbite/core/mascot/MascotFrames.kt')

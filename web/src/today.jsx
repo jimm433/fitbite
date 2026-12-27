@@ -9,7 +9,8 @@ import { InstallBanner } from './install.jsx'
 import { tooExpensive } from './plan.js'
 import { eatPlanned } from './plan.jsx'
 import { addEntries } from './record.jsx'
-import { LOOK_BACK_DAYS, PER_QUEST, pointsOf, readyReward, settle, startRewards } from './rewards.js'
+import { game, MailButton } from './battle.jsx'
+import { LOOK_BACK_DAYS, PER_QUEST, pointsOf, settle } from './rewards.js'
 
 export const longDate = (day) => dayToDate(day).toLocaleDateString('zh-TW', { month: 'long', day: 'numeric', weekday: 'long' })
 const MEAL_ICONS = { BREAKFAST: 'egg_crack', LUNCH: 'bowl_food', DINNER: 'bowl_steam', SNACK: 'cookie', LATE_NIGHT: 'moon' }
@@ -79,6 +80,7 @@ export function Today({ day, hour }) {
   if (layout === 'BENTO') return <BentoHome {...s} />
   return (
     <main class="tab home">
+      {!pet.hidden && <MailButton over />}
       {layout === 'PLAIN' ? <PlainHero {...s} /> : <><OnsenScene {...s} /><div class="macros"><Macros {...s} /></div></>}
       <InstallBanner />
       <Advice {...s} />
@@ -110,10 +112,10 @@ function PointsPill({ points }) {
   const [shown, setShown] = useState(points)
   useEffect(() => { const t = setTimeout(() => setShown(points), points > shown ? 2500 : 0); return () => clearTimeout(t) }, [points])
   const gained = points - shown
-  return <button class={gained > 0 ? 'points gained' : 'points'} aria-label={`${points} 點，換獎勵`} onClick={() => open('rewards')}>{gained > 0 ? `+${gained}` : points} 點</button>
+  return <button class={gained > 0 ? 'points gained' : 'points'} aria-label={`${points} 點，去商店`} onClick={() => open('shop')}>{gained > 0 ? `+${gained}` : points} 點</button>
 }
 
-/** 每日小任務：平常只佔一行，點開才看每一項。完成一件拿 10 點，可以換自己訂的獎勵。 */
+/** 每日小任務：平常只佔一行，點開才看每一項。完成一件拿 10 點，可以買對戰道具。 */
 function Quests({ day, diary, entries, water, goal }) {
   useStore() // 首頁自己的訂閱比這裡的 effect 晚，剛打開時給的點數要自己聽才會重畫。
   const [more, setMore] = useState(false)
@@ -122,21 +124,20 @@ function Quests({ day, diary, entries, water, goal }) {
   const all = list.every((q) => q.done)
   const done = list.filter((q) => q.done).length
   useEffect(() => { if (all && !get('quests').includes(day)) set('quests', (d) => [...d, day]) }, [all, day])
-  const saved = get('rewards') ?? startRewards(day, get('quests'))
   useEffect(() => {
     // 前幾天補記的也算。「幫朋友加油」沒有留下日期，只看當天記到的。
     const hasFriends = social.now > 0
-    let next = get('rewards') ?? startRewards(day, get('quests'))
+    const before = get('rewards')
+    let next = game()
+    const start = next
     for (let d = day - LOOK_BACK_DAYS; d < day; d++) next = settle(next, d, quests({ entries: diary.filter((e) => e.day === d), waterDone: (get('water')[d] ?? 0) >= goal, hasFriends, sent: !!next.earned[d]?.includes('friend') }))
     next = settle(next, day, list)
-    if (next !== get('rewards')) set('rewards', next)
+    if (next !== start || !before) set('rewards', next)
   }, [done, list.length, day, diary, goal])
-  const points = pointsOf(saved)
-  const ready = readyReward(saved)
+  const pet = get('pet')
   return (
     <div class="card quests">
-      <div class="quest-top"><button class="quest-head" aria-expanded={more} onClick={() => setMore(!more)}><b>{questHeadline(list)}</b><Icon icon="caret_down" size={18} /></button><PointsPill points={points} /></div>
-      {ready && <p class="soft-text">點數夠換「{ready.title}」了</p>}
+      <div class="quest-top"><button class="quest-head" aria-expanded={more} onClick={() => setMore(!more)}><b>{questHeadline(list)}</b><Icon icon="caret_down" size={18} /></button>{!pet.hidden && <PointsPill points={pointsOf(game())} />}</div>
       {more && <><ul class="quest-list">{list.map((q) => <li key={q.id} class={q.done ? 'done' : undefined}><i /><span>{q.title}</span><small>{q.done ? '完成，' : ''}+{PER_QUEST} 點</small></li>)}</ul><p class="soft-text">全部完成再加 {PER_QUEST} 點</p></>}
     </div>
   )
@@ -148,7 +149,7 @@ function BentoHome(s) {
   const filled = water >= goal ? cups : Math.floor((water * cups) / goal)
   return (
     <main class="tab">
-      <header class="tab-head"><h1>今天</h1><span>{longDate(day)}</span></header>
+      <header class="tab-head"><h1>今天</h1><span>{longDate(day)}</span>{!pet.hidden && <MailButton />}</header>
       {recap && <p class="soft-text sub">{recap}</p>}
       <InstallBanner />
       <Advice {...s} />
