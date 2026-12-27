@@ -1,0 +1,5 @@
+RecordFlowTest > editedCustomFoodIsUsedNextTime FAILED
+    androidx.compose.ui.test.ComposeTimeoutException: Condition (等不到「修改自訂食物」) still not satisfied after 15000 ms
+> Task :app:testDebugUnitTest FAILED
+* What went wrong:
+BUILD FAILED in 1m 42s
