@@ -107,7 +107,7 @@ const SINK = 0.24
 /** 帽子的圖名、大小、離頭頂的距離（以帽口半徑為單位）與傾斜。 */
 const HAT_STYLES = {
   FLOWER: { art: 'flower', scale: 0.62, right: 0.85, down: -0.02, tilt: 14 }, STRAW: { art: 'straw' }, BEANIE: { art: 'beanie' }, CHEF: { art: 'chef', scale: 0.9 },
-  PARTY: { art: 'party' }, BERET: { art: 'beret' }, GRADUATION: { art: 'grad' }, HALO: { art: 'halo', shadow: false },
+  PARTY: { art: 'party' }, BERET: { art: 'beret' }, GRADUATION: { art: 'grad' }, HALO: { art: 'halo', shadow: false }, HORNS: { art: 'horns' },
 }
 const PROP_STYLES = {
   BALL: { size: 150 }, PLANT: { size: 160 }, BASKET: { size: 140 },

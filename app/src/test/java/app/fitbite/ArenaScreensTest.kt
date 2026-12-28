@@ -18,6 +18,7 @@ import app.fitbite.core.domain.PetEvent
 import app.fitbite.core.domain.Rewards
 import app.fitbite.core.model.Coat
 import app.fitbite.core.model.Mascot
+import app.fitbite.core.model.Outfit
 import app.fitbite.feature.profile.ArenaScreen
 import app.fitbite.feature.profile.BattleScreen
 import app.fitbite.feature.profile.LocalCoats
@@ -83,7 +84,7 @@ class ArenaScreensTest {
         var won = 0
         rule.setContent {
             FitBiteTheme(darkTheme = false) {
-                ArenaScreen(listOf(Mascot.SHIBA), listOf(Battle.eventFoe(Mascot.BEAR, 0).copy(hp = 1)), stage = 0, rewards = rewards, event = true, onWin = { won++; Rewards.EVENT_POINTS })
+                ArenaScreen(listOf(Mascot.SHIBA), listOf(Battle.eventFoe(Mascot.BEAR, 0).copy(hp = 1)), stage = 0, rewards = rewards, event = true, prize = Outfit.Hat.HORNS, onWin = { won++; Rewards.EVENT_POINTS })
             }
         }
         rule.mainClock.autoAdvance = false
@@ -91,7 +92,7 @@ class ArenaScreensTest {
         forward(100)
         snap("raid-start")
         tap(shiba[Battle.BASIC])
-        playUntil("打贏大魔王，拿到 50 點")
+        playUntil("打贏大魔王，拿到 50 點和魔王角")
         forward(600)
         snap("raid-win")
         assertEquals(1, won)

@@ -184,6 +184,7 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
         val request = requestedTab.orEmpty()
         when (val page = request.substringBefore(':')) {
             "search" -> openRecord(MealType.entries.firstOrNull { it.name == request.substringAfter(':', "") }, null)
+            "mail" -> navController.navigate(MAIL_ROUTE) { launchSingleTop = true }
             "weight" -> navController.navigate(WEIGHT_ROUTE) { launchSingleTop = true }
             else -> openTab(TopLevelDestination.entries.firstOrNull { it.route == page } ?: return@LaunchedEffect)
         }

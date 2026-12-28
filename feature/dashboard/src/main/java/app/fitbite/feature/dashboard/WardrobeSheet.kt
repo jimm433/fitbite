@@ -55,6 +55,7 @@ internal fun WardrobeSheet(
     mascot: Mascot,
     outfit: Outfit,
     level: Int,
+    hats: Set<Outfit.Hat>,
     onWear: (Outfit) -> Unit,
     onDismiss: () -> Unit,
     pixelPet: Boolean = false,
@@ -64,16 +65,17 @@ internal fun WardrobeSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
-        Wardrobe(mascot, outfit, level, onWear, Modifier.navigationBarsPadding(), pixelPet)
+        Wardrobe(mascot, outfit, level, hats, onWear, Modifier.navigationBarsPadding(), pixelPet)
     }
 }
 
-/** [pixelPet] 時旁邊多放一隻像素版，因為首頁看到的是那一隻。 */
+/** [hats] 是打贏大魔王拿到的帽子，還沒拿到的不顯示。[pixelPet] 時旁邊多放一隻像素版，因為首頁看到的是那一隻。 */
 @Composable
 fun Wardrobe(
     mascot: Mascot,
     outfit: Outfit,
     level: Int,
+    hats: Set<Outfit.Hat>,
     onWear: (Outfit) -> Unit,
     modifier: Modifier = Modifier,
     pixelPet: Boolean = false,
@@ -106,7 +108,7 @@ fun Wardrobe(
         SegmentedSelector(options = Rack.entries.map { it to it.labelZh }, selected = rack, onSelect = { rack = it })
         EvenGrid(maxColumns = 3) {
             when (rack) {
-                Rack.HAT -> Outfit.Hat.entries.forEach { hat ->
+                Rack.HAT -> Outfit.Hat.entries.filter { !it.prize || it in hats }.forEach { hat ->
                     Tile(hat.labelZh, hat.level, level, hat == outfit.hat, { onWear(outfit.copy(hat = hat)) }) {
                         // 帽子圖的上方留了給帽尖的空白，往上移一點才置中。
                         Thumbnail(outfitThumbnail(hat), Modifier.offset(y = (-8).dp))

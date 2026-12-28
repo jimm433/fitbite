@@ -2,6 +2,7 @@ package app.fitbite.core.domain
 
 import app.fitbite.core.model.Coat
 import app.fitbite.core.model.Mascot
+import app.fitbite.core.model.Outfit
 import kotlin.random.Random
 
 /**
@@ -63,6 +64,8 @@ object Rewards {
         val hatched: Set<Mascot> = emptySet(),
         /** 抽到的異色。 */
         val coats: Set<Coat> = emptySet(),
+        /** 打贏大魔王拿到的帽子。 */
+        val hats: Set<Outfit.Hat> = emptySet(),
         /** 派誰對戰；沒選過就是現在的夥伴。 */
         val fighter: Mascot? = null,
         /** 每隻夥伴帶哪個絕招；沒選過就是第一個。 */
@@ -111,9 +114,12 @@ object Rewards {
         /** 三對三：打贏第 [n] 支隊伍，點數只有第一次才有。 */
         fun clearTeam(n: Int): State = if (n == teams + 1) copy(teams = n, bonus = bonus + Battle.TEAM_POINTS) else this
 
-        /** 打贏活動的大魔王，點數只有第一次才有。 */
-        fun beat(event: PetEvent): State =
-            if (event.kind != PetEvent.Kind.BOSS || event.id in claimed) this else copy(claimed = claimed + event.id, bonus = bonus + EVENT_POINTS)
+        /** 打贏活動的大魔王，點數只有第一次才有；以前打贏時還沒有帽子的，再打贏一次就補上。 */
+        fun beat(event: PetEvent): State {
+            if (event.kind != PetEvent.Kind.BOSS) return this
+            val won = copy(hats = hats + setOfNotNull(event.hat))
+            return if (event.id in claimed) won else won.copy(claimed = claimed + event.id, bonus = bonus + EVENT_POINTS)
+        }
 
         /** 上場的三隻：先照選過的，不夠就從 [first] 和其他夥伴補。 */
         fun teamOr(first: Mascot): List<Mascot> = (team + first + Mascot.entries).filter { it in pets }.distinct().take(Battle.TEAM_SIZE)

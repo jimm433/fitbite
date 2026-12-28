@@ -41,7 +41,7 @@ test('做滿小任務拿一顆蛋，結束以後還是可以領', () => {
 })
 
 const [boss, twice] = parseEvents({ events: [
-  { ...row, id: 'boss1', kind: 'BOSS', pet: 'BEAR', tasks: undefined },
+  { ...row, id: 'boss1', kind: 'BOSS', pet: 'BEAR', hat: 'HORNS', tasks: undefined },
   { ...row, id: 'twice1', kind: 'DOUBLE', pet: 'KAKA', days: 2, tasks: undefined },
   { ...row, id: 'new1', kind: 'LATER' },
 ] })
@@ -51,6 +51,11 @@ test('大魔王：點數只拿一次，打贏後不再提醒', () => {
   const won = beatEvent(s, boss)
   assert.equal(pointsOf(won), EVENT_POINTS)
   assert.equal(beatEvent(won, boss), won)
+  // 只有大魔王的帽子能當獎品；沒帽子時打贏過的，之後補得到，點數不會多給。
+  assert.deepEqual(won.hats, ['HORNS'])
+  assert.equal(parseEvents({ events: [{ ...row, kind: 'BOSS', hat: 'STRAW' }] })[0].hat, null)
+  const later = beatEvent(beatEvent(s, { ...boss, hat: null }), boss)
+  assert.deepEqual([later.hats, pointsOf(later)], [['HORNS'], EVENT_POINTS])
   assert.ok(!isFresh(boss, won, day) && isShown(boss, won, day + 40))
   assert.equal(beatEvent(s, event), s)
 })

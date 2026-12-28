@@ -9,6 +9,7 @@ import app.fitbite.core.model.Coat
 import app.fitbite.core.model.DayClock
 import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.MealType
+import app.fitbite.core.model.Outfit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -97,6 +98,7 @@ class RewardStore private constructor(private val context: Context) {
             .put("eggs", JSONArray(s.eggs.map { it.name }))
             .put("hatched", JSONArray(s.hatched.map { it.name }))
             .put("coats", JSONArray(s.coats.map { it.name }))
+            .put("hats", JSONArray(s.hats.map { it.name }))
             .put("fighter", s.fighter?.name.orEmpty())
             .put("ults", JSONObject().apply { s.ults.forEach { (pet, ult) -> put(pet.name, ult.name) } })
             .put("team", JSONArray(s.team.map { it.name }))
@@ -130,6 +132,7 @@ class RewardStore private constructor(private val context: Context) {
                 eggs = petsOf(o.optJSONArray("eggs")).toSet() + if (born) emptySet() else first,
                 hatched = petsOf(o.optJSONArray("hatched")).toSet() + if (born) first else emptySet(),
                 coats = coatsOf(o.optJSONArray("coats")),
+                hats = o.optJSONArray("hats")?.let { list -> (0 until list.length()).mapNotNull { i -> Outfit.Hat.entries.firstOrNull { it.name == list.getString(i) } }.toSet() }.orEmpty(),
                 fighter = Mascot.entries.firstOrNull { it.name == o.optString("fighter") },
                 ults = o.optJSONObject("ults")?.let { picks ->
                     Mascot.entries.mapNotNull { pet -> Battle.Ult.entries.firstOrNull { it.name == picks.optString(pet.name) }?.let { pet to it } }.toMap()

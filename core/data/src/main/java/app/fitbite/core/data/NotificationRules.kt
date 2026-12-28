@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.time.LocalDate
 import java.time.LocalTime
 
-/** 所有通知共用的規則：安靜時段、每天最多幾則、體重提醒。 */
+/** 所有通知共用的規則：安靜時段、每天最多幾則、體重提醒、活動通知。 */
 class NotificationRules private constructor(context: Context) {
     private val prefs = context.getSharedPreferences("notification_rules", Context.MODE_PRIVATE)
 
@@ -20,6 +20,8 @@ class NotificationRules private constructor(context: Context) {
         /** 每天最多幾則提醒，null 是不限。 */
         val dailyCap: Int? = 4,
         val weight: WeightReminder = WeightReminder.OFF,
+        /** 官方活動開始時通知一次。 */
+        val events: Boolean = true,
     )
 
     private val _state = MutableStateFlow(read())
@@ -33,6 +35,7 @@ class NotificationRules private constructor(context: Context) {
             quietEnd = prefs.getInt("quiet_end", d.quietEnd),
             dailyCap = prefs.getInt("daily_cap", d.dailyCap ?: 0).takeIf { it > 0 },
             weight = WeightReminder.entries.firstOrNull { it.name == prefs.getString("weight", null) } ?: d.weight,
+            events = prefs.getBoolean("events", d.events),
         )
     }
 
@@ -44,6 +47,7 @@ class NotificationRules private constructor(context: Context) {
             .putInt("quiet_end", s.quietEnd)
             .putInt("daily_cap", s.dailyCap ?: 0)
             .putString("weight", s.weight.name)
+            .putBoolean("events", s.events)
             .apply()
         _state.value = s
     }

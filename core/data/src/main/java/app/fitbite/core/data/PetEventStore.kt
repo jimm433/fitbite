@@ -4,6 +4,7 @@ import android.content.Context
 import app.fitbite.core.domain.PetEvent
 import app.fitbite.core.domain.Rewards
 import app.fitbite.core.model.Mascot
+import app.fitbite.core.model.Outfit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,6 +23,13 @@ class PetEventStore private constructor(context: Context) {
     private val prefs = context.getSharedPreferences("pet_events", Context.MODE_PRIVATE)
     private val _events = MutableStateFlow(parse(prefs.getString(KEY, null).orEmpty()).orEmpty())
     val events: StateFlow<List<PetEvent>> = _events.asStateFlow()
+
+    /** 這個活動跳過手機通知了沒；一檔最多一次。 */
+    fun told(event: PetEvent): Boolean = event.id in prefs.getStringSet(TOLD, null).orEmpty()
+
+    fun markTold(event: PetEvent) {
+        prefs.edit().putStringSet(TOLD, prefs.getStringSet(TOLD, null).orEmpty() + event.id).apply()
+    }
 
     /** 太久沒看才去問有沒有新活動。 */
     suspend fun refresh(now: Long = System.currentTimeMillis()) {
@@ -52,6 +60,7 @@ class PetEventStore private constructor(context: Context) {
     companion object {
         private const val ADDRESS = "https://jimm433.github.io/fitbite/events.json"
         private const val KEY = "events"
+        private const val TOLD = "told"
         private const val CHECKED = "checked"
         private const val EVERY_MS = 6 * 60 * 60 * 1000L
 
@@ -75,9 +84,10 @@ class PetEventStore private constructor(context: Context) {
             val pet = Mascot.entries.firstOrNull { it.name == o.getString("pet") }
             val days = o.getInt("days")
             val tasks = o.optInt("tasks")
+            val hat = Outfit.Hat.entries.firstOrNull { it.prize && it.name == o.optString("hat") }
             val egg = kind == PetEvent.Kind.EGG
             if (kind == null || pet == null || days < 1 || (egg && (tasks < 1 || pet !in Rewards.FROM_EGG))) null
-            else PetEvent(o.getString("id"), pet, o.getString("title"), o.getString("text"), start, start + days - 1, tasks, kind)
+            else PetEvent(o.getString("id"), pet, o.getString("title"), o.getString("text"), start, start + days - 1, tasks, kind, hat)
         } catch (_: JSONException) {
             null
         } catch (_: DateTimeException) {

@@ -392,7 +392,9 @@ export const lookName = (look) => COATS[look]?.name ?? MASCOTS[look]
 /** 換成 [look]：一隻一次只有一種樣子。 */
 export const changeLook = (coats = [], mascot, look) => [...coats.filter((c) => COATS[c]?.pet !== mascot), ...(look === mascot ? [] : [look])]
 /** 裝扮：[名稱, 解鎖等級]。等級只看有記錄的天數。和 Android 版的 Outfit.kt 一致。 */
-export const HATS = { NONE: ['不戴', 1], FLOWER: ['小花', 1], STRAW: ['草帽', 2], BEANIE: ['毛帽', 3], CHEF: ['廚師帽', 4], PARTY: ['派對帽', 5], BERET: ['貝雷帽', 6], GRADUATION: ['學士帽', 7], HALO: ['光環', 8] }
+export const HATS = { NONE: ['不戴', 1], FLOWER: ['小花', 1], STRAW: ['草帽', 2], BEANIE: ['毛帽', 3], CHEF: ['廚師帽', 4], PARTY: ['派對帽', 5], BERET: ['貝雷帽', 6], GRADUATION: ['學士帽', 7], HALO: ['光環', 8], HORNS: ['魔王角', 1] }
+/** 打贏活動的大魔王才有的帽子，拿到以前衣櫃裡看不到。 */
+export const PRIZE_HATS = ['HORNS']
 /** 領巾多了 [色相, 飽和度, 和原本綠領巾相比的明暗]。 */
 export const SCARVES = { GREEN: ['原本的綠', 1, 72, 0.28, 1], CORAL: ['珊瑚紅', 1, 8, 0.56, 1.3], BLUE: ['天空藍', 2, 210, 0.46, 1.22], YELLOW: ['檸檬黃', 3, 43, 0.62, 1.55], PURPLE: ['葡萄紫', 4, 268, 0.36, 1.18], PINK: ['櫻花粉', 5, 345, 0.34, 1.5] }
 export const PROPS = { NONE: ['不放', 1], BALL: ['海灘球', 2], PLANT: ['小盆栽', 3], BALLOON: ['氣球', 4], BASKET: ['野餐籃', 6] }

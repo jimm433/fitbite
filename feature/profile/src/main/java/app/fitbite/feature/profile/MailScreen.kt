@@ -33,6 +33,7 @@ import app.fitbite.core.domain.PetEvent
 import app.fitbite.core.domain.Rewards
 import app.fitbite.core.mascot.EggIdle
 import app.fitbite.core.mascot.mascotPortrait
+import app.fitbite.core.mascot.outfitThumbnail
 import app.fitbite.core.model.DayClock
 import app.fitbite.core.model.Mascot
 import java.time.LocalDate
@@ -81,10 +82,11 @@ fun MailScreen(
                     val until = "到 ${end.monthValue} 月 ${end.dayOfMonth} 日。"
                     when {
                         event.kind == PetEvent.Kind.DOUBLE -> Hint("${until}每件小任務 ${Rewards.PER_QUEST * 2} 點。")
-                        event.kind == PetEvent.Kind.BOSS && event.id in state.claimed -> Hint("打贏了，拿到 ${Rewards.EVENT_POINTS} 點")
+                        event.kind == PetEvent.Kind.BOSS && event.id in state.claimed -> Hint("打贏了，拿到 ${event.prizeZh}" + if (event.hat != null) "。帽子在衣櫃裡。" else "")
                         event.kind == PetEvent.Kind.BOSS -> {
+                            event.hat?.let(::outfitThumbnail)?.let { Image(painterResource(it), contentDescription = event.hat?.labelZh, modifier = Modifier.size(72.dp)) }
                             PrimaryButton("去挑戰", { onFight(event) })
-                            Hint("${until}打贏拿 ${Rewards.EVENT_POINTS} 點，輸了可以一直重來。")
+                            Hint("${until}打贏拿 ${event.prizeZh}，輸了可以重來。")
                         }
                         pet in state.hatched -> Hint("已經孵出${pet.nameZh}了")
                         pet in state.eggs -> Hatch { onHatch(pet) }

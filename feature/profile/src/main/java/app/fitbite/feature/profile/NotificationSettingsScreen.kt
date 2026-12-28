@@ -1,5 +1,7 @@
 package app.fitbite.feature.profile
 
+import app.fitbite.core.data.MascotRepository
+import app.fitbite.core.data.MascotPreference
 import app.fitbite.core.designsystem.component.BackHeader
 import android.Manifest
 import android.content.pm.PackageManager
@@ -35,12 +37,13 @@ import app.fitbite.core.designsystem.component.SegmentedSelector
 import app.fitbite.core.designsystem.component.ToggleRow
 import app.fitbite.core.domain.NotificationPolicy.WeightReminder
 
-/** 「我的 → 通知規則」：安靜時段、每天最多幾則、量體重提醒。 */
+/** 「我的 → 通知規則」：安靜時段、每天最多幾則、量體重提醒、活動通知。 */
 @Composable
 fun NotificationSettingsRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val rules = remember { NotificationRules.getInstance(context) }
     val state by rules.state.collectAsStateWithLifecycle()
+    val pet by remember { MascotRepository.getInstance(context).preference }.collectAsStateWithLifecycle<MascotPreference?>(initialValue = null)
     var editingStart by remember { mutableStateOf<Boolean?>(null) }
     var pendingWeight by remember { mutableStateOf(WeightReminder.OFF) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -113,6 +116,16 @@ fun NotificationSettingsRoute(onBack: () -> Unit, modifier: Modifier = Modifier)
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+            // 藏起夥伴的人看不到活動，也不會收到通知。
+            if (pet?.visible == true) Panel {
+                ToggleRow(
+                    title = "官方活動開始",
+                    description = "一檔活動最多通知一次",
+                    checked = state.events,
+                    onCheckedChange = { on -> rules.update { it.copy(events = on) } },
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                )
             }
             Text(
                 "用餐提醒是你自己選的時間，所以不受安靜時段影響。",

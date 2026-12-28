@@ -156,7 +156,7 @@ fun BattleScreen(
             Versus(me, stage, onFight, onOpenMap)
             raids.forEach { raid ->
                 val won = raid.id in state.claimed
-                Banner("限時大魔王", if (won) "打贏過了，活動期間還可以再打" else "打贏${raid.pet.nameZh}拿 ${Rewards.EVENT_POINTS} 點", { onRaid(raid) }) {
+                Banner("限時大魔王", if (won) "打贏過了，活動期間還可以再打" else "打贏${raid.pet.nameZh}拿 ${raid.prizeZh}", { onRaid(raid) }) {
                     PixelPet(raid.pet, mine = false, Modifier.size(64.dp))
                 }
             }

@@ -1,6 +1,6 @@
 // 小任務點數與對戰進度。規則和 Android 版的 Rewards.kt 一致，兩邊要一起改。
 // 只看小任務有沒有做到，不看吃多少、也不看體重。拿到的點數不會收回，只用來換遊戲裡的東西。
-import { COATS } from './domain.js'
+import { COATS, PRIZE_HATS } from './domain.js'
 import { BOSS_POINTS, FIGHTERS, GEAR, isBoss, ITEMS, myStats, TEAM_POINTS, TEAM_SIZE, ULTS, WIN_POINTS } from './battle.js'
 
 export const PER_QUEST = 10
@@ -17,7 +17,7 @@ export const ALL = 'all'
 export const FROM_EGG = ['MOCHI']
 
 /** doubled 是點數加倍的日子；記下來就一直算兩倍，活動結束也不收回。 */
-const GAME = { doubled: [], bonus: 0, spent: 0, items: {}, gear: [], worn: null, stage: 0, stars: {}, claimed: [], coats: [], eggs: [], hatched: [], ults: {}, team: [], teams: 0 }
+const GAME = { doubled: [], bonus: 0, spent: 0, items: {}, gear: [], worn: null, stage: 0, stars: {}, claimed: [], coats: [], hats: [], eggs: [], hatched: [], ults: {}, team: [], teams: 0 }
 /** 第一次用：以前全部完成的日子補點數。 */
 export const startRewards = (today, questDays) => ({ start: today, past: questDays.filter((d) => d < today).length, earned: {}, ...GAME })
 /** 舊版是換自己訂的獎勵；現在改成遊戲道具，換掉的點數都還回來。更早只有第一顆蛋，[born] 是那顆孵了沒。 */
@@ -112,6 +112,7 @@ export function validRewards(s) {
     && optional(s.items, (o) => !!o && typeof o === 'object' && Object.entries(o).every(([k, n]) => Object.hasOwn(ITEMS, k) && whole(n)))
     && optional(s.gear, (l) => Array.isArray(l) && l.every((g) => Object.hasOwn(GEAR, g)))
     && optional(s.coats, (l) => Array.isArray(l) && l.every((c) => Object.hasOwn(COATS, c)))
+    && optional(s.hats, (l) => Array.isArray(l) && l.every((h) => PRIZE_HATS.includes(h)))
     && ['eggs', 'hatched'].every((k) => optional(s[k], (l) => Array.isArray(l) && l.every((p) => FROM_EGG.includes(p))))
     && optional(s.claimed, (l) => Array.isArray(l) && l.every((i) => typeof i === 'string'))
     && optional(s.team, (l) => Array.isArray(l) && l.every((p) => Object.hasOwn(FIGHTERS, p)))
