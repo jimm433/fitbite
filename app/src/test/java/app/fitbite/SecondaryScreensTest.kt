@@ -142,7 +142,7 @@ class SecondaryScreensTest {
                 shoot("weight-$suffix", waitFor = "體重歷史") { WeightRoute(onBack = {}) }
                 shoot("badges-$suffix", waitFor = "第一口") { BadgesRoute(onBack = {}) }
                 shoot("battle-$suffix", waitFor = "開始對戰") {
-                    BattleRoute(listOf(Battle.Rival("小安", Mascot.PANDA, 4)), onBack = {}, onFight = {}, onOpenMap = {}, onPractice = {}, onOpenShop = {}, onOpenEgg = {})
+                    BattleRoute(listOf(Battle.Rival("小安", Mascot.PANDA, 4)), onBack = {}, onFight = {}, onOpenMap = {}, onOpenTeam = {}, onPractice = {}, onOpenShop = {}, onOpenEgg = {})
                 }
                 shoot("shop-$suffix", waitFor = "辣椒醬") { ShopRoute(onBack = {}) }
                 shoot("mail-$suffix", waitFor = "現在孵化") { MailRoute(onBack = {}, onHatch = {}) }

@@ -51,6 +51,9 @@ object Rewards {
         val fighter: Mascot? = null,
         /** 每隻夥伴帶哪個絕招；沒選過就是第一個。 */
         val ults: Map<Mascot, Battle.Ult> = emptyMap(),
+        /** 三對三派哪三隻、已經打贏幾支隊伍。 */
+        val team: List<Mascot> = emptyList(),
+        val teams: Int = 0,
     ) {
         val points: Int
             get() = pastDays * FULL_DAY + earned.values.sumOf { it.size } * PER_QUEST + bonus - spent
@@ -79,6 +82,18 @@ object Rewards {
             if (at > stage + 1 || !got[0]) return this
             val mask = got.foldIndexed(stars[at] ?: 0) { i, m, on -> if (on) m or (1 shl i) else m }
             return copy(stage = maxOf(stage, at), bonus = bonus + if (at == stage + 1) Battle.winPoints(at) else 0, stars = stars + (at to mask))
+        }
+
+        /** 三對三：打贏第 [n] 支隊伍，點數只有第一次才有。 */
+        fun clearTeam(n: Int): State = if (n == teams + 1) copy(teams = n, bonus = bonus + Battle.TEAM_POINTS) else this
+
+        /** 上場的三隻：先照選過的，不夠就從 [first] 和其他夥伴補。 */
+        fun teamOr(first: Mascot): List<Mascot> = (team + first + Mascot.entries).filter { it in pets }.distinct().take(Battle.TEAM_SIZE)
+
+        /** 第 [at] 個位置換成 [pet]；已經在隊裡就兩隻對調。 */
+        fun putInTeam(first: Mascot, at: Int, pet: Mascot): State {
+            val now = teamOr(first)
+            return copy(team = now.mapIndexed { i, p -> if (i == at) pet else if (p == pet) now[at] else p })
         }
 
         /** 第 [at] 關的三顆星拿到了沒。 */

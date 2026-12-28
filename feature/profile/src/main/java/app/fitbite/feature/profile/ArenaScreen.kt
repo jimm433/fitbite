@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -198,21 +199,23 @@ internal fun Lined(text: String, modifier: Modifier = Modifier, style: TextStyle
     Text(text, Modifier.then(if (align == null) Modifier else Modifier.fillMaxWidth()), color, textAlign = align, maxLines = 1, overflow = TextOverflow.Ellipsis, style = style)
 }
 
-/** 對戰。[rival] 是朋友的夥伴時是練習賽，不算關卡。 */
+/** 對戰。[rival] 是朋友的夥伴時是練習賽，不算關卡；[team] 大於 0 是三對三的第幾隊。 */
 @Composable
-fun ArenaRoute(stage: Int, rival: Battle.Rival?, onLeave: () -> Unit, onNext: () -> Unit) {
+fun ArenaRoute(stage: Int, team: Int, rival: Battle.Rival?, onLeave: () -> Unit, onNext: () -> Unit) {
     val context = LocalContext.current
     val store = remember { RewardStore.getInstance(context) }
     val state by store.state.collectAsStateWithLifecycle()
     val preference by remember { MascotRepository.getInstance(context).preference }
         .collectAsStateWithLifecycle<MascotPreference?>(initialValue = null)
-    val pet = state.fighterOr((preference ?: return).mascot)
+    val single = state.fighterOr((preference ?: return).mascot)
+    val mine = if (team > 0) state.teamOr(single) else listOf(single)
     DarkBars()
     val level = rememberPetLevel() ?: return
     ArenaScreen(
-        pet = pet,
-        ult = state.ultOf(pet, level),
-        foe = rival?.entrant ?: Battle.stageFoe(stage),
+        pets = mine,
+        ults = mine.map { state.ultOf(it, level) },
+        foes = if (team > 0) Battle.teamFoes(team) else listOf(rival?.entrant ?: Battle.stageFoe(stage)),
+        team = team,
         foeName = rival?.let { "${it.name}的${it.pet.nameZh}" },
         stage = stage,
         practice = rival != null,
@@ -220,7 +223,7 @@ fun ArenaRoute(stage: Int, rival: Battle.Rival?, onLeave: () -> Unit, onNext: ()
         onSpend = { item -> store.update { it.spend(item) } },
         onWin = { stars ->
             val before = store.state.value.bonus
-            if (rival == null) store.update { it.clearStage(stage, stars) }
+            if (rival == null) store.update { if (team > 0) it.clearTeam(team) else it.clearStage(stage, stars) }
             store.state.value.bonus - before
         },
         onBack = onLeave,
@@ -250,9 +253,14 @@ private class Result(val win: Boolean, val points: Int, val stars: List<Boolean>
 
 /** 一場對戰演到哪裡：[battle] 是真正的狀態，[shown] 是畫面上已經演到的狀態。 */
 @Stable
-private class Stage(private val pet: Mascot, private val ult: Battle.Ult, private val foe: Battle.Entrant, private val foeName: String, private val rule: Battle.Rule?) {
-    private fun begin(rewards: Rewards.State) =
-        Battle.start(Battle.Entrant(pet, rewards.stats.hp, rewards.stats.atk, ult = ult), foe, Random.nextInt(), rewards.worn, rule)
+private class Stage(
+    private val pets: List<Mascot>, private val ults: List<Battle.Ult>, private val foes: List<Battle.Entrant>, private val rule: Battle.Rule?, private val foeName: (Mascot) -> String,
+) {
+    private fun begin(rewards: Rewards.State): Battle.State {
+        val mine = pets.mapIndexed { i, pet -> Battle.Entrant(pet, rewards.stats.hp, rewards.stats.atk, ult = ults[i]) }
+        val seed = Random.nextInt()
+        return if (mine.size > 1) Battle.startTeams(mine, foes, seed, rewards.worn) else Battle.start(mine[0], foes[0], seed, rewards.worn, rule)
+    }
 
     var battle by mutableStateOf<Battle.State?>(null)
     var shown by mutableStateOf<Battle.State?>(null)
@@ -290,6 +298,7 @@ private class Stage(private val pet: Mascot, private val ult: Battle.Ult, privat
                 }
                 is Battle.Move -> Act.Hit(event)
                 is Battle.Used -> Act.Use(event)
+                is Battle.Swap -> Act.Change(event.byMe)
             }
             line = say(event)
             at = 0f
@@ -299,6 +308,13 @@ private class Stage(private val pet: Mascot, private val ult: Battle.Ult, privat
             if (event is Battle.Move && event.damage > 0) onHit(event)
             run(now.hit.toFloat(), now.end)
             act = null
+            // 三對三有人倒下，但還沒打完：先演倒下。
+            if (event is Battle.Move && turn.first.won == null && (event.after.me.hp <= 0 || event.after.foe.hp <= 0)) {
+                at = 0f
+                act = Act.Finish
+                run(0f, 700)
+                act = null
+            }
         }
         battle = turn.first
         val won = turn.first.won
@@ -309,25 +325,34 @@ private class Stage(private val pet: Mascot, private val ult: Battle.Ult, privat
             act = null
             result = onOver(turn.first)
         } else {
-            line = if (turn.first.itemThisTurn) "還可以出招" else "換你出招"
+            line = when {
+                turn.first.me.hp <= 0 -> "換誰上場？"
+                turn.first.itemThisTurn || turn.first.swapped -> "還可以出招"
+                else -> "換你出招"
+            }
         }
         busy = false
     }
 
     private fun say(event: Battle.Event): String = when (event) {
         is Battle.Used -> "使用${event.item.nameZh}"
-        is Battle.Move -> (if (event.byMe) pet.nameZh else foeName) + "使出" + event.name
+        is Battle.Move -> who(event.byMe, event.after) + "使出" + event.name
+        is Battle.Swap -> who(event.byMe, event.after) + "上場"
         is Battle.NextTurn -> ""
     }
+
+    private fun who(byMe: Boolean, state: Battle.State) = if (byMe) state.me.pet.nameZh else foeName(state.foe.pet)
 }
 
+/** [pets] 一隻是一對一，三隻是三對三；[ults] 是牠們各自帶的絕招。 */
 @Composable
 fun ArenaScreen(
-    pet: Mascot,
-    foe: Battle.Entrant,
+    pets: List<Mascot>,
+    foes: List<Battle.Entrant>,
     stage: Int,
     rewards: Rewards.State,
-    ult: Battle.Ult = Battle.Ult.BLAST,
+    ults: List<Battle.Ult> = pets.map { Battle.Ult.BLAST },
+    team: Int = 0,
     foeName: String? = null,
     practice: Boolean = false,
     onSpend: (Battle.Item) -> Unit = {},
@@ -335,10 +360,13 @@ fun ArenaScreen(
     onBack: () -> Unit = {},
     onNext: () -> Unit = {},
 ) {
-    val name = foeName ?: foe.pet.nameZh
-    val rule = if (practice) null else Battle.stageRule(stage)
-    val field = if (practice) Battle.fighter(foe.pet).element else Battle.stageField(stage)
-    val fight = remember { Stage(pet, ult, foe, name, rule).also { it.reset(rewards, rule?.text ?: "${name}出現了") } }
+    fun nameOf(foe: Mascot) = foeName ?: foe.nameZh
+    val boss = foes[0].boss
+    val rule = if (practice || team > 0) null else Battle.stageRule(stage)
+    val field = if (team > 0) Battle.teamField(team) else if (practice) Battle.fighter(foes[0].pet).element else Battle.stageField(stage)
+    val fight = remember {
+        Stage(pets, ults, foes, rule, ::nameOf).also { it.reset(rewards, rule?.text ?: if (team > 0) "${Battle.teamAt(team).name}來了" else "${nameOf(foes[0].pet)}出現了") }
+    }
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     var bag by remember { mutableStateOf(false) }
@@ -364,16 +392,22 @@ fun ArenaScreen(
         }
     }
 
+    // 手牌跟著真正在場上的那隻。
+    val pet = battle.me.pet
+    val down = !fight.busy && battle.won == null && battle.me.hp <= 0
     val element = Battle.fighter(pet).element
-    val edge = Battle.matchup(element, Battle.fighter(foe.pet).element)
+    val edge = Battle.matchup(element, Battle.fighter(battle.foe.pet).element)
     val power = if (edge > 1) "剋對手" else if (edge < 1) "效果較差" else "${element.nameZh}屬性"
     fun attack(move: Int) {
         if (fight.busy) return
         played = move
         play(Battle.takeTurn(battle, move))
     }
+    fun swap(i: Int) {
+        if (!fight.busy && battle.canSwap(i)) play(Battle.swapIn(battle, i))
+    }
     val lands = remember { Element.entries.associateWith { fieldImages(it).first() } }
-    val images = rememberCardArt(pet)
+    val images = rememberCardArt(pets)
     val hideLife by remember { derivedStateOf { cuttingIn(fight.act, fight.at) } }
     CompositionLocalProvider(LocalContentColor provides Color.White, LocalTextStyle provides Normal, LocalPixels provides images) {
         BoxWithConstraints(Modifier.fillMaxSize().background(ArenaBackground)) {
@@ -382,15 +416,15 @@ fun ArenaScreen(
             val short = maxHeight < 640.dp
             Column {
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                    val spot = arenaSpots(maxWidth.value, maxHeight.value, foe.boss, LocalDensity.current.density).foe
+                    val spot = arenaSpots(maxWidth.value, maxHeight.value, boss, LocalDensity.current.density).foe
                     val wide = (maxWidth * 0.36f).coerceIn(120.dp, 190.dp)
-                    ArenaCanvas({ ArenaScene(fight.shown ?: shown, foe.boss, fight.act, fight.at, field) }, pet, foe.pet, field, Modifier.fillMaxSize())
+                    ArenaCanvas({ ArenaScene(fight.shown ?: shown, boss, fight.act, fight.at, field) }, pets + foes.map { it.pet }, field, Modifier.fillMaxSize())
                     // 上下都融進深色，字才看得清楚。
                     Canvas(Modifier.fillMaxSize()) {
                         drawRect(Brush.verticalGradient(listOf(ArenaBackground.copy(alpha = 0.8f), Color.Transparent), endY = 110.dp.toPx()))
                         drawRect(Brush.verticalGradient(listOf(Color.Transparent, ArenaBackground), startY = size.height - 96.dp.toPx()))
                     }
-                    Header(if (practice) "練習賽" else stageName(stage), foe.boss, "第 ${shown.turn}${if (rule == Battle.Rule.LIMIT) " / 10" else ""} 回合", short, onBack) {
+                    Header(if (practice) "練習賽" else if (team > 0) Battle.teamAt(team).name else stageName(stage), boss, "第 ${shown.turn}${if (rule == Battle.Rule.LIMIT) " / 10" else ""} 回合", short, onBack) {
                         if (practice) return@Header
                         val ready = !fight.busy && battle.canItem && mine.isNotEmpty()
                         Box(
@@ -401,6 +435,11 @@ fun ArenaScreen(
                         ) { Pixel(PixelIcon.BAG, size = 36.dp) }
                     }
                     if (!hideLife) {
+                        if (team > 0) {
+                            Row(Modifier.padding(start = 16.dp, top = 66.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                shown.bench.forEachIndexed { i, side -> Mate(side, enabled = !fight.busy && fight.result == null && battle.canSwap(i)) { swap(i) } }
+                            }
+                        }
                         val top = if (maxWidth >= 600.dp) 96.dp else if (short) 128.dp else 152.dp
                         Column(
                             Modifier.align(Alignment.BottomEnd)
@@ -410,10 +449,11 @@ fun ArenaScreen(
                                 ).width(wide),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Life(shown.foe, name)
-                            Plan(battle.foe, battle.next, visible = fight.result == null && !fight.busy)
+                            if (team > 0) Pips((shown.foes + shown.foe).count { it.hp > 0 })
+                            Life(shown.foe, nameOf(shown.foe.pet))
+                            Plan(battle.foe, battle.next, visible = fight.result == null && !fight.busy && !down)
                         }
-                        Box(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 12.dp).width(wide)) { Life(shown.me, pet.nameZh) }
+                        Box(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 12.dp).width(wide)) { Life(shown.me, shown.me.pet.nameZh) }
                         Row(
                             Modifier.align(Alignment.BottomEnd).padding(end = 11.dp, bottom = 6.dp)
                                 .semantics { contentDescription = "能量 ${shown.me.energy}，最多 ${Battle.MAX_ENERGY}" },
@@ -426,7 +466,7 @@ fun ArenaScreen(
                     val result = fight.result
                     if (result != null) {
                         ResultPanel(
-                            result, practice, more = stage < Battle.LAST_STAGE, onBack = onBack, onNext = onNext,
+                            result, practice, team > 0, more = if (team > 0) team < Battle.LAST_TEAM else stage < Battle.LAST_STAGE, onBack = onBack, onNext = onNext,
                             onAgain = { fight.reset(rewards, "再來一次") },
                         )
                     } else {
@@ -434,9 +474,14 @@ fun ArenaScreen(
                             fight.line, color = Butter, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.fillMaxWidth().padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
                         )
-                        key(bag) {
+                        key(bag, down, pet) {
                             Hand(fight.busy, Modifier.align(Alignment.BottomCenter).padding(bottom = 30.dp), unit) {
-                                if (bag) {
+                                if (down) {
+                                    battle.bench.forEachIndexed { i, side ->
+                                        val own = Battle.fighter(side.pet).element
+                                        if (side.hp > 0) BattleCard(unit, i - 0.5f, lands.getValue(own), PixelIcon.valueOf(own.name), side.pet.nameZh, "體力 ${side.hp}", cost = null, pet = side.pet) { swap(i) }
+                                    }
+                                } else if (bag) {
                                     mine.forEachIndexed { i, item ->
                                         BattleCard(unit, i - (mine.size - 1) / 2f, lands.getValue(Element.GRASS), PixelIcon.valueOf(item.name), item.nameZh, item.short, count = rewards.items[item]) {
                                             if (!fight.busy) {
@@ -497,16 +542,16 @@ internal fun rememberPetLevel(): Int? {
     return days?.let { PetGrowth.of(it.size).level }
 }
 
-/** 卡片要用的圖：五個場地、圖示和 [pet]。 */
+/** 卡片要用的圖：五個場地、圖示和 [pets]。 */
 @Composable
-private fun rememberCardArt(pet: Mascot): Map<Int, ImageBitmap> =
-    rememberPixels(remember(pet) { Element.entries.map { fieldImages(it).first() }.toSet() + R.drawable.battle_icons + pixelSheet(pet) })
+private fun rememberCardArt(pets: List<Mascot>): Map<Int, ImageBitmap> =
+    rememberPixels(remember(pets) { Element.entries.map { fieldImages(it).first() }.toSet() + R.drawable.battle_icons + pets.map { pixelSheet(it) } })
 
 /** 一張手牌：場地當底圖，中間是圖示，絕招是 [pet] 的特寫。左上角的水晶是要花的能量，道具是剩幾個。[mid] 是離正中間幾張。 */
 @Composable
 private fun BattleCard(
     unit: Dp, mid: Float, land: Int, icon: PixelIcon, name: String, text: String,
-    cost: Int = 0, count: Int? = null, pet: Mascot? = null, ult: Battle.Ult = Battle.Ult.BLAST, enabled: Boolean = true, away: Boolean = false, played: Boolean = false,
+    cost: Int? = 0, count: Int? = null, pet: Mascot? = null, ult: Battle.Ult = Battle.Ult.BLAST, enabled: Boolean = true, away: Boolean = false, played: Boolean = false,
     chosen: Boolean? = null, locked: Boolean = false, onClick: () -> Unit,
 ) {
     val images = LocalPixels.current
@@ -588,7 +633,7 @@ private fun BattleCard(
                 drawRect(ArenaBackground, Offset(-p, -p), Size(size.width + p * 2, size.height + p * 2))
                 drawRect(Gold)
             }.padding(horizontal = 8.dp, vertical = 2.dp)) { Text("$count", color = Cocoa, style = number, modifier = Modifier.semantics { contentDescription = "有 $count 個" }) }
-        } else {
+        } else if (cost != null) {
             Box(corner.size(36.dp).semantics { contentDescription = "能量 $cost" }, contentAlignment = Alignment.Center) {
                 Pixel(PixelIcon.GEM, size = 36.dp)
                 Box(Modifier.clearAndSetSemantics {}) { Lined("$cost", style = number) }
@@ -599,10 +644,10 @@ private fun BattleCard(
 
 /** 場地。[scene] 在畫的時候才讀，換格不會重新排版。 */
 @Composable
-internal fun ArenaCanvas(scene: () -> ArenaScene, me: Mascot, foe: Mascot, field: Element, modifier: Modifier = Modifier) {
+internal fun ArenaCanvas(scene: () -> ArenaScene, pets: List<Mascot>, field: Element, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val calm = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
-    val images = rememberPixels(remember(me, foe, field) { setOf(pixelSheet(me), pixelSheet(foe)) + fieldImages(field) })
+    val images = rememberPixels(remember(pets, field) { pets.map { pixelSheet(it) }.toSet() + fieldImages(field) })
     var ms by remember { mutableFloatStateOf(0f) }
     val measurer = rememberTextMeasurer(cacheSize = 16)
     val painter = remember(images) { ArenaPainter(images, measurer, Large) }
@@ -615,6 +660,43 @@ internal fun ArenaCanvas(scene: () -> ArenaScene, me: Mascot, foe: Mascot, field
 
 private fun decode(context: Context, res: Int): ImageBitmap =
     BitmapFactory.decodeResource(context.resources, res, BitmapFactory.Options().apply { inScaled = false }).asImageBitmap()
+
+/** 在旁邊等的夥伴，點了就換上場；下面一條是體力。 */
+@Composable
+private fun Mate(side: Battle.Side, enabled: Boolean, onClick: () -> Unit) {
+    val out = side.hp <= 0
+    Box(
+        Modifier.size(50.dp).framed(Violet, if (enabled) Frame else Far)
+            .drawWithContent {
+                drawContent()
+                if (!enabled) drawRect(ArenaBackground, alpha = if (out) 0.6f else 0.25f)
+            }
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = "換${side.pet.nameZh}上場，體力 ${side.hp}" },
+    ) {
+        Box(Modifier.size(50.dp, 43.dp).clipToBounds()) { Sprite(side.pet, Modifier.align(Alignment.TopCenter).requiredSize(64.dp).offset(y = 6.dp), mirror = true, dark = out) }
+        Pixel(PixelIcon.valueOf(Battle.fighter(side.pet).element.name), Modifier.offset((-5).dp, (-5).dp))
+        Canvas(Modifier.align(Alignment.BottomStart).size(50.dp, 8.dp)) {
+            val p = 2.dp.toPx()
+            drawRect(ArenaBackground)
+            drawRect(Color(0xFF5CD86A), Offset(0f, p), Size(size.width * side.hp / side.max, size.height - p))
+        }
+    }
+}
+
+/** 對手還剩幾隻。 */
+@Composable
+private fun Pips(left: Int) = Row(
+    Modifier.fillMaxWidth().padding(end = 9.dp, bottom = 3.dp).semantics { contentDescription = "對手還有 $left 隻" }, horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.End),
+) {
+    repeat(Battle.TEAM_SIZE) { i ->
+        Canvas(Modifier.size(12.dp)) {
+            val p = 2.dp.toPx()
+            drawRect(ArenaBackground)
+            drawRect(if (i < left) Gold else Color(0xFF4A3F6B), Offset(p, p), Size(size.width - p * 2, size.height - p * 2))
+        }
+    }
+}
 
 /** 名字、屬性和體力。 */
 @Composable
@@ -663,7 +745,7 @@ private fun RowScope.ResultKey(text: String, gold: Boolean, onClick: () -> Unit)
 ) { Text(text, color = if (gold) Cocoa else Color.White) }
 
 @Composable
-private fun BoxScope.ResultPanel(result: Result, practice: Boolean, more: Boolean, onBack: () -> Unit, onNext: () -> Unit, onAgain: () -> Unit) {
+private fun BoxScope.ResultPanel(result: Result, practice: Boolean, team: Boolean, more: Boolean, onBack: () -> Unit, onNext: () -> Unit, onAgain: () -> Unit) {
     val slam = remember { Animatable(2.4f) }
     LaunchedEffect(Unit) { slam.animateTo(1f, tween(350, easing = FastOutSlowInEasing)) }
     Column(
@@ -676,12 +758,13 @@ private fun BoxScope.ResultPanel(result: Result, practice: Boolean, more: Boolea
                 if (result.win) "勝利" else if (result.late) "時間到" else "再接再厲", style = pixelText(48, 54),
                 color = if (result.win) Gold else Color.White, modifier = Modifier.scale(slam.value).padding(end = 12.dp),
             )
-            if (result.win && !practice) StarRow(result.stars, 36.dp)
+            if (result.win && !practice && !team) StarRow(result.stars, 36.dp)
         }
         Text(
             when {
                 result.win && result.points > 0 -> "第一次過關，拿到 ${result.points} 點"
-                result.win -> if (practice) "贏了練習賽" else "這關過了"
+                result.win -> if (practice) "贏了練習賽" else if (team) "贏了這一隊" else "這關過了"
+                team -> "換個隊伍或順序，再來一次"
                 practice -> "換個屬性再試試看"
                 else -> "換個屬性或絕招，再來一次"
             },
@@ -693,7 +776,7 @@ private fun BoxScope.ResultPanel(result: Result, practice: Boolean, more: Boolea
                 !result.win || practice || !more -> ResultKey("再打一次", gold = true, onAgain)
                 else -> ResultKey("下一關", gold = true, onNext)
             }
-            ResultKey(if (practice) "回大廳" else "回地圖", gold = false, onBack)
+            ResultKey(if (practice) "回大廳" else if (team) "換隊伍" else "回地圖", gold = false, onBack)
         }
     }
 }
@@ -712,7 +795,7 @@ internal fun UltDeck(pet: Mascot, worn: Battle.Ult, known: List<Battle.Ult>, onE
     val now = look ?: worn
     val names = Battle.fighter(pet).ults
     val land = fieldImages(Battle.fighter(pet).element).first()
-    CompositionLocalProvider(LocalPixels provides rememberCardArt(pet), LocalContentColor provides Color.White, LocalTextStyle provides Normal) {
+    CompositionLocalProvider(LocalPixels provides rememberCardArt(remember(pet) { listOf(pet) }), LocalContentColor provides Color.White, LocalTextStyle provides Normal) {
         BoxWithConstraints(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(ArenaBackground)) {
             val unit = ((maxWidth - 44.dp) / 124).coerceIn(2.1.dp, 3.4.dp)
             Column(Modifier.fillMaxWidth().padding(top = 34.dp, bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(30.dp)) {

@@ -111,6 +111,7 @@ import app.fitbite.feature.profile.ProfileSection
 import app.fitbite.feature.profile.MailRoute
 import app.fitbite.feature.profile.ShopRoute
 import app.fitbite.feature.profile.StagesRoute
+import app.fitbite.feature.profile.TeamRoute
 import app.fitbite.feature.profile.EggRoute
 import app.fitbite.feature.profile.RoutineRoute
 import app.fitbite.feature.profile.WeightRoute
@@ -129,10 +130,12 @@ private const val SHOP_ROUTE = "battle/shop"
 private const val EGG_ROUTE = "battle/egg"
 private const val MAIL_ROUTE = "mail"
 
-/** 一場對戰：闖第幾關；有 name 時是和朋友的夥伴練習。 */
-private const val ARENA_ROUTE = "battle/arena?stage={stage}&name={name}&pet={pet}&level={level}"
+/** 一場對戰：闖第幾關；有 team 時是三對三的第幾隊，有 name 時是和朋友的夥伴練習。 */
+private const val ARENA_ROUTE = "battle/arena?stage={stage}&team={team}&name={name}&pet={pet}&level={level}"
 private const val STAGES_ROUTE = "battle/stages?at={at}"
+private const val TEAM_ROUTE = "battle/team?at={at}"
 private fun arenaRoute(stage: Int): String = "battle/arena?stage=$stage"
+private fun teamArenaRoute(team: Int): String = "battle/arena?team=$team"
 private fun arenaRoute(rival: Battle.Rival): String =
     "battle/arena?name=${Uri.encode(rival.name)}&pet=${rival.pet.name}&level=${rival.level}"
 private const val DIET_ROUTE = "me/diet"
@@ -194,7 +197,7 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
         val barBottom = maxOf(systemBottom, 4.dp) + 8.dp
         val back: () -> Unit = { navController.popBackStack() }
         // 對戰畫面是深色的，上下的系統列後面也要一起變深。
-        val behind = if (currentRoute == ARENA_ROUTE || currentRoute == STAGES_ROUTE) ArenaBackground else MaterialTheme.colorScheme.background
+        val behind = if (currentRoute == ARENA_ROUTE || currentRoute == STAGES_ROUTE || currentRoute == TEAM_ROUTE) ArenaBackground else MaterialTheme.colorScheme.background
         Box(modifier = Modifier.fillMaxSize().background(behind)) {
             CompositionLocalProvider(
                 LocalBarInset provides if (short) systemBottom else barBottom + barHeight,
@@ -302,6 +305,7 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                             onBack = back,
                             onFight = { navController.navigate(arenaRoute(it)) { launchSingleTop = true } },
                             onOpenMap = { navController.navigate("battle/stages") { launchSingleTop = true } },
+                            onOpenTeam = { navController.navigate("battle/team") { launchSingleTop = true } },
                             onPractice = { navController.navigate(arenaRoute(it)) { launchSingleTop = true } },
                             onOpenShop = { navController.navigate(SHOP_ROUTE) },
                             onOpenEgg = { navController.navigate(EGG_ROUTE) },
@@ -311,6 +315,10 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                         ARENA_ROUTE,
                         arguments = listOf(
                             navArgument("stage") {
+                                type = NavType.IntType
+                                defaultValue = 0
+                            },
+                            navArgument("team") {
                                 type = NavType.IntType
                                 defaultValue = 0
                             },
@@ -325,13 +333,17 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                     ) { entry ->
                         val args = entry.arguments
                         val stage = args?.getInt("stage") ?: 0
+                        val team = args?.getInt("team") ?: 0
                         val rival = Mascot.entries.firstOrNull { it.name == args?.getString("pet") }
                             ?.let { Battle.Rival(args?.getString("name").orEmpty(), it, args?.getInt("level") ?: 1) }
                         ArenaRoute(
                             stage = stage,
+                            team = team,
                             rival = rival,
-                            onLeave = { if (rival != null) back() else navController.navigate("battle/stages?at=$stage") { popUpTo(BATTLE_ROUTE) } },
-                            onNext = { navController.navigate(arenaRoute(stage + 1)) { popUpTo(ARENA_ROUTE) { inclusive = true } } },
+                            onLeave = {
+                                if (rival != null) back() else navController.navigate(if (team > 0) "battle/team?at=$team" else "battle/stages?at=$stage") { popUpTo(BATTLE_ROUTE) }
+                            },
+                            onNext = { navController.navigate(if (team > 0) teamArenaRoute(team + 1) else arenaRoute(stage + 1)) { popUpTo(ARENA_ROUTE) { inclusive = true } } },
                         )
                     }
                     subPage(
@@ -348,6 +360,22 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                             at = entry.arguments?.getInt("at") ?: 0,
                             onBack = back,
                             onFight = { navController.navigate(arenaRoute(it)) { launchSingleTop = true } },
+                        )
+                    }
+                    subPage(
+                        TEAM_ROUTE,
+                        arguments = listOf(
+                            navArgument("at") {
+                                type = NavType.IntType
+                                defaultValue = 0
+                            },
+                        ),
+                        maxWidth = Dp.Infinity,
+                    ) { entry ->
+                        TeamRoute(
+                            at = entry.arguments?.getInt("at") ?: 0,
+                            onBack = back,
+                            onFight = { navController.navigate(teamArenaRoute(it)) { launchSingleTop = true } },
                         )
                     }
                     subPage(SHOP_ROUTE) {

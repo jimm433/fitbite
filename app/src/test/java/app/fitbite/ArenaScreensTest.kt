@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -16,6 +17,7 @@ import app.fitbite.core.model.Mascot
 import app.fitbite.feature.profile.ArenaScreen
 import app.fitbite.feature.profile.BattleScreen
 import app.fitbite.feature.profile.StagesScreen
+import app.fitbite.feature.profile.TeamScreen
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -53,7 +55,7 @@ class ArenaScreensTest {
 
     private fun open(foe: Battle.Entrant, stage: Int = 1, onWin: () -> Int = { 0 }) {
         rule.setContent {
-            FitBiteTheme(darkTheme = false) { ArenaScreen(Mascot.SHIBA, foe, stage = stage, rewards = rewards, ult = Battle.Ult.FINAL, onWin = { onWin() }) }
+            FitBiteTheme(darkTheme = false) { ArenaScreen(listOf(Mascot.SHIBA), listOf(foe), stage = stage, rewards = rewards, ults = listOf(Battle.Ult.FINAL), onWin = { onWin() }) }
         }
         rule.mainClock.autoAdvance = false
         // 圖在背景讀，等它畫上去。
@@ -173,5 +175,66 @@ class ArenaScreensTest {
         Thread.sleep(1_500)
         forward(100)
         snap("map-small")
+    }
+
+    private fun openTeam(at: Int, state: Rewards.State, onChoose: (Int, Mascot) -> Unit = { _, _ -> }, onFight: (Int) -> Unit = {}) {
+        rule.setContent { FitBiteTheme(darkTheme = false) { TeamScreen(state, Mascot.SHIBA, at, onChoose = onChoose, onFight = onFight) } }
+        rule.mainClock.autoAdvance = false
+        Thread.sleep(1_500)
+        forward(100)
+    }
+
+    /** 三對三選隊伍：先點位置，再點要換誰。 */
+    @Test
+    fun teamPick() {
+        var chosen: Pair<Int, Mascot>? = null
+        var fought = 0
+        openTeam(0, rewards.copy(hatched = true), onChoose = { slot, pet -> chosen = slot to pet }) { fought = it }
+        rule.onNodeWithContentDescription("第 2 個上場：卡卡").performClick()
+        playUntil("第 2 個上場，換成誰？")
+        rule.onNodeWithContentDescription("糯糯，雷屬性，有利").performClick()
+        assertEquals(1 to Mascot.MOCHI, chosen)
+        snap("team")
+        tap("開始對戰")
+        assertEquals(1, fought)
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rTW-w320dp-h568dp-xhdpi")
+    fun teamSmall() {
+        openTeam(20, rewards.copy(teams = 19))
+        snap("team-small")
+    }
+
+    /** 三對三：主動換一次，倒下時選下一隻，三隻都倒就輸。 */
+    @Test
+    fun teamFight() {
+        val pets = listOf(Mascot.SHIBA, Mascot.KAKA, Mascot.CAT)
+        val foes = Battle.teamFoes(10).map { it.copy(hp = 900, atk = 150) }
+        rule.setContent { FitBiteTheme(darkTheme = false) { ArenaScreen(pets, foes, stage = 0, rewards = rewards, team = 10) } }
+        rule.mainClock.autoAdvance = false
+        Thread.sleep(2_000)
+        forward(100)
+        snap("team-start")
+        rule.onNodeWithContentDescription("換卡卡上場", substring = true).performClick()
+        forward(400)
+        snap("team-swap")
+        playUntil("還可以出招")
+        var picked = 0
+        repeat(40) {
+            if (rule.onAllNodesWithText("再接再厲").fetchSemanticsNodes().isNotEmpty()) return@repeat
+            if (rule.onAllNodesWithText("換誰上場？").fetchSemanticsNodes().isNotEmpty()) {
+                forward(400)
+                if (picked++ == 0) snap("team-down")
+                rule.onAllNodesWithText("體力 ", substring = true).onFirst().performClick()
+            } else {
+                pets.map { Battle.fighter(it).moves[0] }.firstOrNull { rule.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty() }?.let { tap(it) }
+            }
+            forward(3_500)
+        }
+        playUntil("再接再厲")
+        assertEquals(2, picked)
+        forward(600)
+        snap("team-lose")
     }
 }

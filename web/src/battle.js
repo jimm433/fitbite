@@ -107,6 +107,30 @@ export function stageFoe(stage) {
   }
 }
 
+/** 三對三：十支隊伍照順序打，打完再來更強的。最後一隻是隊長。 */
+export const TEAM_SIZE = 3
+export const TEAMS = [
+  { name: '草地好朋友', pets: ['PANDA', 'KAKA', 'BUNNY'] },
+  { name: '海灘派對', pets: ['BUNNY', 'PENGUIN', 'KAKA'] },
+  { name: '山林守護隊', pets: ['PANDA', 'FOX', 'BEAR'] },
+  { name: '夜貓俱樂部', pets: ['PENGUIN', 'MOCHI', 'CAT'] },
+  { name: '熱血三人組', pets: ['BEAR', 'FOX', 'SHIBA'] },
+  { name: '點心聯盟', pets: ['KAKA', 'BEAR', 'MOCHI'] },
+  { name: '冰上冒險隊', pets: ['CAT', 'KAKA', 'PENGUIN'] },
+  { name: '竹林道場', pets: ['SHIBA', 'BUNNY', 'PANDA'] },
+  { name: '月夜狐火', pets: ['CAT', 'SHIBA', 'FOX'] },
+  { name: '五湖四海隊', pets: ['SHIBA', 'BEAR', 'KAKA'] },
+]
+export const LAST_TEAM = TEAMS.length * 3
+export const TEAM_POINTS = 10
+export const TEAM_ITEMS = 3
+/** 第 [n] 支隊伍（從 1 算）的三隻夥伴。 */
+export const teamFoes = (n) => TEAMS[(n - 1) % TEAMS.length].pets.map((pet, i) => ({
+  pet, ult: i === TEAM_SIZE - 1 ? FINAL : (n + i) % 3,
+  hp: Math.floor((115 + 4.5 * n) * (i === TEAM_SIZE - 1 ? 1.2 : 1)), atk: Math.floor(15 + 0.85 * n),
+}))
+export const teamField = (n) => FIGHTERS[TEAMS[(n - 1) % TEAMS.length].pets[TEAM_SIZE - 1]].element
+
 // ---- 進行中的對戰 ----
 /** mulberry32：回傳 [新種子, 0 到 1 的數]。 */
 function roll(seed) {
@@ -127,7 +151,12 @@ export function startBattle(me, foe, seed, gear = null, rule = null) {
   const theirs = side(foe.pet, foe, null)
   if (rule === 'DRY') mine.energy = 0
   if (rule === 'CHARGED') theirs.energy = MAX_ENERGY
-  return plan({ seed: seed | 0, turn: 1, me: mine, foe: theirs, rule, next: 0, used: 0, usedNow: false, over: null })
+  return plan({ seed: seed | 0, turn: 1, me: mine, foe: theirs, bench: [], foes: [], rule, next: 0, items: ITEMS_PER_BATTLE, used: 0, usedNow: false, swapped: false, over: null })
+}
+/** 三對三：[mine]、[theirs] 的第一隻先上場，其他的在旁邊等。能量整隊共用。 */
+export function startTeams(mine, theirs, seed, gear = null) {
+  const b = startBattle(mine[0], theirs[0], seed, gear)
+  return { ...b, bench: mine.slice(1).map((e) => side(e.pet, e, gear)), foes: theirs.slice(1).map((e) => side(e.pet, e, null)), items: TEAM_ITEMS }
 }
 
 /** 決定對手這回合要出什麼。 */
@@ -143,8 +172,8 @@ function plan(b) {
   return { ...b, seed, next }
 }
 
-export const canUse = (b, i) => !b.over && b.me.energy >= moveCost(b.me, i)
-export const canItem = (b) => !b.over && b.rule !== 'NO_ITEM' && b.used < ITEMS_PER_BATTLE && !b.usedNow
+export const canUse = (b, i) => !b.over && b.me.hp > 0 && b.me.energy >= moveCost(b.me, i)
+export const canItem = (b) => !b.over && b.me.hp > 0 && b.rule !== 'NO_ITEM' && b.used < b.items && !b.usedNow
 
 /** 用道具，不佔這回合的出招。回傳 [新狀態, 事件]。 */
 export function useItem(b, item) {
@@ -157,6 +186,20 @@ export function useItem(b, item) {
   if (item === 'BUBBLE') me.bubble = true
   const next = { ...b, me, used: b.used + 1, usedNow: true }
   return [next, [{ type: 'item', who: 'me', item, heal: me.hp - before, after: next }]]
+}
+
+/** 換人不佔出招，每回合一次；倒下時不算次數。 */
+export const canSwap = (b, i) => !b.over && b.bench[i]?.hp > 0 && (b.me.hp <= 0 || !b.swapped)
+/** 和旁邊第 [i] 隻交換：能量跟著隊伍走，身上的效果會消失。 */
+function enter(b, who, i) {
+  const list = who === 'me' ? 'bench' : 'foes'
+  const off = { ...b[who], guard: false, bubble: false, focus: 0, numb: 0 }
+  return { ...b, [who]: { ...b[list][i], energy: off.energy }, [list]: b[list].map((x, k) => (k === i ? off : x)) }
+}
+export function swapIn(b, i) {
+  if (!canSwap(b, i)) return [b, []]
+  const next = { ...enter(b, 'me', i), swapped: b.swapped || b.me.hp > 0 }
+  return [next, [{ type: 'swap', who: 'me', after: next }]]
 }
 
 /** [who] 出第 [i] 招；事件裡的 after 是打完那一刻的狀態，畫面照著演。 */
@@ -200,7 +243,9 @@ function act(b, who, i, events) {
   // 打完才扣自己的回合數；剛用的這一招不算。
   if (!(i === 2 && trait === 'FOCUS')) a.focus = Math.max(0, a.focus - 1)
   a.numb = Math.max(0, a.numb - 1)
-  const next = { ...b, seed, [who]: a, [other]: d, over: d.hp <= 0 ? (who === 'me' ? 'win' : 'lose') : null }
+  const next = { ...b, seed, [who]: a, [other]: d }
+  const left = who === 'me' ? b.foes : b.bench
+  next.over = d.hp <= 0 && left.every((x) => x.hp <= 0) ? (who === 'me' ? 'win' : 'lose') : null
   events.push({ ...event, after: next })
   return next
 }
@@ -210,7 +255,11 @@ export function takeTurn(b, i) {
   if (!canUse(b, i)) return [b, []]
   const events = []
   let s = act(b, 'me', i, events)
-  if (!s.over) s = act(s, 'foe', s.next, events)
+  if (!s.over && s.foe.hp <= 0) {
+    // 對手倒下就換下一隻上來，這回合不出招。
+    s = enter(s, 'foe', s.foes.findIndex((x) => x.hp > 0))
+    events.push({ type: 'swap', who: 'foe', after: s })
+  } else if (!s.over) s = act(s, 'foe', s.next, events)
   if (s.over) return [s, events]
   // 限時的關卡，時間到了就輸。
   if (s.rule === 'LIMIT' && s.turn >= TURN_LIMIT) {
@@ -218,11 +267,11 @@ export function takeTurn(b, i) {
     events.push({ type: 'turn', after: s })
     return [s, events]
   }
-  const rest = (x) => ({ ...x, energy: Math.min(MAX_ENERGY, x.energy + 1), hp: x.gear === 'CLOVER' ? Math.min(x.max, x.hp + Math.floor(x.max * 0.03)) : x.hp })
+  const rest = (x) => ({ ...x, energy: Math.min(MAX_ENERGY, x.energy + 1), hp: x.gear === 'CLOVER' && x.hp > 0 ? Math.min(x.max, x.hp + Math.floor(x.max * 0.03)) : x.hp })
   const foe = rest(s.foe)
   if (s.rule === 'REGEN') foe.hp = Math.min(foe.max, foe.hp + Math.floor(foe.max * 0.04))
   if (s.rule === 'SHIELD' && (s.turn + 1) % 3 === 0) foe.guard = true
-  s = plan({ ...s, turn: s.turn + 1, me: rest(s.me), foe, usedNow: false })
+  s = plan({ ...s, turn: s.turn + 1, me: rest(s.me), foe, usedNow: false, swapped: false })
   events.push({ type: 'turn', after: s })
   return [s, events]
 }
