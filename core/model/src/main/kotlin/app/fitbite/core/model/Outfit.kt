@@ -2,11 +2,11 @@ package app.fitbite.core.model
 
 /**
  * 夥伴的裝扮。[level] 是解鎖需要的夥伴等級；等級只看有記錄的天數，
- * 不看吃多吃少，也不能用買的。[coats] 是換上異色的夥伴，一隻最多一種。
+ * 不看吃多吃少，也不能用買的；[Hat.prize] 的要打贏活動的大魔王才有。[coats] 是換上異色的夥伴，一隻最多一種。
  */
 data class Outfit(val hat: Hat = Hat.NONE, val scarf: Scarf = Scarf.GREEN, val prop: Prop = Prop.NONE, val coats: Set<Coat> = emptySet()) {
 
-    enum class Hat(val labelZh: String, val level: Int) {
+    enum class Hat(val labelZh: String, val level: Int, val prize: Boolean = false) {
         NONE("不戴", 1),
         FLOWER("小花", 1),
         STRAW("草帽", 2),
@@ -16,6 +16,7 @@ data class Outfit(val hat: Hat = Hat.NONE, val scarf: Scarf = Scarf.GREEN, val p
         BERET("貝雷帽", 6),
         GRADUATION("學士帽", 7),
         HALO("光環", 8),
+        HORNS("魔王角", 1, prize = true),
     }
 
     /** 領巾顏色：[hue] 與 [saturation] 是新的顏色，[brightness] 是和原本綠領巾相比的明暗倍率。 */

@@ -2,6 +2,7 @@ package app.fitbite.core.domain
 
 import app.fitbite.core.model.Coat
 import app.fitbite.core.model.Mascot
+import app.fitbite.core.model.Outfit
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -135,13 +136,22 @@ class RewardsTest {
 
     @Test
     fun eventBossPaysOnce() {
-        val event = PetEvent("boss1", Mascot.BEAR, "", "", start = day, end = day + 6, kind = PetEvent.Kind.BOSS)
+        val event = PetEvent("boss1", Mascot.BEAR, "", "", start = day, end = day + 6, kind = PetEvent.Kind.BOSS, hat = Outfit.Hat.HORNS)
         val s = Rewards.State(day)
         assertTrue(event.fresh(s, day))
         assertFalse(event.canClaim(s))
         val won = s.beat(event)
         assertEquals(Rewards.EVENT_POINTS, won.points)
-        assertSame(won, won.beat(event))
+        assertEquals(won, won.beat(event))
+        assertEquals(setOf(Outfit.Hat.HORNS), won.hats)
+        // 還沒有帽子時打贏過的，再打贏一次就補上，點數不會多給。
+        val later = s.beat(event.copy(hat = null)).beat(event)
+        assertEquals(won, later)
+        // 手機通知：看過信箱、拿過獎勵或還沒開始都不跳。
+        assertTrue(event.worthTelling(s, day))
+        assertFalse(event.worthTelling(s, day - 1))
+        assertFalse(event.worthTelling(s.see(listOf(event), day), day))
+        assertFalse(event.worthTelling(won, day))
         assertFalse(event.fresh(won, day))
         assertTrue(event.shown(won, day + 40))
         assertEquals(Battle.eventFoe(Mascot.BEAR, 0), Battle.eventFoe(Mascot.BEAR, 5))

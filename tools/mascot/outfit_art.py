@@ -268,6 +268,26 @@ def hat_halo():
     ring(.78, .62, .1, gold)
 
 
+def hat_horns():
+    band, horn, gem = material('5B4A78'), [material('F0DDB8'), material('D9A86A')], material('F2C14E', .3, .5, 0)
+    fuzz(lathe([(.84, -.1), (.95, -.1), (1.0, .08), (.95, .26), (.84, .26)], band), 7000, .035)
+    ball((0, -.97, .08), (.15, .09, .17), gem)
+    # 兩支短短的角，先往外再往上彎，尖端是圓的，下面兩圈深色環。
+    for s in (-1, 1):
+        def fn(u, v, s=s):
+            a = v * 1.35
+            r = .27 * (1 - v) ** .5 * (1.12 - .3 * v)
+            c = s * u * TAU
+            x = .52 + .5 * math.sin(a) + r * math.cos(c) * math.cos(a * .5)
+            z = .16 + 1.0 * v ** 1.15 - r * math.cos(c) * .5 * math.cos(a)
+            return s * x, -.1 + r * math.sin(c), z
+        o = grid(fn, 48, 60, horn[0])
+        o.data.materials.append(horn[1])
+        for p in o.data.polygons:
+            p.material_index = int(.2 < p.index // 48 / 59 < .31 or .43 < p.index // 48 / 59 < .53)
+        fuzz(o, 5000, .03)
+
+
 # ---------- 道具 ----------
 def prop_ball():
     colors = [material(c) for c in ('E2D6C4', 'D97F68', 'E2D6C4', '8FA878', 'E2D6C4', 'EFC870')]
@@ -349,7 +369,7 @@ def prop_basket():
     fuzz(o, 7000, .025)
 
 
-HATS = [hat_flower, hat_straw, hat_beanie, hat_chef, hat_party, hat_beret, hat_grad, hat_halo]
+HATS = [hat_flower, hat_straw, hat_beanie, hat_chef, hat_party, hat_beret, hat_grad, hat_halo, hat_horns]
 PROPS = [prop_ball, prop_plant, prop_balloon, prop_basket]
 
 

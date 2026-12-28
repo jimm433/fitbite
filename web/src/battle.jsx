@@ -2,10 +2,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { arenaSpots, castStyle, COLORS, cuttingIn, drawArena, posterStyle, preload, timing } from './arena.js'
 import { canItem, canSwap, canUse, ELEMENTS, eventFoe, FIGHTERS, FINAL, friendStats, GEAR, isBoss, ITEMS, ITEMS_PER_BATTLE, LAST_STAGE, LAST_TEAM, matchup, MAX_ENERGY, moveCost, moveName, PER_WORLD, placeOf, RULES, stageFoe, STARS, starsOf, startBattle, startTeams, STRONG, swapIn, takeTurn, TEAM_POINTS, TEAM_SIZE, teamField, teamFoes, TEAMS, TRAITS, ULTS, useItem, WEAK, WORLDS } from './battle.js'
-import { changeLook, COATS, dayToDate, epochDay, lookName, lookOf, MASCOTS, petLevel } from './domain.js'
-import { beatEvent, canClaim, claimEgg, isFresh, isOn, isShown, parseEvents, progress, see } from './events.js'
+import { changeLook, COATS, dayToDate, epochDay, HATS, lookName, lookOf, MASCOTS, petLevel } from './domain.js'
+import { beatEvent, canClaim, claimEgg, isFresh, isOn, isShown, parseEvents, prizeOf, progress, see } from './events.js'
 import { useFriendPets } from './friends.jsx'
-import { eggUrl, Mascot, MascotHead, poseUrl } from './mascot.jsx'
+import { eggUrl, hatUrl, Mascot, MascotHead, poseUrl } from './mascot.jsx'
 import { BAG_MAX, buyGear, buyItem, canDraw, claim, clearStage, clearTeam, COAT_PRICE, drawCoat, earnedOn, equip, EVENT_POINTS, FROM_EGG, hatch, MAILS, mealQuests, knows, newMail, PER_QUEST, pointsOf, putInTeam, spendItem, stagePoints, starCount, starsAt, startRewards, statsOf, teamOf, ultOf, upgrade, waterDays, wear } from './rewards.js'
 import { get, set, useStore } from './store.js'
 import { Bar, close, Icon, notice, open, Page, Row, Sheet, swap } from './ui.jsx'
@@ -83,7 +83,7 @@ export function BattlePage() {
       {get('events').events.filter((e) => e.kind === 'BOSS' && isOn(e, epochDay())).map((e) => (
         <button key={e.id} class="team-banner" onClick={() => open('arena', { raid: e, me })}>
           <Sprite pet={e.pet} width={64} />
-          <span><b>限時大魔王</b><small>{s.claimed.includes(e.id) ? '打贏過了，活動期間還可以再打' : `打贏${MASCOTS[e.pet]}拿 ${EVENT_POINTS} 點`}</small></span>
+          <span><b>限時大魔王</b><small>{s.claimed.includes(e.id) ? '打贏過了，活動期間還可以再打' : `打贏${MASCOTS[e.pet]}拿 ${prizeOf(e)}`}</small></span>
         </button>
       ))}
       <button class="team-banner" onClick={() => open('team')}>
@@ -352,7 +352,7 @@ export function MailPage() {
             <img src={poseUrl(e.pet, 'wave_0')} width="120" height="120" alt={MASCOTS[e.pet]} />
             <b>{e.title}</b><p class="soft-text">{e.text}</p>
             {e.kind === 'DOUBLE' ? <small>{until}每件小任務 {PER_QUEST * 2} 點。</small>
-              : e.kind === 'BOSS' ? (s.claimed.includes(e.id) ? <small>打贏了，拿到 {EVENT_POINTS} 點</small> : <><button class="btn" onClick={() => open('arena', { raid: e, me: fighterOf() })}>去挑戰</button><small>{until}打贏拿 {EVENT_POINTS} 點，輸了可以一直重來。</small></>)
+              : e.kind === 'BOSS' ? (s.claimed.includes(e.id) ? <small>打贏了，拿到 {prizeOf(e)}{e.hat && '。帽子在衣櫃裡。'}</small> : <>{e.hat && <img src={hatUrl(e.hat)} width="72" height="72" alt={HATS[e.hat][0]} />}<button class="btn" onClick={() => open('arena', { raid: e, me: fighterOf() })}>去挑戰</button><small>{until}打贏拿 {prizeOf(e)}，輸了可以一直重來。</small></>)
               : s.hatched.includes(e.pet) ? <small>已經孵出{MASCOTS[e.pet]}了</small> : s.eggs.includes(e.pet) ? hatchIt(e.pet) : <>
               <Bar value={done / e.tasks} /><b>{done} / {e.tasks} 件小任務</b>
               {canClaim(e, s) ? <button class="btn" onClick={() => change((x) => claimEgg(x, e))}>領取蛋</button> : <small>{until}平常的每日小任務都算。</small>}
@@ -572,7 +572,7 @@ export function ArenaPage({ stage, friend, team, raid, me: single }) {
       <div class="arena-panel">
         {result ? <div class="result">
           <div class="won"><h2 class={result.win ? 'win' : ''}>{result.win ? '勝利' : result.late ? '時間到' : '再接再厲'}</h2>{result.win && !friend && !team && !raid && result.stars.map((on, i) => <Pixel key={i} icon="STAR" size={2} name={on ? 'on' : ''} />)}</div>
-          <p>{result.win ? (raid ? (result.points ? `打贏大魔王，拿到 ${result.points} 點` : '又打贏大魔王了') : result.points ? `第一次過關，拿到 ${result.points} 點` : friend ? '贏了練習賽' : team ? '贏了這一隊' : '這關過了') : team ? '換個隊伍或順序，再來一次' : friend ? '換個屬性再試試看' : '換個屬性或絕招，再來一次'}</p>
+          <p>{result.win ? (raid ? (result.points ? `打贏大魔王，拿到 ${prizeOf(raid)}` : '又打贏大魔王了') : result.points ? `第一次過關，拿到 ${result.points} 點` : friend ? '贏了練習賽' : team ? '贏了這一隊' : '這關過了') : team ? '換個隊伍或順序，再來一次' : friend ? '換個屬性再試試看' : '換個屬性或絕招，再來一次'}</p>
           <div class="row2">{result.win && !friend && !raid && (team ? team < LAST_TEAM : stage < LAST_STAGE) ? <button class="key gold" onClick={next}>下一關</button> : <button class="key gold" onClick={again}>再打一次</button>}<button class="key" onClick={leave}>{friend ? '回大廳' : raid ? '離開' : team ? '換隊伍' : '回地圖'}</button></div>
         </div> : <>
           <p class="arena-line" role="status">{line}</p>

@@ -120,6 +120,7 @@ import app.fitbite.core.mascot.battleFrame
 import app.fitbite.core.mascot.pixelSheet
 import app.fitbite.core.model.Coat
 import app.fitbite.core.model.Mascot
+import app.fitbite.core.model.Outfit
 import app.fitbite.core.model.nameIn
 import kotlin.math.roundToInt
 import kotlin.random.Random
@@ -236,6 +237,7 @@ fun ArenaRoute(stage: Int, team: Int, rival: Battle.Rival?, event: PetEvent?, on
             stage = stage,
             practice = rival != null,
             event = event != null,
+            prize = event?.hat,
             rewards = state,
             onSpend = { item -> store.update { it.spend(item) } },
             onWin = { stars ->
@@ -375,6 +377,7 @@ fun ArenaScreen(
     foeName: String? = null,
     practice: Boolean = false,
     event: Boolean = false,
+    prize: Outfit.Hat? = null,
     onSpend: (Battle.Item) -> Unit = {},
     onWin: (List<Boolean>) -> Int = { 0 },
     onBack: () -> Unit = {},
@@ -487,7 +490,7 @@ fun ArenaScreen(
                     val result = fight.result
                     if (result != null) {
                         ResultPanel(
-                            result, practice, event, team > 0, more = if (event) false else if (team > 0) team < Battle.LAST_TEAM else stage < Battle.LAST_STAGE, onBack = onBack, onNext = onNext,
+                            result, practice, event, prize, team > 0, more = if (event) false else if (team > 0) team < Battle.LAST_TEAM else stage < Battle.LAST_STAGE, onBack = onBack, onNext = onNext,
                             onAgain = { fight.reset(rewards, "再來一次") },
                         )
                     } else {
@@ -769,7 +772,7 @@ private fun RowScope.ResultKey(text: String, gold: Boolean, onClick: () -> Unit)
 ) { Text(text, color = if (gold) Cocoa else Color.White) }
 
 @Composable
-private fun BoxScope.ResultPanel(result: Result, practice: Boolean, event: Boolean, team: Boolean, more: Boolean, onBack: () -> Unit, onNext: () -> Unit, onAgain: () -> Unit) {
+private fun BoxScope.ResultPanel(result: Result, practice: Boolean, event: Boolean, prize: Outfit.Hat?, team: Boolean, more: Boolean, onBack: () -> Unit, onNext: () -> Unit, onAgain: () -> Unit) {
     val slam = remember { Animatable(2.4f) }
     LaunchedEffect(Unit) { slam.animateTo(1f, tween(350, easing = FastOutSlowInEasing)) }
     Column(
@@ -786,7 +789,7 @@ private fun BoxScope.ResultPanel(result: Result, practice: Boolean, event: Boole
         }
         Text(
             when {
-                result.win && event -> if (result.points > 0) "打贏大魔王，拿到 ${result.points} 點" else "又打贏大魔王了"
+                result.win && event -> if (result.points > 0) "打贏大魔王，拿到 ${result.points} 點" + prize?.let { "和${it.labelZh}" }.orEmpty() else "又打贏大魔王了"
                 result.win && result.points > 0 -> "第一次過關，拿到 ${result.points} 點"
                 result.win -> if (practice) "贏了練習賽" else if (team) "贏了這一隊" else "這關過了"
                 team -> "換個隊伍或順序，再來一次"

@@ -16,6 +16,7 @@ import app.fitbite.feature.friends.FriendStatusPublisher
 import app.fitbite.feature.friends.FriendsWidget
 import app.fitbite.feature.health.HealthWriter
 import app.fitbite.feature.reminder.MealReminders
+import app.fitbite.feature.reminder.PetEventWorker
 import app.fitbite.feature.reminder.WaterReminderWorker
 import app.fitbite.feature.reminder.BadgeUnlockWorker
 import app.fitbite.feature.reminder.WeeklyRecapWorker
@@ -106,6 +107,8 @@ class FitBiteApplication : Application() {
         }
         // 新解鎖的成就徽章通知。
         BadgeUnlockWorker.schedule(this)
+        // 官方活動開始的通知。
+        PetEventWorker.schedule(this)
         // 登入好友功能後，同步好友看得到的狀態（未開通時什麼都不做）。
         FriendStatusPublisher.start(this, scope)
         // 使用者開啟「寫回 Health Connect」時，把飲食與喝水同步過去。

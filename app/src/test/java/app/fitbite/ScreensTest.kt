@@ -511,7 +511,7 @@ class ScreensTest {
     @Test
     fun wardrobe() {
         val outfit = Outfit(Outfit.Hat.STRAW, Outfit.Scarf.CORAL, Outfit.Prop.BASKET)
-        val page = @Composable { Wardrobe(Mascot.KAKA, outfit, level = 6, onWear = {}, pixelPet = true) }
+        val page = @Composable { Wardrobe(Mascot.KAKA, outfit, level = 6, hats = setOf(Outfit.Hat.HORNS), onWear = {}, pixelPet = true) }
         // 和首頁一樣，夥伴在背景畫，第二次才截到完整畫面。
         shoot("wardrobe", content = page)
         Thread.sleep(3_000)

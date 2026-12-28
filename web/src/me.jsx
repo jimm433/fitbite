@@ -1,12 +1,12 @@
 import { useRef, useState } from 'preact/hooks'
 import { BodyMetrics, LineChart, shortDate } from './body.jsx'
-import { ACTIVITY, currentTrip, dailyTarget, dayToDate, DIETS, changeLook, effectiveGoal, epochDay, GOALS, HATS, isRestricted, losingTooFast, MAIN_MEALS, lookName, lookOf, MOVES, outfitOf, parseDislikes, petBond, petLevel, petMessage, petMood, PROPS, routineHour, SCARVES, streak, strokeLine, totals, waterGoal } from './domain.js'
+import { ACTIVITY, currentTrip, dailyTarget, dayToDate, DIETS, changeLook, effectiveGoal, epochDay, GOALS, HATS, PRIZE_HATS, isRestricted, losingTooFast, MAIN_MEALS, lookName, lookOf, MOVES, outfitOf, parseDislikes, petBond, petLevel, petMessage, petMood, PROPS, routineHour, SCARVES, streak, strokeLine, totals, waterGoal } from './domain.js'
 import { goalProgress, healthyRange, toCsv } from './advice.js'
 import { badges } from './badges.js'
 import { FOOD_TAGS } from './fooddata.js'
 import { InstallSteps, isInstalled } from './install.jsx'
 import { eggUrl, hatUrl, Mascot, MascotHead, propUrl } from './mascot.jsx'
-import { hasEgg, myLooks } from './battle.jsx'
+import { game, hasEgg, myLooks } from './battle.jsx'
 import { eraseAll, exportBackup, flag, get, parseBackup, restoreBackup, set, useStore } from './store.js'
 import { Bar, close, Field, fmt, Grid, Icon, notice, number, open, Page, Row, Segments, Sheet, STYLES, THEMES, Toggle, useTheme } from './ui.jsx'
 import { petOnce } from './today.jsx'
@@ -291,7 +291,7 @@ export function WardrobeSheet() {
     <Sheet title={`${lookName(lookOf(pet))}的衣櫃`}>
       <div class="dress-stage"><Mascot mascot={pet.mascot} outfit={outfit} size={180} />{pet.pixel && !pet.hidden && layout === 'BENTO' && <Mascot mascot={pet.mascot} outfit={outfit} pixel size={116} />}</div>
       <Segments label="種類" options={Object.entries(RACKS).map(([k, [label]]) => [k, label])} value={rack} onChange={setRack} />
-      <div class="tiles" role="group" aria-label={RACKS[rack][0]}>{Object.entries(items).map(([k, [label, needs]]) => (
+      <div class="tiles" role="group" aria-label={RACKS[rack][0]}>{Object.entries(items).filter(([k]) => !PRIZE_HATS.includes(k) || game().hats.includes(k)).map(([k, [label, needs]]) => (
         <button key={k} aria-pressed={outfit[rack] === k} disabled={level < needs} aria-label={level < needs ? `${label}，等級 ${needs} 解鎖` : label} onClick={() => changePet({ outfit: { ...outfit, [rack]: k } })}>
           <i>{rack === 'scarf' ? <Bandana scarf={k} /> : k === 'NONE' ? <Nothing /> : <img src={url(k)} alt="" />}</i>{level < needs ? `等級 ${needs}` : label}
         </button>

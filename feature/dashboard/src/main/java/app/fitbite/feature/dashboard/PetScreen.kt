@@ -67,6 +67,7 @@ import app.fitbite.core.model.Coat
 import app.fitbite.core.model.DayClock
 import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.MascotAction
+import app.fitbite.core.model.Outfit
 import app.fitbite.core.model.nameIn
 import app.fitbite.core.model.of
 import app.fitbite.feature.health.HealthState
@@ -102,6 +103,7 @@ fun PetRoute(
                 onPixelPetChange = { on -> scope.launch { appearance.setPixelPet(on) } },
                 pets = rewards.pets,
                 coats = rewards.coats,
+                hats = rewards.hats,
                 hasEgg = rewards.eggs.isNotEmpty(),
                 onOpenBattle = onOpenBattle,
                 onOpenEgg = onOpenEgg,
@@ -132,6 +134,7 @@ fun PetScreen(
     onPixelPetChange: (Boolean) -> Unit = {},
     pets: List<Mascot> = Mascot.entries,
     coats: Set<Coat> = emptySet(),
+    hats: Set<Outfit.Hat> = emptySet(),
     hasEgg: Boolean = false,
     onOpenBattle: () -> Unit = {},
     onOpenEgg: () -> Unit = {},
@@ -154,6 +157,7 @@ fun PetScreen(
             mascot = mascot,
             outfit = outfit,
             level = state.growth.level,
+            hats = hats,
             onWear = wardrobe::wear,
             onDismiss = { dressing = false },
             pixelPet = pixelPet && LocalBrandPalette.current.layout == HomeLayout.BENTO,

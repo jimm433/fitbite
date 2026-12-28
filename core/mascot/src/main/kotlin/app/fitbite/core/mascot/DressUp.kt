@@ -190,6 +190,7 @@ private fun hatStyle(hat: Outfit.Hat): HatStyle? = when (hat) {
     Outfit.Hat.BERET -> HatStyle(R.drawable.outfit_hat_beret, R.drawable.outfit_hat_beret_side)
     Outfit.Hat.GRADUATION -> HatStyle(R.drawable.outfit_hat_grad, R.drawable.outfit_hat_grad_side)
     Outfit.Hat.HALO -> HatStyle(R.drawable.outfit_hat_halo, R.drawable.outfit_hat_halo_side, shadow = false)
+    Outfit.Hat.HORNS -> HatStyle(R.drawable.outfit_hat_horns, R.drawable.outfit_hat_horns_side)
 }
 
 /** 道具放在角色左腳邊；([x], [y]) 是道具底部中心。[behind] 是畫在角色身後。 */
