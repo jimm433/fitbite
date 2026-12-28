@@ -80,7 +80,10 @@ fun MailScreen(
                         pet in state.eggs -> Hatch { onHatch(pet) }
                         else -> {
                             val done = event.progress(state)
-                            LinearProgressIndicator(progress = { done.toFloat() / event.tasks }, modifier = Modifier.fillMaxWidth().height(10.dp), drawStopIndicator = {})
+                            LinearProgressIndicator(
+                                progress = { done.toFloat() / event.tasks }, modifier = Modifier.fillMaxWidth().height(10.dp),
+                                trackColor = MaterialTheme.colorScheme.surfaceContainerHigh, drawStopIndicator = {},
+                            )
                             Text("$done / ${event.tasks} 件小任務", style = MaterialTheme.typography.titleSmall)
                             if (event.canClaim(state)) {
                                 PrimaryButton("領取蛋", { onClaimEvent(event) })
