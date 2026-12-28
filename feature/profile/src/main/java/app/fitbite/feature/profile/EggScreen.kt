@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -123,8 +124,8 @@ fun EggScreen(hatched: Boolean, pet: Mascot = Mascot.MOCHI, onBack: () -> Unit =
             verticalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 24.dp),
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Glow(pet.rarity, glow, Modifier.size(300.dp))
+            Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
+                Glow(pet.rarity, glow, Modifier.requiredSize(300.dp))
                 if (done) {
                     MascotAnimation(pet, MascotAction.WAVE, Modifier.size(260.dp))
                 } else {
