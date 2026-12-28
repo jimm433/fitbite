@@ -15,6 +15,7 @@ import app.fitbite.core.domain.Rewards
 import app.fitbite.core.model.Mascot
 import app.fitbite.feature.profile.ArenaScreen
 import app.fitbite.feature.profile.BattleScreen
+import app.fitbite.feature.profile.StagesScreen
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -50,9 +51,9 @@ class ArenaScreensTest {
         error("等不到「$text」")
     }
 
-    private fun open(foe: Battle.Entrant, onWin: () -> Int = { 0 }) {
+    private fun open(foe: Battle.Entrant, stage: Int = 1, onWin: () -> Int = { 0 }) {
         rule.setContent {
-            FitBiteTheme(darkTheme = false) { ArenaScreen(Mascot.SHIBA, foe, stage = 3, rewards = rewards, today = 1, ult = Battle.Ult.FINAL, onWin = onWin) }
+            FitBiteTheme(darkTheme = false) { ArenaScreen(Mascot.SHIBA, foe, stage = stage, rewards = rewards, ult = Battle.Ult.FINAL, onWin = { onWin() }) }
         }
         rule.mainClock.autoAdvance = false
         // 圖在背景讀，等它畫上去。
@@ -128,7 +129,7 @@ class ArenaScreensTest {
     fun ultDeck() {
         var worn: Battle.Ult? = null
         rule.setContent {
-            FitBiteTheme(darkTheme = false) { BattleScreen(rewards, Mascot.SHIBA, today = 1, level = 4, onEquip = { _, ult -> worn = ult }) }
+            FitBiteTheme(darkTheme = false) { BattleScreen(rewards, Mascot.SHIBA, level = 4, onEquip = { _, ult -> worn = ult }) }
         }
         val names = Battle.fighter(Mascot.SHIBA).ults
         rule.onNodeWithText(names[3]).performScrollTo().performClick()
@@ -138,5 +139,41 @@ class ArenaScreensTest {
         // 圖在背景讀，等它畫上去。
         Thread.sleep(1_000)
         snap("deck")
+    }
+
+    private val journey = rewards.copy(stage = 6, stars = mapOf(1 to 7, 2 to 7, 3 to 3, 4 to 5, 5 to 1, 6 to 7))
+
+    /** 闖關地圖：選別關、換世界、開打。 */
+    @Test
+    fun stageMap() {
+        var fought = 0
+        rule.setContent { FitBiteTheme(darkTheme = false) { StagesScreen(journey, Mascot.SHIBA, onFight = { fought = it }) } }
+        rule.mainClock.autoAdvance = false
+        Thread.sleep(1_500)
+        forward(100)
+        snap("map")
+        rule.onNodeWithContentDescription("第 3 關，2 顆星").performClick()
+        forward(100)
+        rule.onNodeWithText("1-3 空手上陣").assertExists()
+        tap("開始對戰")
+        assertEquals(3, fought)
+        rule.onNodeWithContentDescription("下一個世界").performClick()
+        forward(100)
+        Thread.sleep(1_000)
+        forward(100)
+        rule.onNodeWithText("先打贏上一個世界的關主").assertExists()
+        tap("還沒開")
+        assertEquals(3, fought)
+        snap("map-shut")
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rTW-w320dp-h568dp-xhdpi")
+    fun smallMap() {
+        rule.setContent { FitBiteTheme(darkTheme = false) { StagesScreen(journey.copy(stage = 45), Mascot.KAKA) } }
+        rule.mainClock.autoAdvance = false
+        Thread.sleep(1_500)
+        forward(100)
+        snap("map-small")
     }
 }

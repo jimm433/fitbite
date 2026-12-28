@@ -23,12 +23,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,20 +59,17 @@ import app.fitbite.core.designsystem.component.BackHeader
 import app.fitbite.core.designsystem.component.FitIcon
 import app.fitbite.core.designsystem.component.FitIcons
 import app.fitbite.core.designsystem.component.GroupCard
-import app.fitbite.core.designsystem.component.NoticeHost
 import app.fitbite.core.designsystem.component.PillButton
 import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.domain.Battle
 import app.fitbite.core.domain.Rewards
 import app.fitbite.core.mascot.EggIdle
 import app.fitbite.core.mascot.mascotPortrait
-import app.fitbite.core.model.DayClock
 import app.fitbite.core.model.Mascot
 import app.fitbite.core.mascot.BattlePose
 import app.fitbite.core.mascot.PixelSize
 import app.fitbite.core.mascot.battleFrame
 import app.fitbite.core.mascot.pixelSheet
-import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -85,6 +80,7 @@ fun BattleRoute(
     rivals: List<Battle.Rival>,
     onBack: () -> Unit,
     onFight: (Int) -> Unit,
+    onOpenMap: () -> Unit,
     onPractice: (Battle.Rival) -> Unit,
     onOpenShop: () -> Unit,
     onOpenEgg: () -> Unit,
@@ -94,36 +90,22 @@ fun BattleRoute(
     val store = remember { RewardStore.getInstance(context) }
     val state by store.state.collectAsStateWithLifecycle()
     val preference by remember { MascotRepository.getInstance(context).preference }.collectAsStateWithLifecycle(MascotPreference())
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val today = DayClock.today().toEpochDay()
     val level = rememberPetLevel() ?: 1
     Box(modifier.fillMaxSize()) {
         BattleScreen(
             state = state,
             mascot = preference.mascot,
-            today = today,
             level = level,
             onEquip = { pet, ult -> store.update { it.equip(pet, ult) } },
             rivals = rivals,
             onBack = onBack,
-            onFight = {
-                if (state.chances(today) > 0) {
-                    onFight(state.stage + 1)
-                } else {
-                    val more = if (state.earnedOn(today) > 0) "今天的闖關次數用完了，明天再來" else "今天的次數用完了，完成小任務可以再多闖幾關"
-                    scope.launch {
-                        snackbar.currentSnackbarData?.dismiss()
-                        snackbar.showSnackbar(more)
-                    }
-                }
-            },
+            onFight = { onFight(minOf(state.stage + 1, Battle.LAST_STAGE)) },
+            onOpenMap = onOpenMap,
             onPractice = onPractice,
             onChoose = { pet -> store.update { it.copy(fighter = pet) } },
             onOpenShop = onOpenShop,
             onOpenEgg = onOpenEgg,
         )
-        NoticeHost(snackbar)
     }
 }
 
@@ -131,26 +113,26 @@ fun BattleRoute(
 fun BattleScreen(
     state: Rewards.State,
     mascot: Mascot,
-    today: Long,
     level: Int = 1,
     onEquip: (Mascot, Battle.Ult) -> Unit = { _, _ -> },
     rivals: List<Battle.Rival> = emptyList(),
     onBack: () -> Unit = {},
     onFight: () -> Unit = {},
+    onOpenMap: () -> Unit = {},
     onPractice: (Battle.Rival) -> Unit = {},
     onChoose: (Mascot) -> Unit = {},
     onOpenShop: () -> Unit = {},
     onOpenEgg: () -> Unit = {},
 ) {
     val me = state.fighterOr(mascot)
-    val stage = state.stage + 1
+    val stage = minOf(state.stage + 1, Battle.LAST_STAGE)
     Column(Modifier.fillMaxSize()) {
         BackHeader("寵物對戰", onBack) { PillButton("${state.points} 點", onOpenShop) }
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Versus(me, stage, state.chances(today), onFight)
+            Versus(me, stage, onFight, onOpenMap)
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionLabel("派誰上場")
                 PetPicker(state, me, onChoose, onOpenEgg)
@@ -167,7 +149,7 @@ fun BattleScreen(
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionLabel("帶哪個絕招")
-                UltDeck(me, state.ultOf(me, level), level) { onEquip(me, it) }
+                UltDeck(me, state.ultOf(me, level), Battle.Ult.entries.filter { state.knows(it, level) }) { onEquip(me, it) }
                 Hint("夥伴等級看你記錄了幾天，和吃多少沒有關係。")
             }
             GroupCard {
@@ -193,7 +175,7 @@ internal fun Hint(text: String) = Text(text, style = MaterialTheme.typography.bo
 
 /** 下一關的對戰海報，左右兩色是兩邊的屬性。 */
 @Composable
-private fun Versus(me: Mascot, stage: Int, left: Int, onFight: () -> Unit) {
+private fun Versus(me: Mascot, stage: Int, onFight: () -> Unit, onOpenMap: () -> Unit) {
     val foe = remember(stage) { Battle.stageFoe(stage) }
     val a = tones(Battle.fighter(me).element).deep
     val b = tones(Battle.fighter(foe.pet).element).deep
@@ -221,7 +203,7 @@ private fun Versus(me: Mascot, stage: Int, left: Int, onFight: () -> Unit) {
             .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("第 $stage 關", style = MaterialTheme.typography.titleLarge, color = Color.White)
+            Text(stageName(stage), style = MaterialTheme.typography.titleLarge, color = Color.White)
             if (foe.boss) {
                 Text(
                     "關主",
@@ -239,8 +221,12 @@ private fun Versus(me: Mascot, stage: Int, left: Int, onFight: () -> Unit) {
         val attack = Battle.matchup(Battle.fighter(me).element, Battle.fighter(foe.pet).element)
         if (attack > 1) Text("屬性有利", style = MaterialTheme.typography.labelLarge, color = Color(0xFFB6FF9C))
         if (attack < 1) Text("屬性不利", style = MaterialTheme.typography.labelLarge, color = Color(0xFFFFC0B3))
-        ArenaButton("開始對戰", onFight, Modifier.fillMaxWidth())
-        Text("贏了拿 ${Battle.winPoints(stage)} 點 · 今天還能過 $left 關", style = MaterialTheme.typography.bodyMedium, color = Color.White)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ArenaButton("開始對戰", onFight, Modifier.weight(1f))
+            ArenaButton("闖關地圖", onOpenMap, Modifier.weight(1f), fill = Ink, color = Color.White)
+        }
+        val rule = Battle.stageRule(stage)
+        Text(if (rule != null) "${rule.nameZh}：${rule.text}" else "第一次過關拿 ${Battle.winPoints(stage)} 點", style = MaterialTheme.typography.bodyMedium, color = Color.White)
     }
 }
 
@@ -417,16 +403,16 @@ private fun RivalRow(rival: Battle.Rival, onClick: () -> Unit) {
 
 /** 對戰相關畫面的主要按鈕，不跟主題變色。 */
 @Composable
-internal fun ArenaButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ArenaButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, fill: Color = Gold, color: Color = Ink) {
     Box(
         modifier
             .clip(RoundedCornerShape(27.dp))
-            .background(Gold)
+            .background(fill)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 15.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.titleMedium, color = Ink, textAlign = TextAlign.Center)
+        Text(text, style = MaterialTheme.typography.titleMedium, color = color, textAlign = TextAlign.Center)
     }
 }
 
