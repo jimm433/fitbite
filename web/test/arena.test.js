@@ -21,7 +21,7 @@ test('每隻都有像素圖，每個動作都在圖裡', () => {
     // PNG 的寬高寫在第 16 到 23 個位元組。
     const png = readFileSync(new URL(`pixel_${pet.toLowerCase()}.png`, RES))
     const frames = png.readUInt32BE(16) / 72
-    assert.equal(png.readUInt32BE(20), 72 + 64 + 52)
+    assert.equal(png.readUInt32BE(20), 72 + 64 + 52 + 44)
     for (const pose of ['idle', 'attack', 'cast', 'help', 'hurt', 'down', 'win']) for (let n = 0; n < 4; n++) assert.ok(frameOf(pet, pose, n) < frames)
   }
 })
