@@ -160,7 +160,7 @@ class SecondaryScreensTest {
                     }
                 }
                 shoot("egg-$suffix", waitFor = "拍拍蛋") { EggScreen(hatched = false) }
-                shoot("quests-$suffix", waitFor = "455 點", tap = "今天的小任務 2 / 3", then = "記錄早餐") {
+                shoot("quests-$suffix", waitFor = "475 點", tap = "今天的小任務 2 / 3", then = "記錄早餐") {
                     Column(Modifier.padding(20.dp)) { DailyQuestsCard() }
                 }
                 shoot("diet-$suffix", waitFor = "飲食型態") { DietRoute(onBack = {}) }

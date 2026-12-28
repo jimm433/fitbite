@@ -351,7 +351,7 @@ export function MailPage() {
           <div class="card mail" key={e.id}>
             <img src={poseUrl(e.pet, 'wave_0')} width="120" height="120" alt={MASCOTS[e.pet]} />
             <b>{e.title}</b><p class="soft-text">{e.text}</p>
-            {e.kind === 'DOUBLE' ? <small>{until}每件小任務 {PER_QUEST * 2} 點，全部完成再加 {PER_QUEST * 2} 點。</small>
+            {e.kind === 'DOUBLE' ? <small>{until}每件小任務 {PER_QUEST * 2} 點。</small>
               : e.kind === 'BOSS' ? (s.claimed.includes(e.id) ? <small>打贏了，拿到 {EVENT_POINTS} 點</small> : <><button class="btn" onClick={() => open('arena', { raid: e, me: fighterOf() })}>去挑戰</button><small>{until}打贏拿 {EVENT_POINTS} 點，輸了可以一直重來。</small></>)
               : s.hatched.includes(e.pet) ? <small>已經孵出{MASCOTS[e.pet]}了</small> : s.eggs.includes(e.pet) ? hatchIt(e.pet) : <>
               <Bar value={done / e.tasks} /><b>{done} / {e.tasks} 件小任務</b>

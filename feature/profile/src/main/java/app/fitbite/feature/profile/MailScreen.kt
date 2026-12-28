@@ -80,7 +80,7 @@ fun MailScreen(
                     val end = LocalDate.ofEpochDay(event.end)
                     val until = "到 ${end.monthValue} 月 ${end.dayOfMonth} 日。"
                     when {
-                        event.kind == PetEvent.Kind.DOUBLE -> Hint("${until}每件小任務 ${Rewards.PER_QUEST * 2} 點，全部完成再加 ${Rewards.PER_QUEST * 2} 點。")
+                        event.kind == PetEvent.Kind.DOUBLE -> Hint("${until}每件小任務 ${Rewards.PER_QUEST * 2} 點。")
                         event.kind == PetEvent.Kind.BOSS && event.id in state.claimed -> Hint("打贏了，拿到 ${Rewards.EVENT_POINTS} 點")
                         event.kind == PetEvent.Kind.BOSS -> {
                             PrimaryButton("去挑戰", { onFight(event) })
