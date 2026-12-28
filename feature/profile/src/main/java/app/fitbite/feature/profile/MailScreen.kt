@@ -86,7 +86,7 @@ fun MailScreen(
                         event.kind == PetEvent.Kind.BOSS -> {
                             event.hat?.let(::outfitThumbnail)?.let { Image(painterResource(it), contentDescription = event.hat?.labelZh, modifier = Modifier.size(72.dp)) }
                             PrimaryButton("去挑戰", { onFight(event) })
-                            Hint("${until}打贏拿 ${event.prizeZh}，輸了可以一直重來。")
+                            Hint("${until}打贏拿 ${event.prizeZh}，輸了可以重來。")
                         }
                         pet in state.hatched -> Hint("已經孵出${pet.nameZh}了")
                         pet in state.eggs -> Hatch { onHatch(pet) }

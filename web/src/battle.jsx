@@ -352,7 +352,7 @@ export function MailPage() {
             <img src={poseUrl(e.pet, 'wave_0')} width="120" height="120" alt={MASCOTS[e.pet]} />
             <b>{e.title}</b><p class="soft-text">{e.text}</p>
             {e.kind === 'DOUBLE' ? <small>{until}每件小任務 {PER_QUEST * 2} 點。</small>
-              : e.kind === 'BOSS' ? (s.claimed.includes(e.id) ? <small>打贏了，拿到 {prizeOf(e)}{e.hat && '。帽子在衣櫃裡。'}</small> : <>{e.hat && <img src={hatUrl(e.hat)} width="72" height="72" alt={HATS[e.hat][0]} />}<button class="btn" onClick={() => open('arena', { raid: e, me: fighterOf() })}>去挑戰</button><small>{until}打贏拿 {prizeOf(e)}，輸了可以一直重來。</small></>)
+              : e.kind === 'BOSS' ? (s.claimed.includes(e.id) ? <small>打贏了，拿到 {prizeOf(e)}{e.hat && '。帽子在衣櫃裡。'}</small> : <>{e.hat && <img src={hatUrl(e.hat)} width="72" height="72" alt={HATS[e.hat][0]} />}<button class="btn" onClick={() => open('arena', { raid: e, me: fighterOf() })}>去挑戰</button><small>{until}打贏拿 {prizeOf(e)}，輸了可以重來。</small></>)
               : s.hatched.includes(e.pet) ? <small>已經孵出{MASCOTS[e.pet]}了</small> : s.eggs.includes(e.pet) ? hatchIt(e.pet) : <>
               <Bar value={done / e.tasks} /><b>{done} / {e.tasks} 件小任務</b>
               {canClaim(e, s) ? <button class="btn" onClick={() => change((x) => claimEgg(x, e))}>領取蛋</button> : <small>{until}平常的每日小任務都算。</small>}
