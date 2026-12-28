@@ -80,6 +80,7 @@ fun TeamScreen(state: Rewards.State, first: Mascot, at: Int = 0, onBack: () -> U
     CompositionLocalProvider(LocalContentColor provides Color.White, LocalTextStyle provides Normal, LocalPixels provides images) {
         BoxWithConstraints(Modifier.fillMaxSize().background(ArenaBackground)) {
             val short = maxHeight < 640.dp
+            val narrow = maxWidth < 340.dp
             val tall = if (short) 64.dp else 96.dp
             Column {
                 Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
@@ -109,7 +110,7 @@ fun TeamScreen(state: Rewards.State, first: Mascot, at: Int = 0, onBack: () -> U
                         Corner(PixelIcon.CLOSE, "回大廳", onClick = onBack)
                         Corner(PixelIcon.BACK, "上一隊", enabled = n > 1) { n-- }
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Lined(foes.name, style = Large, color = Butter)
+                            Lined(foes.name, style = if (narrow) Normal else Large, color = Butter)
                             Lined("第 $n 隊${if (n <= state.teams) "，贏過了" else ""}")
                         }
                         Corner(PixelIcon.BACK, "下一隊", Modifier.scale(-1f, 1f), enabled = n < minOf(now + 1, Battle.LAST_TEAM)) { n++ }

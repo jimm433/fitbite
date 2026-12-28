@@ -666,7 +666,11 @@ private fun decode(context: Context, res: Int): ImageBitmap =
 private fun Mate(side: Battle.Side, enabled: Boolean, onClick: () -> Unit) {
     val out = side.hp <= 0
     Box(
-        Modifier.size(50.dp).alpha(if (out) 0.45f else if (enabled) 1f else 0.8f).framed(Violet, if (enabled) Frame else Far)
+        Modifier.size(50.dp).framed(Violet, if (enabled) Frame else Far)
+            .drawWithContent {
+                drawContent()
+                if (!enabled) drawRect(ArenaBackground, alpha = if (out) 0.6f else 0.25f)
+            }
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = "換${side.pet.nameZh}上場，體力 ${side.hp}" },
     ) {
