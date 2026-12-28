@@ -1,6 +1,8 @@
 package app.fitbite.core.mascot
 
+import app.fitbite.core.model.Coat
 import app.fitbite.core.model.Mascot
+import app.fitbite.core.model.of
 
 /** 對戰時的動作。 */
 enum class BattlePose { IDLE, ATTACK, CAST, HELP, HURT, DOWN, WIN }
@@ -20,6 +22,9 @@ fun pixelSheet(mascot: Mascot): Int = when (mascot) {
     Mascot.PANDA -> R.drawable.pixel_panda
     Mascot.MOCHI -> R.drawable.pixel_mochi
 }
+
+/** 自己的夥伴換上異色就用改色的那張。 */
+fun pixelSheet(mascot: Mascot, coats: Set<Coat>): Int = coats.of(mascot)?.let(::pixelSheet) ?: pixelSheet(mascot)
 
 /** 現在該用左邊數來第幾格；[n] 是四格裡的第幾格。和網頁版的 arena.js 一致。 */
 fun battleFrame(pose: BattlePose, n: Int = 0): Int = when (pose) {

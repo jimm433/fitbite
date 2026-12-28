@@ -44,6 +44,7 @@ import app.fitbite.core.mascot.outfitThumbnail
 import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.MascotAction
 import app.fitbite.core.model.Outfit
+import app.fitbite.core.model.nameIn
 
 private enum class Rack(val labelZh: String) { HAT("帽子"), SCARF("領巾"), PROP("道具") }
 
@@ -84,7 +85,7 @@ fun Wardrobe(
             .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("${mascot.nameZh}的衣櫃", style = MaterialTheme.typography.headlineMedium)
+        Text("${mascot.nameIn(outfit.coats)}的衣櫃", style = MaterialTheme.typography.headlineMedium)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
@@ -96,7 +97,7 @@ fun Wardrobe(
                     mascot = mascot,
                     action = MascotAction.WAVE,
                     modifier = Modifier.size(120.dp),
-                    contentDescription = "首頁的像素${mascot.nameZh}",
+                    contentDescription = "首頁的像素${mascot.nameIn(outfit.coats)}",
                     outfit = outfit,
                     pixelated = true,
                 )

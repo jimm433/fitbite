@@ -1,5 +1,6 @@
 package app.fitbite.feature.profile
 
+import app.fitbite.core.data.OutfitStore
 import app.fitbite.core.designsystem.component.isLargeText
 import app.fitbite.core.designsystem.component.centered
 import app.fitbite.core.designsystem.component.SingleColumnWidth
@@ -40,6 +41,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import app.fitbite.core.model.nameIn
 import java.time.format.DateTimeFormatter
 import java.time.LocalTime
 import app.fitbite.core.model.MealType
@@ -418,12 +420,14 @@ private fun Hub(
     val mascot = state.mascot.mascot
     Text(ProfileSection.HUB.title, style = MaterialTheme.typography.headlineLarge)
     val brand = LocalBrandPalette.current
+    val context = LocalContext.current
+    val outfit by remember { OutfitStore.getInstance(context) }.outfit.collectAsStateWithLifecycle()
     val pet: @Composable () -> Unit = {
         BentoCell(modifier = Modifier.fillMaxWidth(), color = brand.heroEnd, contentColor = brand.onHero, onClick = onOpenPet) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(16.dp)) {
-                Image(painter = painterResource(mascotPortrait(mascot)), contentDescription = null, modifier = Modifier.size(84.dp))
+                Image(painter = painterResource(mascotPortrait(mascot, outfit.coats)), contentDescription = null, modifier = Modifier.size(84.dp))
                 Column(modifier = Modifier.weight(1f).padding(horizontal = 16.dp)) {
-                    Text(mascot.nameZh, style = MaterialTheme.typography.titleLarge)
+                    Text(mascot.nameIn(outfit.coats), style = MaterialTheme.typography.titleLarge)
                     Text("照顧、裝扮、換夥伴", style = MaterialTheme.typography.bodyMedium)
                 }
                 FitIcon(FitIcons.CaretRight, modifier = Modifier.size(18.dp))

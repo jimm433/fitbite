@@ -1,32 +1,33 @@
 package app.fitbite.feature.widget
 
-import app.fitbite.core.model.DayClock
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import androidx.glance.ImageProvider
-import app.fitbite.core.data.OutfitStore
-import app.fitbite.core.mascot.dressFrame
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import app.fitbite.core.data.AppearanceRepository
 import app.fitbite.core.data.DiaryRepository
-import app.fitbite.core.data.WaterRepository
-import app.fitbite.core.domain.Hydration
 import app.fitbite.core.data.MascotRepository
+import app.fitbite.core.data.OutfitStore
 import app.fitbite.core.data.ProfileRepository
+import app.fitbite.core.data.WaterRepository
 import app.fitbite.core.domain.DailyQuests
 import app.fitbite.core.domain.DiaryMath
-import app.fitbite.core.model.MealType
+import app.fitbite.core.domain.Hydration
 import app.fitbite.core.domain.MascotMood
 import app.fitbite.core.domain.NutritionCalculator
 import app.fitbite.core.domain.Streak
+import app.fitbite.core.mascot.dressFrame
 import app.fitbite.core.mascot.mascotFrames
+import app.fitbite.core.model.DayClock
 import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.MascotAction
-import kotlinx.coroutines.flow.first
+import app.fitbite.core.model.MealType
+import app.fitbite.core.model.of
 import java.time.LocalDateTime
 import java.time.Year
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 
 /** 開啟 App 的指定分頁（MainActivity 讀這個 extra）。 */
 internal object WidgetActions {
@@ -126,7 +127,7 @@ internal suspend fun loadWidgetData(context: Context): WidgetData {
         ),
     )
     val outfit = OutfitStore.getInstance(context).outfit.value
-    if (outfit.isPlain) return data
+    if (outfit.isPlain && outfit.coats.of(data.mascot) == null) return data
     // 小工具能帶的圖片大小有限，縮小一點再送。
     val dressed = withContext(Dispatchers.Default) { Bitmap.createScaledBitmap(dressFrame(context, data.frame, outfit), 240, 240, true) }
     return data.copy(dressed = dressed)

@@ -44,7 +44,7 @@ fun dressFrame(context: Context, frameRes: Int, outfit: Outfit): Bitmap {
     val key = frameRes to outfit
     cache.get(key)?.let { return it }
     val lying = context.resources.getResourceEntryName(frameRes).contains("_sleep_")
-    return dress(context, decode(context, frameRes), hatAnchors[frameRes], outfit, lying).also { cache.put(key, it) }
+    return dress(context, decode(context, coated(frameRes, outfit.coats)), hatAnchors[frameRes], outfit, lying).also { cache.put(key, it) }
 }
 
 /** 把已經讀好的一格畫上裝扮；[frame] 會被改到。[lying] 是趴著睡覺，道具要放到身後才不會擋住臉。 */

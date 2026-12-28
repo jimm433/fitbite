@@ -53,6 +53,7 @@ import app.fitbite.core.domain.Hydration
 import app.fitbite.core.domain.MealStamps
 import app.fitbite.core.mascot.MascotAnimation
 import app.fitbite.core.model.MealType
+import app.fitbite.core.model.nameIn
 import app.fitbite.feature.health.HealthState
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -152,7 +153,7 @@ private fun HomePet(state: DashboardUiState, onOpen: () -> Unit, modifier: Modif
         outfit = outfit,
         modifier = modifier
             .clip(MaterialTheme.shapes.extraLarge)
-            .clickable(onClickLabel = "看${state.mascot.nameZh}", onClick = onOpen),
+            .clickable(onClickLabel = "看${state.mascot.nameIn(outfit.coats)}", onClick = onOpen),
     )
 }
 

@@ -2,9 +2,9 @@ package app.fitbite.core.model
 
 /**
  * 夥伴的裝扮。[level] 是解鎖需要的夥伴等級；等級只看有記錄的天數，
- * 不看吃多吃少，也不能用買的。
+ * 不看吃多吃少，也不能用買的。[coats] 是換上異色的夥伴，一隻最多一種。
  */
-data class Outfit(val hat: Hat = Hat.NONE, val scarf: Scarf = Scarf.GREEN, val prop: Prop = Prop.NONE) {
+data class Outfit(val hat: Hat = Hat.NONE, val scarf: Scarf = Scarf.GREEN, val prop: Prop = Prop.NONE, val coats: Set<Coat> = emptySet()) {
 
     enum class Hat(val labelZh: String, val level: Int) {
         NONE("不戴", 1),
@@ -36,5 +36,9 @@ data class Outfit(val hat: Hat = Hat.NONE, val scarf: Scarf = Scarf.GREEN, val p
         BASKET("野餐籃", 6),
     }
 
-    val isPlain: Boolean get() = this == Outfit()
+    /** 沒有戴東西；毛色是另外的圖，不算。 */
+    val isPlain: Boolean get() = copy(coats = emptySet()) == Outfit()
+
+    /** [pet] 換成 [coat]；null 是原本的毛色。 */
+    fun with(pet: Mascot, coat: Coat?): Outfit = copy(coats = coats.filter { it.pet != pet }.toSet() + listOfNotNull(coat))
 }

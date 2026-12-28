@@ -34,6 +34,7 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.compose
 import app.fitbite.core.data.AppearanceRepository
 import app.fitbite.core.data.GoalWeightRepository
+import app.fitbite.core.data.OutfitStore
 import app.fitbite.core.data.PantryItem
 import app.fitbite.core.data.PlannerRepository
 import app.fitbite.core.data.ProfileRepository
@@ -49,12 +50,14 @@ import app.fitbite.core.domain.TopFoods
 import app.fitbite.core.domain.WeekPlanner
 import app.fitbite.core.domain.WeeklyReport
 import app.fitbite.core.model.ActivityLevel
+import app.fitbite.core.model.Coat
 import app.fitbite.core.model.DayClock
 import app.fitbite.core.model.DiaryEntry
 import app.fitbite.core.model.DietPrefs
 import app.fitbite.core.model.GoalType
 import app.fitbite.core.model.MealType
 import app.fitbite.core.model.NutritionTarget
+import app.fitbite.core.model.Outfit
 import app.fitbite.core.model.ProfileSettings
 import app.fitbite.core.model.Sex
 import app.fitbite.feature.diary.DiaryScreen
@@ -245,10 +248,11 @@ class SecondaryScreensTest {
                     ),
                 )
             }
+            OutfitStore.getInstance(context).wear(Outfit(coats = setOf(Coat.MILKTEA)))
             val rewards = RewardStore.getInstance(context)
             rewards.update {
                 Rewards.State(today, pastDays = 20).buy(Battle.Item.ORANGE).buy(Battle.Item.TEA).buy(Battle.Gear.CLIP)
-                    .clearStage(1, listOf(true, false, true)).claim(Rewards.Mail.MOCHI_EGG).copy(fighter = Mascot.SHIBA)
+                    .clearStage(1, listOf(true, false, true)).claim(Rewards.Mail.MOCHI_EGG).copy(fighter = Mascot.SHIBA, coats = setOf(Coat.SNOW, Coat.MILKTEA))
             }
             assertEquals(rewards.state.value, RewardStore.decode(RewardStore.encode(rewards.state.value)))
             val planner = PlannerRepository.getInstance(context)

@@ -50,6 +50,7 @@ import app.fitbite.core.domain.Rewards
 import app.fitbite.core.mascot.R
 import app.fitbite.core.mascot.pixelSheet
 import app.fitbite.core.model.Mascot
+import app.fitbite.core.model.nameIn
 
 private val Leaf = Color(0xFF2A9850)
 private val Violet = Color(0xFF3A2E5C)
@@ -64,7 +65,7 @@ fun TeamRoute(at: Int, onBack: () -> Unit, onFight: (Int) -> Unit) {
         .collectAsStateWithLifecycle<MascotPreference?>(initialValue = null)
     val first = state.fighterOr((preference ?: return).mascot)
     DarkBars()
-    TeamScreen(state, first, at, onBack, onChoose = { slot, pet -> store.update { it.putInTeam(first, slot, pet) } }, onFight = onFight)
+    WithCoats { TeamScreen(state, first, at, onBack, onChoose = { slot, pet -> store.update { it.putInTeam(first, slot, pet) } }, onFight = onFight) }
 }
 
 @Composable
@@ -76,7 +77,8 @@ fun TeamScreen(state: Rewards.State, first: Mascot, at: Int = 0, onBack: () -> U
     val foes = Battle.teamAt(n)
     val shut = n > now
     val field = fieldImages(Battle.teamField(n)).first()
-    val images = rememberPixels(remember(field) { Mascot.entries.map { pixelSheet(it) }.toSet() + field + R.drawable.battle_icons })
+    val coats = LocalCoats.current
+    val images = rememberPixels(remember(field, coats) { Mascot.entries.flatMap { listOf(pixelSheet(it), pixelSheet(it, coats)) }.toSet() + field + R.drawable.battle_icons })
     CompositionLocalProvider(LocalContentColor provides Color.White, LocalTextStyle provides Normal, LocalPixels provides images) {
         BoxWithConstraints(Modifier.fillMaxSize().background(ArenaBackground)) {
             val short = maxHeight < 640.dp
@@ -101,7 +103,7 @@ fun TeamScreen(state: Rewards.State, first: Mascot, at: Int = 0, onBack: () -> U
                                 Standing(
                                     pet, tall, mirror = true, chosen = i == slot,
                                     modifier = Modifier.clickable(role = Role.Button) { slot = i }
-                                        .semantics { contentDescription = "第 ${i + 1} 個上場：${pet.nameZh}"; selected = i == slot },
+                                        .semantics { contentDescription = "第 ${i + 1} 個上場：${pet.nameIn(coats)}"; selected = i == slot },
                                 )
                             }
                         }
@@ -150,7 +152,7 @@ private fun Standing(pet: Mascot, tall: Dp, modifier: Modifier = Modifier, mirro
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Pixel(PixelIcon.valueOf(Battle.fighter(pet).element.name))
-            Text(pet.nameZh, style = Small, color = if (chosen) Cocoa else Color.White)
+            Text(if (mirror) pet.nameIn(LocalCoats.current) else pet.nameZh, style = Small, color = if (chosen) Cocoa else Color.White)
         }
     }
 
@@ -158,12 +160,13 @@ private fun Standing(pet: Mascot, tall: Dp, modifier: Modifier = Modifier, mirro
 @Composable
 private fun Candidate(pet: Mascot, rival: Mascot, chosen: Boolean, inTeam: Boolean, onClick: () -> Unit) {
     val element = Battle.fighter(pet).element
+    val name = pet.nameIn(LocalCoats.current)
     val good = Battle.matchup(element, Battle.fighter(rival).element) > 1
     Box(
         Modifier.size(50.dp).framed(if (inTeam) Leaf else Violet, if (chosen) Gold else Far).clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = "${pet.nameZh}，${element.nameZh}屬性${if (good) "，有利" else ""}"; selected = chosen },
+            .semantics { contentDescription = "$name，${element.nameZh}屬性${if (good) "，有利" else ""}"; selected = chosen },
     ) {
-        Box(Modifier.size(50.dp).clipToBounds()) { Sprite(pet, Modifier.align(Alignment.Center).requiredSize(64.dp).offset(y = 2.dp)) }
+        Box(Modifier.size(50.dp).clipToBounds()) { Sprite(pet, Modifier.align(Alignment.Center).requiredSize(64.dp).offset(y = 2.dp), mine = true) }
         Pixel(PixelIcon.valueOf(element.name), Modifier.align(Alignment.BottomStart).offset((-3).dp, 3.dp))
         if (good) Text("有利", Modifier.align(Alignment.TopEnd).background(Gold).padding(horizontal = 2.dp), Cocoa, style = Small)
     }

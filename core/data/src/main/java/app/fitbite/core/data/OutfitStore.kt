@@ -1,6 +1,7 @@
 package app.fitbite.core.data
 
 import android.content.Context
+import app.fitbite.core.model.Coat
 import app.fitbite.core.model.Outfit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,6 +15,7 @@ class OutfitStore private constructor(context: Context) {
             hat = Outfit.Hat.entries.firstOrNull { it.name == prefs.getString("hat", null) } ?: Outfit.Hat.NONE,
             scarf = Outfit.Scarf.entries.firstOrNull { it.name == prefs.getString("scarf", null) } ?: Outfit.Scarf.GREEN,
             prop = Outfit.Prop.entries.firstOrNull { it.name == prefs.getString("prop", null) } ?: Outfit.Prop.NONE,
+            coats = prefs.getString("coats", null).orEmpty().split(',').mapNotNull { name -> Coat.entries.firstOrNull { it.name == name } }.toSet(),
         ),
     )
     val outfit: StateFlow<Outfit> = _outfit.asStateFlow()
@@ -23,6 +25,7 @@ class OutfitStore private constructor(context: Context) {
             .putString("hat", outfit.hat.name)
             .putString("scarf", outfit.scarf.name)
             .putString("prop", outfit.prop.name)
+            .putString("coats", outfit.coats.joinToString(",") { it.name })
             .apply()
         _outfit.value = outfit
     }

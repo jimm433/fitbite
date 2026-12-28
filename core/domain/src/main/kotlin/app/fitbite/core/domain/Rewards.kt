@@ -1,6 +1,8 @@
 package app.fitbite.core.domain
 
+import app.fitbite.core.model.Coat
 import app.fitbite.core.model.Mascot
+import kotlin.random.Random
 
 /**
  * 小任務點數與對戰進度：每日小任務一件 [PER_QUEST] 點，當天全部完成再加一份。和網頁版的 rewards.js 一致，兩邊要一起改。
@@ -20,6 +22,9 @@ object Rewards {
 
     /** 每種道具最多帶幾個。 */
     const val BAG_MAX = 9
+
+    /** 抽一次異色要幾點。只能用點數，沒抽過的機會都一樣，抽過的不會再出現。 */
+    const val COAT_PRICE = 200
 
     /** 官方寄來的信，新的放最前面；每封附一份禮物。[id] 會存起來，不要改。 */
     enum class Mail(val id: String, val title: String, val text: String) {
@@ -47,6 +52,8 @@ object Rewards {
         val claimed: Set<String> = emptySet(),
         /** 第一顆蛋孵出來了沒。 */
         val hatched: Boolean = false,
+        /** 抽到的異色。 */
+        val coats: Set<Coat> = emptySet(),
         /** 派誰對戰；沒選過就是現在的夥伴。 */
         val fighter: Mascot? = null,
         /** 每隻夥伴帶哪個絕招；沒選過就是第一個。 */
@@ -118,6 +125,12 @@ object Rewards {
             val have = items[item] ?: 0
             return if (have > 0) copy(items = items + (item to have - 1)) else this
         }
+
+        val canDraw: Boolean get() = points >= COAT_PRICE && coats.size < Coat.entries.size
+
+        /** 抽一隻還沒有的異色；點數不夠或都有了就不動。 */
+        fun draw(luck: Random = Random): State =
+            if (canDraw) copy(spent = spent + COAT_PRICE, coats = coats + (Coat.entries - coats).random(luck)) else this
 
         /** 信箱裡還有幾份禮物沒領。 */
         val newMail: Int get() = Mail.entries.count { it.id !in claimed }

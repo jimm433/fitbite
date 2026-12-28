@@ -88,7 +88,8 @@ fun StagesRoute(at: Int, onBack: () -> Unit, onFight: (Int) -> Unit) {
     val preference by remember { MascotRepository.getInstance(context).preference }
         .collectAsStateWithLifecycle<MascotPreference?>(initialValue = null)
     DarkBars()
-    StagesScreen(state, state.fighterOr((preference ?: return).mascot), at, onBack, onFight)
+    val me = state.fighterOr((preference ?: return).mascot)
+    WithCoats { StagesScreen(state, me, at, onBack, onFight) }
 }
 
 @Composable
@@ -107,8 +108,9 @@ fun StagesScreen(state: Rewards.State, me: Mascot, at: Int = 0, onBack: () -> Un
         pick = now.coerceIn(start, start + Battle.PER_WORLD - 1)
     }
     val field = fieldImages(world.element).first()
+    val coats = LocalCoats.current
     val images = rememberPixels(
-        remember(me, page) { (1..Battle.PER_WORLD).map { pixelSheet(Battle.stageFoe(page * Battle.PER_WORLD + it).pet) }.toSet() + pixelSheet(me) + field + R.drawable.battle_icons },
+        remember(me, page, coats) { (1..Battle.PER_WORLD).map { pixelSheet(Battle.stageFoe(page * Battle.PER_WORLD + it).pet) }.toSet() + pixelSheet(me, coats) + field + R.drawable.battle_icons },
     )
     CompositionLocalProvider(LocalContentColor provides Color.White, LocalTextStyle provides Normal, LocalPixels provides images) {
         BoxWithConstraints(Modifier.fillMaxSize().background(ArenaBackground)) {
@@ -259,10 +261,10 @@ internal fun StarRow(stars: List<Boolean>, size: Dp) = Row(Modifier.semantics { 
 
 private val Shade = ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(0.35f, 0.35f, 0.35f, 1f) })
 
-/** 站著的像素夥伴；[mirror] 是朝右。 */
+/** 站著的像素夥伴；[mirror] 是朝右，[mine] 是自己的，會換上毛色。 */
 @Composable
-internal fun Sprite(pet: Mascot, modifier: Modifier, mirror: Boolean = false, dark: Boolean = false) {
-    val sheet = LocalPixels.current[pixelSheet(pet)] ?: return
+internal fun Sprite(pet: Mascot, modifier: Modifier, mirror: Boolean = false, dark: Boolean = false, mine: Boolean = mirror) {
+    val sheet = LocalPixels.current[if (mine) pixelSheet(pet, LocalCoats.current) else pixelSheet(pet)] ?: return
     val cells = PixelSize.BIG.cells
     Canvas(modifier.graphicsLayer { scaleX = if (mirror) -1f else 1f }) {
         pixels(sheet, battleFrame(BattlePose.IDLE) * cells, PixelSize.BIG.top, cells, cells, if (dark) Shade else null)

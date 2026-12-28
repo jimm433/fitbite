@@ -43,6 +43,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -104,6 +105,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.MascotPreference
 import app.fitbite.core.data.MascotRepository
+import app.fitbite.core.data.OutfitStore
 import app.fitbite.core.data.RewardStore
 import app.fitbite.core.designsystem.theme.FusionPixel
 import app.fitbite.core.domain.Battle
@@ -115,7 +117,9 @@ import app.fitbite.core.mascot.PixelSize
 import app.fitbite.core.mascot.R
 import app.fitbite.core.mascot.battleFrame
 import app.fitbite.core.mascot.pixelSheet
+import app.fitbite.core.model.Coat
 import app.fitbite.core.model.Mascot
+import app.fitbite.core.model.nameIn
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
@@ -159,6 +163,17 @@ private fun movePixel(pet: Mascot, move: Int): PixelIcon = when (move) {
 private const val ICON = 18
 
 internal val LocalPixels = staticCompositionLocalOf<Map<Int, ImageBitmap>> { emptyMap() }
+
+/** 自己的夥伴換上的異色；對手一律是原本的樣子。 */
+val LocalCoats = compositionLocalOf<Set<Coat>> { emptySet() }
+
+/** 讀目前的裝扮，裡面的畫面用 [LocalCoats] 拿。 */
+@Composable
+internal fun WithCoats(content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val outfit by remember { OutfitStore.getInstance(context) }.outfit.collectAsStateWithLifecycle()
+    CompositionLocalProvider(LocalCoats provides outfit.coats, content = content)
+}
 
 /** 在背景讀像素圖，讀好才有。 */
 @Composable
@@ -210,24 +225,26 @@ fun ArenaRoute(stage: Int, team: Int, rival: Battle.Rival?, onLeave: () -> Unit,
     val mine = if (team > 0) state.teamOr(single) else listOf(single)
     DarkBars()
     val level = rememberPetLevel() ?: return
-    ArenaScreen(
-        pets = mine,
-        ults = mine.map { state.ultOf(it, level) },
-        foes = if (team > 0) Battle.teamFoes(team) else listOf(rival?.entrant ?: Battle.stageFoe(stage)),
-        team = team,
-        foeName = rival?.let { "${it.name}的${it.pet.nameZh}" },
-        stage = stage,
-        practice = rival != null,
-        rewards = state,
-        onSpend = { item -> store.update { it.spend(item) } },
-        onWin = { stars ->
-            val before = store.state.value.bonus
-            if (rival == null) store.update { if (team > 0) it.clearTeam(team) else it.clearStage(stage, stars) }
-            store.state.value.bonus - before
-        },
-        onBack = onLeave,
-        onNext = onNext,
-    )
+    WithCoats {
+        ArenaScreen(
+            pets = mine,
+            ults = mine.map { state.ultOf(it, level) },
+            foes = if (team > 0) Battle.teamFoes(team) else listOf(rival?.entrant ?: Battle.stageFoe(stage)),
+            team = team,
+            foeName = rival?.let { "${it.name}的${it.pet.nameZh}" },
+            stage = stage,
+            practice = rival != null,
+            rewards = state,
+            onSpend = { item -> store.update { it.spend(item) } },
+            onWin = { stars ->
+                val before = store.state.value.bonus
+                if (rival == null) store.update { if (team > 0) it.clearTeam(team) else it.clearStage(stage, stars) }
+                store.state.value.bonus - before
+            },
+            onBack = onLeave,
+            onNext = onNext,
+        )
+    }
 }
 
 /** 對戰時整個畫面是深色，上下的系統列換成白色圖示。 */
@@ -254,6 +271,7 @@ private class Result(val win: Boolean, val points: Int, val stars: List<Boolean>
 @Stable
 private class Stage(
     private val pets: List<Mascot>, private val ults: List<Battle.Ult>, private val foes: List<Battle.Entrant>, private val rule: Battle.Rule?, private val foeName: (Mascot) -> String,
+    private val myName: (Mascot) -> String,
 ) {
     private fun begin(rewards: Rewards.State): Battle.State {
         val mine = pets.mapIndexed { i, pet -> Battle.Entrant(pet, rewards.stats.hp, rewards.stats.atk, ult = ults[i]) }
@@ -340,7 +358,7 @@ private class Stage(
         is Battle.NextTurn -> ""
     }
 
-    private fun who(byMe: Boolean, state: Battle.State) = if (byMe) state.me.pet.nameZh else foeName(state.foe.pet)
+    private fun who(byMe: Boolean, state: Battle.State) = if (byMe) myName(state.me.pet) else foeName(state.foe.pet)
 }
 
 /** [pets] 一隻是一對一，三隻是三對三；[ults] 是牠們各自帶的絕招。 */
@@ -360,11 +378,12 @@ fun ArenaScreen(
     onNext: () -> Unit = {},
 ) {
     fun nameOf(foe: Mascot) = foeName ?: foe.nameZh
+    val coats = LocalCoats.current
     val boss = foes[0].boss
     val rule = if (practice || team > 0) null else Battle.stageRule(stage)
     val field = if (team > 0) Battle.teamField(team) else if (practice) Battle.fighter(foes[0].pet).element else Battle.stageField(stage)
     val fight = remember {
-        Stage(pets, ults, foes, rule, ::nameOf).also { it.reset(rewards, rule?.text ?: if (team > 0) "${Battle.teamAt(team).name}來了" else "${nameOf(foes[0].pet)}出現了") }
+        Stage(pets, ults, foes, rule, ::nameOf, { it.nameIn(coats) }).also { it.reset(rewards, rule?.text ?: if (team > 0) "${Battle.teamAt(team).name}來了" else "${nameOf(foes[0].pet)}出現了") }
     }
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
@@ -452,7 +471,7 @@ fun ArenaScreen(
                             Life(shown.foe, nameOf(shown.foe.pet))
                             Plan(battle.foe, battle.next, visible = fight.result == null && !fight.busy && !down)
                         }
-                        Box(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 12.dp).width(wide)) { Life(shown.me, shown.me.pet.nameZh) }
+                        Box(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 12.dp).width(wide)) { Life(shown.me, shown.me.pet.nameIn(coats)) }
                         Row(
                             Modifier.align(Alignment.BottomEnd).padding(end = 11.dp, bottom = 6.dp)
                                 .semantics { contentDescription = "能量 ${shown.me.energy}，最多 ${Battle.MAX_ENERGY}" },
@@ -478,7 +497,7 @@ fun ArenaScreen(
                                 if (down) {
                                     battle.bench.forEachIndexed { i, side ->
                                         val own = Battle.fighter(side.pet).element
-                                        if (side.hp > 0) BattleCard(unit, i - 0.5f, lands.getValue(own), PixelIcon.valueOf(own.name), side.pet.nameZh, "體力 ${side.hp}", cost = null, pet = side.pet) { swap(i) }
+                                        if (side.hp > 0) BattleCard(unit, i - 0.5f, lands.getValue(own), PixelIcon.valueOf(own.name), side.pet.nameIn(coats), "體力 ${side.hp}", cost = null, pet = side.pet) { swap(i) }
                                     }
                                 } else if (bag) {
                                     mine.forEachIndexed { i, item ->
@@ -543,8 +562,8 @@ internal fun rememberPetLevel(): Int? {
 
 /** 卡片要用的圖：五個場地、圖示和 [pets]。 */
 @Composable
-private fun rememberCardArt(pets: List<Mascot>): Map<Int, ImageBitmap> =
-    rememberPixels(remember(pets) { Element.entries.map { fieldImages(it).first() }.toSet() + R.drawable.battle_icons + pets.map { pixelSheet(it) } })
+private fun rememberCardArt(pets: List<Mascot>, coats: Set<Coat> = LocalCoats.current): Map<Int, ImageBitmap> =
+    rememberPixels(remember(pets, coats) { Element.entries.map { fieldImages(it).first() }.toSet() + R.drawable.battle_icons + pets.map { pixelSheet(it, coats) } })
 
 /** 一張手牌：場地當底圖，中間是圖示，絕招是 [pet] 的特寫。左上角的水晶是要花的能量，道具是剩幾個。[mid] 是離正中間幾張。 */
 @Composable
@@ -554,6 +573,7 @@ private fun BattleCard(
     chosen: Boolean? = null, locked: Boolean = false, onClick: () -> Unit,
 ) {
     val images = LocalPixels.current
+    val coats = LocalCoats.current
     val fly = remember { Animatable(0f) }
     LaunchedEffect(played) { if (played) fly.animateTo(1f, tween(450, easing = FastOutLinearInEasing)) else fly.snapTo(0f) }
     var lit by remember { mutableStateOf(false) }
@@ -609,7 +629,7 @@ private fun BattleCard(
             } else {
                 images[land]?.let { pixels(it, 85, 58, 29, 30) }
             }
-            if (pet != null) images[pixelSheet(pet)]?.let {
+            if (pet != null) images[pixelSheet(pet, coats)]?.let {
                 // 圖裡的角色朝左，翻成朝右。
                 scale(-1f, 1f) { pixels(it, ultFrame(ult) * PixelSize.CUT.cells + 22, if (ult == Battle.Ult.PIERCE) 24 else 9, 29, 30) }
             }
@@ -645,11 +665,12 @@ private fun BattleCard(
 @Composable
 internal fun ArenaCanvas(scene: () -> ArenaScene, pets: List<Mascot>, field: Element, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val coats = LocalCoats.current
     val calm = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
-    val images = rememberPixels(remember(pets, field) { pets.map { pixelSheet(it) }.toSet() + fieldImages(field) })
+    val images = rememberPixels(remember(pets, field, coats) { pets.flatMap { listOf(pixelSheet(it), pixelSheet(it, coats)) }.toSet() + fieldImages(field) })
     var ms by remember { mutableFloatStateOf(0f) }
     val measurer = rememberTextMeasurer(cacheSize = 16)
-    val painter = remember(images) { ArenaPainter(images, measurer, Large) }
+    val painter = remember(images) { ArenaPainter(images, coats, measurer, Large) }
     LaunchedEffect(Unit) {
         val start = withInfiniteAnimationFrameNanos { it }
         while (true) withInfiniteAnimationFrameNanos { ms = (it - start) / 1e6f }
@@ -671,7 +692,7 @@ private fun Mate(side: Battle.Side, enabled: Boolean, onClick: () -> Unit) {
                 if (!enabled) drawRect(ArenaBackground, alpha = if (out) 0.6f else 0.25f)
             }
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = "換${side.pet.nameZh}上場，體力 ${side.hp}" },
+            .semantics { contentDescription = "換${side.pet.nameIn(LocalCoats.current)}上場，體力 ${side.hp}" },
     ) {
         Box(Modifier.size(50.dp, 43.dp).clipToBounds()) { Sprite(side.pet, Modifier.align(Alignment.TopCenter).requiredSize(64.dp).offset(y = 6.dp), mirror = true, dark = out) }
         Pixel(PixelIcon.valueOf(Battle.fighter(side.pet).element.name), Modifier.offset((-5).dp, (-5).dp))
