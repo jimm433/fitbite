@@ -61,6 +61,7 @@ import app.fitbite.core.model.MealType
 import app.fitbite.core.model.NutritionTarget
 import app.fitbite.core.model.Outfit
 import app.fitbite.core.model.ProfileSettings
+import app.fitbite.core.model.Rarity
 import app.fitbite.core.model.Sex
 import app.fitbite.feature.diary.DiaryScreen
 import app.fitbite.feature.diary.DiaryUiState
@@ -79,7 +80,10 @@ import app.fitbite.feature.profile.BattleRoute
 import app.fitbite.feature.profile.EggScreen
 import app.fitbite.feature.profile.MailRoute
 import app.fitbite.feature.profile.MailScreen
+import app.fitbite.feature.profile.Glow
+import app.fitbite.feature.profile.RarityTag
 import app.fitbite.feature.profile.ShopRoute
+import app.fitbite.feature.profile.ShopScreen
 import app.fitbite.feature.friends.DailyQuestsCard
 import org.junit.Assert.assertEquals
 import app.fitbite.feature.profile.BadgesRoute
@@ -151,6 +155,9 @@ class SecondaryScreensTest {
                     BattleRoute(listOf(Battle.Rival("小安", Mascot.PANDA, 4)), onBack = {}, onFight = {}, onOpenMap = {}, onOpenTeam = {}, onPractice = {}, onRaid = {}, onOpenShop = {}, onOpenEgg = {})
                 }
                 shoot("shop-$suffix", waitFor = "辣椒醬") { ShopRoute(onBack = {}) }
+                shoot("shop-egg-$suffix", waitFor = "還有 1 顆蛋沒孵") {
+                    ShopScreen(Rewards.State(today, pastDays = 9, eggs = setOf(Mascot.MOCHI)), today, pool = setOf(Mascot.CAT, Mascot.BEAR))
+                }
                 shoot("mail-$suffix", waitFor = "現在孵化") { MailRoute(onBack = {}, onFight = {}, onHatch = {}) }
                 shoot("mail-event-$suffix", waitFor = "領取蛋") {
                     val event = PetEvent("test", Mascot.MOCHI, "麻薯週", "這兩週做滿 10 件小任務，就送你一顆寵物蛋。", today - 3, today + 10, 10)
@@ -160,6 +167,8 @@ class SecondaryScreensTest {
                     }
                 }
                 shoot("egg-$suffix", waitFor = "拍拍蛋") { EggScreen(hatched = false) }
+                shoot("egg-done-$suffix", waitFor = "是糯糯！") { EggScreen(hatched = true) }
+                shoot("glow-$suffix", waitFor = "傳說") { Glows() }
                 shoot("quests-$suffix", waitFor = "475 點", tap = "今天的小任務 2 / 3", then = "記錄早餐") {
                     Column(Modifier.padding(20.dp)) { DailyQuestsCard() }
                 }
@@ -309,6 +318,14 @@ class SecondaryScreensTest {
             spending = Spending.of(all, today - 6, today, 300),
             dailyBudget = 300,
         )
+    }
+
+    @Composable
+    private fun Glows() = Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Rarity.entries.forEach {
+            RarityTag(it)
+            Glow(it, on = true, Modifier.size(180.dp))
+        }
     }
 
     @Composable

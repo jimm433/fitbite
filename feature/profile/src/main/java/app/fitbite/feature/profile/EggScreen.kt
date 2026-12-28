@@ -6,10 +6,12 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -26,6 +28,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -45,6 +49,8 @@ import app.fitbite.core.mascot.MascotAnimation
 import app.fitbite.core.mascot.eggCares
 import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.MascotAction
+import app.fitbite.core.model.Rarity
+import app.fitbite.core.model.rarity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -84,6 +90,10 @@ fun EggScreen(hatched: Boolean, pet: Mascot = Mascot.MOCHI, onBack: () -> Unit =
     val haptic = LocalHapticFeedback.current
     val shake = remember { Animatable(0f) }
     val done = round >= cares.size
+    // 最後八格是蛋裂開和孵出來，越稀有背後的光越華麗；傳說的先看到影子。
+    val left = if (step < 0) Int.MAX_VALUE else cares[round].size - step
+    val glow = done || (round == cares.lastIndex && left <= 7)
+    val shadow = pet.rarity == Rarity.LEGEND && round == cares.lastIndex && left in 3..4
     LaunchedEffect(round, step) {
         if (done) return@LaunchedEffect
         if (step < 0) {
@@ -114,17 +124,21 @@ fun EggScreen(hatched: Boolean, pet: Mascot = Mascot.MOCHI, onBack: () -> Unit =
             verticalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 24.dp),
         ) {
-            if (done) {
-                MascotAnimation(pet, MascotAction.WAVE, Modifier.size(260.dp))
-            } else {
-                Image(
-                    painterResource((if (step < 0) EggIdle[idle] else cares[round][step]).first),
-                    contentDescription = "蛋",
-                    modifier = Modifier
-                        .size(260.dp)
-                        .rotate(shake.value)
-                        .clickable(remember { MutableInteractionSource() }, indication = null, enabled = step < 0, onClickLabel = CARES[round]) { step = 0 },
-                )
+            Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
+                Glow(pet.rarity, glow, Modifier.requiredSize(300.dp))
+                if (done) {
+                    MascotAnimation(pet, MascotAction.WAVE, Modifier.size(260.dp))
+                } else {
+                    Image(
+                        painterResource((if (step < 0) EggIdle[idle] else cares[round][step]).first),
+                        contentDescription = "蛋",
+                        colorFilter = if (shadow) ColorFilter.tint(Color(0xFF333333)) else null,
+                        modifier = Modifier
+                            .size(260.dp)
+                            .rotate(shake.value)
+                            .clickable(remember { MutableInteractionSource() }, indication = null, enabled = step < 0, onClickLabel = CARES[round]) { step = 0 },
+                    )
+                }
             }
             Text(
                 when {
@@ -136,6 +150,7 @@ fun EggScreen(hatched: Boolean, pet: Mascot = Mascot.MOCHI, onBack: () -> Unit =
                 },
                 style = MaterialTheme.typography.headlineSmall,
             )
+            if (done) RarityTag(pet.rarity)
             Text(
                 if (done) INTROS[pet].orEmpty() else "再照顧 ${cares.size - round} 次就會孵出來。",
                 style = MaterialTheme.typography.bodyLarge,

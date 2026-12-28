@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,17 +57,20 @@ import app.fitbite.core.designsystem.component.heroBackground
 import app.fitbite.core.designsystem.theme.LocalBrandPalette
 import app.fitbite.core.domain.Battle
 import app.fitbite.core.domain.Rewards
+import app.fitbite.core.mascot.EggIdle
 import app.fitbite.core.mascot.MascotAnimation
 import app.fitbite.core.mascot.mascotPortrait
 import app.fitbite.core.model.Coat
 import app.fitbite.core.model.DayClock
+import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.MascotAction
 import app.fitbite.core.model.Outfit
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 /** 「道具商店」：小任務和對戰拿到的點數在這裡用。 */
 @Composable
-fun ShopRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun ShopRoute(onBack: () -> Unit, onHatch: (Mascot) -> Unit = {}, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val store = remember { RewardStore.getInstance(context) }
     val state by store.state.collectAsStateWithLifecycle()
@@ -89,6 +93,12 @@ fun ShopRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
             onBuyItem = { item -> buy(item.nameZh) { it.buy(item) } },
             onBuyGear = { gear -> buy(gear.nameZh) { it.buy(gear) } },
             onWear = { gear -> store.update { it.wear(gear) } },
+            onBuyEgg = {
+                val before = store.state.value.eggs
+                store.update { it.buyEgg() }
+                (store.state.value.eggs - before).firstOrNull()?.let(onHatch)
+            },
+            onHatch = { store.state.value.eggs.firstOrNull()?.let(onHatch) },
             onDraw = {
                 val before = store.state.value.coats
                 store.update { it.draw() }
@@ -116,6 +126,9 @@ fun ShopScreen(
     onBuyGear: (Battle.Gear) -> Unit = {},
     onWear: (Battle.Gear?) -> Unit = {},
     onDraw: () -> Unit = {},
+    onBuyEgg: () -> Unit = {},
+    onHatch: () -> Unit = {},
+    pool: Set<Mascot> = Rewards.EGG_POOL,
 ) {
     Column(Modifier.fillMaxSize()) {
         BackHeader("道具商店", onBack)
@@ -124,6 +137,13 @@ fun ShopScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             PointsHero(state.points, state.earnedOn(today), state.perQuest(today))
+            if (pool.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SectionLabel("驚喜蛋")
+                    EggShop(state, pool, onBuyEgg, onHatch)
+                    Hint("孵出來才知道是誰，孵過的不會再出現。每隻能力一樣，只能用點數換，不用花錢。")
+                }
+            }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionLabel("抽異色")
                 CoatDraw(state, onDraw)
@@ -177,6 +197,29 @@ fun ShopScreen(
                 Hint("裝備買一次就一直有，一次戴一件。")
             }
         }
+    }
+}
+
+/** 用點數換一顆不知道是誰的蛋；還沒孵的先孵。 */
+@Composable
+private fun EggShop(state: Rewards.State, pool: Set<Mascot>, onBuy: () -> Unit, onHatch: () -> Unit) = GroupCard {
+    val odds = state.eggOdds(pool)
+    Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Image(painterResource(EggIdle.first().first), contentDescription = null, modifier = Modifier.size(120.dp))
+        if (odds.isNotEmpty()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                odds.forEach { (rarity, chance) ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        RarityTag(rarity)
+                        Text("%.1f".format(Locale.ROOT, chance).removeSuffix(".0") + "%", style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+            PrimaryButton("換一顆蛋，${Rewards.EGG_PRICE} 點", onBuy, enabled = state.canBuyEgg(pool))
+        } else if (state.eggs.isEmpty()) {
+            Hint("現在的夥伴都孵出來了，等新的加進來。")
+        }
+        if (state.eggs.isNotEmpty()) PillButton("還有 ${state.eggs.size} 顆蛋沒孵", onHatch, Modifier.fillMaxWidth())
     }
 }
 

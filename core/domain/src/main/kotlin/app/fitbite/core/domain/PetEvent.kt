@@ -13,7 +13,7 @@ data class PetEvent(
     val kind: Kind = Kind.EGG, val hat: Outfit.Hat? = null,
 ) {
     enum class Kind {
-        /** 期間內完成 [tasks] 件平常的每日小任務，就送一顆孵得出 [pet] 的蛋。 */
+        /** 期間內完成 [tasks] 件平常的每日小任務，就送一顆孵得出 [pet] 的蛋；已經有牠了就改送驚喜蛋。 */
         EGG,
 
         /** 期間內打贏大魔王 [pet]，拿 [Rewards.EVENT_POINTS] 點和 [hat]。 */
@@ -30,10 +30,10 @@ data class PetEvent(
         state.earned.entries.filter { on(it.key) }.sumOf { (_, ids) -> ids.count { it != Rewards.ALL } }.coerceAtMost(tasks)
 
     /** 做滿了就一直可以領，活動結束也不會收回。 */
-    fun canClaim(state: Rewards.State): Boolean = kind == Kind.EGG && !state.gotEgg(pet) && progress(state) >= tasks
+    fun canClaim(state: Rewards.State): Boolean = kind == Kind.EGG && id !in state.claimed && progress(state) >= tasks
 
     /** 獎勵已經拿到，不用再提醒。 */
-    private fun done(state: Rewards.State): Boolean = id in state.claimed || (kind == Kind.EGG && state.gotEgg(pet))
+    private fun done(state: Rewards.State): Boolean = id in state.claimed
 
     /** 信箱裡看不看得到：活動期間、做滿還沒領，或拿過這次活動的獎勵。 */
     fun shown(state: Rewards.State, today: Long): Boolean = on(today) || canClaim(state) || id in state.claimed

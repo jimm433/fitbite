@@ -3,6 +3,7 @@ package app.fitbite.core.domain
 import app.fitbite.core.model.Coat
 import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.Outfit
+import app.fitbite.core.model.Rarity
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -119,7 +120,27 @@ class RewardsTest {
         assertEquals(setOf(Mascot.MOCHI), egg.eggs)
         assertSame(egg, egg.claim(event))
         val out = egg.hatch(Mascot.MOCHI)
-        assertSame(out, out.claim(event.copy(id = "mochi2")))
+        // 已經有牠了：改送驚喜蛋；全部都有了就送點數。
+        val again = event.copy(id = "mochi2")
+        assertEquals(setOf(Mascot.CAT), out.claim(again, setOf(Mascot.CAT)).eggs)
+        assertEquals(out.points + Rewards.EGG_PRICE, out.claim(again, setOf(Mascot.MOCHI)).points)
+    }
+
+    @Test
+    fun surpriseEggsNeverRepeat() {
+        val pool = setOf(Mascot.CAT, Mascot.BEAR, Mascot.MOCHI)
+        val s = Rewards.State(day, pastDays = 30) // 1200 點，夠換四顆
+        assertEquals(mapOf(Rarity.COMMON to 55 * 100.0 / 85, Rarity.RARE to 30 * 100.0 / 85), s.eggOdds(pool))
+        val all = (1..5).fold(s) { x, i -> x.buyEgg(pool, Random(i)) }
+        assertEquals(pool, all.eggs)
+        assertEquals(1200 - 3 * Rewards.EGG_PRICE, all.points)
+        assertTrue(all.eggOdds(pool).isEmpty())
+        val poor = Rewards.State(day, pastDays = 7)
+        assertSame(poor, poor.buyEgg(pool))
+        // 抽到稀有的比例和寫的一樣。
+        val luck = Random(7)
+        val rare = (1..20_000).count { Mascot.MOCHI in s.buyEgg(pool, luck).eggs }
+        assertEquals(30 / 85.0, rare / 20_000.0, 0.02)
     }
 
     @Test

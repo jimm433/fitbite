@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
@@ -76,6 +77,7 @@ import app.fitbite.core.mascot.PixelSize
 import app.fitbite.core.mascot.battleFrame
 import app.fitbite.core.mascot.pixelSheet
 import app.fitbite.core.model.nameIn
+import app.fitbite.core.model.rarity
 import app.fitbite.core.model.of
 import kotlin.math.PI
 import kotlin.math.cos
@@ -341,7 +343,12 @@ private fun PetPicker(state: Rewards.State, chosen: Mascot, onChoose: (Mascot, C
                     ) {
                         Image(painterResource(pet?.let { mascotPortrait(it, setOfNotNull(coat)) } ?: EggIdle.first().first), null, Modifier.size(60.dp))
                         Text(coat?.nameZh ?: pet?.nameZh ?: "還在蛋裡", style = MaterialTheme.typography.labelLarge)
-                        if (pet != null) ElementTag(Battle.fighter(pet).element)
+                        if (pet != null) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                ElementTag(Battle.fighter(pet).element)
+                                RarityTag(pet.rarity)
+                            }
+                        }
                     }
                 }
                 repeat(3 - row.size) { Box(Modifier.weight(1f)) }

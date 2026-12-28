@@ -88,8 +88,7 @@ fun MailScreen(
                             PrimaryButton("去挑戰", { onFight(event) })
                             Hint("${until}打贏拿 ${event.prizeZh}，輸了可以重來。")
                         }
-                        pet in state.hatched -> Hint("已經孵出${pet.nameZh}了")
-                        pet in state.eggs -> Hatch { onHatch(pet) }
+                        event.id in state.claimed -> if (state.eggs.isEmpty()) Hint("領過了") else Hatch { onHatch(state.eggs.first()) }
                         else -> {
                             val done = event.progress(state)
                             LinearProgressIndicator(
@@ -102,6 +101,7 @@ fun MailScreen(
                             } else {
                                 Hint("${until}平常的每日小任務都算。")
                             }
+                            if (state.gotEgg(pet)) Hint("你已經有${pet.nameZh}，會改送${if (state.eggOdds().isEmpty()) " ${Rewards.EGG_PRICE} 點" else "一顆驚喜蛋"}。")
                         }
                     }
                 }

@@ -1,6 +1,6 @@
 // 小任務點數與對戰進度。規則和 Android 版的 Rewards.kt 一致，兩邊要一起改。
 // 只看小任務有沒有做到，不看吃多少、也不看體重。拿到的點數不會收回，只用來換遊戲裡的東西。
-import { COATS, PRIZE_HATS } from './domain.js'
+import { COATS, PRIZE_HATS, RARITIES, rarityOf } from './domain.js'
 import { BOSS_POINTS, FIGHTERS, GEAR, isBoss, ITEMS, myStats, TEAM_POINTS, TEAM_SIZE, ULTS, WIN_POINTS } from './battle.js'
 
 export const PER_QUEST = 10
@@ -15,6 +15,10 @@ export const EVENT_POINTS = 50
 export const ALL = 'all'
 /** 只能從蛋裡孵出來的夥伴。 */
 export const FROM_EGG = ['MOCHI']
+/** 驚喜蛋會孵出誰；糯糯是信箱送的，不用抽。 */
+export const EGG_POOL = FROM_EGG.filter((p) => p !== 'MOCHI')
+/** 換一顆驚喜蛋要幾點。只能用點數，孵過的不會再出現。 */
+export const EGG_PRICE = 300
 
 /** doubled 是點數加倍的日子；記下來就一直算兩倍，活動結束也不收回。 */
 const GAME = { doubled: [], bonus: 0, spent: 0, items: {}, gear: [], worn: null, stage: 0, stars: {}, claimed: [], coats: [], hats: [], eggs: [], hatched: [], ults: {}, team: [], teams: 0 }
@@ -99,6 +103,26 @@ export function claim(s, id) {
   const mail = MAILS.find((m) => m.id === id)
   return s.claimed.includes(id) || !mail ? s : { ...s, claimed: [...s.claimed, id], eggs: [...s.eggs, mail.egg] }
 }
+export const gotEgg = (s, pet) => s.eggs.includes(pet) || s.hatched.includes(pet)
+const eggsLeft = (s, pool) => pool.filter((p) => !gotEgg(s, p))
+/** 還抽得到的稀有度，從常見排到傳說。 */
+const kindsOf = (left) => Object.keys(RARITIES).filter((r) => left.some((p) => rarityOf(p) === r))
+const chances = (kinds) => kinds.reduce((n, r) => n + RARITIES[r].chance, 0)
+/** 驚喜蛋現在的機率（%）[稀有度, 機率]；某個稀有度都有了，就照比例分給剩下的。 */
+export const eggOdds = (s, pool = EGG_POOL) => { const kinds = kindsOf(eggsLeft(s, pool)); return kinds.map((r) => [r, (RARITIES[r].chance * 100) / chances(kinds)]) }
+/** 先抽稀有度，再從那一種還沒有的裡面抽一隻；都有了就是 null。[luck] 每次給 0 到 1。 */
+export function rollEgg(s, pool = EGG_POOL, luck = Math.random) {
+  const left = eggsLeft(s, pool)
+  const kinds = kindsOf(left)
+  if (!kinds.length) return null
+  let at = luck() * chances(kinds)
+  const kind = kinds.find((r) => (at -= RARITIES[r].chance) < 0)
+  const some = left.filter((p) => rarityOf(p) === kind)
+  return some[Math.floor(luck() * some.length)]
+}
+export const canBuyEgg = (s, pool = EGG_POOL) => pointsOf(s) >= EGG_PRICE && eggsLeft(s, pool).length > 0
+/** 換一顆驚喜蛋。裡面是誰現在就決定，孵到一半離開也不會變；畫面上要到孵出來才說。 */
+export const buyEgg = (s, pool = EGG_POOL, luck = Math.random) => (canBuyEgg(s, pool) ? { ...s, spent: s.spent + EGG_PRICE, eggs: [...s.eggs, rollEgg(s, pool, luck)] } : s)
 export const hatch = (s, pet) => (s.eggs.includes(pet) ? { ...s, eggs: s.eggs.filter((p) => p !== pet), hatched: [...s.hatched, pet] } : s)
 
 /** 備份檔裡的內容對不對；舊版備份沒有對戰的欄位。 */
