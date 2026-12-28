@@ -1,6 +1,7 @@
 package app.fitbite.feature.profile
 
 import app.fitbite.core.data.MascotRepository
+import app.fitbite.core.data.MascotPreference
 import app.fitbite.core.designsystem.component.BackHeader
 import android.Manifest
 import android.content.pm.PackageManager
@@ -35,7 +36,6 @@ import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.designsystem.component.SegmentedSelector
 import app.fitbite.core.designsystem.component.ToggleRow
 import app.fitbite.core.domain.NotificationPolicy.WeightReminder
-import app.fitbite.core.model.MascotPreference
 
 /** 「我的 → 通知規則」：安靜時段、每天最多幾則、量體重提醒、活動通知。 */
 @Composable
