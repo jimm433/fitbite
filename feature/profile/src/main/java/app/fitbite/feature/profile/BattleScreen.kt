@@ -153,14 +153,14 @@ fun BattleScreen(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Versus(me, stage, onFight, onOpenMap)
+            Versus(me, stage, cleared = state.stage >= Battle.LAST_STAGE, onFight, onOpenMap)
             raids.forEach { raid ->
                 val won = raid.id in state.claimed
                 Banner("限時大魔王", if (won) "打贏過了，活動期間還可以再打" else "打贏${raid.pet.nameZh}拿 ${raid.prizeZh}", { onRaid(raid) }) {
                     PixelPet(raid.pet, mine = false, Modifier.size(64.dp))
                 }
             }
-            Banner("三對三", "派三隻上場，隨時可以換人", onOpenTeam) {
+            Banner("三對三", "派三隻上場，隨時換人", onOpenTeam) {
                 Row(horizontalArrangement = Arrangement.spacedBy((-26).dp)) {
                     state.teamOr(me).forEach { PixelPet(it, mine = true, Modifier.size(64.dp).scale(scaleX = -1f, scaleY = 1f)) }
                 }
@@ -207,7 +207,7 @@ internal fun Hint(text: String) = Text(text, style = MaterialTheme.typography.bo
 
 /** 下一關的對戰海報，左右兩色是兩邊的屬性。 */
 @Composable
-private fun Versus(me: Mascot, stage: Int, onFight: () -> Unit, onOpenMap: () -> Unit) {
+private fun Versus(me: Mascot, stage: Int, cleared: Boolean, onFight: () -> Unit, onOpenMap: () -> Unit) {
     val foe = remember(stage) { Battle.stageFoe(stage) }
     val a = tones(Battle.fighter(me).element).deep
     val b = tones(Battle.fighter(foe.pet).element).deep
@@ -258,7 +258,12 @@ private fun Versus(me: Mascot, stage: Int, onFight: () -> Unit, onOpenMap: () ->
             ArenaButton("闖關地圖", onOpenMap, Modifier.weight(1f), fill = Ink, color = Color.White)
         }
         val rule = Battle.stageRule(stage)
-        Text(if (rule != null) "${rule.nameZh}：${rule.text}" else "第一次過關拿 ${Battle.winPoints(stage)} 點", style = MaterialTheme.typography.bodyMedium, color = Color.White)
+        val note = when {
+            rule != null -> "${rule.nameZh}：${rule.text}"
+            cleared -> "全部過關了，可以再打一次拿星星"
+            else -> "第一次過關拿 ${Battle.winPoints(stage)} 點"
+        }
+        Text(note, style = MaterialTheme.typography.bodyMedium, color = Color.White)
     }
 }
 

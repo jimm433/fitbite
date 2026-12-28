@@ -1,12 +1,12 @@
 // 寵物對戰：闖關、朋友練習賽、道具商店、孵蛋。規則在 battle.js，畫面動畫在 arena.js。
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { arenaSpots, castStyle, COLORS, cuttingIn, drawArena, posterStyle, preload, timing } from './arena.js'
-import { canItem, canSwap, canUse, ELEMENTS, eventFoe, FIGHTERS, FINAL, friendStats, GEAR, isBoss, ITEMS, ITEMS_PER_BATTLE, LAST_STAGE, LAST_TEAM, matchup, MAX_ENERGY, moveCost, moveName, PER_WORLD, placeOf, RULES, stageFoe, STARS, starsOf, startBattle, startTeams, STRONG, swapIn, takeTurn, TEAM_POINTS, TEAM_SIZE, teamField, teamFoes, TEAMS, TRAITS, ULTS, useItem, WEAK, WORLDS } from './battle.js'
+import { canItem, canSwap, canUse, ELEMENTS, eventFoe, FIGHTERS, FINAL, friendStats, GEAR, isBoss, ITEMS, ITEMS_PER_BATTLE, LAST_STAGE, LAST_TEAM, matchup, MAX_ENERGY, moveCost, moveName, PER_WORLD, placeOf, RULES, stageFoe, STARS, starsOf, startBattle, startTeams, STRONG, swapIn, takeTurn, TEAM_ITEMS, TEAM_POINTS, TEAM_SIZE, teamField, teamFoes, TEAMS, TRAITS, ULTS, useItem, WEAK, WORLDS } from './battle.js'
 import { changeLook, COATS, dayToDate, epochDay, HATS, lookName, lookOf, MASCOTS, petLevel } from './domain.js'
 import { beatEvent, canClaim, claimEgg, isFresh, isOn, isShown, parseEvents, prizeOf, progress, see } from './events.js'
 import { useFriendPets } from './friends.jsx'
 import { eggUrl, hatUrl, Mascot, MascotHead, poseUrl } from './mascot.jsx'
-import { BAG_MAX, buyGear, buyItem, canDraw, claim, clearStage, clearTeam, COAT_PRICE, drawCoat, earnedOn, equip, EVENT_POINTS, FROM_EGG, hatch, MAILS, mealQuests, knows, newMail, PER_QUEST, pointsOf, putInTeam, spendItem, stagePoints, starCount, starsAt, startRewards, statsOf, teamOf, ultOf, upgrade, waterDays, wear } from './rewards.js'
+import { BAG_MAX, buyGear, buyItem, canDraw, claim, clearStage, clearTeam, COAT_PRICE, drawCoat, earnedOn, equip, EVENT_POINTS, FROM_EGG, hatch, MAILS, mealQuests, knows, newMail, PER_QUEST, perQuest, pointsOf, putInTeam, spendItem, stagePoints, starCount, starsAt, startRewards, statsOf, teamOf, ultOf, upgrade, waterDays, wear } from './rewards.js'
 import { get, set, useStore } from './store.js'
 import { Bar, close, Icon, notice, open, Page, Row, Sheet, swap } from './ui.jsx'
 
@@ -78,7 +78,7 @@ export function BattlePage() {
         </div>
         <Edge mine={me} theirs={foe.pet} />
         <div class="row2"><button class="btn fight" onClick={() => open('arena', { stage, me })}>開始對戰</button><button class="btn map" onClick={() => open('stages', { me })}>闖關地圖</button></div>
-        <small>{foe.rule ? `${RULES[foe.rule].name}：${RULES[foe.rule].text}` : `第一次過關拿 ${stagePoints(stage)} 點`}</small>
+        <small>{foe.rule ? `${RULES[foe.rule].name}：${RULES[foe.rule].text}` : s.stage >= LAST_STAGE ? '全部過關了，可以再打一次拿星星' : `第一次過關拿 ${stagePoints(stage)} 點`}</small>
       </div>
       {get('events').events.filter((e) => e.kind === 'BOSS' && isOn(e, epochDay())).map((e) => (
         <button key={e.id} class="team-banner" onClick={() => open('arena', { raid: e, me })}>
@@ -88,7 +88,7 @@ export function BattlePage() {
       ))}
       <button class="team-banner" onClick={() => open('team')}>
         <span class="trio">{myTeam().map((k) => <Fighter key={k} pet={look(k)} width={64} />)}</span>
-        <span><b>三對三</b><small>派三隻上場，隨時可以換人</small></span>
+        <span><b>三對三</b><small>派三隻上場，隨時換人</small></span>
       </button>
       <h3>派誰上場</h3>
       <div class="pets" role="group" aria-label="派誰上場">{myLooks().map(([k, as]) => (
@@ -270,11 +270,12 @@ export function ShopPage() {
   const s = game()
   const points = pointsOf(s)
   const today = earnedOn(s, epochDay())
+  const each = perQuest(s, epochDay())
   const drawOne = () => { change(drawCoat); const now = game().coats; if (now.length > s.coats.length) open('coat', { coat: now.at(-1) }) }
   const buy = (f, name) => { change(f); notice(`買好${name}了`) }
   return (
     <Page title="道具商店">
-      <div class="card hero-card"><p class="big-line"><b>{points}</b> 點{today > 0 && `，今天拿到 ${today} 點`}</p><small>完成一件小任務 {PER_QUEST} 點，當天全部完成再加 {PER_QUEST} 點，對戰過關也有。只看有沒有做到，不看吃多吃少。</small></div>
+      <div class="card hero-card"><p class="big-line"><b>{points}</b> 點{today > 0 && `，今天拿到 ${today} 點`}</p><small>完成一件小任務 {each} 點，當天全部完成再加 {each} 點，對戰過關也有。只看有沒有做到，不看吃多吃少。</small></div>
       <h3>抽異色</h3>
       <div class="card coats">
         <div>{Object.entries(COATS).map(([k, c]) => { const mine = s.coats.includes(k); return <span key={k}><img class={mine ? '' : 'shade'} src={poseUrl(k, 'wave_0')} width="68" height="68" alt={mine ? '' : '還沒抽到'} />{mine ? c.name : '？'}</span> })}</div>
@@ -286,7 +287,7 @@ export function ShopPage() {
         const have = s.items[k] ?? 0
         return <Goods key={k} icon={ITEM_ICONS[k]} title={t.name} text={`${t.text}${have ? `，有 ${have} 個` : ''}`} button={have >= BAG_MAX ? '帶滿了' : `${t.price} 點`} label={`買${t.name}`} disabled={have >= BAG_MAX || t.price > points} onClick={() => buy((x) => buyItem(x, k), t.name)} />
       })}</div>
-      <p class="soft-text">每場對戰最多用 {ITEMS_PER_BATTLE} 個，用了還能出招。</p>
+      <p class="soft-text">每場對戰最多用 {ITEMS_PER_BATTLE} 個，三對三 {TEAM_ITEMS} 個，用了還能出招。</p>
       <h3>裝備</h3>
       <div class="card list">{Object.entries(GEAR).map(([k, t]) => {
         const mine = s.gear.includes(k)
