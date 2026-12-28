@@ -1,5 +1,7 @@
 package app.fitbite.feature.dashboard
 
+import androidx.compose.runtime.LaunchedEffect
+import app.fitbite.core.data.PetEventStore
 import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.designsystem.component.NoticeHost
 import app.fitbite.core.data.PlanEntry
@@ -125,6 +127,9 @@ fun DashboardRoute(
     val healthState = rememberHealthState()
     val context = LocalContext.current
     val rewards by remember { RewardStore.getInstance(context) }.state.collectAsStateWithLifecycle()
+    val eventStore = remember { PetEventStore.getInstance(context) }
+    val events by eventStore.events.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { eventStore.refresh() }
     val pixelPet by remember { AppearanceRepository.getInstance(context).pixelPet }.collectAsStateWithLifecycle(initialValue = true)
 
     val snackbar = remember { SnackbarHostState() }
@@ -159,7 +164,7 @@ fun DashboardRoute(
                     viewModel.log(picks, meal) { undo -> notify("已把 $name 記到${meal.labelZh}", undo) }
                 },
                 onEatPlanned = { p -> viewModel.eatPlanned(p) { undo -> notify("已把 ${p.slot.name} 記到${p.slot.meal.labelZh}", undo) } },
-                newMail = rewards.newMail,
+                newMail = rewards.newMail(events, DayClock.today().toEpochDay()),
                 onOpenMail = onOpenMail,
                 newsSlot = newsSlot,
                 bottomSlot = bottomSlot,

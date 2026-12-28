@@ -293,7 +293,7 @@ private fun PetPicker(state: Rewards.State, chosen: Mascot, onChoose: (Mascot, C
     val shape = MaterialTheme.shapes.medium
     val worn = LocalCoats.current
     val cells: List<Pair<Mascot?, Coat?>> =
-        state.pets.flatMap { pet -> listOf(pet to null) + state.coats.filter { it.pet == pet }.map { pet to it } } + if (state.hasEgg) listOf(null to null) else emptyList()
+        state.pets.flatMap { pet -> listOf(pet to null) + state.coats.filter { it.pet == pet }.map { pet to it } } + if (state.eggs.isNotEmpty()) listOf(null to null) else emptyList()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         cells.chunked(3).forEach { row ->
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

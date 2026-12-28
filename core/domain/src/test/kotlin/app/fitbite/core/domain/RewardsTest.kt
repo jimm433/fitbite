@@ -85,13 +85,40 @@ class RewardsTest {
     @Test
     fun eggWaitsInTheMailbox() {
         val s = Rewards.State(day)
-        assertEquals(1, s.newMail)
-        assertFalse(s.hasEgg)
+        assertEquals(1, s.newMail(emptyList(), day))
+        assertTrue(s.eggs.isEmpty())
         val got = s.claim(Rewards.Mail.MOCHI_EGG)
-        assertEquals(0, got.newMail)
-        assertTrue(got.hasEgg)
+        assertEquals(0, got.newMail(emptyList(), day))
+        assertEquals(setOf(Mascot.MOCHI), got.eggs)
         assertSame(got, got.claim(Rewards.Mail.MOCHI_EGG))
-        assertFalse(got.copy(hatched = true).hasEgg)
+        val out = got.hatch(Mascot.MOCHI)
+        assertTrue(out.eggs.isEmpty())
+        assertTrue(Mascot.MOCHI in out.pets)
+        assertSame(out, out.hatch(Mascot.MOCHI))
+    }
+
+    @Test
+    fun eventGivesAnEggToKeep() {
+        val event = PetEvent("mochi1", Mascot.MOCHI, "", "", start = day, end = day + 13, tasks = 6)
+        val events = listOf(event)
+        val new = Rewards.State(day)
+        assertEquals(2, new.newMail(events, day))
+        assertEquals(1, new.see(events, day).newMail(events, day))
+        assertEquals(1, new.newMail(events, day - 1))
+        assertFalse(event.shown(new, day + 14))
+        // 全部完成的加分不算一件；活動前後做的不算。
+        val some = new.settle(day, full).settle(day + 14, full)
+        assertEquals(full.size, event.progress(some))
+        assertSame(some, some.claim(event))
+        val done = some.settle(day + 13, full)
+        assertEquals(6, event.progress(done))
+        // 做滿了，結束以後還是可以領，只能領一次。
+        assertTrue(event.shown(done, day + 40))
+        val egg = done.claim(event)
+        assertEquals(setOf(Mascot.MOCHI), egg.eggs)
+        assertSame(egg, egg.claim(event))
+        val out = egg.hatch(Mascot.MOCHI)
+        assertSame(out, out.claim(event.copy(id = "mochi2")))
     }
 
     @Test
@@ -111,7 +138,7 @@ class RewardsTest {
         val s = Rewards.State(day, fighter = Mascot.MOCHI)
         assertFalse(Mascot.MOCHI in s.pets)
         assertEquals(Mascot.CAT, s.fighterOr(Mascot.CAT))
-        assertEquals(Mascot.MOCHI, s.copy(hatched = true).fighterOr(Mascot.CAT))
+        assertEquals(Mascot.MOCHI, s.copy(hatched = setOf(Mascot.MOCHI)).fighterOr(Mascot.CAT))
     }
 
     @Test

@@ -38,30 +38,35 @@ import app.fitbite.core.data.RewardStore
 import app.fitbite.core.designsystem.component.BackHeader
 import app.fitbite.core.designsystem.component.PillButton
 import app.fitbite.core.designsystem.component.PrimaryButton
-import app.fitbite.core.mascot.EggCares
-import app.fitbite.core.mascot.EggHatch
+import app.fitbite.core.domain.Rewards
+import app.fitbite.core.mascot.EGG_HATCH
 import app.fitbite.core.mascot.EggIdle
 import app.fitbite.core.mascot.MascotAnimation
+import app.fitbite.core.mascot.eggCares
 import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.MascotAction
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** 送給每個人的第一顆蛋，照顧三次孵出糯糯。 */
+/** 孵蛋，照顧三次就出來。[pick] 是要孵誰，空的就孵先拿到的那顆。 */
 @Composable
-fun EggRoute(onBack: () -> Unit) {
+fun EggRoute(pick: String, onBack: () -> Unit) {
     val context = LocalContext.current
     val store = remember { RewardStore.getInstance(context) }
     val scope = rememberCoroutineScope()
     val state by store.state.collectAsStateWithLifecycle()
+    // 進來時就決定孵哪一顆，孵出來以後不會跳到下一顆。
+    val name = rememberSaveable { pick.ifEmpty { (state.eggs.firstOrNull() ?: Mascot.MOCHI).name } }
+    val pet = Rewards.FROM_EGG.firstOrNull { it.name == name } ?: Mascot.MOCHI
     EggScreen(
-        hatched = state.hatched,
+        pet = pet,
+        hatched = pet in state.hatched,
         onBack = onBack,
-        onHatched = { store.update { it.copy(hatched = true) } },
+        onHatched = { store.update { it.hatch(pet) } },
         onTake = {
             scope.launch {
-                store.update { it.copy(fighter = Mascot.MOCHI) }
-                MascotRepository.getInstance(context).setMascot(Mascot.MOCHI)
+                store.update { it.copy(fighter = pet) }
+                MascotRepository.getInstance(context).setMascot(pet)
                 onBack()
             }
         },
@@ -69,14 +74,16 @@ fun EggRoute(onBack: () -> Unit) {
 }
 
 @Composable
-fun EggScreen(hatched: Boolean, onBack: () -> Unit = {}, onHatched: () -> Unit = {}, onTake: () -> Unit = {}) {
+fun EggScreen(hatched: Boolean, pet: Mascot = Mascot.MOCHI, onBack: () -> Unit = {}, onHatched: () -> Unit = {}, onTake: () -> Unit = {}) {
+    val cares = remember(pet) { eggCares(pet) }
+    val name = pet.nameZh
     // 照顧到第幾次、這一次演到第幾格（-1 是在等下一次照顧）。
-    var round by rememberSaveable { mutableIntStateOf(if (hatched) EggCares.size else 0) }
+    var round by rememberSaveable { mutableIntStateOf(if (hatched) cares.size else 0) }
     var step by rememberSaveable { mutableIntStateOf(-1) }
     var idle by remember { mutableIntStateOf(0) }
     val haptic = LocalHapticFeedback.current
     val shake = remember { Animatable(0f) }
-    val done = round >= EggCares.size
+    val done = round >= cares.size
     LaunchedEffect(round, step) {
         if (done) return@LaunchedEffect
         if (step < 0) {
@@ -87,31 +94,31 @@ fun EggScreen(hatched: Boolean, onBack: () -> Unit = {}, onHatched: () -> Unit =
             }
             return@LaunchedEffect
         }
-        val frames = EggCares[round]
+        val frames = cares[round]
         if (step == 0 || frames.size - step in CRACKS) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         if (frames.size - step in CRACKS) launch { listOf(-5f, 5f, 0f).forEach { shake.animateTo(it, tween(80)) } }
         delay(frames[step].second.toLong())
         if (step < frames.lastIndex) {
             step++
         } else {
-            if (round == EggCares.lastIndex) onHatched()
+            if (round == cares.lastIndex) onHatched()
             idle = 0
             step = -1
             round++
         }
     }
     Column(Modifier.fillMaxSize()) {
-        BackHeader(if (done) "認識糯糯" else "孵蛋", onBack)
+        BackHeader(if (done) "認識$name" else "孵蛋", onBack)
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 24.dp),
         ) {
             if (done) {
-                MascotAnimation(Mascot.MOCHI, MascotAction.WAVE, Modifier.size(260.dp))
+                MascotAnimation(pet, MascotAction.WAVE, Modifier.size(260.dp))
             } else {
                 Image(
-                    painterResource((if (step < 0) EggIdle[idle] else EggCares[round][step]).first),
+                    painterResource((if (step < 0) EggIdle[idle] else cares[round][step]).first),
                     contentDescription = "蛋",
                     modifier = Modifier
                         .size(260.dp)
@@ -121,22 +128,22 @@ fun EggScreen(hatched: Boolean, onBack: () -> Unit = {}, onHatched: () -> Unit =
             }
             Text(
                 when {
-                    done -> "是糯糯！"
+                    done -> "是$name！"
                     step < 0 -> "蛋在動了"
-                    EggCares[round].size - step <= EggHatch.size -> "要出來了…"
+                    cares[round].size - step <= EGG_HATCH -> "要出來了…"
                     round == 1 -> "暖呼呼的"
                     else -> "蛋很開心"
                 },
                 style = MaterialTheme.typography.headlineSmall,
             )
             Text(
-                if (done) "白白軟軟的麻薯，貪吃又愛撒嬌。雷屬性，全身麻麻的。" else "再照顧 ${EggCares.size - round} 次就會孵出來。",
+                if (done) INTROS[pet].orEmpty() else "再照顧 ${cares.size - round} 次就會孵出來。",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
             if (done) {
-                PrimaryButton("帶糯糯走", onTake)
+                PrimaryButton("帶${name}走", onTake)
                 PillButton("先不換", onBack, Modifier.fillMaxWidth())
             } else {
                 PrimaryButton(CARES[round], { step = 0 }, enabled = step < 0)
@@ -145,6 +152,8 @@ fun EggScreen(hatched: Boolean, onBack: () -> Unit = {}, onHatched: () -> Unit =
     }
 }
 
+/** 孵出來時的介紹；和網頁版的 battle.jsx 一致。 */
+private val INTROS = mapOf(Mascot.MOCHI to "白白軟軟的麻薯，貪吃又愛撒嬌。雷屬性，全身麻麻的。")
 private val CARES = listOf("拍拍蛋", "幫蛋保暖", "再拍拍蛋")
 
 /** 蛋裂開的那三格，從最後面數過來。 */

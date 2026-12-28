@@ -2,19 +2,20 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { arenaSpots, castStyle, COLORS, cuttingIn, drawArena, posterStyle, preload, timing } from './arena.js'
 import { canItem, canSwap, canUse, ELEMENTS, FIGHTERS, FINAL, friendStats, GEAR, isBoss, ITEMS, ITEMS_PER_BATTLE, LAST_STAGE, LAST_TEAM, matchup, MAX_ENERGY, moveCost, moveName, PER_WORLD, placeOf, RULES, stageFoe, STARS, starsOf, startBattle, startTeams, STRONG, swapIn, takeTurn, TEAM_POINTS, TEAM_SIZE, teamField, teamFoes, TEAMS, TRAITS, ULTS, useItem, WEAK, WORLDS } from './battle.js'
-import { changeLook, COATS, epochDay, lookName, lookOf, MASCOTS, petLevel } from './domain.js'
+import { changeLook, COATS, dayToDate, epochDay, lookName, lookOf, MASCOTS, petLevel } from './domain.js'
+import { canClaim, claimEgg, isFresh, isShown, parseEvents, progress, see } from './events.js'
 import { useFriendPets } from './friends.jsx'
 import { eggUrl, Mascot, MascotHead, poseUrl } from './mascot.jsx'
-import { BAG_MAX, buyGear, buyItem, canDraw, claim, clearStage, clearTeam, COAT_PRICE, drawCoat, earnedOn, equip, MAILS, mealQuests, MOCHI_EGG, knows, newMail, PER_QUEST, pointsOf, putInTeam, spendItem, stagePoints, starCount, starsAt, startRewards, statsOf, teamOf, ultOf, upgrade, waterDays, wear } from './rewards.js'
+import { BAG_MAX, buyGear, buyItem, canDraw, claim, clearStage, clearTeam, COAT_PRICE, drawCoat, earnedOn, equip, FROM_EGG, hatch, MAILS, mealQuests, knows, newMail, PER_QUEST, pointsOf, putInTeam, spendItem, stagePoints, starCount, starsAt, startRewards, statsOf, teamOf, ultOf, upgrade, waterDays, wear } from './rewards.js'
 import { get, set, useStore } from './store.js'
-import { close, Icon, notice, open, Page, Row, Sheet, swap } from './ui.jsx'
+import { Bar, close, Icon, notice, open, Page, Row, Sheet, swap } from './ui.jsx'
 
-export const game = () => { const s = get('rewards'); return s ? upgrade(s) : startRewards(epochDay(), get('quests')) }
+export const game = () => { const s = get('rewards'); return s ? upgrade(s, get('pet').hatched) : startRewards(epochDay(), get('quests')) }
 const change = (f) => set('rewards', f(game()))
 /** 領了蛋、還沒孵。 */
-export const hasEgg = () => !get('pet').hatched && game().claimed.includes(MOCHI_EGG)
-/** 可以上場的夥伴：糯糯要先從蛋裡孵出來。 */
-const myPets = () => Object.keys(MASCOTS).filter((k) => k !== 'MOCHI' || get('pet').hatched)
+export const hasEgg = () => game().eggs.length > 0
+/** 可以上場的夥伴：有些要先從蛋裡孵出來。 */
+const myPets = () => { const { hatched } = game(); return Object.keys(MASCOTS).filter((k) => !FROM_EGG.includes(k) || hatched.includes(k)) }
 /** 可以選的樣子 [角色, 樣子]：抽到的異色排在原本那隻後面。 */
 export const myLooks = () => myPets().flatMap((k) => [[k, k], ...game().coats.filter((c) => COATS[c].pet === k).map((c) => [k, c])])
 /** 自己的夥伴在對戰裡的樣子和名字；對手一律是原本的樣子。 */
@@ -308,46 +309,78 @@ const Goods = ({ icon, title, text, button, label, disabled, quiet, onClick }) =
 )
 
 // ---- 官方信箱 ----
+/** 太久沒看才去問有沒有新活動；沒網路就用上次讀到的。 */
+async function refreshEvents() {
+  const age = Date.now() - get('events').at
+  if (age >= 0 && age < 6 * 3600e3) return
+  try {
+    const events = parseEvents(await (await fetch('events.json', { cache: 'no-cache' })).json())
+    if (events) set('events', { at: Date.now(), events })
+  } catch { /* 下次再問 */ }
+}
 /** 今天頁右上角的信封，有東西可以領就亮紅點。 */
 export function MailButton({ over }) {
   useStore()
-  const n = newMail(game())
-  return <button class={over ? 'icon-btn mail-btn over' : 'icon-btn mail-btn'} aria-label={n ? `信箱，有 ${n} 份禮物可以領` : '信箱'} onClick={() => open('mail')}><Icon icon="envelope_simple" size={24} />{n > 0 && <i />}</button>
+  const day = epochDay()
+  const s = game()
+  const n = newMail(s) + get('events').events.filter((e) => isFresh(e, s, day)).length
+  useEffect(() => { refreshEvents() }, [])
+  return <button class={over ? 'icon-btn mail-btn over' : 'icon-btn mail-btn'} aria-label={n ? `信箱，有 ${n} 件新的` : '信箱'} onClick={() => open('mail')}><Icon icon="envelope_simple" size={24} />{n > 0 && <i />}</button>
 }
 export function MailPage() {
   useStore()
   const s = game()
+  const day = epochDay()
+  const { events } = get('events')
+  useEffect(() => { refreshEvents() }, [])
+  useEffect(() => { if (see(s, events, day) !== s) change((x) => see(x, events, day)) }, [events])
+  const hatchIt = (pet) => <><button class="btn" onClick={() => swap('egg', { pet })}>現在孵化</button><small>先不孵也可以，蛋會放在夥伴頁。</small></>
   return (
     <Page title="信箱">
-      {MAILS.map((m) => {
-        const got = s.claimed.includes(m.id)
+      {events.filter((e) => isShown(e, s, day)).sort((x, y) => y.start - x.start).map((e) => {
+        const done = progress(e, s)
+        const end = dayToDate(e.end)
         return (
-          <div class="card mail" key={m.id}>
-            <img src={eggUrl(got && !hasEgg() ? 'mochi_3' : 'idle_0')} width="120" height="120" alt="" />
-            <b>{m.title}</b><p class="soft-text">{m.text}</p>
-            {!got ? <button class="btn" onClick={() => change((x) => claim(x, m.id))}>領取</button>
-              : hasEgg() ? <><button class="btn" onClick={() => swap('egg')}>現在孵化</button><small>先不孵也可以，蛋會放在夥伴頁。</small></>
-                : <small>已經孵出糯糯了</small>}
+          <div class="card mail" key={e.id}>
+            <img src={poseUrl(e.pet, 'wave_0')} width="120" height="120" alt={MASCOTS[e.pet]} />
+            <b>{e.title}</b><p class="soft-text">{e.text}</p>
+            {s.hatched.includes(e.pet) ? <small>已經孵出{MASCOTS[e.pet]}了</small> : s.eggs.includes(e.pet) ? hatchIt(e.pet) : <>
+              <Bar value={done / e.tasks} /><b>{done} / {e.tasks} 件小任務</b>
+              {canClaim(e, s) ? <button class="btn" onClick={() => change((x) => claimEgg(x, e))}>領取蛋</button> : <small>到 {end.getMonth() + 1} 月 {end.getDate()} 日。平常的每日小任務都算。</small>}
+            </>}
           </div>
         )
       })}
+      {MAILS.map((m) => (
+        <div class="card mail" key={m.id}>
+          <img src={s.hatched.includes(m.egg) ? poseUrl(m.egg, 'wave_0') : eggUrl('idle_0')} width="120" height="120" alt="" />
+          <b>{m.title}</b><p class="soft-text">{m.text}</p>
+          {!s.claimed.includes(m.id) ? <button class="btn" onClick={() => change((x) => claim(x, m.id))}>領取</button> : s.eggs.includes(m.egg) ? hatchIt(m.egg) : <small>已經孵出{MASCOTS[m.egg]}了</small>}
+        </div>
+      ))}
     </Page>
   )
 }
 
-// ---- 孵蛋：送給每個人的第一顆 ----
+// ---- 孵蛋 ----
 const frames = (name, ...ms) => ms.map((t, i) => [`${name}_${i}`, t])
 const IDLE = frames('idle', 950, 220, 220, 340)
 const CARE = frames('care', 230, 260, 420, 260)
-/** 照顧三次就孵出來：拍拍、保暖、再拍拍。每一格是 [圖, 停幾毫秒]，和 Android 版的 EggCares 一致。 */
-const CARES = [
+/** 孵出來時的介紹；和 Android 版的 INTROS 一致。 */
+const INTROS = { MOCHI: '白白軟軟的麻薯，貪吃又愛撒嬌。雷屬性，全身麻麻的。' }
+/** 照顧三次就孵出 [pet]：拍拍、保暖、再拍拍。每一格是 [圖, 停幾毫秒]，和 Android 版的 eggCares 一致。 */
+const caresOf = (pet) => [
   { label: '拍拍蛋', show: CARE },
   { label: '幫蛋保暖', show: frames('warm', 280, 290, 520, 300) },
-  { label: '再拍拍蛋', show: [...CARE, ...frames('crack', 520, 490, 450, 230), ...frames('mochi', 480, 560, 290, 1000)] },
+  { label: '再拍拍蛋', show: [...CARE, ...frames('crack', 520, 490, 450, 230), ...frames(pet.toLowerCase(), 480, 560, 290, 1000)] },
 ]
-export function EggPage() {
+/** 沒說要孵哪顆，就孵先拿到的那顆。 */
+export function EggPage({ pet: which }) {
+  const [pet] = useState(() => which ?? game().eggs[0] ?? 'MOCHI')
+  const name = MASCOTS[pet]
+  const CARES = caresOf(pet)
   // 照顧到第幾次、這一次演到第幾格（-1 是在等下一次照顧）。
-  const [{ round, step }, go] = useState({ round: get('pet').hatched ? CARES.length : 0, step: -1 })
+  const [{ round, step }, go] = useState({ round: game().hatched.includes(pet) ? CARES.length : 0, step: -1 })
   const [idle, setIdle] = useState(0)
   useEffect(() => { [...IDLE, ...CARES.flatMap((c) => c.show)].forEach(([f]) => { new Image().src = eggUrl(f) }) }, [])
   const done = round >= CARES.length
@@ -361,7 +394,7 @@ export function EggPage() {
     const { show } = CARES[round]
     const t = setTimeout(() => {
       if (step < show.length - 1) return go({ round, step: step + 1 })
-      if (round === CARES.length - 1) set('pet', (p) => ({ ...p, hatched: true }))
+      if (round === CARES.length - 1) change((x) => hatch(x, pet))
       setIdle(0)
       go({ round: round + 1, step: -1 })
     }, show[step][1])
@@ -369,14 +402,14 @@ export function EggPage() {
   }, [round, step])
   const care = () => go({ round, step: 0 })
   const now = done ? '' : (step < 0 ? IDLE[idle] : CARES[round].show[step])[0]
-  const pick = () => { set('pet', (p) => ({ ...p, mascot: 'MOCHI', fighter: 'MOCHI' })); close(); notice('糯糯現在是你的夥伴了') }
+  const pick = () => { set('pet', (p) => ({ ...p, mascot: pet, fighter: pet })); close(); notice(`${name}現在是你的夥伴了`) }
   return (
-    <Page title={done ? '認識糯糯' : '孵蛋'}>
+    <Page title={done ? `認識${name}` : '孵蛋'}>
       <div class="egg-stage">
-        {done ? <Mascot mascot="MOCHI" action="WAVE" size={260} /> : <button aria-label={CARES[round].label} disabled={step >= 0} onClick={care}><img key={now.startsWith('crack') ? now : 'egg'} class={now.startsWith('crack') ? 'shake' : ''} src={eggUrl(now)} width="260" height="260" alt="" /></button>}
-        <h2 aria-live="polite">{done ? '是糯糯！' : step < 0 ? '蛋在動了' : now.startsWith('care') ? '蛋很開心' : now.startsWith('warm') ? '暖呼呼的' : '要出來了…'}</h2>
-        <p class="soft-text">{done ? '白白軟軟的麻薯，貪吃又愛撒嬌。雷屬性，全身麻麻的。' : `再照顧 ${CARES.length - round} 次就會孵出來。`}</p>
-        {done ? <div class="row2"><button class="btn" onClick={pick}>帶糯糯走</button><button class="btn soft" onClick={() => close()}>先不換</button></div> : <button class="btn" disabled={step >= 0} onClick={care}>{CARES[round].label}</button>}
+        {done ? <Mascot mascot={pet} action="WAVE" size={260} /> : <button aria-label={CARES[round].label} disabled={step >= 0} onClick={care}><img key={now.startsWith('crack') ? now : 'egg'} class={now.startsWith('crack') ? 'shake' : ''} src={eggUrl(now)} width="260" height="260" alt="" /></button>}
+        <h2 aria-live="polite">{done ? `是${name}！` : step < 0 ? '蛋在動了' : now.startsWith('care') ? '蛋很開心' : now.startsWith('warm') ? '暖呼呼的' : '要出來了…'}</h2>
+        <p class="soft-text">{done ? INTROS[pet] : `再照顧 ${CARES.length - round} 次就會孵出來。`}</p>
+        {done ? <div class="row2"><button class="btn" onClick={pick}>帶{name}走</button><button class="btn soft" onClick={() => close()}>先不換</button></div> : <button class="btn" disabled={step >= 0} onClick={care}>{CARES[round].label}</button>}
       </div>
     </Page>
   )

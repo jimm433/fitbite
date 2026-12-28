@@ -23,12 +23,14 @@ const DEFAULTS = {
   quests: [],
   // 點數、道具與對戰進度，規則在 rewards.js；null 是還沒開始用。
   rewards: null,
+  // 上次讀到的官方活動 { at, events }，規則在 events.js。
+  events: { at: 0, events: [] },
   advice: {},
-  // hatched：第一顆蛋孵出糯糯了；fighter：對戰派誰上場，沒選就是現在的夥伴；coats：換上哪些異色。
+  // hatched：以前記第一顆蛋孵了沒，現在記在 rewards；fighter：對戰派誰上場，沒選就是現在的夥伴；coats：換上哪些異色。
   pet: { mascot: 'KAKA', pixel: true, days: [], outfit: null, hidden: false, hatched: false, fighter: null, coats: [] },
   settings: { theme: 'auto', style: 'BENTO', installSeen: false, budget: null },
 }
-export const BACKUP_KEYS = Object.keys(DEFAULTS)
+export const BACKUP_KEYS = Object.keys(DEFAULTS).filter((k) => k !== 'events')
 
 const cache = {}
 const listeners = new Set()

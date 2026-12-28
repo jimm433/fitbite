@@ -14,6 +14,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url)
   if (e.request.method !== 'GET' || !url.href.startsWith(self.registration.scope)) return
+  // 官方活動要拿最新的，拿不到時程式會用上次讀到的。
+  if (url.pathname.endsWith('/events.json')) return
   if (e.request.mode === 'navigate') e.respondWith(page(e.request))
   else e.respondWith(cached(e.request, url.pathname.includes('/mascot/') ? MASCOT : CACHE))
 })

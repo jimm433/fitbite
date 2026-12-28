@@ -36,6 +36,7 @@ import app.fitbite.core.data.AppearanceRepository
 import app.fitbite.core.data.GoalWeightRepository
 import app.fitbite.core.data.OutfitStore
 import app.fitbite.core.data.PantryItem
+import app.fitbite.core.data.PetEventStore
 import app.fitbite.core.data.PlannerRepository
 import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.data.WeightRepository
@@ -44,6 +45,7 @@ import app.fitbite.core.designsystem.theme.FitBiteTheme
 import app.fitbite.core.domain.DiaryMath
 import app.fitbite.core.domain.HabitReport
 import app.fitbite.core.domain.NutritionReport
+import app.fitbite.core.domain.PetEvent
 import app.fitbite.core.domain.ShoppingList
 import app.fitbite.core.domain.Spending
 import app.fitbite.core.domain.TopFoods
@@ -76,6 +78,7 @@ import app.fitbite.core.model.Mascot
 import app.fitbite.feature.profile.BattleRoute
 import app.fitbite.feature.profile.EggScreen
 import app.fitbite.feature.profile.MailRoute
+import app.fitbite.feature.profile.MailScreen
 import app.fitbite.feature.profile.ShopRoute
 import app.fitbite.feature.friends.DailyQuestsCard
 import org.junit.Assert.assertEquals
@@ -149,6 +152,13 @@ class SecondaryScreensTest {
                 }
                 shoot("shop-$suffix", waitFor = "辣椒醬") { ShopRoute(onBack = {}) }
                 shoot("mail-$suffix", waitFor = "現在孵化") { MailRoute(onBack = {}, onHatch = {}) }
+                shoot("mail-event-$suffix", waitFor = "領取蛋") {
+                    val event = PetEvent("test", Mascot.MOCHI, "麻薯週", "這兩週做滿 10 件小任務，就送你一顆寵物蛋。", today - 3, today + 10, 10)
+                    val some = Rewards.State(today - 9, earned = mapOf(today to setOf("water", "breakfast")))
+                    Column {
+                        MailScreen(some.copy(claimed = setOf("mochi_egg")), listOf(event, event.copy(id = "b", title = "上次的麻薯週", tasks = 2)), today)
+                    }
+                }
                 shoot("egg-$suffix", waitFor = "拍拍蛋") { EggScreen(hatched = false) }
                 shoot("quests-$suffix", waitFor = "455 點", tap = "今天的小任務 2 / 3", then = "記錄早餐") {
                     Column(Modifier.padding(20.dp)) { DailyQuestsCard() }
@@ -254,6 +264,17 @@ class SecondaryScreensTest {
                 Rewards.State(today, pastDays = 20).buy(Battle.Item.ORANGE).buy(Battle.Item.TEA).buy(Battle.Gear.CLIP)
                     .clearStage(1, listOf(true, false, true)).claim(Rewards.Mail.MOCHI_EGG).copy(fighter = Mascot.SHIBA, coats = setOf(Coat.SNOW, Coat.MILKTEA))
             }
+            // 0.1.957 以前存的樣子也讀得出來。
+            fun old(hatched: Boolean) = RewardStore.decode("""{"start":1,"past":0,"earned":{},"claimed":["mochi_egg"],"hatched":$hatched}""")
+            assertEquals(setOf(Mascot.MOCHI) to emptySet<Mascot>(), old(false).let { it.eggs to it.hatched })
+            assertEquals(emptySet<Mascot>() to setOf(Mascot.MOCHI), old(true).let { it.eggs to it.hatched })
+            assertEquals(
+                listOf("a"),
+                PetEventStore.parse(
+                    """{"events":[{"id":"a","pet":"MOCHI","title":"t","text":"x","start":"2027-01-04","days":14,"tasks":10},{"id":"b","pet":"NOPE","title":"t","text":"x","start":"2027-01-04","days":14,"tasks":10},{"id":"c"}]}""",
+                )?.map { it.id },
+            )
+            assertEquals(null, PetEventStore.parse("<html>"))
             assertEquals(rewards.state.value, RewardStore.decode(RewardStore.encode(rewards.state.value)))
             val planner = PlannerRepository.getInstance(context)
             planner.replacePlan(today, today + 6, WeekPlanner.plan(today, 1_850, WeekPlanner.Style.COOK, emptyList(), DietPrefs(), 7, 7))

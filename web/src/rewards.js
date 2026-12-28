@@ -10,13 +10,18 @@ export const LOOK_BACK_DAYS = 6
 export const BAG_MAX = 9
 /** 抽一次異色要幾點。只能用點數，沒抽過的機會都一樣，抽過的不會再出現。 */
 export const COAT_PRICE = 200
-const ALL = 'all'
+export const ALL = 'all'
+/** 只能從蛋裡孵出來的夥伴。 */
+export const FROM_EGG = ['MOCHI']
 
-const GAME = { bonus: 0, spent: 0, items: {}, gear: [], worn: null, stage: 0, stars: {}, claimed: [], coats: [], ults: {}, team: [], teams: 0 }
+const GAME = { bonus: 0, spent: 0, items: {}, gear: [], worn: null, stage: 0, stars: {}, claimed: [], coats: [], eggs: [], hatched: [], ults: {}, team: [], teams: 0 }
 /** 第一次用：以前全部完成的日子補點數。 */
 export const startRewards = (today, questDays) => ({ start: today, past: questDays.filter((d) => d < today).length, earned: {}, ...GAME })
-/** 舊版是換自己訂的獎勵；現在改成遊戲道具，換掉的點數都還回來。 */
-export const upgrade = ({ start, past, earned, ...s }) => ({ start, past, earned, ...Object.fromEntries(Object.entries(GAME).map(([k, v]) => [k, s[k] ?? v])) })
+/** 舊版是換自己訂的獎勵；現在改成遊戲道具，換掉的點數都還回來。更早只有第一顆蛋，[born] 是那顆孵了沒。 */
+export function upgrade({ start, past, earned, ...s }, born = false) {
+  const first = s.eggs || !s.claimed?.includes(MOCHI_EGG) ? {} : { [born ? 'hatched' : 'eggs']: ['MOCHI'] }
+  return { start, past, earned, ...Object.fromEntries(Object.entries(GAME).map(([k, v]) => [k, s[k] ?? first[k] ?? v])) }
+}
 
 export const pointsOf = (s) => s.past * FULL_DAY + Object.values(s.earned).reduce((n, ids) => n + ids.length, 0) * PER_QUEST + s.bonus - s.spent
 export const earnedOn = (s, day) => (s.earned[day]?.length ?? 0) * PER_QUEST
@@ -83,10 +88,14 @@ export const spendItem = (s, item) => (s.items[item] > 0 ? { ...s, items: { ...s
 /** 官方寄來的信，新的放最前面；每封附一份禮物，領過的 id 記在 claimed。 */
 export const MOCHI_EGG = 'mochi_egg'
 export const MAILS = [
-  { id: MOCHI_EGG, title: '送你一顆寵物蛋', text: '謝謝你在這裡好好記錄生活。這顆蛋送給你，領了之後想什麼時候孵都可以。' },
+  { id: MOCHI_EGG, egg: 'MOCHI', title: '送你一顆寵物蛋', text: '謝謝你在這裡好好記錄生活。這顆蛋送給你，領了之後想什麼時候孵都可以。' },
 ]
 export const newMail = (s) => MAILS.filter((m) => !s.claimed.includes(m.id)).length
-export const claim = (s, id) => (s.claimed.includes(id) || !MAILS.some((m) => m.id === id) ? s : { ...s, claimed: [...s.claimed, id] })
+export function claim(s, id) {
+  const mail = MAILS.find((m) => m.id === id)
+  return s.claimed.includes(id) || !mail ? s : { ...s, claimed: [...s.claimed, id], eggs: [...s.eggs, mail.egg] }
+}
+export const hatch = (s, pet) => (s.eggs.includes(pet) ? { ...s, eggs: s.eggs.filter((p) => p !== pet), hatched: [...s.hatched, pet] } : s)
 
 /** 備份檔裡的內容對不對；舊版備份沒有對戰的欄位。 */
 export function validRewards(s) {
@@ -98,6 +107,7 @@ export function validRewards(s) {
     && optional(s.items, (o) => !!o && typeof o === 'object' && Object.entries(o).every(([k, n]) => Object.hasOwn(ITEMS, k) && whole(n)))
     && optional(s.gear, (l) => Array.isArray(l) && l.every((g) => Object.hasOwn(GEAR, g)))
     && optional(s.coats, (l) => Array.isArray(l) && l.every((c) => Object.hasOwn(COATS, c)))
+    && ['eggs', 'hatched'].every((k) => optional(s[k], (l) => Array.isArray(l) && l.every((p) => FROM_EGG.includes(p))))
     && optional(s.claimed, (l) => Array.isArray(l) && l.every((i) => typeof i === 'string'))
     && optional(s.team, (l) => Array.isArray(l) && l.every((p) => Object.hasOwn(FIGHTERS, p)))
     && optional(s.stars, (o) => !!o && typeof o === 'object' && Object.values(o).every(whole))
