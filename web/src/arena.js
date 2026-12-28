@@ -11,15 +11,11 @@ export const COLORS = {
   BOLT: ['#FFFFFF', '#FFE14D', '#9A5BFF'],
   NONE: ['#FFFFFF', '#FFE9A8', '#FFB85C'],
 }
-/** 有十六格對戰動作的角色；還沒有的用平常的姿勢代替。圖由 tools/mascot/gen_pixel.py 產生。 */
-export const DRAWN = ['CAT', 'SHIBA']
-const POSES = { idle: 0, attack: 1, cast: 2, help: 3, hurt: 4, down: 5, win: 2 }
+/** 每隻一張圖，由 tools/mascot/gen_pixel.py 產生：四個動作各四格，最後一格是獲勝。 */
+export const FRAMES = 17
 const ROWS = { attack: 0, cast: 4, help: 4, hurt: 8, down: 12 }
 /** 現在該用左邊數來第幾張。[n] 是四格裡的第幾格。 */
-export function frameOf(pet, pose, n = 0) {
-  if (!DRAWN.includes(pet)) return POSES[pose]
-  return pose === 'idle' ? 7 : pose === 'win' ? 16 : ROWS[pose] + n
-}
+export const frameOf = (pose, n = 0) => (pose === 'idle' ? 7 : pose === 'win' ? 16 : ROWS[pose] + n)
 /** 一張圖裡有四種大小：[從上面第幾列開始, 幾格寬高]。 */
 export const SIZES = { cut: [0, 72], big: [72, 64], small: [136, 52], far: [188, 44] }
 const SHEET = 232
@@ -302,17 +298,17 @@ function stamp(g, pet, frame, size, at, alpha, white) {
 /** 絕招卡上的角色特寫，每種絕招用不同的動作，翻成朝右。 */
 export function castStyle(pet, ult = 0) {
   const n = SIZES.cut[1]
-  const cols = n * (DRAWN.includes(pet) ? 17 : 6)
-  return { backgroundImage: `url(${sheetUrl(pet)})`, '--cols': cols, '--rows': SHEET, '--y': ult === 2 && DRAWN.includes(pet) ? 24 : 9, '--x': frameOf(pet, ...(ult === 1 ? [DRAWN.includes(pet) ? 'win' : 'help', 0] : ult === 2 ? ['attack', 0] : ['cast', 2])) * n }
+  const cols = n * FRAMES
+  return { backgroundImage: `url(${sheetUrl(pet)})`, '--cols': cols, '--rows': SHEET, '--y': ult === 2 ? 24 : 9, '--x': frameOf(...(ult === 1 ? ['win', 0] : ult === 2 ? ['attack', 0] : ['cast', 2])) * n }
 }
 /** 對戰海報上的像素夥伴：背景圖的樣式，寬度是 [width] 的一格。 */
 export function posterStyle(pet, width) {
   const [top, n] = SIZES.big
   const k = width / n
-  const cols = SIZES.cut[1] * (DRAWN.includes(pet) ? 17 : 6)
+  const cols = SIZES.cut[1] * FRAMES
   return {
     width: `${width}px`, height: `${width}px`, imageRendering: 'pixelated', backgroundImage: `url(${sheetUrl(pet)})`,
-    backgroundSize: `${cols * k}px ${SHEET * k}px`, backgroundPosition: `${-frameOf(pet, 'idle') * n * k}px ${-top * k}px`,
+    backgroundSize: `${cols * k}px ${SHEET * k}px`, backgroundPosition: `${-frameOf('idle') * n * k}px ${-top * k}px`,
   }
 }
 const plain = (name) => {
@@ -453,7 +449,6 @@ export function drawArena(g, w, h, ms, scene, calm) {
     const p = spot[who]
     const toward = who === 'me' ? 1 : -1
     const acting = event?.who === who && event.type === 'move'
-    const drawn = DRAWN.includes(f.pet)
     let pose = 'idle'
     let n = 0
     let dx = 0, dy = 0, tilt = 0, fade = 1
@@ -466,7 +461,7 @@ export function drawArena(g, w, h, ms, scene, calm) {
         const q = at < 140 ? -0.12 * (at / 140) : at < time.hit ? mix(-0.12, 0.72, ((at - 140) / (time.hit - 140)) ** 2) : 0.72 * (1 - out(clamp(after / 380)))
         dx = (spot[other].x - p.x) * q
         dy = (spot[other].foot - p.foot) * q - Math.max(0, q) * p.s * 0.12
-        pose = (drawn ? after < 380 : at > 90 && after < 260) ? 'attack' : 'idle'
+        pose = after < 380 ? 'attack' : 'idle'
         n = step(at, 140, time.hit - 40, time.hit + 180)
       } else if (after < 420 && (!ult || at > CUT)) {
         pose = event.move === 2 ? 'help' : 'cast'
@@ -481,19 +476,17 @@ export function drawArena(g, w, h, ms, scene, calm) {
       const q = clamp(after / 450)
       dx -= toward * p.s * 0.16 * Math.sin(q * Math.PI) * (ult ? 1.6 : 1)
       if (!calm) dx += Math.sin(at / 16) * p.s * 0.03 * (1 - q)
-      tilt = -toward * 0.13 * Math.sin(q * Math.PI)
+      tilt = -toward * 0.052 * Math.sin(q * Math.PI) // 圖裡已經往後倒了，只再轉一點點
       white = after < 90 ? 0.9 : after < 260 && Math.floor(after / 45) % 2 ? 0.6 : 0
-      if (after < (drawn ? 700 : 520)) pose = 'hurt'
+      if (after < 700) pose = 'hurt'
       n = step(after, 70, 240, 440)
-      if (drawn) tilt *= 0.4 // 圖裡已經往後倒了
     }
     if (f.hp <= 0 && event?.type === 'end') {
       const q = clamp(at / 600)
       pose = 'down'
       n = step(at, 170, 360, 560)
-      if (!drawn) dy = -Math.sin(q * Math.PI) * p.s * 0.1
-      fade = 1 - (drawn ? 0.15 : 0.35) * q
-    } else if (f.hp <= 0 && (!event || event.type === 'swap' || event.who !== who && event.type !== 'move')) { pose = 'down'; n = 3; fade = drawn ? 0.85 : 0.65 } else if (scene.over && f.hp > 0 && (!event || event.type === 'end')) {
+      fade = 1 - 0.15 * q
+    } else if (f.hp <= 0 && (!event || event.type === 'swap' || event.who !== who && event.type !== 'move')) { pose = 'down'; n = 3; fade = 0.85 } else if (scene.over && f.hp > 0 && (!event || event.type === 'end')) {
       pose = 'win'
       if (!calm) dy = -Math.abs(Math.sin(ms / 210)) * p.s * 0.1
     }
@@ -517,7 +510,7 @@ export function drawArena(g, w, h, ms, scene, calm) {
       l.scale(who === 'me' ? -1 : 1, 1)
       l.scale(2 - sy, sy)
       const at = [-p.s / 2, -Math.round((p.s * FOOT) / c) * c, p.s, p.s]
-      stamp(l, f.pet, frameOf(f.pet, pose, n), size[who], at, fade, white)
+      stamp(l, f.pet, frameOf(pose, n), size[who], at, fade, white)
     }, false)
     const mid = { x: p.x + dx, y: p.y + dy }
     if (f.guard || f.bubble) pixels((g) => {
@@ -640,7 +633,7 @@ function cutIn(g, w, h, at, size, pet, { who, ult, name }) {
   g.translate(Math.round((w * (dir > 0 ? 0.27 : 0.73) - dir * slide * w) / size) * size, Math.round((mid + s * 0.1) / size) * size)
   g.scale(-dir, 1)
   g.imageSmoothingEnabled = false
-  stamp(g, pet, frameOf(pet, 'cast', at < 320 ? 1 : 2), 'cut', [-s / 2, -s / 2, s, s], 1, 0)
+  stamp(g, pet, frameOf('cast', at < 320 ? 1 : 2), 'cut', [-s / 2, -s / 2, s, s], 1, 0)
   g.restore()
   const t = out(clamp((at - 120) / 200))
   text(g, name, w * (dir > 0 ? 0.68 : 0.32) + dir * (1 - t) * w * 0.6, mid + tall * 0.3, Math.min(w * 0.44 / name.length * 1.12, 46), '#FFFFFF', t, '#1A1030')

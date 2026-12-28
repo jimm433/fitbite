@@ -38,6 +38,7 @@ import app.fitbite.core.data.RewardStore
 import app.fitbite.core.designsystem.component.BackHeader
 import app.fitbite.core.designsystem.component.PillButton
 import app.fitbite.core.designsystem.component.PrimaryButton
+import app.fitbite.core.mascot.EggCares
 import app.fitbite.core.mascot.EggHatch
 import app.fitbite.core.mascot.EggIdle
 import app.fitbite.core.mascot.MascotAnimation
@@ -46,7 +47,7 @@ import app.fitbite.core.model.MascotAction
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** 送給每個人的第一顆蛋，敲一敲孵出糯糯。 */
+/** 送給每個人的第一顆蛋，照顧三次孵出糯糯。 */
 @Composable
 fun EggRoute(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -69,29 +70,35 @@ fun EggRoute(onBack: () -> Unit) {
 
 @Composable
 fun EggScreen(hatched: Boolean, onBack: () -> Unit = {}, onHatched: () -> Unit = {}, onTake: () -> Unit = {}) {
-    // -1 是還沒敲，走完 EggHatch 就孵出來了。
-    var step by rememberSaveable { mutableIntStateOf(if (hatched) EggHatch.size else -1) }
-    var frame by remember { mutableIntStateOf(0) }
+    // 照顧到第幾次、這一次演到第幾格（-1 是在等下一次照顧）。
+    var round by rememberSaveable { mutableIntStateOf(if (hatched) EggCares.size else 0) }
+    var step by rememberSaveable { mutableIntStateOf(-1) }
+    var idle by remember { mutableIntStateOf(0) }
     val haptic = LocalHapticFeedback.current
     val shake = remember { Animatable(0f) }
-    val done = step >= EggHatch.size
-    LaunchedEffect(step) {
+    val done = round >= EggCares.size
+    LaunchedEffect(round, step) {
+        if (done) return@LaunchedEffect
         if (step < 0) {
-            // 動四下就停一下，不要一直晃。
-            repeat(12) {
-                delay(420)
-                frame = (frame + 1) % EggIdle.size
+            // 動三輪就停一下，不要一直晃。
+            repeat(EggIdle.size * 3) {
+                delay(EggIdle[idle].second.toLong())
+                idle = (idle + 1) % EggIdle.size
             }
             return@LaunchedEffect
         }
-        val (_, ms) = EggHatch.getOrNull(step) ?: return@LaunchedEffect
-        if (step in CRACKS) {
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            launch { listOf(-5f, 5f, 0f).forEach { shake.animateTo(it, tween(80)) } }
+        val frames = EggCares[round]
+        if (step == 0 || frames.size - step in CRACKS) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (frames.size - step in CRACKS) launch { listOf(-5f, 5f, 0f).forEach { shake.animateTo(it, tween(80)) } }
+        delay(frames[step].second.toLong())
+        if (step < frames.lastIndex) {
+            step++
+        } else {
+            if (round == EggCares.lastIndex) onHatched()
+            idle = 0
+            step = -1
+            round++
         }
-        delay(ms.toLong())
-        if (step == EggHatch.lastIndex) onHatched()
-        step++
     }
     Column(Modifier.fillMaxSize()) {
         BackHeader(if (done) "認識糯糯" else "孵蛋", onBack)
@@ -104,20 +111,26 @@ fun EggScreen(hatched: Boolean, onBack: () -> Unit = {}, onHatched: () -> Unit =
                 MascotAnimation(Mascot.MOCHI, MascotAction.WAVE, Modifier.size(260.dp))
             } else {
                 Image(
-                    painterResource(EggHatch.getOrNull(step)?.first ?: EggIdle[frame]),
+                    painterResource((if (step < 0) EggIdle[idle] else EggCares[round][step]).first),
                     contentDescription = "蛋",
                     modifier = Modifier
                         .size(260.dp)
                         .rotate(shake.value)
-                        .clickable(remember { MutableInteractionSource() }, indication = null, enabled = step < 0, onClickLabel = "敲敲蛋") { step = 0 },
+                        .clickable(remember { MutableInteractionSource() }, indication = null, enabled = step < 0, onClickLabel = CARES[round]) { step = 0 },
                 )
             }
             Text(
-                if (done) "是糯糯！" else if (step < 0) "蛋在動了" else if (step < WARM) "蛋很開心" else "要出來了…",
+                when {
+                    done -> "是糯糯！"
+                    step < 0 -> "蛋在動了"
+                    EggCares[round].size - step <= EggHatch.size -> "要出來了…"
+                    round == 1 -> "暖呼呼的"
+                    else -> "蛋很開心"
+                },
                 style = MaterialTheme.typography.headlineSmall,
             )
             Text(
-                if (done) "白白軟軟的麻薯，貪吃又愛撒嬌。雷屬性，全身麻麻的。" else "敲一敲，看看是誰。",
+                if (done) "白白軟軟的麻薯，貪吃又愛撒嬌。雷屬性，全身麻麻的。" else "再照顧 ${EggCares.size - round} 次就會孵出來。",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -126,12 +139,13 @@ fun EggScreen(hatched: Boolean, onBack: () -> Unit = {}, onHatched: () -> Unit =
                 PrimaryButton("帶糯糯走", onTake)
                 PillButton("先不換", onBack, Modifier.fillMaxWidth())
             } else {
-                PrimaryButton("敲敲蛋", { step = 0 }, enabled = step < 0)
+                PrimaryButton(CARES[round], { step = 0 }, enabled = step < 0)
             }
         }
     }
 }
 
-/** 開始發光、裂開的那幾格。 */
-private const val WARM = 3
+private val CARES = listOf("拍拍蛋", "幫蛋保暖", "再拍拍蛋")
+
+/** 蛋裂開的那三格，從最後面數過來。 */
 private val CRACKS = 6..8

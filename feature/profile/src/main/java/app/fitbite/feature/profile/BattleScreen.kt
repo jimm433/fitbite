@@ -262,7 +262,7 @@ private fun PixelPet(pet: Mascot, modifier: Modifier) {
     val sheet = ImageBitmap.imageResource(pixelSheet(pet))
     val painter = remember(sheet) {
         val size = PixelSize.BIG
-        BitmapPainter(sheet, IntOffset(battleFrame(pet, BattlePose.IDLE) * size.cells, size.top), IntSize(size.cells, size.cells), FilterQuality.None)
+        BitmapPainter(sheet, IntOffset(battleFrame(BattlePose.IDLE) * size.cells, size.top), IntSize(size.cells, size.cells), FilterQuality.None)
     }
     Image(painter, contentDescription = null, modifier = modifier)
 }
@@ -304,7 +304,7 @@ private fun PetPicker(state: Rewards.State, chosen: Mascot, onChoose: (Mascot) -
                             )
                             .padding(vertical = 10.dp),
                     ) {
-                        Image(painterResource(pet?.let(::mascotPortrait) ?: EggIdle.first()), null, Modifier.size(60.dp))
+                        Image(painterResource(pet?.let(::mascotPortrait) ?: EggIdle.first().first), null, Modifier.size(60.dp))
                         Text(pet?.nameZh ?: "還在蛋裡", style = MaterialTheme.typography.labelLarge)
                         if (pet != null) ElementTag(Battle.fighter(pet).element)
                     }

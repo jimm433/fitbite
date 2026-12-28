@@ -114,7 +114,6 @@ import app.fitbite.core.mascot.BattlePose
 import app.fitbite.core.mascot.PixelSize
 import app.fitbite.core.mascot.R
 import app.fitbite.core.mascot.battleFrame
-import app.fitbite.core.mascot.hasBattleArt
 import app.fitbite.core.mascot.pixelSheet
 import app.fitbite.core.model.Mascot
 import kotlin.math.roundToInt
@@ -612,7 +611,7 @@ private fun BattleCard(
             }
             if (pet != null) images[pixelSheet(pet)]?.let {
                 // 圖裡的角色朝左，翻成朝右。
-                scale(-1f, 1f) { pixels(it, ultFrame(pet, ult) * PixelSize.CUT.cells + 22, if (ult == Battle.Ult.PIERCE && hasBattleArt(pet)) 24 else 9, 29, 30) }
+                scale(-1f, 1f) { pixels(it, ultFrame(ult) * PixelSize.CUT.cells + 22, if (ult == Battle.Ult.PIERCE) 24 else 9, 29, 30) }
             }
         }
         // 補血和快攻的卡片右下角多一個記號。
@@ -782,10 +781,10 @@ private fun BoxScope.ResultPanel(result: Result, practice: Boolean, team: Boolea
 }
 
 /** 絕招卡上的動作，每種打法不一樣。和網頁版的 castStyle 一致。 */
-private fun ultFrame(pet: Mascot, ult: Battle.Ult): Int = when (ult) {
-    Battle.Ult.DRAIN -> battleFrame(pet, if (hasBattleArt(pet)) BattlePose.WIN else BattlePose.HELP)
-    Battle.Ult.PIERCE -> battleFrame(pet, BattlePose.ATTACK)
-    else -> battleFrame(pet, BattlePose.CAST, 2)
+private fun ultFrame(ult: Battle.Ult): Int = when (ult) {
+    Battle.Ult.DRAIN -> battleFrame(BattlePose.WIN)
+    Battle.Ult.PIERCE -> battleFrame(BattlePose.ATTACK)
+    else -> battleFrame(BattlePose.CAST, 2)
 }
 
 /** 大廳的四張絕招卡，點一張就帶上；還沒學會的看得到要幾級。放在和對戰一樣的深色桌面上。 */

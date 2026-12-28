@@ -146,7 +146,7 @@ class SecondaryScreensTest {
                 }
                 shoot("shop-$suffix", waitFor = "辣椒醬") { ShopRoute(onBack = {}) }
                 shoot("mail-$suffix", waitFor = "現在孵化") { MailRoute(onBack = {}, onHatch = {}) }
-                shoot("egg-$suffix", waitFor = "敲敲蛋") { EggScreen(hatched = false) }
+                shoot("egg-$suffix", waitFor = "拍拍蛋") { EggScreen(hatched = false) }
                 shoot("quests-$suffix", waitFor = "455 點", tap = "今天的小任務 2 / 3", then = "記錄早餐") {
                     Column(Modifier.padding(20.dp)) { DailyQuestsCard() }
                 }

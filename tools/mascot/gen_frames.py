@@ -1,7 +1,7 @@
 """依 KAKA-Daily 素材包的 animation-list XML 產生 MascotFrames.kt，並把畫格轉成 WebP。
 
 用法：python3 tools/mascot/gen_frames.py <素材包解壓後的 res 目錄>
-糯糯（mochi）是另外一包，先把兩包的 res 合在一起再執行。
+糯糯（mochi）和 2026-12-28 重畫的企企（penguin）是另外的素材包，先把 res 合在一起再執行，penguin 用新的那包。
 """
 import glob
 import os

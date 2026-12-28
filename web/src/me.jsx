@@ -256,7 +256,7 @@ export function PetPage() {
       </div>
       <div class="card list"><Row icon="trophy" title="寵物對戰" text="闖關、和朋友練習、買道具" onClick={() => open('battle')} /></div>
       <h3>換夥伴</h3>
-      <div class="pets" role="group" aria-label="換夥伴">{myPets().map((k) => <button key={k} aria-pressed={pet.mascot === k} onClick={() => { setTapped(null); setSaid(null); changePet({ mascot: k }) }}><MascotHead mascot={k} size={64} />{MASCOTS[k]}</button>)}{hasEgg() && <button onClick={() => open('egg')}><img src={eggUrl('idle_0')} width="64" height="64" alt="" />敲敲蛋</button>}</div>
+      <div class="pets" role="group" aria-label="換夥伴">{myPets().map((k) => <button key={k} aria-pressed={pet.mascot === k} onClick={() => { setTapped(null); setSaid(null); changePet({ mascot: k }) }}><MascotHead mascot={k} size={64} />{MASCOTS[k]}</button>)}{hasEgg() && <button onClick={() => open('egg')}><img src={eggUrl('idle_0')} width="64" height="64" alt="" />孵蛋</button>}</div>
       <Toggle title={`在首頁顯示${name}`} checked={!pet.hidden} onChange={(on) => changePet({ hidden: !on })} />
       {!pet.hidden && layout === 'BENTO' && <><h3>首頁寵物機裡的樣子</h3><Segments label="首頁寵物機裡的樣子" options={[[true, '像素'], [false, '毛絨']]} value={pet.pixel} onChange={(pixel) => changePet({ pixel })} /></>}
     </Page>

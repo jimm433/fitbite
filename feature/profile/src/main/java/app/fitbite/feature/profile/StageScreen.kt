@@ -265,7 +265,7 @@ internal fun Sprite(pet: Mascot, modifier: Modifier, mirror: Boolean = false, da
     val sheet = LocalPixels.current[pixelSheet(pet)] ?: return
     val cells = PixelSize.BIG.cells
     Canvas(modifier.graphicsLayer { scaleX = if (mirror) -1f else 1f }) {
-        pixels(sheet, battleFrame(pet, BattlePose.IDLE) * cells, PixelSize.BIG.top, cells, cells, if (dark) Shade else null)
+        pixels(sheet, battleFrame(BattlePose.IDLE) * cells, PixelSize.BIG.top, cells, cells, if (dark) Shade else null)
     }
 }
 

@@ -37,7 +37,6 @@ import app.fitbite.core.mascot.R as MascotR
 import app.fitbite.core.mascot.BattlePose
 import app.fitbite.core.mascot.PixelSize
 import app.fitbite.core.mascot.battleFrame
-import app.fitbite.core.mascot.hasBattleArt
 import app.fitbite.core.mascot.pixelSheet
 import app.fitbite.core.model.Mascot
 import kotlin.math.PI
@@ -653,7 +652,6 @@ internal class ArenaPainter(private val images: Map<Int, ImageBitmap>, private v
         val act = scene.act
         val at = scene.at
         val toward = if (mine) 1 else -1
-        val drawn = hasBattleArt(f.pet)
         val element = Battle.fighter(f.pet).element
         var pose = BattlePose.IDLE
         var n = 0
@@ -674,7 +672,7 @@ internal class ArenaPainter(private val images: Map<Int, ImageBitmap>, private v
                 }
                 dx = (other.x - p.x) * q
                 dy = (other.foot - p.foot) * q - maxOf(0f, q) * p.s * 0.12f
-                if (if (drawn) after < 380 else at > 90 && after < 260) pose = BattlePose.ATTACK
+                if (after < 380) pose = BattlePose.ATTACK
                 n = step(at, 140, act.hit - 40, act.hit + 180)
             } else if (after < 420 && (!ult || at > CUT)) {
                 pose = if (move.move == Battle.HELP) BattlePose.HELP else BattlePose.CAST
@@ -693,10 +691,10 @@ internal class ArenaPainter(private val images: Map<Int, ImageBitmap>, private v
             val q = clamp(after / 450)
             dx -= toward * p.s * 0.16f * hump(q) * if (move.move == Battle.ULTIMATE) 1.6f else 1f
             if (!calm) dx += sin(at / 16) * p.s * 0.03f * (1 - q)
-            // 圖裡已經往後倒的，轉少一點。
-            tilt = -toward * 0.13f * hump(q) * if (drawn) 0.4f else 1f
+            // 圖裡已經往後倒了，只再轉一點點。
+            tilt = -toward * 0.052f * hump(q)
             white = if (after < 90) 0.9f else if (after < 260 && (after / 45).toInt() % 2 == 1) 0.6f else 0f
-            if (after < if (drawn) 700 else 520) pose = BattlePose.HURT
+            if (after < 700) pose = BattlePose.HURT
             n = step(after, 70, 240, 440)
         }
         val over = scene.state.won != null
@@ -704,12 +702,11 @@ internal class ArenaPainter(private val images: Map<Int, ImageBitmap>, private v
             val q = clamp(at / 600)
             pose = BattlePose.DOWN
             n = step(at, 170, 360, 560)
-            if (!drawn) dy = -hump(q) * p.s * 0.1f
-            fade = 1 - (if (drawn) 0.15f else 0.35f) * q
+            fade = 1 - 0.15f * q
         } else if (f.hp <= 0 && act !is Act.Hit) {
             pose = BattlePose.DOWN
             n = 3
-            fade = if (drawn) 0.85f else 0.65f
+            fade = 0.85f
         } else if (over && f.hp > 0 && (act == null || act == Act.Finish)) {
             pose = BattlePose.WIN
             if (!calm) dy = -abs(sin(ms / 210)) * p.s * 0.1f
@@ -734,7 +731,7 @@ internal class ArenaPainter(private val images: Map<Int, ImageBitmap>, private v
                 scale(if (mine) -1f else 1f, 1f, Offset.Zero)
                 scale(2 - sy, sy, Offset.Zero)
             }) {
-                stamp(f.pet, battleFrame(f.pet, pose, n), p.size, -p.s / 2, -(p.s * FOOT / c).roundToInt() * c, c, fade, white)
+                stamp(f.pet, battleFrame(pose, n), p.size, -p.s / 2, -(p.s * FOOT / c).roundToInt() * c, c, fade, white)
             }
         }
         val x = p.x + dx
@@ -897,7 +894,7 @@ internal class ArenaPainter(private val images: Map<Int, ImageBitmap>, private v
         withTransform({
             translate(((w * (if (mine) 0.27f else 0.73f) - dir * slide * w) / c).roundToInt() * c, ((mid + s * 0.1f) / c).roundToInt() * c)
             scale(-dir.toFloat(), 1f, Offset.Zero)
-        }) { stamp(pet, battleFrame(pet, BattlePose.CAST, if (at < 320) 1 else 2), PixelSize.CUT, -s / 2, -s / 2, c, 1f) }
+        }) { stamp(pet, battleFrame(BattlePose.CAST, if (at < 320) 1 else 2), PixelSize.CUT, -s / 2, -s / 2, c, 1f) }
         val q = ease(clamp((at - 120) / 200))
         val name = move.name
         val x = w * (if (mine) 0.68f else 0.32f) + dir * (1 - q) * w * 0.6f
