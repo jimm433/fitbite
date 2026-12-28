@@ -1,12 +1,12 @@
 // 寵物對戰：闖關、朋友練習賽、道具商店、孵蛋。規則在 battle.js，畫面動畫在 arena.js。
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { arenaSpots, castStyle, COLORS, cuttingIn, drawArena, posterStyle, preload, timing } from './arena.js'
-import { canItem, canSwap, canUse, ELEMENTS, FIGHTERS, FINAL, friendStats, GEAR, isBoss, ITEMS, ITEMS_PER_BATTLE, LAST_STAGE, LAST_TEAM, matchup, MAX_ENERGY, moveCost, moveName, PER_WORLD, placeOf, RULES, stageFoe, STARS, starsOf, startBattle, startTeams, STRONG, swapIn, takeTurn, TEAM_POINTS, TEAM_SIZE, teamField, teamFoes, TEAMS, TRAITS, ULTS, useItem, WEAK, WORLDS } from './battle.js'
+import { canItem, canSwap, canUse, ELEMENTS, eventFoe, FIGHTERS, FINAL, friendStats, GEAR, isBoss, ITEMS, ITEMS_PER_BATTLE, LAST_STAGE, LAST_TEAM, matchup, MAX_ENERGY, moveCost, moveName, PER_WORLD, placeOf, RULES, stageFoe, STARS, starsOf, startBattle, startTeams, STRONG, swapIn, takeTurn, TEAM_POINTS, TEAM_SIZE, teamField, teamFoes, TEAMS, TRAITS, ULTS, useItem, WEAK, WORLDS } from './battle.js'
 import { changeLook, COATS, dayToDate, epochDay, lookName, lookOf, MASCOTS, petLevel } from './domain.js'
-import { canClaim, claimEgg, isFresh, isShown, parseEvents, progress, see } from './events.js'
+import { beatEvent, canClaim, claimEgg, isFresh, isOn, isShown, parseEvents, progress, see } from './events.js'
 import { useFriendPets } from './friends.jsx'
 import { eggUrl, Mascot, MascotHead, poseUrl } from './mascot.jsx'
-import { BAG_MAX, buyGear, buyItem, canDraw, claim, clearStage, clearTeam, COAT_PRICE, drawCoat, earnedOn, equip, FROM_EGG, hatch, MAILS, mealQuests, knows, newMail, PER_QUEST, pointsOf, putInTeam, spendItem, stagePoints, starCount, starsAt, startRewards, statsOf, teamOf, ultOf, upgrade, waterDays, wear } from './rewards.js'
+import { BAG_MAX, buyGear, buyItem, canDraw, claim, clearStage, clearTeam, COAT_PRICE, drawCoat, earnedOn, equip, EVENT_POINTS, FROM_EGG, hatch, MAILS, mealQuests, knows, newMail, PER_QUEST, pointsOf, putInTeam, spendItem, stagePoints, starCount, starsAt, startRewards, statsOf, teamOf, ultOf, upgrade, waterDays, wear } from './rewards.js'
 import { get, set, useStore } from './store.js'
 import { Bar, close, Icon, notice, open, Page, Row, Sheet, swap } from './ui.jsx'
 
@@ -80,6 +80,12 @@ export function BattlePage() {
         <div class="row2"><button class="btn fight" onClick={() => open('arena', { stage, me })}>開始對戰</button><button class="btn map" onClick={() => open('stages', { me })}>闖關地圖</button></div>
         <small>{foe.rule ? `${RULES[foe.rule].name}：${RULES[foe.rule].text}` : `第一次過關拿 ${stagePoints(stage)} 點`}</small>
       </div>
+      {get('events').events.filter((e) => e.kind === 'BOSS' && isOn(e, epochDay())).map((e) => (
+        <button key={e.id} class="team-banner" onClick={() => open('arena', { raid: e, me })}>
+          <Sprite pet={e.pet} width={64} />
+          <span><b>限時大魔王</b><small>{s.claimed.includes(e.id) ? '打贏過了，活動期間還可以再打' : `打贏${MASCOTS[e.pet]}拿 ${EVENT_POINTS} 點`}</small></span>
+        </button>
+      ))}
       <button class="team-banner" onClick={() => open('team')}>
         <span class="trio">{myTeam().map((k) => <Fighter key={k} pet={look(k)} width={64} />)}</span>
         <span><b>三對三</b><small>派三隻上場，隨時可以換人</small></span>
@@ -340,13 +346,16 @@ export function MailPage() {
       {events.filter((e) => isShown(e, s, day)).sort((x, y) => y.start - x.start).map((e) => {
         const done = progress(e, s)
         const end = dayToDate(e.end)
+        const until = `到 ${end.getMonth() + 1} 月 ${end.getDate()} 日。`
         return (
           <div class="card mail" key={e.id}>
             <img src={poseUrl(e.pet, 'wave_0')} width="120" height="120" alt={MASCOTS[e.pet]} />
             <b>{e.title}</b><p class="soft-text">{e.text}</p>
-            {s.hatched.includes(e.pet) ? <small>已經孵出{MASCOTS[e.pet]}了</small> : s.eggs.includes(e.pet) ? hatchIt(e.pet) : <>
+            {e.kind === 'DOUBLE' ? <small>{until}每件小任務 {PER_QUEST * 2} 點。</small>
+              : e.kind === 'BOSS' ? (s.claimed.includes(e.id) ? <small>打贏了，拿到 {EVENT_POINTS} 點</small> : <><button class="btn" onClick={() => open('arena', { raid: e, me: fighterOf() })}>去挑戰</button><small>{until}打贏拿 {EVENT_POINTS} 點，輸了可以一直重來。</small></>)
+              : s.hatched.includes(e.pet) ? <small>已經孵出{MASCOTS[e.pet]}了</small> : s.eggs.includes(e.pet) ? hatchIt(e.pet) : <>
               <Bar value={done / e.tasks} /><b>{done} / {e.tasks} 件小任務</b>
-              {canClaim(e, s) ? <button class="btn" onClick={() => change((x) => claimEgg(x, e))}>領取蛋</button> : <small>到 {end.getMonth() + 1} 月 {end.getDate()} 日。平常的每日小任務都算。</small>}
+              {canClaim(e, s) ? <button class="btn" onClick={() => change((x) => claimEgg(x, e))}>領取蛋</button> : <small>{until}平常的每日小任務都算。</small>}
             </>}
           </div>
         )
@@ -417,9 +426,9 @@ export function EggPage({ pet: which }) {
 
 // ---- 對戰 ----
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
-/** [team] 是三對三的第幾隊；不然就是一對一的闖關或朋友練習。 */
-export function ArenaPage({ stage, friend, team, me: single }) {
-  const foe = team ? { boss: false, field: teamField(team) } : friend ? { pet: friend.mascot, ...friendStats(friend.petLevel), boss: false } : stageFoe(stage)
+/** [team] 是三對三的第幾隊；[raid] 是有大魔王的活動；不然就是一對一的闖關或朋友練習。 */
+export function ArenaPage({ stage, friend, team, raid, me: single }) {
+  const foe = team ? { boss: false, field: teamField(team) } : friend ? { pet: friend.mascot, ...friendStats(friend.petLevel), boss: false } : raid ? eventFoe(raid.pet, game().stage) : stageFoe(stage)
   const nameOf = (pet) => (friend ? `${friend.name}的${MASCOTS[pet]}` : MASCOTS[pet])
   const entrant = (pet) => ({ pet, ...statsOf(game()), ult: ultOf(game(), pet, growth().level) })
   const begin = () => {
@@ -452,6 +461,7 @@ export function ArenaPage({ stage, friend, team, me: single }) {
     const g = c.getContext('2d')
     let raf = 0
     const draw = (now) => {
+      if (!view.current) return // 離開後可能還剩一格沒畫。
       const w = c.clientWidth
       const h = c.clientHeight
       const k = Math.min(devicePixelRatio || 1, 2)
@@ -517,8 +527,8 @@ export function ArenaPage({ stage, friend, team, me: single }) {
   function finish(b) {
     const win = b.over === 'win'
     const stars = starsOf(b)
-    const points = !win || friend ? 0 : team ? (game().teams === team - 1 ? TEAM_POINTS : 0) : game().stage === stage - 1 ? stagePoints(stage) : 0
-    if (win && !friend) change((s) => (team ? clearTeam(s, team) : clearStage(s, stage, stars)))
+    const points = !win || friend ? 0 : team ? (game().teams === team - 1 ? TEAM_POINTS : 0) : raid ? (game().claimed.includes(raid.id) ? 0 : EVENT_POINTS) : game().stage === stage - 1 ? stagePoints(stage) : 0
+    if (win && !friend) change((s) => (team ? clearTeam(s, team) : raid ? beatEvent(s, raid) : clearStage(s, stage, stars)))
     setLine('')
     setResult({ win, points, stars, late: b.rule === 'LIMIT' && b.me.hp > 0 && !win })
   }
@@ -531,7 +541,7 @@ export function ArenaPage({ stage, friend, team, me: single }) {
   }
   const trade = (i) => { if (busy || !canSwap(battle, i)) return; const [next, events] = swapIn(battle, i); play(events, next) }
   const again = () => { const b = begin(); setBattle(b); setShown(b); setResult(null); setLine('再來一次') }
-  const leave = () => (friend ? close() : team ? swap('team', { at: team }) : swap('stages', { me: single, at: stage }))
+  const leave = () => (friend || raid ? close() : team ? swap('team', { at: team }) : swap('stages', { me: single, at: stage }))
   const next = () => swap('arena', team ? { team: team + 1 } : { stage: stage + 1, me: single })
   const items = Object.keys(ITEMS).filter((k) => game().items[k] > 0)
   const { element } = FIGHTERS[battle.me.pet]
@@ -543,7 +553,7 @@ export function ArenaPage({ stage, friend, team, me: single }) {
         <canvas ref={canvas} aria-hidden="true" />
         <header>
           <button class="corner" aria-label="離開對戰" onClick={leave}><Pixel icon="CLOSE" size={2} /></button>
-          <h1>{friend ? '練習賽' : team ? teamName(team) : stageName(stage)}{foe.boss && <em>關主</em>}<small>第 {shown.turn}{foe.rule === 'LIMIT' && ' / 10'} 回合</small></h1>
+          <h1>{friend ? '練習賽' : raid ? '限時大魔王' : team ? teamName(team) : stageName(stage)}{foe.boss && <em>關主</em>}<small>第 {shown.turn}{foe.rule === 'LIMIT' && ' / 10'} 回合</small></h1>
           {friend ? <span class="corner" /> : <button class="corner" aria-label={bag ? '收起道具' : '道具'} aria-expanded={bag} disabled={busy || !canItem(battle) || !items.length} onClick={() => setBag(!bag)}><Pixel icon="BAG" size={2} /></button>}
         </header>
         {team && <div class="bench" role="group" aria-label="換人">{shown.bench.map((x, i) => (
@@ -561,9 +571,9 @@ export function ArenaPage({ stage, friend, team, me: single }) {
       </div>
       <div class="arena-panel">
         {result ? <div class="result">
-          <div class="won"><h2 class={result.win ? 'win' : ''}>{result.win ? '勝利' : result.late ? '時間到' : '再接再厲'}</h2>{result.win && !friend && !team && result.stars.map((on, i) => <Pixel key={i} icon="STAR" size={2} name={on ? 'on' : ''} />)}</div>
-          <p>{result.win ? (result.points ? `第一次過關，拿到 ${result.points} 點` : friend ? '贏了練習賽' : team ? '贏了這一隊' : '這關過了') : team ? '換個隊伍或順序，再來一次' : friend ? '換個屬性再試試看' : '換個屬性或絕招，再來一次'}</p>
-          <div class="row2">{result.win && !friend && (team ? team < LAST_TEAM : stage < LAST_STAGE) ? <button class="key gold" onClick={next}>下一關</button> : <button class="key gold" onClick={again}>再打一次</button>}<button class="key" onClick={leave}>{friend ? '回大廳' : team ? '換隊伍' : '回地圖'}</button></div>
+          <div class="won"><h2 class={result.win ? 'win' : ''}>{result.win ? '勝利' : result.late ? '時間到' : '再接再厲'}</h2>{result.win && !friend && !team && !raid && result.stars.map((on, i) => <Pixel key={i} icon="STAR" size={2} name={on ? 'on' : ''} />)}</div>
+          <p>{result.win ? (raid ? (result.points ? `打贏大魔王，拿到 ${result.points} 點` : '又打贏大魔王了') : result.points ? `第一次過關，拿到 ${result.points} 點` : friend ? '贏了練習賽' : team ? '贏了這一隊' : '這關過了') : team ? '換個隊伍或順序，再來一次' : friend ? '換個屬性再試試看' : '換個屬性或絕招，再來一次'}</p>
+          <div class="row2">{result.win && !friend && !raid && (team ? team < LAST_TEAM : stage < LAST_STAGE) ? <button class="key gold" onClick={next}>下一關</button> : <button class="key gold" onClick={again}>再打一次</button>}<button class="key" onClick={leave}>{friend ? '回大廳' : raid ? '離開' : team ? '換隊伍' : '回地圖'}</button></div>
         </div> : <>
           <p class="arena-line" role="status">{line}</p>
           <div class={busy ? 'hand away' : 'hand'} key={down ? 'bench' : bag ? 'bag' : `moves${battle.me.pet}`}>{down

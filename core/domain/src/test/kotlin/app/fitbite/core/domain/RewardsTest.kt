@@ -134,6 +134,33 @@ class RewardsTest {
     }
 
     @Test
+    fun eventBossPaysOnce() {
+        val event = PetEvent("boss1", Mascot.BEAR, "", "", start = day, end = day + 6, kind = PetEvent.Kind.BOSS)
+        val s = Rewards.State(day)
+        assertTrue(event.fresh(s, day))
+        assertFalse(event.canClaim(s))
+        val won = s.beat(event)
+        assertEquals(Rewards.EVENT_POINTS, won.points)
+        assertSame(won, won.beat(event))
+        assertFalse(event.fresh(won, day))
+        assertTrue(event.shown(won, day + 40))
+        assertEquals(Battle.eventFoe(Mascot.BEAR, 0), Battle.eventFoe(Mascot.BEAR, 5))
+    }
+
+    @Test
+    fun doubledDaysStayDoubled() {
+        val event = PetEvent("twice1", Mascot.KAKA, "", "", start = day, end = day + 1, kind = PetEvent.Kind.DOUBLE)
+        val full = DailyQuests.of(loggedBreakfast = true, loggedMeals = 2, waterDone = true, sentFriendInteraction = false, hasFriends = false)
+        val s = Rewards.State(day).settle(day + 1, full).settle(day + 2, full)
+        val more = s.double(listOf(event), day + 5)
+        assertEquals(Rewards.FULL_DAY * 2, more.earnedOn(day + 1))
+        assertEquals(Rewards.FULL_DAY, more.earnedOn(day + 2))
+        assertEquals(s.points + Rewards.FULL_DAY, more.points)
+        assertSame(more, more.double(emptyList(), day + 6))
+        assertEquals(setOf(day), Rewards.State(day).double(listOf(event), day).doubled)
+    }
+
+    @Test
     fun mochiComesFromTheEgg() {
         val s = Rewards.State(day, fighter = Mascot.MOCHI)
         assertFalse(Mascot.MOCHI in s.pets)

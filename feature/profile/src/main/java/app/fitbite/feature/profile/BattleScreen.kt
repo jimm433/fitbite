@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.IntSize
 import app.fitbite.core.data.MascotPreference
 import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.data.OutfitStore
+import app.fitbite.core.data.PetEventStore
 import app.fitbite.core.data.RewardStore
 import app.fitbite.core.designsystem.component.BackHeader
 import app.fitbite.core.designsystem.component.FitIcon
@@ -63,10 +64,12 @@ import app.fitbite.core.designsystem.component.GroupCard
 import app.fitbite.core.designsystem.component.PillButton
 import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.domain.Battle
+import app.fitbite.core.domain.PetEvent
 import app.fitbite.core.domain.Rewards
 import app.fitbite.core.mascot.EggIdle
 import app.fitbite.core.mascot.mascotPortrait
 import app.fitbite.core.model.Coat
+import app.fitbite.core.model.DayClock
 import app.fitbite.core.model.Mascot
 import app.fitbite.core.mascot.BattlePose
 import app.fitbite.core.mascot.PixelSize
@@ -87,6 +90,7 @@ fun BattleRoute(
     onOpenMap: () -> Unit,
     onOpenTeam: () -> Unit,
     onPractice: (Battle.Rival) -> Unit,
+    onRaid: (PetEvent) -> Unit,
     onOpenShop: () -> Unit,
     onOpenEgg: () -> Unit,
     modifier: Modifier = Modifier,
@@ -96,6 +100,8 @@ fun BattleRoute(
     val state by store.state.collectAsStateWithLifecycle()
     val preference by remember { MascotRepository.getInstance(context).preference }.collectAsStateWithLifecycle(MascotPreference())
     val level = rememberPetLevel() ?: 1
+    val events by remember { PetEventStore.getInstance(context) }.events.collectAsStateWithLifecycle()
+    val today = DayClock.today().toEpochDay()
     val wardrobe = remember { OutfitStore.getInstance(context) }
     WithCoats { Box(modifier.fillMaxSize()) {
         BattleScreen(
@@ -109,6 +115,8 @@ fun BattleRoute(
             onOpenMap = onOpenMap,
             onOpenTeam = onOpenTeam,
             onPractice = onPractice,
+            raids = events.filter { it.kind == PetEvent.Kind.BOSS && it.on(today) },
+            onRaid = onRaid,
             onChoose = { pet, coat ->
                 store.update { it.copy(fighter = pet) }
                 wardrobe.wear(wardrobe.outfit.value.with(pet, coat))
@@ -131,6 +139,8 @@ fun BattleScreen(
     onOpenMap: () -> Unit = {},
     onOpenTeam: () -> Unit = {},
     onPractice: (Battle.Rival) -> Unit = {},
+    raids: List<PetEvent> = emptyList(),
+    onRaid: (PetEvent) -> Unit = {},
     onChoose: (Mascot, Coat?) -> Unit = { _, _ -> },
     onOpenShop: () -> Unit = {},
     onOpenEgg: () -> Unit = {},
@@ -144,7 +154,17 @@ fun BattleScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Versus(me, stage, onFight, onOpenMap)
-            TeamBanner(state.teamOr(me), onOpenTeam)
+            raids.forEach { raid ->
+                val won = raid.id in state.claimed
+                Banner("限時大魔王", if (won) "打贏過了，活動期間還可以再打" else "打贏${raid.pet.nameZh}拿 ${Rewards.EVENT_POINTS} 點", { onRaid(raid) }) {
+                    PixelPet(raid.pet, mine = false, Modifier.size(64.dp))
+                }
+            }
+            Banner("三對三", "派三隻上場，隨時可以換人", onOpenTeam) {
+                Row(horizontalArrangement = Arrangement.spacedBy((-26).dp)) {
+                    state.teamOr(me).forEach { PixelPet(it, mine = true, Modifier.size(64.dp).scale(scaleX = -1f, scaleY = 1f)) }
+                }
+            }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionLabel("派誰上場")
                 PetPicker(state, me, onChoose, onOpenEgg)
@@ -242,16 +262,16 @@ private fun Versus(me: Mascot, stage: Int, onFight: () -> Unit, onOpenMap: () ->
     }
 }
 
-/** 三對三的入口，站著目前的隊伍。 */
+/** 三對三和大魔王的入口，[pets] 是站在左邊的夥伴。 */
 @Composable
-private fun TeamBanner(team: List<Mascot>, onClick: () -> Unit) = Row(
+private fun Banner(title: String, text: String, onClick: () -> Unit, pets: @Composable () -> Unit) = Row(
     Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(ArenaBackground).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy((-26).dp)) { team.forEach { PixelPet(it, mine = true, Modifier.size(64.dp).scale(scaleX = -1f, scaleY = 1f)) } }
+    pets()
     Column {
-        Text("三對三", style = MaterialTheme.typography.titleMedium, color = Color.White)
-        Text("派三隻上場，隨時可以換人", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFD8C8FF))
+        Text(title, style = MaterialTheme.typography.titleMedium, color = Color.White)
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFD8C8FF))
     }
 }
 

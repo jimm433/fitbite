@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.fitbite.core.designsystem.theme.FitBiteTheme
 import app.fitbite.core.domain.Battle
+import app.fitbite.core.domain.PetEvent
 import app.fitbite.core.domain.Rewards
 import app.fitbite.core.model.Coat
 import app.fitbite.core.model.Mascot
@@ -66,6 +67,34 @@ class ArenaScreensTest {
         // 圖在背景讀，等它畫上去。
         Thread.sleep(2_000)
         forward(100)
+    }
+
+    @Test
+    fun eventBoss() {
+        val raid = PetEvent("boss1", Mascot.BEAR, "", "", 0, 6, kind = PetEvent.Kind.BOSS)
+        rule.setContent { FitBiteTheme(darkTheme = false) { BattleScreen(rewards, Mascot.SHIBA, raids = listOf(raid)) } }
+        Thread.sleep(2_000)
+        rule.onNodeWithText("限時大魔王").performScrollTo()
+        snap("raid-lobby")
+    }
+
+    @Test
+    fun eventBossWin() {
+        var won = 0
+        rule.setContent {
+            FitBiteTheme(darkTheme = false) {
+                ArenaScreen(listOf(Mascot.SHIBA), listOf(Battle.eventFoe(Mascot.BEAR, 0).copy(hp = 1)), stage = 0, rewards = rewards, event = true, onWin = { won++; Rewards.EVENT_POINTS })
+            }
+        }
+        rule.mainClock.autoAdvance = false
+        Thread.sleep(2_000)
+        forward(100)
+        snap("raid-start")
+        tap(shiba[Battle.BASIC])
+        playUntil("打贏大魔王，拿到 50 點")
+        forward(600)
+        snap("raid-win")
+        assertEquals(1, won)
     }
 
     @Test

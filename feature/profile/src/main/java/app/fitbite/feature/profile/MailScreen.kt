@@ -37,9 +37,9 @@ import app.fitbite.core.model.DayClock
 import app.fitbite.core.model.Mascot
 import java.time.LocalDate
 
-/** 官方信箱：禮物和活動在這裡，領了蛋再自己選時間孵。[onHatch] 收到要孵誰。 */
+/** 官方信箱：禮物和活動在這裡，領了蛋再自己選時間孵。[onFight] 去打活動的大魔王，[onHatch] 收到要孵誰。 */
 @Composable
-fun MailRoute(onBack: () -> Unit, onHatch: (Mascot) -> Unit) {
+fun MailRoute(onBack: () -> Unit, onFight: (PetEvent) -> Unit, onHatch: (Mascot) -> Unit) {
     val context = LocalContext.current
     val store = remember { RewardStore.getInstance(context) }
     val eventStore = remember { PetEventStore.getInstance(context) }
@@ -52,6 +52,7 @@ fun MailRoute(onBack: () -> Unit, onHatch: (Mascot) -> Unit) {
         state, events, today, onBack,
         onClaim = { mail -> store.update { it.claim(mail) } },
         onClaimEvent = { event -> store.update { it.claim(event) } },
+        onFight = onFight,
         onHatch = onHatch,
     )
 }
@@ -64,6 +65,7 @@ fun MailScreen(
     onBack: () -> Unit = {},
     onClaim: (Rewards.Mail) -> Unit = {},
     onClaimEvent: (PetEvent) -> Unit = {},
+    onFight: (PetEvent) -> Unit = {},
     onHatch: (Mascot) -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize()) {
@@ -75,7 +77,15 @@ fun MailScreen(
             events.filter { it.shown(state, today) }.sortedByDescending { it.start }.forEach { event ->
                 val pet = event.pet
                 Letter(mascotPortrait(pet), event.title, event.text) {
+                    val end = LocalDate.ofEpochDay(event.end)
+                    val until = "到 ${end.monthValue} 月 ${end.dayOfMonth} 日。"
                     when {
+                        event.kind == PetEvent.Kind.DOUBLE -> Hint("${until}每件小任務 ${Rewards.PER_QUEST * 2} 點。")
+                        event.kind == PetEvent.Kind.BOSS && event.id in state.claimed -> Hint("打贏了，拿到 ${Rewards.EVENT_POINTS} 點")
+                        event.kind == PetEvent.Kind.BOSS -> {
+                            PrimaryButton("去挑戰", { onFight(event) })
+                            Hint("${until}打贏拿 ${Rewards.EVENT_POINTS} 點，輸了可以一直重來。")
+                        }
                         pet in state.hatched -> Hint("已經孵出${pet.nameZh}了")
                         pet in state.eggs -> Hatch { onHatch(pet) }
                         else -> {
@@ -88,8 +98,7 @@ fun MailScreen(
                             if (event.canClaim(state)) {
                                 PrimaryButton("領取蛋", { onClaimEvent(event) })
                             } else {
-                                val end = LocalDate.ofEpochDay(event.end)
-                                Hint("到 ${end.monthValue} 月 ${end.dayOfMonth} 日。平常的每日小任務都算。")
+                                Hint("${until}平常的每日小任務都算。")
                             }
                         }
                     }

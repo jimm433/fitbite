@@ -2,8 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { quests } from '../src/advice.js'
-import { canClaim, claimEgg, isFresh, isShown, parseEvents, progress, see } from '../src/events.js'
-import { hatch, settle, startRewards } from '../src/rewards.js'
+import { beatEvent, canClaim, claimEgg, doubleDays, isFresh, isShown, parseEvents, progress, see } from '../src/events.js'
+import { earnedOn, EVENT_POINTS, hatch, pointsOf, settle, startRewards } from '../src/rewards.js'
 
 const row = { id: 'mochi1', pet: 'MOCHI', title: '標題', text: '說明', start: '2027-01-04', days: 14, tasks: 6 }
 const [event] = parseEvents({ events: [row] })
@@ -38,4 +38,29 @@ test('做滿小任務拿一顆蛋，結束以後還是可以領', () => {
   assert.equal(claimEgg(egg, event), egg)
   const out = hatch(egg, 'MOCHI')
   assert.equal(claimEgg(out, { ...event, id: 'mochi2' }), out)
+})
+
+const [boss, twice] = parseEvents({ events: [
+  { ...row, id: 'boss1', kind: 'BOSS', pet: 'BEAR', tasks: undefined },
+  { ...row, id: 'twice1', kind: 'DOUBLE', pet: 'KAKA', days: 2, tasks: undefined },
+  { ...row, id: 'new1', kind: 'LATER' },
+] })
+test('大魔王：點數只拿一次，打贏後不再提醒', () => {
+  const s = startRewards(day, [])
+  assert.ok(isFresh(boss, s, day) && !canClaim(boss, s))
+  const won = beatEvent(s, boss)
+  assert.equal(pointsOf(won), EVENT_POINTS)
+  assert.equal(beatEvent(won, boss), won)
+  assert.ok(!isFresh(boss, won, day) && isShown(boss, won, day + 40))
+  assert.equal(beatEvent(s, event), s)
+})
+test('點數加倍：只有活動那幾天，晚點才讀到也補得回來，活動結束不收回', () => {
+  const s = settle(settle(startRewards(day, []), day + 1, full), day + 2, full)
+  const more = doubleDays(s, [event, twice], day + 5)
+  assert.equal(earnedOn(more, day + 1), earnedOn(s, day + 1) * 2)
+  assert.equal(earnedOn(more, day + 2), earnedOn(s, day + 2))
+  assert.equal(pointsOf(more), pointsOf(s) + earnedOn(s, day + 1))
+  assert.equal(doubleDays(more, [], day + 6), more)
+  assert.equal(doubleDays(more, [twice], day + 6), more)
+  assert.deepEqual(doubleDays(startRewards(day, []), [twice], day).doubled, [day])
 })

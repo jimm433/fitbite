@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.MascotRepository
+import app.fitbite.core.data.PetEventStore
 import app.fitbite.core.data.ProfileRepository
 import app.fitbite.core.data.RewardStore
 import app.fitbite.core.data.SocialStats
@@ -79,6 +80,9 @@ fun DailyQuestsCard(modifier: Modifier = Modifier, onOpenShop: () -> Unit = {}) 
     val ready = settings != null
     LaunchedEffect(ready, today) { if (ready) store.settleRecentDays(today) }
     LaunchedEffect(ready, quests, today) { if (ready) store.update { it.settle(today, quests) } }
+    val events by remember { PetEventStore.getInstance(context) }.events.collectAsStateWithLifecycle()
+    LaunchedEffect(events, today) { store.update { it.double(events, today) } }
+    val each = rewards.perQuest(today)
     LaunchedEffect(allDone, today) {
         if (allDone) {
             SocialStats.recordQuestComplete(context, today)
@@ -132,14 +136,14 @@ fun DailyQuestsCard(modifier: Modifier = Modifier, onOpenShop: () -> Unit = {}) 
                         modifier = Modifier.weight(1f),
                     )
                     if (playing) Text(
-                        "+${Rewards.PER_QUEST} 點",
+                        "+$each 點",
                         style = MaterialTheme.typography.labelMedium,
                         color = if (q.done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
             if (playing) Text(
-                "全部完成再加 ${Rewards.PER_QUEST} 點",
+                "全部完成再加 $each 點" + if (each > Rewards.PER_QUEST) "，今天點數加倍" else "",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

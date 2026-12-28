@@ -109,6 +109,7 @@ import app.fitbite.core.data.OutfitStore
 import app.fitbite.core.data.RewardStore
 import app.fitbite.core.designsystem.theme.FusionPixel
 import app.fitbite.core.domain.Battle
+import app.fitbite.core.domain.PetEvent
 import app.fitbite.core.domain.Battle.Element
 import app.fitbite.core.domain.PetGrowth
 import app.fitbite.core.domain.Rewards
@@ -213,9 +214,9 @@ internal fun Lined(text: String, modifier: Modifier = Modifier, style: TextStyle
     Text(text, Modifier.then(if (align == null) Modifier else Modifier.fillMaxWidth()), color, textAlign = align, maxLines = 1, overflow = TextOverflow.Ellipsis, style = style)
 }
 
-/** 對戰。[rival] 是朋友的夥伴時是練習賽，不算關卡；[team] 大於 0 是三對三的第幾隊。 */
+/** 對戰。[rival] 是朋友的夥伴時是練習賽，不算關卡；[team] 大於 0 是三對三的第幾隊；[event] 是打活動的大魔王。 */
 @Composable
-fun ArenaRoute(stage: Int, team: Int, rival: Battle.Rival?, onLeave: () -> Unit, onNext: () -> Unit) {
+fun ArenaRoute(stage: Int, team: Int, rival: Battle.Rival?, event: PetEvent?, onLeave: () -> Unit, onNext: () -> Unit) {
     val context = LocalContext.current
     val store = remember { RewardStore.getInstance(context) }
     val state by store.state.collectAsStateWithLifecycle()
@@ -229,16 +230,17 @@ fun ArenaRoute(stage: Int, team: Int, rival: Battle.Rival?, onLeave: () -> Unit,
         ArenaScreen(
             pets = mine,
             ults = mine.map { state.ultOf(it, level) },
-            foes = if (team > 0) Battle.teamFoes(team) else listOf(rival?.entrant ?: Battle.stageFoe(stage)),
+            foes = if (team > 0) Battle.teamFoes(team) else listOf(rival?.entrant ?: event?.let { Battle.eventFoe(it.pet, state.stage) } ?: Battle.stageFoe(stage)),
             team = team,
             foeName = rival?.let { "${it.name}的${it.pet.nameZh}" },
             stage = stage,
             practice = rival != null,
+            event = event != null,
             rewards = state,
             onSpend = { item -> store.update { it.spend(item) } },
             onWin = { stars ->
                 val before = store.state.value.bonus
-                if (rival == null) store.update { if (team > 0) it.clearTeam(team) else it.clearStage(stage, stars) }
+                if (rival == null) store.update { if (event != null) it.beat(event) else if (team > 0) it.clearTeam(team) else it.clearStage(stage, stars) }
                 store.state.value.bonus - before
             },
             onBack = onLeave,
@@ -372,6 +374,7 @@ fun ArenaScreen(
     team: Int = 0,
     foeName: String? = null,
     practice: Boolean = false,
+    event: Boolean = false,
     onSpend: (Battle.Item) -> Unit = {},
     onWin: (List<Boolean>) -> Int = { 0 },
     onBack: () -> Unit = {},
@@ -380,8 +383,8 @@ fun ArenaScreen(
     fun nameOf(foe: Mascot) = foeName ?: foe.nameZh
     val coats = LocalCoats.current
     val boss = foes[0].boss
-    val rule = if (practice || team > 0) null else Battle.stageRule(stage)
-    val field = if (team > 0) Battle.teamField(team) else if (practice) Battle.fighter(foes[0].pet).element else Battle.stageField(stage)
+    val rule = if (practice || event || team > 0) null else Battle.stageRule(stage)
+    val field = if (team > 0) Battle.teamField(team) else if (practice || event) Battle.fighter(foes[0].pet).element else Battle.stageField(stage)
     val fight = remember {
         Stage(pets, ults, foes, rule, ::nameOf, { it.nameIn(coats) }).also { it.reset(rewards, rule?.text ?: if (team > 0) "${Battle.teamAt(team).name}來了" else "${nameOf(foes[0].pet)}出現了") }
     }
@@ -442,7 +445,7 @@ fun ArenaScreen(
                         drawRect(Brush.verticalGradient(listOf(ArenaBackground.copy(alpha = 0.8f), Color.Transparent), endY = 110.dp.toPx()))
                         drawRect(Brush.verticalGradient(listOf(Color.Transparent, ArenaBackground), startY = size.height - 96.dp.toPx()))
                     }
-                    Header(if (practice) "練習賽" else if (team > 0) Battle.teamAt(team).name else stageName(stage), boss, "第 ${shown.turn}${if (rule == Battle.Rule.LIMIT) " / 10" else ""} 回合", short, onBack) {
+                    Header(if (practice) "練習賽" else if (event) "限時大魔王" else if (team > 0) Battle.teamAt(team).name else stageName(stage), boss, "第 ${shown.turn}${if (rule == Battle.Rule.LIMIT) " / 10" else ""} 回合", short, onBack) {
                         if (practice) return@Header
                         val ready = !fight.busy && battle.canItem && mine.isNotEmpty()
                         Box(
@@ -484,7 +487,7 @@ fun ArenaScreen(
                     val result = fight.result
                     if (result != null) {
                         ResultPanel(
-                            result, practice, team > 0, more = if (team > 0) team < Battle.LAST_TEAM else stage < Battle.LAST_STAGE, onBack = onBack, onNext = onNext,
+                            result, practice, event, team > 0, more = if (event) false else if (team > 0) team < Battle.LAST_TEAM else stage < Battle.LAST_STAGE, onBack = onBack, onNext = onNext,
                             onAgain = { fight.reset(rewards, "再來一次") },
                         )
                     } else {
@@ -766,7 +769,7 @@ private fun RowScope.ResultKey(text: String, gold: Boolean, onClick: () -> Unit)
 ) { Text(text, color = if (gold) Cocoa else Color.White) }
 
 @Composable
-private fun BoxScope.ResultPanel(result: Result, practice: Boolean, team: Boolean, more: Boolean, onBack: () -> Unit, onNext: () -> Unit, onAgain: () -> Unit) {
+private fun BoxScope.ResultPanel(result: Result, practice: Boolean, event: Boolean, team: Boolean, more: Boolean, onBack: () -> Unit, onNext: () -> Unit, onAgain: () -> Unit) {
     val slam = remember { Animatable(2.4f) }
     LaunchedEffect(Unit) { slam.animateTo(1f, tween(350, easing = FastOutSlowInEasing)) }
     Column(
@@ -779,10 +782,11 @@ private fun BoxScope.ResultPanel(result: Result, practice: Boolean, team: Boolea
                 if (result.win) "勝利" else if (result.late) "時間到" else "再接再厲", style = pixelText(48, 54),
                 color = if (result.win) Gold else Color.White, modifier = Modifier.scale(slam.value).padding(end = 12.dp),
             )
-            if (result.win && !practice && !team) StarRow(result.stars, 36.dp)
+            if (result.win && !practice && !event && !team) StarRow(result.stars, 36.dp)
         }
         Text(
             when {
+                result.win && event -> if (result.points > 0) "打贏大魔王，拿到 ${result.points} 點" else "又打贏大魔王了"
                 result.win && result.points > 0 -> "第一次過關，拿到 ${result.points} 點"
                 result.win -> if (practice) "贏了練習賽" else if (team) "贏了這一隊" else "這關過了"
                 team -> "換個隊伍或順序，再來一次"
@@ -797,7 +801,7 @@ private fun BoxScope.ResultPanel(result: Result, practice: Boolean, team: Boolea
                 !result.win || practice || !more -> ResultKey("再打一次", gold = true, onAgain)
                 else -> ResultKey("下一關", gold = true, onNext)
             }
-            ResultKey(if (practice) "回大廳" else if (team) "換隊伍" else "回地圖", gold = false, onBack)
+            ResultKey(if (practice) "回大廳" else if (event) "離開" else if (team) "換隊伍" else "回地圖", gold = false, onBack)
         }
     }
 }

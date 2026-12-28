@@ -85,6 +85,7 @@ class RewardStore private constructor(private val context: Context) {
             .put("start", s.startDay)
             .put("past", s.pastDays)
             .put("earned", JSONObject().apply { s.earned.forEach { (day, ids) -> put(day.toString(), JSONArray(ids.toList())) } })
+            .put("doubled", JSONArray(s.doubled.toList()))
             .put("bonus", s.bonus)
             .put("spent", s.spent)
             .put("items", JSONObject().apply { s.items.forEach { (item, n) -> put(item.name, n) } })
@@ -117,6 +118,7 @@ class RewardStore private constructor(private val context: Context) {
                     val ids = earned.getJSONArray(key)
                     key.toLongOrNull()?.let { day -> day to (0 until ids.length()).map(ids::getString).toSet() }
                 }.toMap(),
+                doubled = o.optJSONArray("doubled")?.let { list -> (0 until list.length()).map(list::getLong).toSet() }.orEmpty(),
                 bonus = o.optInt("bonus"),
                 spent = o.optInt("spent"),
                 items = o.optJSONObject("items")?.let { bag -> Battle.Item.entries.associateWith { bag.optInt(it.name) }.filterValues { it > 0 } }.orEmpty(),
