@@ -41,9 +41,8 @@ object Rewards {
         val worn: Battle.Gear? = null,
         /** 已經過了第幾關。 */
         val stage: Int = 0,
-        /** 最近過關的那天，和那天過了幾關。 */
-        val wonDay: Long = 0,
-        val won: Int = 0,
+        /** 每關拿過哪幾顆星，一顆一個位元。 */
+        val stars: Map<Int, Int> = emptyMap(),
         /** 領過哪幾封信的禮物。 */
         val claimed: Set<String> = emptySet(),
         /** 第一顆蛋孵出來了沒。 */
@@ -75,14 +74,17 @@ object Rewards {
                 mealQuests = pastDays * 2 + count("breakfast") + count("two_meals"),
             )
 
-        /** 今天還能過幾關：每天 1 關，完成一件小任務多 1 關。輸了不算。 */
-        fun chances(day: Long): Int = maxOf(0, 1 + earned[day].orEmpty().count { it != ALL } - if (wonDay == day) won else 0)
-
-        /** 過了現在這一關。 */
-        fun clearStage(day: Long): State {
-            if (chances(day) == 0) return this
-            return copy(stage = stage + 1, bonus = bonus + Battle.winPoints(stage + 1), wonDay = day, won = (if (wonDay == day) won else 0) + 1)
+        /** 記下過了第 [at] 關和拿到的星星；點數只有第一次過關才有。 */
+        fun clearStage(at: Int, got: List<Boolean>): State {
+            if (at > stage + 1 || !got[0]) return this
+            val mask = got.foldIndexed(stars[at] ?: 0) { i, m, on -> if (on) m or (1 shl i) else m }
+            return copy(stage = maxOf(stage, at), bonus = bonus + if (at == stage + 1) Battle.winPoints(at) else 0, stars = stars + (at to mask))
         }
+
+        /** 第 [at] 關的三顆星拿到了沒。 */
+        fun starsAt(at: Int): List<Boolean> = List(Battle.STARS.size) { (stars[at] ?: 0) shr it and 1 == 1 }
+
+        val starCount: Int get() = stars.values.sumOf { it.countOneBits() }
 
         /** 點數不夠、帶滿了就不動。 */
         fun buy(item: Battle.Item): State {
@@ -113,8 +115,11 @@ object Rewards {
         /** 可以選的夥伴：糯糯要先從蛋裡孵出來。 */
         val pets: List<Mascot> get() = Mascot.entries.filter { it != Mascot.MOCHI || hatched }
 
-        /** 等級不夠就先用第一個；[level] 是夥伴等級。 */
-        fun ultOf(pet: Mascot, level: Int): Battle.Ult = ults[pet]?.takeIf { it.level <= level } ?: Battle.Ult.BLAST
+        /** 學會了沒：夥伴等級 [level] 到了，或闖關的星星夠了。 */
+        fun knows(ult: Battle.Ult, level: Int): Boolean = ult.level <= level || starCount >= ult.stars
+
+        /** 還沒學會就先用第一個。 */
+        fun ultOf(pet: Mascot, level: Int): Battle.Ult = ults[pet]?.takeIf { knows(it, level) } ?: Battle.Ult.BLAST
 
         fun equip(pet: Mascot, ult: Battle.Ult): State = copy(ults = ults + (pet to ult))
 

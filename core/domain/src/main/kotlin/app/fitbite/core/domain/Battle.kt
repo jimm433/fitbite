@@ -33,14 +33,14 @@ object Battle {
     }
 
     /**
-     * 絕招的四種打法，一次帶一種。[level] 是夥伴幾級學會；夥伴等級只看記錄了幾天，不看吃多少。
+     * 絕招的四種打法，一次帶一種。[level] 是夥伴幾級學會，闖關拿到 [stars] 顆星也會；夥伴等級只看記錄了幾天，不看吃多少。
      * 必殺技一場只能放一次，放完換回第一個絕招。
      */
-    enum class Ult(val level: Int, val cost: Int, val power: Double, val short: String, val text: String) {
-        BLAST(1, 5, 3.4, "威力強大", "威力強大的一擊"),
-        DRAIN(2, 4, 2.1, "打完補血", "打出多少傷害，就回復一半的體力"),
-        PIERCE(4, 3, 2.4, "無視防護", "花的能量少，擋住傷害和泡泡盾都沒用"),
-        FINAL(6, 5, 5.0, "一場一次", "必殺技，最強的一擊，一場只能放一次"),
+    enum class Ult(val level: Int, val stars: Int, val cost: Int, val power: Double, val short: String, val text: String) {
+        BLAST(1, 0, 5, 3.4, "威力強大", "威力強大的一擊"),
+        DRAIN(2, 10, 4, 2.1, "打完補血", "打出多少傷害，就回復一半的體力"),
+        PIERCE(4, 40, 3, 2.4, "無視防護", "花的能量少，擋住傷害和泡泡盾都沒用"),
+        FINAL(6, 100, 5, 5.0, "一場一次", "必殺技，最強的一擊，一場只能放一次"),
     }
 
     /** [moves] 依序是普通、屬性、輔助；[ults] 照 [Ult] 的順序。 */
@@ -96,11 +96,47 @@ object Battle {
         CLOVER("四葉草", 500, "每回合回復 3% 體力"),
     }
 
-    const val STAGE_CAP = 100
-    private const val BOSS_EVERY = 5
-    private val FOES = listOf(
-        Mascot.BUNNY, Mascot.SHIBA, Mascot.PENGUIN, Mascot.CAT, Mascot.BEAR, Mascot.FOX, Mascot.PANDA, Mascot.KAKA,
+    /** 一個世界：場地是 [element]，[foes] 是每關的對手。 */
+    class World(val nameZh: String, val element: Element, val foes: List<Mascot>)
+
+    /** 五個世界照順序闖，每個 10 關；五個都過了，再來一輪困難的。第 5、10 關是關主。 */
+    val WORLDS = listOf(
+        World("青青草原", Element.GRASS, listOf(Mascot.BUNNY, Mascot.CAT, Mascot.PANDA, Mascot.KAKA, Mascot.BUNNY, Mascot.SHIBA, Mascot.PANDA, Mascot.BEAR, Mascot.BUNNY, Mascot.PANDA)),
+        World("浪花海灘", Element.WATER, listOf(Mascot.KAKA, Mascot.PENGUIN, Mascot.BUNNY, Mascot.KAKA, Mascot.PENGUIN, Mascot.CAT, Mascot.KAKA, Mascot.FOX, Mascot.PENGUIN, Mascot.KAKA)),
+        World("落日荒漠", Element.EARTH, listOf(Mascot.BEAR, Mascot.SHIBA, Mascot.PANDA, Mascot.BEAR, Mascot.PENGUIN, Mascot.CAT, Mascot.BEAR, Mascot.FOX, Mascot.KAKA, Mascot.BEAR)),
+        World("閃電夜原", Element.BOLT, listOf(Mascot.CAT, Mascot.FOX, Mascot.BUNNY, Mascot.CAT, Mascot.PENGUIN, Mascot.BEAR, Mascot.CAT, Mascot.PANDA, Mascot.SHIBA, Mascot.CAT)),
+        World("火山之心", Element.FIRE, listOf(Mascot.SHIBA, Mascot.FOX, Mascot.BEAR, Mascot.SHIBA, Mascot.FOX, Mascot.KAKA, Mascot.SHIBA, Mascot.CAT, Mascot.FOX, Mascot.SHIBA)),
     )
+    const val PER_WORLD = 10
+    val LAST_STAGE = WORLDS.size * PER_WORLD * 2
+
+    /** 第幾關在哪裡：[world] 是第幾個世界、[at] 是裡面第幾關（從 0 算）、[hard] 是第二輪。 */
+    data class Place(val world: Int, val at: Int, val hard: Boolean)
+
+    fun placeOf(stage: Int) = Place((stage - 1) / PER_WORLD % WORLDS.size, (stage - 1) % PER_WORLD, stage > LAST_STAGE / 2)
+
+    /** 每關的特別規則。 */
+    enum class Rule(val nameZh: String, val text: String) {
+        CHARGED("蓄勢待發", "對手一開始能量就是滿的"),
+        NO_ITEM("空手上陣", "不能用道具"),
+        SHIELD("銅牆鐵壁", "對手每 3 回合張開一次防護"),
+        LIMIT("限時挑戰", "10 回合內要打贏"),
+        REGEN("越睡越飽", "對手每回合回復 4% 體力"),
+        DRY("從零開始", "你一開始沒有能量"),
+        RAGE("絕地反擊", "對手體力剩一半時，攻擊多 40%"),
+    }
+
+    private const val TURN_LIMIT = 10
+    private val STAGE_RULES =
+        listOf(null, Rule.CHARGED, Rule.NO_ITEM, Rule.SHIELD, null, Rule.LIMIT, Rule.REGEN, Rule.DRY, Rule.RAGE, null)
+
+    /** 三顆星。拿過的星星會留著，不用一次拿齊。 */
+    val STARS = listOf("打贏", "8 回合內打贏", "體力剩一半以上")
+
+    fun starsOf(b: State): List<Boolean> =
+        if (b.won == true) listOf(true, b.turn <= 8, b.me.hp * 2 >= b.me.max) else listOf(false, false, false)
+
+    private const val BOSS_EVERY = 5
 
     fun isBoss(stage: Int): Boolean = stage % BOSS_EVERY == 0
     fun winPoints(stage: Int): Int = if (isBoss(stage)) 20 else 5
@@ -122,16 +158,24 @@ object Battle {
             }
     }
 
+    fun stageRule(stage: Int): Rule? = STAGE_RULES[placeOf(stage).at]
+
+    fun stageField(stage: Int): Element = WORLDS[placeOf(stage).world].element
+
     fun stageFoe(stage: Int): Entrant {
-        val s = minOf(stage, STAGE_CAP)
+        val (world, at, hard) = placeOf(stage)
         val boss = isBoss(stage)
-        // 每 8 關往後挪 3 隻，關主才不會一直是同樣幾隻。
-        val pet = FOES[(stage - 1 + (stage - 1) / 8 * 3) % FOES.size]
         return Entrant(
-            pet = pet,
-            hp = floor((105 + 3.7 * s) * (if (boss) 1.2 else 1.0)).toInt(),
-            atk = floor((12 + 0.36 * s) * (if (boss) 1.05 else 1.0)).toInt(),
+            pet = WORLDS[world].foes[at],
+            hp = floor((105 + 3.7 * stage) * (if (boss) 1.2 else 1.0)).toInt(),
+            atk = floor((12 + 0.36 * stage) * (if (boss) 1.05 else 1.0)).toInt(),
             boss = boss,
+            ult = when {
+                at == PER_WORLD - 1 -> Ult.FINAL
+                boss -> Ult.entries[1 + world % 2]
+                hard -> Ult.entries[at % 3]
+                else -> Ult.BLAST
+            },
         )
     }
 
@@ -162,13 +206,14 @@ object Battle {
         val foe: Side,
         /** 對手這回合要出的招，會先亮出來。 */
         val next: Int = BASIC,
+        val rule: Rule? = null,
         val itemsUsed: Int = 0,
         val itemThisTurn: Boolean = false,
         /** 分出勝負後才有值。 */
         val won: Boolean? = null,
     ) {
         fun canUse(move: Int): Boolean = won == null && me.energy >= me.cost(move)
-        val canItem: Boolean get() = won == null && itemsUsed < ITEMS_PER_BATTLE && !itemThisTurn
+        val canItem: Boolean get() = won == null && rule != Rule.NO_ITEM && itemsUsed < ITEMS_PER_BATTLE && !itemThisTurn
     }
 
     /** 發生的一件事；[after] 是那一刻之後的狀態，畫面照順序演。 */
@@ -208,7 +253,11 @@ object Battle {
         return Side(e.pet, max, max, atk, energy = if (gear == Gear.BELL) 4 else 2, gear = gear, ult = e.ult)
     }
 
-    fun start(me: Entrant, foe: Entrant, seed: Int, gear: Gear? = null): State = plan(State(seed, 1, side(me, gear), side(foe, null)))
+    fun start(me: Entrant, foe: Entrant, seed: Int, gear: Gear? = null, rule: Rule? = null): State {
+        val mine = side(me, gear).let { if (rule == Rule.DRY) it.copy(energy = 0) else it }
+        val theirs = side(foe, null).let { if (rule == Rule.CHARGED) it.copy(energy = MAX_ENERGY) else it }
+        return plan(State(seed, 1, mine, theirs, rule = rule))
+    }
 
     /** 決定對手這回合要出什麼。 */
     private fun plan(b: State): State {
@@ -276,6 +325,7 @@ object Battle {
             val pierce = ult == Ult.PIERCE
             blocked = d.bubble && !pierce
             val raw = a.atk * (ult?.power ?: POWER[move]) * match * spread * (if (crit) 1.5 else 1.0) * (if (a.focus > 0) 1.4 else 1.0) *
+                (if (b.rule == Rule.RAGE && !byMe && a.hp * 2 <= a.max) 1.4 else 1.0) *
                 (if (a.numb > 0) 0.65 else 1.0) * (if (d.guard && !pierce) 0.35 else 1.0)
             if (!blocked) damage = minOf(d.hp, maxOf(1, floor(raw).toInt()))
             d = d.copy(hp = d.hp - damage, bubble = d.bubble && pierce, guard = d.guard && (blocked || pierce), numb = if (move == HELP && !blocked) 2 else d.numb)
@@ -299,11 +349,19 @@ object Battle {
         val theirs = act(mine.after, byMe = false, mine.after.next)
         val s = theirs.after
         if (s.won != null) return s to listOf(mine, theirs)
+        // 限時的關卡，時間到了就輸。
+        if (s.rule == Rule.LIMIT && s.turn >= TURN_LIMIT) {
+            val over = s.copy(won = false)
+            return over to listOf(mine, theirs, NextTurn(over))
+        }
         fun rest(x: Side) = x.copy(
             energy = minOf(MAX_ENERGY, x.energy + 1),
             hp = if (x.gear == Gear.CLOVER) minOf(x.max, x.hp + floor(x.max * 0.03).toInt()) else x.hp,
         )
-        val next = plan(s.copy(turn = s.turn + 1, me = rest(s.me), foe = rest(s.foe), itemThisTurn = false))
+        var foe = rest(s.foe)
+        if (s.rule == Rule.REGEN) foe = foe.copy(hp = minOf(foe.max, foe.hp + floor(foe.max * 0.04).toInt()))
+        if (s.rule == Rule.SHIELD && (s.turn + 1) % 3 == 0) foe = foe.copy(guard = true)
+        val next = plan(s.copy(turn = s.turn + 1, me = rest(s.me), foe = foe, itemThisTurn = false))
         return next to listOf(mine, theirs, NextTurn(next))
     }
 }

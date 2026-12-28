@@ -18,7 +18,7 @@ SOURCES = ["web/src/battle.js", "web/src/battle.jsx", "core/domain/src/main/kotl
            "feature/profile/src/main/java/app/fitbite/feature/profile/ArenaArt.kt",
            "core/model/src/main/kotlin/app/fitbite/core/model/Mascot.kt", "web/src/mascot.jsx"]
 # 下一批功能會用到的字先放進來。
-EXTRA = "必殺技換上場隊伍後備等級解鎖裝備第一二三四五六七八九十"
+EXTRA = "上場隊伍後備換人"
 
 
 def main(folder):

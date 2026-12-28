@@ -90,8 +90,7 @@ class RewardStore private constructor(private val context: Context) {
             .put("gear", JSONArray(s.gear.map { it.name }))
             .put("worn", s.worn?.name.orEmpty())
             .put("stage", s.stage)
-            .put("wonDay", s.wonDay)
-            .put("won", s.won)
+            .put("stars", JSONObject().apply { s.stars.forEach { (stage, mask) -> put(stage.toString(), mask) } })
             .put("claimed", JSONArray(s.claimed.toList()))
             .put("hatched", s.hatched)
             .put("fighter", s.fighter?.name.orEmpty())
@@ -115,8 +114,7 @@ class RewardStore private constructor(private val context: Context) {
                 gear = o.optJSONArray("gear")?.let { list -> (0 until list.length()).mapNotNull { gearOf(list.getString(it)) }.toSet() }.orEmpty(),
                 worn = gearOf(o.optString("worn")),
                 stage = o.optInt("stage"),
-                wonDay = o.optLong("wonDay"),
-                won = o.optInt("won"),
+                stars = o.optJSONObject("stars")?.let { got -> got.keys().asSequence().mapNotNull { key -> key.toIntOrNull()?.let { it to got.optInt(key) } }.toMap() }.orEmpty(),
                 claimed = o.optJSONArray("claimed")?.let { list -> (0 until list.length()).map(list::getString).toSet() }.orEmpty(),
                 hatched = o.optBoolean("hatched"),
                 fighter = Mascot.entries.firstOrNull { it.name == o.optString("fighter") },

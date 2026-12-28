@@ -443,7 +443,7 @@ export function drawArena(g, w, h, ms, scene, calm) {
     const power = [5, 9, 4, 22][event.move] * (event.crit ? 1.6 : 1) * Math.max(0, 1 - after / 420)
     g.translate((rnd(Math.floor(at / 30), 1) - 0.5) * power * 2, (rnd(Math.floor(at / 30), 2) - 0.5) * power * 2)
   }
-  field(g, w, h, calm ? 0 : ms, FIGHTERS[scene.foe.pet].element, [spot.foe, spot.me], c)
+  field(g, w, h, calm ? 0 : ms, scene.field ?? FIGHTERS[scene.foe.pet].element, [spot.foe, spot.me], c)
 
   for (const who of ['foe', 'me']) {
     const f = scene[who]

@@ -58,18 +58,21 @@ class RewardsTest {
     }
 
     @Test
-    fun questsGiveMoreStages() {
-        var s = Rewards.State(day)
-        assertEquals(1, s.chances(day))
-        s = s.clearStage(day)
-        assertEquals(listOf(1, 5, 0), listOf(s.stage, s.points, s.chances(day)))
-        assertSame(s, s.clearStage(day))
-        s = s.settle(day, full)
-        assertEquals(3, s.chances(day))
-        s = s.clearStage(day).clearStage(day).clearStage(day)
-        assertEquals(1, s.chances(day + 1))
+    fun starsAddUpAndPointsComeOnce() {
+        val all = listOf(true, true, true)
+        var s = Rewards.State(day).clearStage(1, listOf(true, true, false))
+        assertEquals(listOf(1, 5, 2), listOf(s.stage, s.points, s.starCount))
+        s = s.clearStage(1, listOf(true, false, true))
+        assertEquals(listOf(1, 5, 3), listOf(s.stage, s.points, s.starCount))
+        assertSame(s, s.clearStage(3, all))
+        assertSame(s, s.clearStage(2, listOf(false, false, false)))
+        s = s.clearStage(2, all).clearStage(3, all).clearStage(4, all)
         // 第 5 關是關主。
-        assertEquals(s.points + 20, s.clearStage(day + 1).points)
+        assertEquals(s.points + 20, s.clearStage(5, listOf(true, false, false)).points)
+        // 星星夠了，等級不到也學得會。
+        assertEquals(12, s.starCount)
+        assertEquals(Battle.Ult.DRAIN, s.equip(Mascot.CAT, Battle.Ult.DRAIN).ultOf(Mascot.CAT, 1))
+        assertEquals(Battle.Ult.BLAST, s.equip(Mascot.CAT, Battle.Ult.PIERCE).ultOf(Mascot.CAT, 1))
     }
 
     @Test

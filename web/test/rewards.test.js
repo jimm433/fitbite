@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { quests } from '../src/advice.js'
-import { BAG_MAX, buyGear, buyItem, chances, claim, clearStage, MOCHI_EGG, newMail, pointsOf, settle, spendItem, startRewards, statsOf, upgrade, validRewards, wear } from '../src/rewards.js'
+import { BAG_MAX, buyGear, buyItem, claim, clearStage, equip, MOCHI_EGG, newMail, pointsOf, settle, spendItem, starCount, startRewards, statsOf, ultOf, upgrade, validRewards, wear } from '../src/rewards.js'
 
 const list = (meals, waterDone) => quests({ entries: meals.map((meal) => ({ meal })), waterDone, hasFriends: false })
 const full = list(['BREAKFAST', 'LUNCH'], true)
@@ -37,17 +37,18 @@ test('道具扣點、有上限；裝備買一次就戴上', () => {
   assert.equal(wear(geared, 'BELL'), geared)
   assert.equal(wear(geared, null).worn, null)
 })
-test('闖關：每天 1 關，完成一件小任務多 1 關，關主給比較多點', () => {
-  let s = startRewards(day, [])
-  assert.equal(chances(s, day), 1)
-  s = clearStage(s, day)
-  assert.deepEqual([s.stage, pointsOf(s), chances(s, day)], [1, 5, 0])
-  assert.equal(clearStage(s, day), s)
-  s = settle(s, day, full)
-  assert.equal(chances(s, day), 3)
-  s = clearStage(clearStage(clearStage(s, day), day), day)
-  assert.equal(chances(s, day + 1), 1)
-  assert.equal(pointsOf(clearStage(s, day + 1)), pointsOf(s) + 20)
+test('闖關：不限次數，點數只給第一次，星星會累積', () => {
+  let s = clearStage(startRewards(day, []), 1, [true, true, false])
+  assert.deepEqual([s.stage, pointsOf(s), starCount(s)], [1, 5, 2])
+  s = clearStage(s, 1, [true, false, true])
+  assert.deepEqual([s.stage, pointsOf(s), starCount(s)], [1, 5, 3])
+  assert.equal(clearStage(s, 3, [true, true, true]), s)
+  assert.equal(clearStage(s, 2, [false, false, false]), s)
+  for (const n of [2, 3, 4]) s = clearStage(s, n, [true, true, true])
+  // 第 5 關是關主。
+  assert.equal(pointsOf(clearStage(s, 5, [true, false, false])), pointsOf(s) + 20)
+  assert.equal(starCount(s), 12)
+  assert.deepEqual([ultOf(equip(s, 'CAT', 1), 'CAT', 1), ultOf(equip(s, 'CAT', 2), 'CAT', 1)], [1, 0])
 })
 test('喝水加體力、記三餐加攻擊', () => {
   const s = settle(startRewards(day, [1, 2]), day, full)

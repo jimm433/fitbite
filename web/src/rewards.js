@@ -9,7 +9,7 @@ export const LOOK_BACK_DAYS = 6
 export const BAG_MAX = 9
 const ALL = 'all'
 
-const GAME = { bonus: 0, spent: 0, items: {}, gear: [], worn: null, stage: 0, wonDay: 0, won: 0, claimed: [], ults: {} }
+const GAME = { bonus: 0, spent: 0, items: {}, gear: [], worn: null, stage: 0, stars: {}, claimed: [], ults: {} }
 /** 第一次用：以前全部完成的日子補點數。 */
 export const startRewards = (today, questDays) => ({ start: today, past: questDays.filter((d) => d < today).length, earned: {}, ...GAME })
 /** 舊版是換自己訂的獎勵；現在改成遊戲道具，換掉的點數都還回來。 */
@@ -32,15 +32,17 @@ export const waterDays = (s) => s.past + count(s, 'water')
 export const mealQuests = (s) => s.past * 2 + count(s, 'breakfast') + count(s, 'two_meals')
 export const statsOf = (s) => myStats(waterDays(s), mealQuests(s))
 
-/** 今天還能過幾關：每天 1 關，完成一件小任務多 1 關。輸了不算。 */
-export const chances = (s, day) => Math.max(0, 1 + (s.earned[day] ?? []).filter((i) => i !== ALL).length - (s.wonDay === day ? s.won : 0))
 export const stagePoints = (stage) => (isBoss(stage) ? BOSS_POINTS : WIN_POINTS)
-/** 過了現在這一關。 */
-export function clearStage(s, day) {
-  if (!chances(s, day)) return s
-  const stage = s.stage + 1
-  return { ...s, stage, bonus: s.bonus + stagePoints(stage), wonDay: day, won: (s.wonDay === day ? s.won : 0) + 1 }
+/** 記下過了第 [stage] 關和拿到的星星；點數只有第一次過關才有。 */
+export function clearStage(s, stage, stars) {
+  if (stage > s.stage + 1 || !stars[0]) return s
+  const first = stage === s.stage + 1
+  const mask = stars.reduce((m, on, i) => (on ? m | (1 << i) : m), s.stars[stage] ?? 0)
+  return { ...s, stage: Math.max(s.stage, stage), bonus: s.bonus + (first ? stagePoints(stage) : 0), stars: { ...s.stars, [stage]: mask } }
 }
+/** 第 [stage] 關的三顆星拿到了沒。 */
+export const starsAt = (s, stage) => [0, 1, 2].map((i) => ((s.stars[stage] ?? 0) >> i) & 1)
+export const starCount = (s) => Object.keys(s.stars).reduce((n, k) => n + starsAt(s, k).filter(Boolean).length, 0)
 
 /** 點數不夠、帶滿了就不動。 */
 export function buyItem(s, item) {
@@ -53,8 +55,10 @@ export function buyGear(s, gear) {
   const { price } = GEAR[gear]
   return price > pointsOf(s) || s.gear.includes(gear) ? s : { ...s, spent: s.spent + price, gear: [...s.gear, gear], worn: gear }
 }
+/** 學會了沒：夥伴等級到了，或闖關的星星夠了。 */
+export const knows = (s, i, level) => i < ULTS.length && (ULTS[i].level <= level || starCount(s) >= ULTS[i].stars)
 /** 帶哪個絕招；等級不夠就先用第一個。 */
-export const ultOf = (s, pet, level) => { const i = s.ults[pet] ?? 0; return ULTS[i]?.level <= level ? i : 0 }
+export const ultOf = (s, pet, level) => { const i = s.ults[pet] ?? 0; return knows(s, i, level) ? i : 0 }
 export const equip = (s, pet, i) => ({ ...s, ults: { ...s.ults, [pet]: i } })
 export const wear = (s, gear) => (gear === null || s.gear.includes(gear) ? { ...s, worn: gear } : s)
 export const spendItem = (s, item) => (s.items[item] > 0 ? { ...s, items: { ...s.items, [item]: s.items[item] - 1 } } : s)
@@ -73,9 +77,10 @@ export function validRewards(s) {
   const optional = (v, ok) => v === undefined || ok(v)
   return whole(s?.start) && whole(s.past) && !!s.earned && typeof s.earned === 'object'
     && Object.values(s.earned).every((ids) => Array.isArray(ids) && ids.every((i) => typeof i === 'string'))
-    && ['bonus', 'spent', 'stage', 'wonDay', 'won'].every((k) => optional(s[k], whole))
+    && ['bonus', 'spent', 'stage'].every((k) => optional(s[k], whole))
     && optional(s.items, (o) => !!o && typeof o === 'object' && Object.entries(o).every(([k, n]) => Object.hasOwn(ITEMS, k) && whole(n)))
     && optional(s.gear, (l) => Array.isArray(l) && l.every((g) => Object.hasOwn(GEAR, g)))
     && optional(s.claimed, (l) => Array.isArray(l) && l.every((i) => typeof i === 'string'))
+    && optional(s.stars, (o) => !!o && typeof o === 'object' && Object.values(o).every(whole))
     && (s.worn == null || Object.hasOwn(GEAR, s.worn))
 }
