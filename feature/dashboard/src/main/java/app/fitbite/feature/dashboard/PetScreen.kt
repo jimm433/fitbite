@@ -102,7 +102,7 @@ fun PetRoute(
                 onPixelPetChange = { on -> scope.launch { appearance.setPixelPet(on) } },
                 pets = rewards.pets,
                 coats = rewards.coats,
-                hasEgg = rewards.hasEgg,
+                hasEgg = rewards.eggs.isNotEmpty(),
                 onOpenBattle = onOpenBattle,
                 onOpenEgg = onOpenEgg,
             )

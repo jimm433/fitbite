@@ -231,7 +231,7 @@ class ArenaScreensTest {
     fun teamPick() {
         var chosen: Pair<Int, Mascot>? = null
         var fought = 0
-        openTeam(0, rewards.copy(hatched = true), onChoose = { slot, pet -> chosen = slot to pet }) { fought = it }
+        openTeam(0, rewards.copy(hatched = setOf(Mascot.MOCHI)), onChoose = { slot, pet -> chosen = slot to pet }) { fought = it }
         rule.onNodeWithContentDescription("第 2 個上場：卡卡").performClick()
         playUntil("第 2 個上場，換成誰？")
         rule.onNodeWithContentDescription("糯糯，雷屬性，有利").performClick()

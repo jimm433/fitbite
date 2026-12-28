@@ -42,11 +42,18 @@ val EggIdle = listOf(R.drawable.egg_idle_0 to 950, R.drawable.egg_idle_1 to 220,
 private val EggCare = listOf(R.drawable.egg_care_0 to 230, R.drawable.egg_care_1 to 260, R.drawable.egg_care_2 to 420, R.drawable.egg_care_3 to 260)
 private val EggWarm = listOf(R.drawable.egg_warm_0 to 280, R.drawable.egg_warm_1 to 290, R.drawable.egg_warm_2 to 520, R.drawable.egg_warm_3 to 300)
 
-/** 蛋裂開、糯糯跳出來。 */
-val EggHatch = listOf(
+private val EggCrack = listOf(
     R.drawable.egg_crack_0 to 520, R.drawable.egg_crack_1 to 490, R.drawable.egg_crack_2 to 450, R.drawable.egg_crack_3 to 230,
-    R.drawable.egg_mochi_0 to 480, R.drawable.egg_mochi_1 to 560, R.drawable.egg_mochi_2 to 290, R.drawable.egg_mochi_3 to 1000,
 )
 
+/** 每隻從蛋裡跳出來的四格。 */
+private val EggBorn = mapOf(
+    Mascot.MOCHI to listOf(R.drawable.egg_mochi_0, R.drawable.egg_mochi_1, R.drawable.egg_mochi_2, R.drawable.egg_mochi_3),
+)
+
+/** 蛋裂開後有幾格：裂開四格、跳出來四格。 */
+const val EGG_HATCH = 8
+
 /** 照顧三次就孵出來：拍拍、保暖、再拍拍。和網頁版的 battle.jsx 一致。 */
-val EggCares = listOf(EggCare, EggWarm, EggCare + EggHatch)
+fun eggCares(pet: Mascot): List<List<Pair<Int, Int>>> =
+    listOf(EggCare, EggWarm, EggCare + EggCrack + EggBorn.getValue(pet).zip(listOf(480, 560, 290, 1000)))

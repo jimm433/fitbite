@@ -26,9 +26,12 @@ object Rewards {
     /** 抽一次異色要幾點。只能用點數，沒抽過的機會都一樣，抽過的不會再出現。 */
     const val COAT_PRICE = 200
 
+    /** 只能從蛋裡孵出來的夥伴。 */
+    val FROM_EGG = setOf(Mascot.MOCHI)
+
     /** 官方寄來的信，新的放最前面；每封附一份禮物。[id] 會存起來，不要改。 */
-    enum class Mail(val id: String, val title: String, val text: String) {
-        MOCHI_EGG("mochi_egg", "送你一顆寵物蛋", "謝謝你在這裡好好記錄生活。這顆蛋送給你，領了之後想什麼時候孵都可以。"),
+    enum class Mail(val id: String, val egg: Mascot, val title: String, val text: String) {
+        MOCHI_EGG("mochi_egg", Mascot.MOCHI, "送你一顆寵物蛋", "謝謝你在這裡好好記錄生活。這顆蛋送給你，領了之後想什麼時候孵都可以。"),
     }
 
     data class State(
@@ -50,8 +53,9 @@ object Rewards {
         val stars: Map<Int, Int> = emptyMap(),
         /** 領過哪幾封信的禮物。 */
         val claimed: Set<String> = emptySet(),
-        /** 第一顆蛋孵出來了沒。 */
-        val hatched: Boolean = false,
+        /** 領到還沒孵的蛋、已經孵出來的夥伴。 */
+        val eggs: Set<Mascot> = emptySet(),
+        val hatched: Set<Mascot> = emptySet(),
         /** 抽到的異色。 */
         val coats: Set<Coat> = emptySet(),
         /** 派誰對戰；沒選過就是現在的夥伴。 */
@@ -132,16 +136,25 @@ object Rewards {
         fun draw(luck: Random = Random): State =
             if (canDraw) copy(spent = spent + COAT_PRICE, coats = coats + (Coat.entries - coats).random(luck)) else this
 
-        /** 信箱裡還有幾份禮物沒領。 */
-        val newMail: Int get() = Mail.entries.count { it.id !in claimed }
+        /** 信箱要提醒的：沒領的禮物、可以領的活動蛋、還沒看過的新活動。 */
+        fun newMail(events: List<PetEvent>, today: Long): Int = Mail.entries.count { it.id !in claimed } + events.count { it.fresh(this, today) }
 
-        fun claim(mail: Mail): State = if (mail.id in claimed) this else copy(claimed = claimed + mail.id)
+        fun gotEgg(pet: Mascot): Boolean = pet in eggs || pet in hatched
 
-        /** 領了蛋、還沒孵。 */
-        val hasEgg: Boolean get() = Mail.MOCHI_EGG.id in claimed && !hatched
+        fun claim(mail: Mail): State = if (mail.id in claimed) this else copy(claimed = claimed + mail.id, eggs = eggs + mail.egg)
 
-        /** 可以選的夥伴：糯糯要先從蛋裡孵出來。 */
-        val pets: List<Mascot> get() = Mascot.entries.filter { it != Mascot.MOCHI || hatched }
+        fun claim(event: PetEvent): State = if (event.canClaim(this)) copy(claimed = claimed + event.id, eggs = eggs + event.pet) else this
+
+        /** 看過信箱，新活動就不再提醒。 */
+        fun see(events: List<PetEvent>, today: Long): State {
+            val seen = claimed + events.filter { it.on(today) }.map { it.seenId }
+            return if (seen == claimed) this else copy(claimed = seen)
+        }
+
+        fun hatch(pet: Mascot): State = if (pet in eggs) copy(eggs = eggs - pet, hatched = hatched + pet) else this
+
+        /** 可以選的夥伴：有些要先從蛋裡孵出來。 */
+        val pets: List<Mascot> get() = Mascot.entries.filter { it !in FROM_EGG || it in hatched }
 
         /** 學會了沒：夥伴等級 [level] 到了，或闖關的星星夠了。 */
         fun knows(ult: Battle.Ult, level: Int): Boolean = ult.level <= level || starCount >= ult.stars

@@ -127,7 +127,9 @@ private const val CUSTOM_FOODS_ROUTE = "me/foods"
 private const val BADGES_ROUTE = "me/badges"
 private const val BATTLE_ROUTE = "battle"
 private const val SHOP_ROUTE = "battle/shop"
-private const val EGG_ROUTE = "battle/egg"
+private const val EGG_ROUTE = "battle/egg?pet={pet}"
+
+private fun eggRoute(pet: Mascot? = null) = "battle/egg" + pet?.let { "?pet=${it.name}" }.orEmpty()
 private const val MAIL_ROUTE = "mail"
 
 /** 一場對戰：闖第幾關；有 team 時是三對三的第幾隊，有 name 時是和朋友的夥伴練習。 */
@@ -252,7 +254,7 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                         PetRoute(
                             onBack = back,
                             onOpenBattle = { navController.navigate(BATTLE_ROUTE) },
-                            onOpenEgg = { navController.navigate(EGG_ROUTE) },
+                            onOpenEgg = { navController.navigate(eggRoute()) },
                         )
                     }
                     tabPage(TopLevelDestination.FRIENDS.route) { FriendsRoute(onOpenPet = { navController.navigate(PET_ROUTE) }) }
@@ -308,7 +310,7 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                             onOpenTeam = { navController.navigate("battle/team") { launchSingleTop = true } },
                             onPractice = { navController.navigate(arenaRoute(it)) { launchSingleTop = true } },
                             onOpenShop = { navController.navigate(SHOP_ROUTE) },
-                            onOpenEgg = { navController.navigate(EGG_ROUTE) },
+                            onOpenEgg = { navController.navigate(eggRoute()) },
                         )
                     }
                     subPage(
@@ -384,11 +386,11 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                     subPage(MAIL_ROUTE) {
                         MailRoute(
                             onBack = back,
-                            onHatch = { navController.navigate(EGG_ROUTE) { popUpTo(MAIL_ROUTE) { inclusive = true } } },
+                            onHatch = { pet -> navController.navigate(eggRoute(pet)) { popUpTo(MAIL_ROUTE) { inclusive = true } } },
                         )
                     }
-                    subPage(EGG_ROUTE) {
-                        EggRoute(onBack = back)
+                    subPage(EGG_ROUTE, listOf(navArgument("pet") { defaultValue = "" })) { entry ->
+                        EggRoute(entry.arguments?.getString("pet").orEmpty(), onBack = back)
                     }
                     subPage(CUSTOM_FOODS_ROUTE) {
                         CustomFoodsRoute(

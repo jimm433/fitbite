@@ -5,13 +5,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -21,59 +24,104 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.fitbite.core.data.PetEventStore
 import app.fitbite.core.data.RewardStore
 import app.fitbite.core.designsystem.component.BackHeader
 import app.fitbite.core.designsystem.component.GroupCard
 import app.fitbite.core.designsystem.component.PrimaryButton
+import app.fitbite.core.domain.PetEvent
 import app.fitbite.core.domain.Rewards
 import app.fitbite.core.mascot.EggIdle
 import app.fitbite.core.mascot.mascotPortrait
+import app.fitbite.core.model.DayClock
 import app.fitbite.core.model.Mascot
+import java.time.LocalDate
 
-/** 官方信箱：禮物在這裡領，領了蛋再自己選時間孵。 */
+/** 官方信箱：禮物和活動在這裡，領了蛋再自己選時間孵。[onHatch] 收到要孵誰。 */
 @Composable
-fun MailRoute(onBack: () -> Unit, onHatch: () -> Unit) {
+fun MailRoute(onBack: () -> Unit, onHatch: (Mascot) -> Unit) {
     val context = LocalContext.current
     val store = remember { RewardStore.getInstance(context) }
+    val eventStore = remember { PetEventStore.getInstance(context) }
     val state by store.state.collectAsStateWithLifecycle()
-    MailScreen(state, onBack, onClaim = { mail -> store.update { it.claim(mail) } }, onHatch = onHatch)
+    val events by eventStore.events.collectAsStateWithLifecycle()
+    val today = DayClock.today().toEpochDay()
+    LaunchedEffect(Unit) { eventStore.refresh() }
+    LaunchedEffect(events) { store.update { it.see(events, today) } }
+    MailScreen(
+        state, events, today, onBack,
+        onClaim = { mail -> store.update { it.claim(mail) } },
+        onClaimEvent = { event -> store.update { it.claim(event) } },
+        onHatch = onHatch,
+    )
 }
 
 @Composable
-fun MailScreen(state: Rewards.State, onBack: () -> Unit = {}, onClaim: (Rewards.Mail) -> Unit = {}, onHatch: () -> Unit = {}) {
+fun MailScreen(
+    state: Rewards.State,
+    events: List<PetEvent> = emptyList(),
+    today: Long = 0,
+    onBack: () -> Unit = {},
+    onClaim: (Rewards.Mail) -> Unit = {},
+    onClaimEvent: (PetEvent) -> Unit = {},
+    onHatch: (Mascot) -> Unit = {},
+) {
     Column(Modifier.fillMaxSize()) {
         BackHeader("信箱", onBack)
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Rewards.Mail.entries.forEach { mail ->
-                GroupCard {
-                    Column(
-                        Modifier.fillMaxWidth().padding(20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Image(
-                            painterResource(if (state.hatched) mascotPortrait(Mascot.MOCHI) else EggIdle.first().first),
-                            contentDescription = null, modifier = Modifier.size(120.dp),
-                        )
-                        Text(mail.title, style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            mail.text, style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
-                        )
-                        when {
-                            mail.id !in state.claimed -> PrimaryButton("領取", { onClaim(mail) })
-                            state.hasEgg -> {
-                                PrimaryButton("現在孵化", onHatch)
-                                Hint("先不孵也可以，蛋會放在夥伴頁。")
+            events.filter { it.shown(state, today) }.sortedByDescending { it.start }.forEach { event ->
+                val pet = event.pet
+                Letter(mascotPortrait(pet), event.title, event.text) {
+                    when {
+                        pet in state.hatched -> Hint("已經孵出${pet.nameZh}了")
+                        pet in state.eggs -> Hatch { onHatch(pet) }
+                        else -> {
+                            val done = event.progress(state)
+                            LinearProgressIndicator(progress = { done.toFloat() / event.tasks }, modifier = Modifier.fillMaxWidth().height(10.dp), drawStopIndicator = {})
+                            Text("$done / ${event.tasks} 件小任務", style = MaterialTheme.typography.titleSmall)
+                            if (event.canClaim(state)) {
+                                PrimaryButton("領取蛋", { onClaimEvent(event) })
+                            } else {
+                                val end = LocalDate.ofEpochDay(event.end)
+                                Hint("到 ${end.monthValue} 月 ${end.dayOfMonth} 日。平常的每日小任務都算。")
                             }
-                            else -> Hint("已經孵出糯糯了")
                         }
+                    }
+                }
+            }
+            Rewards.Mail.entries.forEach { mail ->
+                Letter(if (mail.egg in state.hatched) mascotPortrait(mail.egg) else EggIdle.first().first, mail.title, mail.text) {
+                    when {
+                        mail.id !in state.claimed -> PrimaryButton("領取", { onClaim(mail) })
+                        mail.egg in state.eggs -> Hatch { onHatch(mail.egg) }
+                        else -> Hint("已經孵出${mail.egg.nameZh}了")
                     }
                 }
             }
         }
     }
+}
+
+/** 一封信：圖、標題、說明，下面 [action] 是能做的事。 */
+@Composable
+private fun Letter(image: Int, title: String, text: String, action: @Composable () -> Unit) = GroupCard {
+    Column(
+        Modifier.fillMaxWidth().padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Image(painterResource(image), contentDescription = null, modifier = Modifier.size(120.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        action()
+    }
+}
+
+@Composable
+private fun Hatch(onClick: () -> Unit) {
+    PrimaryButton("現在孵化", onClick)
+    Hint("先不孵也可以，蛋會放在夥伴頁。")
 }

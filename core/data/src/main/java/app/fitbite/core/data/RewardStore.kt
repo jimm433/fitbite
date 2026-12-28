@@ -93,7 +93,8 @@ class RewardStore private constructor(private val context: Context) {
             .put("stage", s.stage)
             .put("stars", JSONObject().apply { s.stars.forEach { (stage, mask) -> put(stage.toString(), mask) } })
             .put("claimed", JSONArray(s.claimed.toList()))
-            .put("hatched", s.hatched)
+            .put("eggs", JSONArray(s.eggs.map { it.name }))
+            .put("hatched", JSONArray(s.hatched.map { it.name }))
             .put("coats", JSONArray(s.coats.map { it.name }))
             .put("fighter", s.fighter?.name.orEmpty())
             .put("ults", JSONObject().apply { s.ults.forEach { (pet, ult) -> put(pet.name, ult.name) } })
@@ -105,6 +106,10 @@ class RewardStore private constructor(private val context: Context) {
         fun decode(text: String): Rewards.State {
             val o = JSONObject(text)
             val earned = o.getJSONObject("earned")
+            val claimed = o.optJSONArray("claimed")?.let { list -> (0 until list.length()).map(list::getString).toSet() }.orEmpty()
+            // 0.1.957 以前只有第一顆蛋，存的是孵了沒。
+            val first = if (o.has("eggs") || Rewards.Mail.MOCHI_EGG.id !in claimed) emptySet() else setOf(Rewards.Mail.MOCHI_EGG.egg)
+            val born = o.optBoolean("hatched")
             return Rewards.State(
                 startDay = o.getLong("start"),
                 pastDays = o.getInt("past"),
@@ -119,17 +124,21 @@ class RewardStore private constructor(private val context: Context) {
                 worn = gearOf(o.optString("worn")),
                 stage = o.optInt("stage"),
                 stars = o.optJSONObject("stars")?.let { got -> got.keys().asSequence().mapNotNull { key -> key.toIntOrNull()?.let { it to got.optInt(key) } }.toMap() }.orEmpty(),
-                claimed = o.optJSONArray("claimed")?.let { list -> (0 until list.length()).map(list::getString).toSet() }.orEmpty(),
-                hatched = o.optBoolean("hatched"),
+                claimed = claimed,
+                eggs = petsOf(o.optJSONArray("eggs")).toSet() + if (born) emptySet() else first,
+                hatched = petsOf(o.optJSONArray("hatched")).toSet() + if (born) first else emptySet(),
                 coats = coatsOf(o.optJSONArray("coats")),
                 fighter = Mascot.entries.firstOrNull { it.name == o.optString("fighter") },
                 ults = o.optJSONObject("ults")?.let { picks ->
                     Mascot.entries.mapNotNull { pet -> Battle.Ult.entries.firstOrNull { it.name == picks.optString(pet.name) }?.let { pet to it } }.toMap()
                 }.orEmpty(),
-                team = o.optJSONArray("team")?.let { list -> (0 until list.length()).mapNotNull { i -> Mascot.entries.firstOrNull { it.name == list.getString(i) } } }.orEmpty(),
+                team = petsOf(o.optJSONArray("team")),
                 teams = o.optInt("teams"),
             )
         }
+
+        private fun petsOf(list: JSONArray?): List<Mascot> =
+            list?.let { (0 until it.length()).mapNotNull { i -> Mascot.entries.firstOrNull { p -> p.name == list.getString(i) } } }.orEmpty()
 
         private fun coatsOf(list: JSONArray?): Set<Coat> =
             list?.let { (0 until it.length()).mapNotNull { i -> Coat.entries.firstOrNull { c -> c.name == list.getString(i) } }.toSet() }.orEmpty()

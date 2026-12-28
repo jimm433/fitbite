@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { quests } from '../src/advice.js'
 import { COATS, changeLook, lookName, lookOf } from '../src/domain.js'
-import { BAG_MAX, buyGear, buyItem, claim, clearStage, drawCoat, equip, MOCHI_EGG, newMail, pointsOf, settle, spendItem, starCount, startRewards, statsOf, ultOf, upgrade, validRewards, wear } from '../src/rewards.js'
+import { BAG_MAX, buyGear, buyItem, claim, clearStage, drawCoat, equip, hatch, MOCHI_EGG, newMail, pointsOf, settle, spendItem, starCount, startRewards, statsOf, ultOf, upgrade, validRewards, wear } from '../src/rewards.js'
 
 const list = (meals, waterDone) => quests({ entries: meals.map((meal) => ({ meal })), waterDone, hasFriends: false })
 const full = list(['BREAKFAST', 'LUNCH'], true)
@@ -74,6 +74,15 @@ test('信箱的禮物領一次就好', () => {
   assert.equal(claim(s, 'nope'), s)
   assert.equal(newMail(upgrade({ start: day, past: 0, earned: {} })), 1)
   assert.equal(validRewards(got), true)
+  assert.deepEqual(got.eggs, ['MOCHI'])
+  const out = hatch(got, 'MOCHI')
+  assert.deepEqual([out.eggs, out.hatched], [[], ['MOCHI']])
+  assert.equal(hatch(out, 'MOCHI'), out)
+  // 以前只記第一顆蛋孵了沒。
+  const old = { start: day, past: 0, earned: {}, claimed: [MOCHI_EGG] }
+  assert.deepEqual([upgrade(old).eggs, upgrade(old).hatched], [['MOCHI'], []])
+  assert.deepEqual([upgrade(old, true).eggs, upgrade(old, true).hatched], [[], ['MOCHI']])
+  assert.deepEqual(upgrade(out, true).hatched, ['MOCHI'])
 })
 
 test('抽異色：不會重複，點數不夠或都有了就不動', () => {
