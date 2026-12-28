@@ -298,7 +298,7 @@ export function MailPage() {
         const got = s.claimed.includes(m.id)
         return (
           <div class="card mail" key={m.id}>
-            <img src={eggUrl(got && !hasEgg() ? 'mochi_1' : 'idle_0')} width="120" height="120" alt="" />
+            <img src={eggUrl(got && !hasEgg() ? 'mochi_3' : 'idle_0')} width="120" height="120" alt="" />
             <b>{m.title}</b><p class="soft-text">{m.text}</p>
             {!got ? <button class="btn" onClick={() => change((x) => claim(x, m.id))}>領取</button>
               : hasEgg() ? <><button class="btn" onClick={() => swap('egg')}>現在孵化</button><small>先不孵也可以，蛋會放在夥伴頁。</small></>
@@ -311,29 +311,47 @@ export function MailPage() {
 }
 
 // ---- 孵蛋：送給每個人的第一顆 ----
-const HATCH = [['care_0', 260], ['care_1', 260], ['care_2', 420], ['warm_0', 260], ['warm_1', 280], ['warm_2', 460], ['crack_0', 420], ['crack_1', 480], ['crack_2', 620], ['mochi_0', 700], ['mochi_1', 700], ['mochi_2', 560]]
+const frames = (name, ...ms) => ms.map((t, i) => [`${name}_${i}`, t])
+const IDLE = frames('idle', 950, 220, 220, 340)
+const CARE = frames('care', 230, 260, 420, 260)
+/** 照顧三次就孵出來：拍拍、保暖、再拍拍。每一格是 [圖, 停幾毫秒]，和 Android 版的 EggCares 一致。 */
+const CARES = [
+  { label: '拍拍蛋', show: CARE },
+  { label: '幫蛋保暖', show: frames('warm', 280, 290, 520, 300) },
+  { label: '再拍拍蛋', show: [...CARE, ...frames('crack', 520, 490, 450, 230), ...frames('mochi', 480, 560, 290, 1000)] },
+]
 export function EggPage() {
-  const [step, setStep] = useState(get('pet').hatched ? HATCH.length : -1)
-  const [frame, setFrame] = useState(0)
-  useEffect(() => { ['idle_0', 'idle_1', 'idle_2', 'idle_3', ...HATCH.map(([f]) => f)].forEach((f) => { new Image().src = eggUrl(f) }) }, [])
+  // 照顧到第幾次、這一次演到第幾格（-1 是在等下一次照顧）。
+  const [{ round, step }, go] = useState({ round: get('pet').hatched ? CARES.length : 0, step: -1 })
+  const [idle, setIdle] = useState(0)
+  useEffect(() => { [...IDLE, ...CARES.flatMap((c) => c.show)].forEach(([f]) => { new Image().src = eggUrl(f) }) }, [])
+  const done = round >= CARES.length
   useEffect(() => {
-    if (step < 0) { const t = setInterval(() => setFrame((f) => (f + 1) % 4), 420); return () => clearInterval(t) }
-    if (step >= HATCH.length) return
-    const t = setTimeout(() => {
-      if (step === HATCH.length - 1) set('pet', (p) => ({ ...p, hatched: true }))
-      setStep(step + 1)
-    }, HATCH[step][1])
+    if (done || step >= 0) return
+    const t = setTimeout(() => setIdle((i) => (i + 1) % 4), IDLE[idle][1])
     return () => clearTimeout(t)
-  }, [step])
-  const done = step >= HATCH.length
+  }, [done, step, idle])
+  useEffect(() => {
+    if (step < 0) return
+    const { show } = CARES[round]
+    const t = setTimeout(() => {
+      if (step < show.length - 1) return go({ round, step: step + 1 })
+      if (round === CARES.length - 1) set('pet', (p) => ({ ...p, hatched: true }))
+      setIdle(0)
+      go({ round: round + 1, step: -1 })
+    }, show[step][1])
+    return () => clearTimeout(t)
+  }, [round, step])
+  const care = () => go({ round, step: 0 })
+  const now = done ? '' : (step < 0 ? IDLE[idle] : CARES[round].show[step])[0]
   const pick = () => { set('pet', (p) => ({ ...p, mascot: 'MOCHI', fighter: 'MOCHI' })); close(); notice('糯糯現在是你的夥伴了') }
   return (
     <Page title={done ? '認識糯糯' : '孵蛋'}>
       <div class="egg-stage">
-        {done ? <Mascot mascot="MOCHI" action="WAVE" size={260} /> : <button aria-label="敲敲蛋" disabled={step >= 0} onClick={() => setStep(0)}><img key={step < 0 ? 'egg' : step} class={step >= 0 && HATCH[step][0].startsWith('crack') ? 'shake' : ''} src={eggUrl(step < 0 ? `idle_${frame}` : HATCH[step][0])} width="260" height="260" alt="" /></button>}
-        <h2 aria-live="polite">{done ? '是糯糯！' : step < 0 ? '蛋在動了' : HATCH[step][0].startsWith('care') ? '蛋很開心' : '要出來了…'}</h2>
-        <p class="soft-text">{done ? '白白軟軟的麻薯，貪吃又愛撒嬌。雷屬性，全身麻麻的。' : '敲一敲，看看是誰。'}</p>
-        {done ? <div class="row2"><button class="btn" onClick={pick}>帶糯糯走</button><button class="btn soft" onClick={() => close()}>先不換</button></div> : <button class="btn" disabled={step >= 0} onClick={() => setStep(0)}>敲敲蛋</button>}
+        {done ? <Mascot mascot="MOCHI" action="WAVE" size={260} /> : <button aria-label={CARES[round].label} disabled={step >= 0} onClick={care}><img key={now.startsWith('crack') ? now : 'egg'} class={now.startsWith('crack') ? 'shake' : ''} src={eggUrl(now)} width="260" height="260" alt="" /></button>}
+        <h2 aria-live="polite">{done ? '是糯糯！' : step < 0 ? '蛋在動了' : now.startsWith('care') ? '蛋很開心' : now.startsWith('warm') ? '暖呼呼的' : '要出來了…'}</h2>
+        <p class="soft-text">{done ? '白白軟軟的麻薯，貪吃又愛撒嬌。雷屬性，全身麻麻的。' : `再照顧 ${CARES.length - round} 次就會孵出來。`}</p>
+        {done ? <div class="row2"><button class="btn" onClick={pick}>帶糯糯走</button><button class="btn soft" onClick={() => close()}>先不換</button></div> : <button class="btn" disabled={step >= 0} onClick={care}>{CARES[round].label}</button>}
       </div>
     </Page>
   )

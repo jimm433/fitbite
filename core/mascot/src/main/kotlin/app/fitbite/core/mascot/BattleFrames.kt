@@ -21,38 +21,27 @@ fun pixelSheet(mascot: Mascot): Int = when (mascot) {
     Mascot.MOCHI -> R.drawable.pixel_mochi
 }
 
-/** 有攻擊、放招、受傷、倒下各四格的角色；還沒有的用平常最像的動作代替。 */
-private val DRAWN = setOf(Mascot.CAT, Mascot.SHIBA)
-
-fun hasBattleArt(mascot: Mascot): Boolean = mascot in DRAWN
-
 /** 現在該用左邊數來第幾格；[n] 是四格裡的第幾格。和網頁版的 arena.js 一致。 */
-fun battleFrame(mascot: Mascot, pose: BattlePose, n: Int = 0): Int = if (mascot in DRAWN) {
-    when (pose) {
-        BattlePose.IDLE -> 7
-        BattlePose.ATTACK -> n
-        BattlePose.CAST, BattlePose.HELP -> 4 + n
-        BattlePose.HURT -> 8 + n
-        BattlePose.DOWN -> 12 + n
-        BattlePose.WIN -> 16
-    }
-} else {
-    when (pose) {
-        BattlePose.IDLE -> 0
-        BattlePose.ATTACK -> 1
-        BattlePose.CAST, BattlePose.WIN -> 2
-        BattlePose.HELP -> 3
-        BattlePose.HURT -> 4
-        BattlePose.DOWN -> 5
-    }
+fun battleFrame(pose: BattlePose, n: Int = 0): Int = when (pose) {
+    BattlePose.IDLE -> 7
+    BattlePose.ATTACK -> n
+    BattlePose.CAST, BattlePose.HELP -> 4 + n
+    BattlePose.HURT -> 8 + n
+    BattlePose.DOWN -> 12 + n
+    BattlePose.WIN -> 16
 }
 
-val EggIdle = listOf(R.drawable.egg_idle_0, R.drawable.egg_idle_1, R.drawable.egg_idle_2, R.drawable.egg_idle_3)
+/** 平常的蛋，每一格和停多久（毫秒）。 */
+val EggIdle = listOf(R.drawable.egg_idle_0 to 950, R.drawable.egg_idle_1 to 220, R.drawable.egg_idle_2 to 220, R.drawable.egg_idle_3 to 340)
 
-/** 孵蛋的每一格和停多久（毫秒）：開心、發光、裂開、探頭。 */
+private val EggCare = listOf(R.drawable.egg_care_0 to 230, R.drawable.egg_care_1 to 260, R.drawable.egg_care_2 to 420, R.drawable.egg_care_3 to 260)
+private val EggWarm = listOf(R.drawable.egg_warm_0 to 280, R.drawable.egg_warm_1 to 290, R.drawable.egg_warm_2 to 520, R.drawable.egg_warm_3 to 300)
+
+/** 蛋裂開、糯糯跳出來。 */
 val EggHatch = listOf(
-    R.drawable.egg_care_0 to 260, R.drawable.egg_care_1 to 260, R.drawable.egg_care_2 to 420,
-    R.drawable.egg_warm_0 to 260, R.drawable.egg_warm_1 to 280, R.drawable.egg_warm_2 to 460,
-    R.drawable.egg_crack_0 to 420, R.drawable.egg_crack_1 to 480, R.drawable.egg_crack_2 to 620,
-    R.drawable.egg_mochi_0 to 700, R.drawable.egg_mochi_1 to 700, R.drawable.egg_mochi_2 to 560,
+    R.drawable.egg_crack_0 to 520, R.drawable.egg_crack_1 to 490, R.drawable.egg_crack_2 to 450, R.drawable.egg_crack_3 to 230,
+    R.drawable.egg_mochi_0 to 480, R.drawable.egg_mochi_1 to 560, R.drawable.egg_mochi_2 to 290, R.drawable.egg_mochi_3 to 1000,
 )
+
+/** 照顧三次就孵出來：拍拍、保暖、再拍拍。和網頁版的 battle.jsx 一致。 */
+val EggCares = listOf(EggCare, EggWarm, EggCare + EggHatch)

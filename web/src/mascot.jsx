@@ -12,17 +12,25 @@ const CLIPS = {
   FRUIT: [['wave_0', 530], ['surprise', 330], ['apple', 980], ['laugh', 320], ['apple', 1100]],
   REWARD: [['wave_0', 550], ['surprise', 320], ['cheer', 540], ['crown', 1600]],
 }
-/** 糯糯每個動作都是自己的四張。 */
-const MOCHI_MS = { WAVE: [750, 200, 360, 290], MEAL: [450, 265, 400, 660], WATER: [490, 280, 620, 540], WALK: [230, 205, 230, 205], SLEEP: [870, 690, 720, 910], CHEER: [530, 200, 560, 450], FRUIT: [270, 300, 890, 340], REWARD: [450, 300, 760, 600] }
-const stepsOf = (mascot, action) => (mascot === 'MOCHI' ? MOCHI_MS[action].map((ms, i) => [`${action.toLowerCase()}_${i}`, ms]) : CLIPS[action])
+/** 糯糯和企企每個動作都是自己的四張。 */
+const four = (pose, ...ms) => ms.map((t, i) => [`${pose}_${i}`, t])
+const OWN = {
+  WAVE: four('wave', 750, 200, 360, 290), MEAL: four('meal', 450, 265, 400, 660), WATER: four('water', 490, 280, 620, 540),
+  WALK: four('walk', 230, 205, 230, 205), SLEEP: four('sleep', 870, 690, 720, 910), CHEER: four('cheer', 530, 200, 560, 450),
+}
+const OWN_CLIPS = {
+  MOCHI: { ...OWN, FRUIT: four('fruit', 270, 300, 890, 340), REWARD: four('reward', 450, 300, 760, 600) },
+  PENGUIN: { ...OWN, FRUIT: [['other_0', 270], ['other_1', 300], ['other_2', 890], ['other_1', 340]], REWARD: [['other_0', 450], ['cheer_1', 300], ['cheer_2', 760], ['other_3', 600]] },
+}
+const stepsOf = (mascot, action) => (OWN_CLIPS[mascot] ?? CLIPS)[action]
 
 // 帽子位置 [x, y, 帽口半徑, 角度, 朝側面]；戴皇冠的畫格沒有，就不另外戴帽子。
 const HAT_ANCHORS = __HAT_ANCHORS__
 
 export const eggUrl = (name) => `mascot/egg/${name}.webp`
-// 糯糯沒有前八隻的單張表情，用最像的那一張。
-const MOCHI_POSE = { laugh: 'wave_2', cheer: 'cheer_2', surprise: 'walk_2', apple: 'fruit_2', crown: 'reward_2' }
-export const poseUrl = (mascot, pose) => `mascot/${mascot.toLowerCase()}/${(mascot === 'MOCHI' && MOCHI_POSE[pose]) || pose}.webp`
+// 糯糯和企企沒有其他角色的單張表情，貼圖用動作裡最像的那一張。
+const OWN_POSE = { MOCHI: { cheer: 'cheer_2', apple: 'fruit_2' }, PENGUIN: { cheer: 'cheer_2', apple: 'other_2' } }
+export const poseUrl = (mascot, pose) => `mascot/${mascot.toLowerCase()}/${OWN_POSE[mascot]?.[pose] ?? pose}.webp`
 
 function timeline(mascot, action) {
   const anchors = HAT_ANCHORS[mascot.toLowerCase()]

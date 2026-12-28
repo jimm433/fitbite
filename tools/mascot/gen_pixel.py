@@ -1,7 +1,7 @@
 """把對戰會用到的動作轉成像素版，每隻一張圖：core/mascot 的 pixel_<角色>.png。
 
 由上到下四種大小（特寫、我方、關主、對手），由左到右是每個動作；順序和 BattleFrames.kt、web/src/arena.js 一致。
-有 tools/mascot/battle/battle_<角色>_*.webp 的用那 16 張，其他角色用平常最像的動作。
+前 16 格是 tools/mascot/battle/battle_<角色>_*.webp，最後一格是平常歡呼的動作，獲勝時用。
 
 用法：python3 tools/mascot/gen_pixel.py [角色...]
 """
@@ -19,15 +19,11 @@ SOURCE = 384
 COLORS = 20
 PETS = ["kaka", "cat", "shiba", "penguin", "bunny", "bear", "fox", "panda", "mochi"]
 MOVES = [f"{move}_{i}" for move in ("attack", "cast", "hurt", "down") for i in range(4)]
-# 平常、攻擊、放招（也是勝利）、輔助、受傷、倒下。
-STAND = ["wave_0", "laugh", "cheer", "crown", "surprise", "sleep_1"]
-MOCHI = ["wave_0", "wave_2", "cheer_2", "reward_2", "walk_2", "sleep_1"]
 
 
 def sources(pet):
-    if (ART / f"battle_{pet}_attack_0.webp").exists():
-        return [ART / f"battle_{pet}_{m}.webp" for m in MOVES] + [RES / f"daily_{pet}_cheer.webp"]
-    return [RES / f"daily_{pet}_{p}.webp" for p in (MOCHI if pet == "mochi" else STAND)]
+    cheer = next(p for p in (RES / f"daily_{pet}_cheer.webp", RES / f"daily_{pet}_cheer_2.webp") if p.exists())
+    return [ART / f"battle_{pet}_{m}.webp" for m in MOVES] + [cheer]
 
 
 def shrink(art, n):

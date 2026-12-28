@@ -231,7 +231,7 @@ fun PetScreen(
                                 .clickable(onClick = onOpenEgg)
                                 .padding(8.dp),
                         ) {
-                            Image(painterResource(EggIdle.first()), contentDescription = null, modifier = Modifier.size(60.dp))
+                            Image(painterResource(EggIdle.first().first), contentDescription = null, modifier = Modifier.size(60.dp))
                             Text("敲敲蛋", style = MaterialTheme.typography.labelMedium)
                         }
                     }

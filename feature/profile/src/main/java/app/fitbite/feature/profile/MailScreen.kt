@@ -55,7 +55,7 @@ fun MailScreen(state: Rewards.State, onBack: () -> Unit = {}, onClaim: (Rewards.
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Image(
-                            painterResource(if (state.hatched) mascotPortrait(Mascot.MOCHI) else EggIdle.first()),
+                            painterResource(if (state.hatched) mascotPortrait(Mascot.MOCHI) else EggIdle.first().first),
                             contentDescription = null, modifier = Modifier.size(120.dp),
                         )
                         Text(mail.title, style = MaterialTheme.typography.titleMedium)
