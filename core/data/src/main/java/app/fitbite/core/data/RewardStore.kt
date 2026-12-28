@@ -5,6 +5,7 @@ import app.fitbite.core.domain.Battle
 import app.fitbite.core.domain.DailyQuests
 import app.fitbite.core.domain.Hydration
 import app.fitbite.core.domain.Rewards
+import app.fitbite.core.model.Coat
 import app.fitbite.core.model.DayClock
 import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.MealType
@@ -93,6 +94,7 @@ class RewardStore private constructor(private val context: Context) {
             .put("stars", JSONObject().apply { s.stars.forEach { (stage, mask) -> put(stage.toString(), mask) } })
             .put("claimed", JSONArray(s.claimed.toList()))
             .put("hatched", s.hatched)
+            .put("coats", JSONArray(s.coats.map { it.name }))
             .put("fighter", s.fighter?.name.orEmpty())
             .put("ults", JSONObject().apply { s.ults.forEach { (pet, ult) -> put(pet.name, ult.name) } })
             .put("team", JSONArray(s.team.map { it.name }))
@@ -119,6 +121,7 @@ class RewardStore private constructor(private val context: Context) {
                 stars = o.optJSONObject("stars")?.let { got -> got.keys().asSequence().mapNotNull { key -> key.toIntOrNull()?.let { it to got.optInt(key) } }.toMap() }.orEmpty(),
                 claimed = o.optJSONArray("claimed")?.let { list -> (0 until list.length()).map(list::getString).toSet() }.orEmpty(),
                 hatched = o.optBoolean("hatched"),
+                coats = coatsOf(o.optJSONArray("coats")),
                 fighter = Mascot.entries.firstOrNull { it.name == o.optString("fighter") },
                 ults = o.optJSONObject("ults")?.let { picks ->
                     Mascot.entries.mapNotNull { pet -> Battle.Ult.entries.firstOrNull { it.name == picks.optString(pet.name) }?.let { pet to it } }.toMap()
@@ -127,6 +130,9 @@ class RewardStore private constructor(private val context: Context) {
                 teams = o.optInt("teams"),
             )
         }
+
+        private fun coatsOf(list: JSONArray?): Set<Coat> =
+            list?.let { (0 until it.length()).mapNotNull { i -> Coat.entries.firstOrNull { c -> c.name == list.getString(i) } }.toSet() }.orEmpty()
 
         private fun gearOf(name: String): Battle.Gear? = Battle.Gear.entries.firstOrNull { it.name == name }
     }

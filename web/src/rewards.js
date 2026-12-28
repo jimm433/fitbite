@@ -1,5 +1,6 @@
 // 小任務點數與對戰進度。規則和 Android 版的 Rewards.kt 一致，兩邊要一起改。
 // 只看小任務有沒有做到，不看吃多少、也不看體重。拿到的點數不會收回，只用來換遊戲裡的東西。
+import { COATS } from './domain.js'
 import { BOSS_POINTS, FIGHTERS, GEAR, isBoss, ITEMS, myStats, TEAM_POINTS, TEAM_SIZE, ULTS, WIN_POINTS } from './battle.js'
 
 export const PER_QUEST = 10
@@ -7,9 +8,11 @@ export const FULL_DAY = 40
 export const LOOK_BACK_DAYS = 6
 /** 每種道具最多帶幾個。 */
 export const BAG_MAX = 9
+/** 抽一次異色要幾點。只能用點數，沒抽過的機會都一樣，抽過的不會再出現。 */
+export const COAT_PRICE = 200
 const ALL = 'all'
 
-const GAME = { bonus: 0, spent: 0, items: {}, gear: [], worn: null, stage: 0, stars: {}, claimed: [], ults: {}, team: [], teams: 0 }
+const GAME = { bonus: 0, spent: 0, items: {}, gear: [], worn: null, stage: 0, stars: {}, claimed: [], coats: [], ults: {}, team: [], teams: 0 }
 /** 第一次用：以前全部完成的日子補點數。 */
 export const startRewards = (today, questDays) => ({ start: today, past: questDays.filter((d) => d < today).length, earned: {}, ...GAME })
 /** 舊版是換自己訂的獎勵；現在改成遊戲道具，換掉的點數都還回來。 */
@@ -62,6 +65,13 @@ export function buyGear(s, gear) {
   const { price } = GEAR[gear]
   return price > pointsOf(s) || s.gear.includes(gear) ? s : { ...s, spent: s.spent + price, gear: [...s.gear, gear], worn: gear }
 }
+const coatsLeft = (s) => Object.keys(COATS).filter((c) => !s.coats.includes(c))
+export const canDraw = (s) => pointsOf(s) >= COAT_PRICE && coatsLeft(s).length > 0
+/** 抽一隻還沒有的異色；[luck] 是 0 到 1。點數不夠或都有了就不動。 */
+export function drawCoat(s, luck = Math.random()) {
+  const left = coatsLeft(s)
+  return canDraw(s) ? { ...s, spent: s.spent + COAT_PRICE, coats: [...s.coats, left[Math.floor(luck * left.length)]] } : s
+}
 /** 學會了沒：夥伴等級到了，或闖關的星星夠了。 */
 export const knows = (s, i, level) => i < ULTS.length && (ULTS[i].level <= level || starCount(s) >= ULTS[i].stars)
 /** 帶哪個絕招；等級不夠就先用第一個。 */
@@ -87,6 +97,7 @@ export function validRewards(s) {
     && ['bonus', 'spent', 'stage', 'teams'].every((k) => optional(s[k], whole))
     && optional(s.items, (o) => !!o && typeof o === 'object' && Object.entries(o).every(([k, n]) => Object.hasOwn(ITEMS, k) && whole(n)))
     && optional(s.gear, (l) => Array.isArray(l) && l.every((g) => Object.hasOwn(GEAR, g)))
+    && optional(s.coats, (l) => Array.isArray(l) && l.every((c) => Object.hasOwn(COATS, c)))
     && optional(s.claimed, (l) => Array.isArray(l) && l.every((i) => typeof i === 'string'))
     && optional(s.team, (l) => Array.isArray(l) && l.every((p) => Object.hasOwn(FIGHTERS, p)))
     && optional(s.stars, (o) => !!o && typeof o === 'object' && Object.values(o).every(whole))

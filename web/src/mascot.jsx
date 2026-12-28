@@ -1,6 +1,6 @@
 // 寵物動畫。圖沿用 Android 版 core/mascot 的素材，播放規則和 MascotClip.kt、PixelArt.kt 一致。
 import { useEffect, useRef } from 'preact/hooks'
-import { MASCOTS, SCARVES } from './domain.js'
+import { lookName, SCARVES } from './domain.js'
 
 const CLIPS = {
   WAVE: [['wave_0', 1100], ['wave_1', 170], ['wave_2', 230], ['wave_3', 230], ['wave_2', 230], ['wave_3', 230], ['wave_1', 170]],
@@ -30,11 +30,12 @@ const HAT_ANCHORS = __HAT_ANCHORS__
 export const eggUrl = (name) => `mascot/egg/${name}.webp`
 // 糯糯和企企沒有其他角色的單張表情，貼圖用動作裡最像的那一張。
 const OWN_POSE = { MOCHI: { cheer: 'cheer_2', apple: 'fruit_2' }, PENGUIN: { cheer: 'cheer_2', apple: 'other_2' } }
+/** [mascot] 可以是角色或異色。 */
 export const poseUrl = (mascot, pose) => `mascot/${mascot.toLowerCase()}/${OWN_POSE[mascot]?.[pose] ?? pose}.webp`
 
-function timeline(mascot, action) {
+function timeline(mascot, action, look) {
   const anchors = HAT_ANCHORS[mascot.toLowerCase()]
-  return stepsOf(mascot, action).map(([pose, ms]) => [poseUrl(mascot, pose), ms, anchors[pose]])
+  return stepsOf(mascot, action).map(([pose, ms]) => [poseUrl(look, pose), ms, anchors[pose]])
 }
 
 function load(url) {
@@ -190,12 +191,13 @@ function dress(img, anchor, w, lying) {
 const clips = new Map()
 /** 準備好一段動畫的所有畫格；留最近用過的 3 段，免得 iPhone 記憶體不夠。 */
 function clip(mascot, action, pixel, outfit) {
+  const look = outfit?.look ?? mascot
   const plain = isPlain(outfit)
-  const key = `${mascot}/${action}/${pixel}/${plain ? '' : [outfit.hat, outfit.scarf, outfit.prop]}`
+  const key = `${look}/${action}/${pixel}/${plain ? '' : [outfit.hat, outfit.scarf, outfit.prop]}`
   const cached = clips.get(key)
   if (cached) { clips.delete(key); clips.set(key, cached); return cached }
   const made = (async () => {
-    const steps = timeline(mascot, action)
+    const steps = timeline(mascot, action, look)
     const urls = [...new Set(steps.map(([u]) => u))]
     const images = new Map(await Promise.all(urls.map(async (u) => [u, await load(u)])))
     const clothes = plain ? null : await wardrobe(outfit)
@@ -246,9 +248,9 @@ export function Mascot({ mascot, action = 'WAVE', pixel = false, size = 128, out
       raf = requestAnimationFrame(tick)
     }, () => {})
     return () => { alive = false; cancelAnimationFrame(raf) }
-  }, [mascot, action, pixel, outfit?.hat, outfit?.scarf, outfit?.prop])
+  }, [mascot, action, pixel, outfit?.look, outfit?.hat, outfit?.scarf, outfit?.prop])
   const inner = pixel ? SOURCE / CELL : SMOOTH
-  return <canvas ref={ref} width={inner} height={inner} class={pixel ? 'mascot pixel' : 'mascot'} style={{ width: `${size}px`, height: `${size}px` }} role="img" aria-label={MASCOTS[mascot]} />
+  return <canvas ref={ref} width={inner} height={inner} class={pixel ? 'mascot pixel' : 'mascot'} style={{ width: `${size}px`, height: `${size}px` }} role="img" aria-label={lookName(outfit?.look ?? mascot)} />
 }
 export const MascotHead = ({ mascot, size = 48 }) =>
-  <img src={poseUrl(mascot, 'wave_0')} width={size} height={size} alt={MASCOTS[mascot]} loading="lazy" />
+  <img src={poseUrl(mascot, 'wave_0')} width={size} height={size} alt={lookName(mascot)} loading="lazy" />

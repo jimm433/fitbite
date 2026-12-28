@@ -64,8 +64,7 @@ def outline(solid):
     return near & ~solid
 
 
-def build(pet):
-    arts = [Image.open(p).convert("RGBA") for p in sources(pet)]
+def build(name, arts):
     parts = {(n, i): shrink(art, n) for n in SIZES for i, art in enumerate(arts)}
     parts = {key: (lively(rgb), solid) for key, (rgb, solid) in parts.items()}
     colors = palette(np.concatenate([rgb[solid] for rgb, solid in parts.values()]))
@@ -81,8 +80,9 @@ def build(pet):
             tile[solid] = np.concatenate([colors[pick[solid]] * 255, np.full((solid.sum(), 1), 255)], -1)
             tile[outline(solid)] = [*(line * 255).astype(int), 255]
         top += n
-    Image.fromarray(sheet).quantize(COLORS + 2, Image.Quantize.FASTOCTREE).save(RES / f"pixel_{pet}.png")
+    Image.fromarray(sheet).quantize(COLORS + 2, Image.Quantize.FASTOCTREE).save(RES / f"pixel_{name}.png")
 
 
-for name in sys.argv[1:] or PETS:
-    build(name)
+if __name__ == "__main__":
+    for pet in sys.argv[1:] or PETS:
+        build(pet, [Image.open(p).convert("RGBA") for p in sources(pet)])

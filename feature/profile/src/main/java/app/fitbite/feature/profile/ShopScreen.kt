@@ -1,5 +1,8 @@
 package app.fitbite.feature.profile
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,22 +10,37 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.fitbite.core.data.MascotRepository
+import app.fitbite.core.data.OutfitStore
 import app.fitbite.core.data.RewardStore
 import app.fitbite.core.designsystem.component.BackHeader
 import app.fitbite.core.designsystem.component.FitIcons
@@ -30,6 +48,7 @@ import app.fitbite.core.designsystem.component.GroupCard
 import app.fitbite.core.designsystem.component.IconRow
 import app.fitbite.core.designsystem.component.NoticeHost
 import app.fitbite.core.designsystem.component.PillButton
+import app.fitbite.core.designsystem.component.PrimaryButton
 import app.fitbite.core.designsystem.component.RowDivider
 import app.fitbite.core.designsystem.component.SectionLabel
 import app.fitbite.core.designsystem.component.cardShadow
@@ -37,7 +56,12 @@ import app.fitbite.core.designsystem.component.heroBackground
 import app.fitbite.core.designsystem.theme.LocalBrandPalette
 import app.fitbite.core.domain.Battle
 import app.fitbite.core.domain.Rewards
+import app.fitbite.core.mascot.MascotAnimation
+import app.fitbite.core.mascot.mascotPortrait
+import app.fitbite.core.model.Coat
 import app.fitbite.core.model.DayClock
+import app.fitbite.core.model.MascotAction
+import app.fitbite.core.model.Outfit
 import kotlinx.coroutines.launch
 
 /** 「道具商店」：小任務和對戰拿到的點數在這裡用。 */
@@ -48,6 +72,8 @@ fun ShopRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val state by store.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val wardrobe = remember { OutfitStore.getInstance(context) }
+    var drawn by rememberSaveable { mutableStateOf<Coat?>(null) }
     fun buy(name: String, change: (Rewards.State) -> Rewards.State) {
         store.update(change)
         scope.launch {
@@ -63,8 +89,21 @@ fun ShopRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
             onBuyItem = { item -> buy(item.nameZh) { it.buy(item) } },
             onBuyGear = { gear -> buy(gear.nameZh) { it.buy(gear) } },
             onWear = { gear -> store.update { it.wear(gear) } },
+            onDraw = {
+                val before = store.state.value.coats
+                store.update { it.draw() }
+                drawn = (store.state.value.coats - before).firstOrNull()
+            },
         )
         NoticeHost(snackbar)
+        drawn?.let { coat ->
+            NewCoat(coat, onClose = { drawn = null }) {
+                drawn = null
+                wardrobe.wear(wardrobe.outfit.value.with(coat.pet, coat))
+                store.update { it.copy(fighter = coat.pet) }
+                scope.launch { MascotRepository.getInstance(context).setMascot(coat.pet) }
+            }
+        }
     }
 }
 
@@ -76,6 +115,7 @@ fun ShopScreen(
     onBuyItem: (Battle.Item) -> Unit = {},
     onBuyGear: (Battle.Gear) -> Unit = {},
     onWear: (Battle.Gear?) -> Unit = {},
+    onDraw: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize()) {
         BackHeader("道具商店", onBack)
@@ -84,6 +124,11 @@ fun ShopScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             PointsHero(state.points, state.earnedOn(today))
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionLabel("抽異色")
+                CoatDraw(state, onDraw)
+                Hint("每隻機會一樣，抽過的不會再出現。只能用點數抽，不用花錢。")
+            }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionLabel("對戰道具")
                 GroupCard {
@@ -133,6 +178,65 @@ fun ShopScreen(
             }
         }
     }
+}
+
+/** 還沒抽到的是影子。 */
+@Composable
+private fun CoatDraw(state: Rewards.State, onDraw: () -> Unit) = GroupCard {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row {
+            Coat.entries.forEach { coat ->
+                val mine = coat in state.coats
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Portrait(coat, mine, Modifier.size(68.dp))
+                    Text(if (mine) coat.nameZh else "？", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                }
+            }
+        }
+        if (state.coats.size == Coat.entries.size) {
+            Hint("都抽到了，在夥伴頁可以隨時換。")
+        } else {
+            PrimaryButton("抽一隻，${Rewards.COAT_PRICE} 點", onDraw, enabled = state.canDraw)
+        }
+    }
+}
+
+@Composable
+private fun Portrait(coat: Coat, shown: Boolean, modifier: Modifier) = Image(
+    painterResource(mascotPortrait(coat.pet, setOf(coat))),
+    contentDescription = if (shown) null else "還沒抽到",
+    modifier = modifier,
+    colorFilter = if (shown) null else ColorFilter.tint(MaterialTheme.colorScheme.outline),
+)
+
+/** 抽到了：影子晃兩下，再看到是誰。 */
+@Composable
+fun NewCoat(coat: Coat, onClose: () -> Unit, onTake: () -> Unit) {
+    var shown by rememberSaveable { mutableStateOf(false) }
+    val shake = remember { Animatable(0f) }
+    val haptic = LocalHapticFeedback.current
+    LaunchedEffect(Unit) {
+        if (shown) return@LaunchedEffect
+        listOf(-7f, 7f, -7f, 7f, 0f).forEach { shake.animateTo(it, tween(170)) }
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        shown = true
+    }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(if (shown) "是${coat.nameZh}！" else "會是誰呢…", Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
+        text = {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (shown) {
+                    MascotAnimation(coat.pet, MascotAction.CHEER, Modifier.size(200.dp), outfit = Outfit(coats = setOf(coat)))
+                } else {
+                    Portrait(coat, shown = false, Modifier.size(200.dp).rotate(shake.value))
+                }
+                Text("能力和原本的${if (shown) coat.pet.nameZh else "夥伴"}一樣，在夥伴頁可以隨時換回來。", textAlign = TextAlign.Center)
+            }
+        },
+        confirmButton = { TextButton(onTake, enabled = shown) { Text("換上牠") } },
+        dismissButton = { TextButton(onClose, enabled = shown) { Text("先不換") } },
+    )
 }
 
 @Composable

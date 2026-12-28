@@ -1,6 +1,8 @@
 package app.fitbite.core.domain
 
+import app.fitbite.core.model.Coat
 import app.fitbite.core.model.Mascot
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -90,6 +92,18 @@ class RewardsTest {
         assertTrue(got.hasEgg)
         assertSame(got, got.claim(Rewards.Mail.MOCHI_EGG))
         assertFalse(got.copy(hatched = true).hasEgg)
+    }
+
+    @Test
+    fun coatsNeverRepeat() {
+        val s = Rewards.State(day, pastDays = 21) // 840 點，夠抽四次
+        val all = (1..6).fold(s) { x, i -> x.draw(Random(i)) }
+        assertEquals(Coat.entries.toSet(), all.coats)
+        assertEquals(40, all.points)
+        val poor = Rewards.State(day, pastDays = 4)
+        assertSame(poor, poor.draw())
+        val rich = all.copy(pastDays = 100)
+        assertSame(rich, rich.draw())
     }
 
     @Test

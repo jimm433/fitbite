@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
-import { amount, CUP_ML, dailyTarget, dayToDate, entryFor, MAIN_MEALS, MASCOTS, MEALS, nextMeal, outfitOf, petBond, petLine, petMood, plainStreak, totals, waterGoal, yesterdayLine } from './domain.js'
+import { amount, CUP_ML, dailyTarget, dayToDate, entryFor, MAIN_MEALS, lookName, lookOf, MEALS, nextMeal, outfitOf, petBond, petLine, petMood, plainStreak, totals, waterGoal, yesterdayLine } from './domain.js'
 import { lowIntake, proposeTarget, questHeadline, quests } from './advice.js'
 import { useFoods } from './foods.js'
 import { Mascot } from './mascot.jsx'
@@ -37,7 +37,7 @@ function PetDevice({ day, mood, entries, water, goal }) {
   const bond = petBond(pet.days.length)
   return (
     <div class="cell device">
-      <button class={pet.pixel ? 'screen lcd' : 'screen meadow'} aria-label={`看${MASCOTS[pet.mascot]}`} onClick={() => open('pet')}>
+      <button class={pet.pixel ? 'screen lcd' : 'screen meadow'} aria-label={`看${lookName(lookOf(pet))}`} onClick={() => open('pet')}>
         <span class="status"><Cells icon="bowl_food_fill" filled={main} total={3} label={`三餐記了 ${main} 餐`} /><Cells icon="drop_fill" filled={Math.min(4, Math.floor((water * 4) / goal))} total={4} label={`喝水 ${water} ml`} /><Cells icon="heart_fill" filled={bond.hearts} total={4} label={`親密度 ${bond.hearts}／4`} /></span>
         <span class="bubble">{reaction?.line ?? petLine(mood === 'SLEEP', main, water, goal)}</span>
         <Mascot mascot={pet.mascot} action={reaction?.action ?? mood} pixel={pet.pixel} outfit={outfitOf(pet)} size={136} />
@@ -179,7 +179,7 @@ function BentoHome(s) {
 
 const BigNumber = ({ left, target }) => <><span>{left >= 0 ? '還可以吃' : '已超過'}</span><strong>{fmt(Math.abs(left))}</strong><small style={{ color: 'inherit' }}>大卡，目標 {fmt(target.kcal)}</small></>
 const HomePet = ({ pet, mood, size }) => !pet.hidden && (
-  <button aria-label={`看${MASCOTS[pet.mascot]}`} onClick={() => open('pet')}><Mascot mascot={pet.mascot} action={mood} outfit={outfitOf(pet)} size={size} /></button>
+  <button aria-label={`看${lookName(lookOf(pet))}`} onClick={() => open('pet')}><Mascot mascot={pet.mascot} action={mood} outfit={outfitOf(pet)} size={size} /></button>
 )
 /** 「留白」的上半：日期、大字、夥伴、一條進度。 */
 const PlainHero = (s) => (

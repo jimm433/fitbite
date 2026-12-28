@@ -27,9 +27,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
+import app.fitbite.core.model.Coat
 import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.MascotAction
 import app.fitbite.core.model.Outfit
+import app.fitbite.core.model.nameIn
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -53,8 +55,8 @@ fun MascotAnimation(
     mascot: Mascot,
     action: MascotAction,
     modifier: Modifier = Modifier,
-    contentDescription: String? = "${mascot.nameZh}正在${action.labelZh}",
     outfit: Outfit = Outfit(),
+    contentDescription: String? = "${mascot.nameIn(outfit.coats)}正在${action.labelZh}",
     /** 畫成像素小動物（電子寵物機用）。 */
     pixelated: Boolean = false,
 ) {
@@ -106,7 +108,7 @@ fun MascotAnimation(
 
     // 還沒讀好之前先放原圖。像素版很快就好，先留空，避免閃一下毛絨版。
     val waiting by remember(mascot, outfit, pixelated) { derivedStateOf { image == null } }
-    val placeholder = if (waiting && !pixelated) painterResource(mascotFrames(mascot, action).first().resId) else null
+    val placeholder = if (waiting && !pixelated) painterResource(coated(mascotFrames(mascot, action).first().resId, outfit.coats)) else null
     Spacer(
         modifier
             .semantics {
@@ -150,4 +152,7 @@ private fun DrawScope.drawFrame(bitmap: ImageBitmap, pixelated: Boolean) {
 }
 
 /** 角色的靜態頭像（揮手第一格），用於選擇清單與 Widget。 */
-fun mascotPortrait(mascot: Mascot): Int = mascotFrames(mascot, MascotAction.WAVE).first().resId
+fun mascotPortrait(mascot: Mascot, coats: Set<Coat> = emptySet()): Int = coated(mascotFrames(mascot, MascotAction.WAVE).first().resId, coats)
+
+/** 這一格換成異色的圖；[coats] 裡沒有這隻的就是原圖。 */
+internal fun coated(res: Int, coats: Set<Coat>): Int = coats.firstNotNullOfOrNull { coatFrames(it)[res] } ?: res

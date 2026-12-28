@@ -63,9 +63,12 @@ import app.fitbite.core.domain.PetGrowth
 import app.fitbite.core.mascot.EggIdle
 import app.fitbite.core.mascot.MascotAnimation
 import app.fitbite.core.mascot.mascotPortrait
+import app.fitbite.core.model.Coat
 import app.fitbite.core.model.DayClock
 import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.MascotAction
+import app.fitbite.core.model.nameIn
+import app.fitbite.core.model.of
 import app.fitbite.feature.health.HealthState
 import kotlinx.coroutines.launch
 
@@ -86,7 +89,8 @@ fun PetRoute(
     val rewards by remember { RewardStore.getInstance(context) }.state.collectAsStateWithLifecycle()
     val pixelPet by appearance.pixelPet.collectAsStateWithLifecycle(initialValue = true)
     Column(modifier = modifier.fillMaxSize()) {
-        BackHeader(state?.mascot?.nameZh.orEmpty(), onBack)
+        val outfit by remember { OutfitStore.getInstance(context) }.outfit.collectAsStateWithLifecycle()
+        BackHeader(state?.mascot?.nameIn(outfit.coats).orEmpty(), onBack)
         state?.let {
             PetScreen(
                 state = it,
@@ -97,6 +101,7 @@ fun PetRoute(
                 pixelPet = pixelPet,
                 onPixelPetChange = { on -> scope.launch { appearance.setPixelPet(on) } },
                 pets = rewards.pets,
+                coats = rewards.coats,
                 hasEgg = rewards.hasEgg,
                 onOpenBattle = onOpenBattle,
                 onOpenEgg = onOpenEgg,
@@ -126,6 +131,7 @@ fun PetScreen(
     pixelPet: Boolean = true,
     onPixelPetChange: (Boolean) -> Unit = {},
     pets: List<Mascot> = Mascot.entries,
+    coats: Set<Coat> = emptySet(),
     hasEgg: Boolean = false,
     onOpenBattle: () -> Unit = {},
     onOpenEgg: () -> Unit = {},
@@ -139,6 +145,7 @@ fun PetScreen(
     var tappedAction by remember(mascot, state.mood.action) { mutableStateOf<MascotAction?>(null) }
     var petLine by remember(mascot) { mutableStateOf<String?>(null) }
     var dressing by rememberSaveable { mutableStateOf(false) }
+    val name = mascot.nameIn(outfit.coats)
     val action = tappedAction ?: state.mood.action
     val bond = PetCare.bond(state.petDays)
 
@@ -179,7 +186,7 @@ fun PetScreen(
             )
             Text(
                 text = petLine
-                    ?: tappedAction?.let { "${mascot.nameZh}正在${action.labelZh}。" }
+                    ?: tappedAction?.let { "${name}正在${action.labelZh}。" }
                     ?: petMessage(mascot, state.mood, needs, state.hour),
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
@@ -187,7 +194,7 @@ fun PetScreen(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 PillButton(
-                    text = if (state.pettedToday) "再摸一下" else "摸摸${mascot.nameZh}",
+                    text = if (state.pettedToday) "再摸一下" else "摸摸$name",
                     filled = true,
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -236,34 +243,36 @@ fun PetScreen(
                         }
                     }
                 }
-                items(pets) { option ->
+                // 異色排在原本那隻後面，點了就換。
+                items(pets.flatMap { pet -> listOf(pet to null) + coats.filter { it.pet == pet }.map { pet to it } }) { (option, coat) ->
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
                             .clip(MaterialTheme.shapes.medium)
                             .background(
-                                if (option == mascot) MaterialTheme.colorScheme.primaryContainer
+                                if (option == mascot && coat == outfit.coats.of(option)) MaterialTheme.colorScheme.primaryContainer
                                 else MaterialTheme.colorScheme.surfaceContainer,
                             )
                             .clickable {
                                 haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                wardrobe.wear(outfit.with(option, coat))
                                 onChooseMascot(option)
                             }
                             .padding(8.dp),
                     ) {
                         Image(
-                            painter = painterResource(mascotPortrait(option)),
+                            painter = painterResource(mascotPortrait(option, setOfNotNull(coat))),
                             contentDescription = null,
                             modifier = Modifier.size(60.dp),
                         )
-                        Text(option.nameZh, style = MaterialTheme.typography.labelMedium)
+                        Text(coat?.nameZh ?: option.nameZh, style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("在首頁顯示${mascot.nameZh}", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text("在首頁顯示$name", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             Switch(checked = state.mascotVisible, onCheckedChange = onVisibleChange)
         }
         // 只有便當盒主題的首頁有寵物機。

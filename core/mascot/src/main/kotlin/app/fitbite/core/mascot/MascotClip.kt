@@ -87,7 +87,7 @@ internal class ClipPainter(private val context: Context, private val key: ClipKe
             inMutable = processed
             inSampleSize = if (key.small && !processed) 2 else 1
         }
-        var bitmap = BitmapFactory.decodeResource(context.resources, res, options)
+        var bitmap = BitmapFactory.decodeResource(context.resources, coated(res, key.outfit.coats), options)
         if (!key.outfit.isPlain) bitmap = dress(context, bitmap, hatAnchors[res], key.outfit, key.action == MascotAction.SLEEP)
         return when {
             key.pixelated -> pixelArt(bitmap)

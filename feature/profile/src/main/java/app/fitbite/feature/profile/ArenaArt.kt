@@ -38,6 +38,7 @@ import app.fitbite.core.mascot.BattlePose
 import app.fitbite.core.mascot.PixelSize
 import app.fitbite.core.mascot.battleFrame
 import app.fitbite.core.mascot.pixelSheet
+import app.fitbite.core.model.Coat
 import app.fitbite.core.model.Mascot
 import kotlin.math.PI
 import kotlin.math.abs
@@ -560,7 +561,7 @@ private fun DrawScope.pixelImage(image: ImageBitmap, left: Float, top: Float, c:
 }) { drawImage(image, dstSize = IntSize(image.width, image.height), filterQuality = FilterQuality.None) }
 
 /** [images] 是讀好的圖；[style] 是跳出來的大字用的字型。 */
-internal class ArenaPainter(private val images: Map<Int, ImageBitmap>, private val measurer: TextMeasurer, private val style: TextStyle) {
+internal class ArenaPainter(private val images: Map<Int, ImageBitmap>, private val coats: Set<Coat>, private val measurer: TextMeasurer, private val style: TextStyle) {
 
     private val layers = PixelLayers()
 
@@ -731,7 +732,7 @@ internal class ArenaPainter(private val images: Map<Int, ImageBitmap>, private v
                 scale(if (mine) -1f else 1f, 1f, Offset.Zero)
                 scale(2 - sy, sy, Offset.Zero)
             }) {
-                stamp(f.pet, battleFrame(pose, n), p.size, -p.s / 2, -(p.s * FOOT / c).roundToInt() * c, c, fade, white)
+                stamp(f.pet, mine, battleFrame(pose, n), p.size, -p.s / 2, -(p.s * FOOT / c).roundToInt() * c, c, fade, white)
             }
         }
         val x = p.x + dx
@@ -764,8 +765,8 @@ internal class ArenaPainter(private val images: Map<Int, ImageBitmap>, private v
     }
 
     /** 蓋上一張像素圖；[white] 是受傷時閃白的程度。 */
-    private fun DrawScope.stamp(pet: Mascot, frame: Int, size: PixelSize, left: Float, top: Float, c: Float, alpha: Float, white: Float = 0f) {
-        val sheet = images[pixelSheet(pet)] ?: return
+    private fun DrawScope.stamp(pet: Mascot, mine: Boolean, frame: Int, size: PixelSize, left: Float, top: Float, c: Float, alpha: Float, white: Float = 0f) {
+        val sheet = images[if (mine) pixelSheet(pet, coats) else pixelSheet(pet)] ?: return
         val from = IntOffset(frame * size.cells, size.top)
         val whole = IntSize(size.cells, size.cells)
         withTransform({
@@ -894,7 +895,7 @@ internal class ArenaPainter(private val images: Map<Int, ImageBitmap>, private v
         withTransform({
             translate(((w * (if (mine) 0.27f else 0.73f) - dir * slide * w) / c).roundToInt() * c, ((mid + s * 0.1f) / c).roundToInt() * c)
             scale(-dir.toFloat(), 1f, Offset.Zero)
-        }) { stamp(pet, battleFrame(BattlePose.CAST, if (at < 320) 1 else 2), PixelSize.CUT, -s / 2, -s / 2, c, 1f) }
+        }) { stamp(pet, mine, battleFrame(BattlePose.CAST, if (at < 320) 1 else 2), PixelSize.CUT, -s / 2, -s / 2, c, 1f) }
         val q = ease(clamp((at - 120) / 200))
         val name = move.name
         val x = w * (if (mine) 0.68f else 0.32f) + dir * (1 - q) * w * 0.6f

@@ -2,6 +2,8 @@ package app.fitbite
 
 import android.app.Application
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -13,9 +15,12 @@ import androidx.compose.ui.test.performScrollTo
 import app.fitbite.core.designsystem.theme.FitBiteTheme
 import app.fitbite.core.domain.Battle
 import app.fitbite.core.domain.Rewards
+import app.fitbite.core.model.Coat
 import app.fitbite.core.model.Mascot
 import app.fitbite.feature.profile.ArenaScreen
 import app.fitbite.feature.profile.BattleScreen
+import app.fitbite.feature.profile.LocalCoats
+import app.fitbite.feature.profile.NewCoat
 import app.fitbite.feature.profile.StagesScreen
 import app.fitbite.feature.profile.TeamScreen
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -182,6 +187,43 @@ class ArenaScreensTest {
         rule.mainClock.autoAdvance = false
         Thread.sleep(1_500)
         forward(100)
+    }
+
+    /** 自己的卡卡是異色，對面的還是原本的樣子。 */
+    @Test
+    fun coatsAreOnlyMine() {
+        rule.setContent {
+            CompositionLocalProvider(LocalCoats provides setOf(Coat.SNOW)) {
+                FitBiteTheme(darkTheme = false) { ArenaScreen(listOf(Mascot.KAKA), listOf(Battle.Entrant(Mascot.KAKA, 900, 1)), stage = 1, rewards = rewards) }
+            }
+        }
+        rule.mainClock.autoAdvance = false
+        Thread.sleep(2_000)
+        forward(100)
+        snap("coat")
+        rule.onNodeWithText("卡卡").assertExists()
+        tap(Battle.fighter(Mascot.KAKA).moves[0])
+        playUntil("雪白卡卡使出${Battle.fighter(Mascot.KAKA).moves[0]}")
+        repeat(3) {
+            playUntil("換你出招")
+            tap(Battle.fighter(Mascot.KAKA).moves[0])
+            forward(200)
+        }
+        playUntil("換你出招")
+        tap(Battle.fighter(Mascot.KAKA).ults[0])
+        forward(500)
+        snap("coat-ult")
+    }
+
+    @Test
+    fun drawnCoatShowsItself() {
+        var taken = 0
+        rule.setContent { FitBiteTheme(darkTheme = false) { NewCoat(Coat.SAKURA, onClose = {}) { taken++ } } }
+        rule.waitUntil(10_000) { rule.onAllNodesWithText("是櫻花狐狐！").fetchSemanticsNodes().isNotEmpty() }
+        Thread.sleep(1_000)
+        rule.onNode(isDialog()).captureRoboImage("$dir/arena-coat-new.png")
+        tap("換上牠")
+        assertEquals(1, taken)
     }
 
     /** 三對三選隊伍：先點位置，再點要換誰。 */

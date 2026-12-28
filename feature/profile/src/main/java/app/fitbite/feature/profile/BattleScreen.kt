@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import app.fitbite.core.data.MascotPreference
 import app.fitbite.core.data.MascotRepository
+import app.fitbite.core.data.OutfitStore
 import app.fitbite.core.data.RewardStore
 import app.fitbite.core.designsystem.component.BackHeader
 import app.fitbite.core.designsystem.component.FitIcon
@@ -65,11 +66,14 @@ import app.fitbite.core.domain.Battle
 import app.fitbite.core.domain.Rewards
 import app.fitbite.core.mascot.EggIdle
 import app.fitbite.core.mascot.mascotPortrait
+import app.fitbite.core.model.Coat
 import app.fitbite.core.model.Mascot
 import app.fitbite.core.mascot.BattlePose
 import app.fitbite.core.mascot.PixelSize
 import app.fitbite.core.mascot.battleFrame
 import app.fitbite.core.mascot.pixelSheet
+import app.fitbite.core.model.nameIn
+import app.fitbite.core.model.of
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -92,7 +96,8 @@ fun BattleRoute(
     val state by store.state.collectAsStateWithLifecycle()
     val preference by remember { MascotRepository.getInstance(context).preference }.collectAsStateWithLifecycle(MascotPreference())
     val level = rememberPetLevel() ?: 1
-    Box(modifier.fillMaxSize()) {
+    val wardrobe = remember { OutfitStore.getInstance(context) }
+    WithCoats { Box(modifier.fillMaxSize()) {
         BattleScreen(
             state = state,
             mascot = preference.mascot,
@@ -104,11 +109,14 @@ fun BattleRoute(
             onOpenMap = onOpenMap,
             onOpenTeam = onOpenTeam,
             onPractice = onPractice,
-            onChoose = { pet -> store.update { it.copy(fighter = pet) } },
+            onChoose = { pet, coat ->
+                store.update { it.copy(fighter = pet) }
+                wardrobe.wear(wardrobe.outfit.value.with(pet, coat))
+            },
             onOpenShop = onOpenShop,
             onOpenEgg = onOpenEgg,
         )
-    }
+    } }
 }
 
 @Composable
@@ -123,7 +131,7 @@ fun BattleScreen(
     onOpenMap: () -> Unit = {},
     onOpenTeam: () -> Unit = {},
     onPractice: (Battle.Rival) -> Unit = {},
-    onChoose: (Mascot) -> Unit = {},
+    onChoose: (Mascot, Coat?) -> Unit = { _, _ -> },
     onOpenShop: () -> Unit = {},
     onOpenEgg: () -> Unit = {},
 ) {
@@ -240,7 +248,7 @@ private fun TeamBanner(team: List<Mascot>, onClick: () -> Unit) = Row(
     Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(ArenaBackground).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy((-26).dp)) { team.forEach { PixelPet(it, Modifier.size(64.dp).scale(scaleX = -1f, scaleY = 1f)) } }
+    Row(horizontalArrangement = Arrangement.spacedBy((-26).dp)) { team.forEach { PixelPet(it, mine = true, Modifier.size(64.dp).scale(scaleX = -1f, scaleY = 1f)) } }
     Column {
         Text("三對三", style = MaterialTheme.typography.titleMedium, color = Color.White)
         Text("派三隻上場，隨時可以換人", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFD8C8FF))
@@ -250,16 +258,16 @@ private fun TeamBanner(team: List<Mascot>, onClick: () -> Unit) = Row(
 @Composable
 private fun RowScope.Contender(pet: Mascot, flip: Boolean) {
     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        PixelPet(pet, Modifier.size(128.dp).scale(scaleX = if (flip) -1f else 1f, scaleY = 1f))
-        Text(pet.nameZh, style = MaterialTheme.typography.titleMedium, color = Color.White)
+        PixelPet(pet, mine = flip, Modifier.size(128.dp).scale(scaleX = if (flip) -1f else 1f, scaleY = 1f))
+        Text(if (flip) pet.nameIn(LocalCoats.current) else pet.nameZh, style = MaterialTheme.typography.titleMedium, color = Color.White)
         ElementTag(Battle.fighter(pet).element)
     }
 }
 
 /** 站著的像素夥伴。 */
 @Composable
-private fun PixelPet(pet: Mascot, modifier: Modifier) {
-    val sheet = ImageBitmap.imageResource(pixelSheet(pet))
+private fun PixelPet(pet: Mascot, mine: Boolean, modifier: Modifier) {
+    val sheet = ImageBitmap.imageResource(if (mine) pixelSheet(pet, LocalCoats.current) else pixelSheet(pet))
     val painter = remember(sheet) {
         val size = PixelSize.BIG
         BitmapPainter(sheet, IntOffset(battleFrame(BattlePose.IDLE) * size.cells, size.top), IntSize(size.cells, size.cells), FilterQuality.None)
@@ -279,16 +287,18 @@ internal fun ElementTag(element: Battle.Element) {
     }
 }
 
-/** 選夥伴的格子；領了蛋還沒孵時最後一格是蛋。 */
+/** 選夥伴的格子，異色排在原本那隻後面；領了蛋還沒孵時最後一格是蛋。 */
 @Composable
-private fun PetPicker(state: Rewards.State, chosen: Mascot, onChoose: (Mascot) -> Unit, onOpenEgg: () -> Unit) {
+private fun PetPicker(state: Rewards.State, chosen: Mascot, onChoose: (Mascot, Coat?) -> Unit, onOpenEgg: () -> Unit) {
     val shape = MaterialTheme.shapes.medium
-    val cells = state.pets.map<Mascot, Mascot?> { it } + if (state.hasEgg) listOf(null) else emptyList()
+    val worn = LocalCoats.current
+    val cells: List<Pair<Mascot?, Coat?>> =
+        state.pets.flatMap { pet -> listOf(pet to null) + state.coats.filter { it.pet == pet }.map { pet to it } } + if (state.hasEgg) listOf(null to null) else emptyList()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         cells.chunked(3).forEach { row ->
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { pet ->
-                    val on = pet == chosen
+                row.forEach { (pet, coat) ->
+                    val on = pet == chosen && coat == worn.of(chosen)
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -300,12 +310,12 @@ private fun PetPicker(state: Rewards.State, chosen: Mascot, onChoose: (Mascot) -
                             .border(2.dp, if (on) MaterialTheme.colorScheme.primary else Color.Transparent, shape)
                             .then(
                                 if (pet == null) Modifier.clickable(onClick = onOpenEgg)
-                                else Modifier.selectable(on, role = Role.RadioButton) { onChoose(pet) },
+                                else Modifier.selectable(on, role = Role.RadioButton) { onChoose(pet, coat) },
                             )
                             .padding(vertical = 10.dp),
                     ) {
-                        Image(painterResource(pet?.let(::mascotPortrait) ?: EggIdle.first().first), null, Modifier.size(60.dp))
-                        Text(pet?.nameZh ?: "還在蛋裡", style = MaterialTheme.typography.labelLarge)
+                        Image(painterResource(pet?.let { mascotPortrait(it, setOfNotNull(coat)) } ?: EggIdle.first().first), null, Modifier.size(60.dp))
+                        Text(coat?.nameZh ?: pet?.nameZh ?: "還在蛋裡", style = MaterialTheme.typography.labelLarge)
                         if (pet != null) ElementTag(Battle.fighter(pet).element)
                     }
                 }

@@ -51,6 +51,7 @@ import app.fitbite.core.domain.MealStamps
 import app.fitbite.core.domain.PetCare
 import app.fitbite.core.mascot.MascotAnimation
 import app.fitbite.core.model.MascotAction
+import app.fitbite.core.model.nameIn
 import kotlinx.coroutines.delay
 
 // 機身與液晶螢幕是一台實體小機器，深色模式也維持同樣的顏色。
@@ -92,7 +93,7 @@ internal fun PetDevice(
         reaction = Reaction(action, line, (reaction?.count ?: 0) + 1)
     }
 
-    val name = state.mascot.nameZh
+    val name = state.mascot.nameIn(outfit.coats)
     val sleeping = state.mood.action == MascotAction.SLEEP
     val bubble = RoundedCornerShape(if (pixelated) 0.dp else 8.dp)
     val line = reaction?.line ?: PetCare.shortLine(needs, sleeping)

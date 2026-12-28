@@ -76,8 +76,8 @@ test('體重掉太快才提醒', () => {
   assert.ok(D.losingTooFast([[0, 60], [7, 58.5], [14, 57]]) > 1)
 })
 test('不認得的裝扮當作沒穿，舊備份沒有裝扮也能用', () => {
-  assert.deepEqual(D.outfitOf({}), { hat: 'NONE', scarf: 'GREEN', prop: 'NONE' })
-  assert.deepEqual(D.outfitOf({ outfit: { hat: 'BERET', scarf: 'X', prop: 'BALL' } }), { hat: 'BERET', scarf: 'GREEN', prop: 'BALL' })
+  assert.deepEqual(D.outfitOf({ mascot: 'CAT' }), { look: 'CAT', hat: 'NONE', scarf: 'GREEN', prop: 'NONE' })
+  assert.deepEqual(D.outfitOf({ mascot: 'FOX', coats: ['SAKURA'], outfit: { hat: 'BERET', scarf: 'X', prop: 'BALL' } }), { look: 'SAKURA', hat: 'BERET', scarf: 'GREEN', prop: 'BALL' })
 })
 test('昨天回顧只在早上出現，不提熱量', () => {
   assert.equal(D.yesterdayLine(['LUNCH'], true, 12), null)
