@@ -2,7 +2,6 @@ package app.fitbite.navigation
 
 import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NamedNavArgument
@@ -346,12 +345,18 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                         val rival = Mascot.entries.firstOrNull { it.name == args?.getString("pet") }
                             ?.let { Battle.Rival(args?.getString("name").orEmpty(), it, args?.getInt("level") ?: 1) }
                         val event = args?.getString("event").orEmpty()
-                        val events = PetEventStore.getInstance(LocalContext.current).events.collectAsStateWithLifecycle()
+                        // 進場時就記住，打到一半活動清單更新也不會變成別的對手；清單裡已經沒有就回上一頁。
+                        val events = PetEventStore.getInstance(LocalContext.current).events
+                        val raid = remember { events.value.firstOrNull { it.id == event } }
+                        if (event.isNotEmpty() && raid == null) {
+                            LaunchedEffect(Unit) { back() }
+                            return@subPage
+                        }
                         ArenaRoute(
                             stage = stage,
                             team = team,
                             rival = rival,
-                            event = events.value.firstOrNull { it.id == event },
+                            event = raid,
                             onLeave = {
                                 if (rival != null || event.isNotEmpty()) back() else navController.navigate(if (team > 0) "battle/team?at=$team" else "battle/stages?at=$stage") { popUpTo(BATTLE_ROUTE) }
                             },

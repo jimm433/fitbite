@@ -81,7 +81,7 @@ function App() {
           ? <button key={t[0]} aria-current={tab === t[0] ? 'page' : undefined} onClick={() => goTab(t[0])}><Icon icon={tab === t[0] ? `${t[2]}_fill` : t[2]} /><span>{t[1]}</span>{t[0] === 'friends' && unread > 0 && <em aria-label={`${unread} 個新的`}>{unread}</em>}</button>
           : <button key="add" class="record" aria-label="記一筆" onClick={() => open('record', { meal: defaultMeal(now.hour), day: now.day })}><Icon icon="plus" size={24} /></button>))}</nav>
       </div>
-      {stack.map(({ name, props }, i) => { const View = VIEWS[name]; return <div key={`${i}${name}`} inert={i < stack.length - 1}><View {...props} /></div> })}
+      {stack.map(({ name, props, id }, i) => { const View = VIEWS[name]; return <div key={id} inert={i < stack.length - 1}><View {...props} /></div> })}
       <NoticeHost />
       {covered && <div class="cover" />}
     </>

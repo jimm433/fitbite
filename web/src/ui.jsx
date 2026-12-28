@@ -31,13 +31,15 @@ export function useNav() {
   return value
 }
 let skipPop = 0
+/** 每個視窗一個號碼，換成同一種視窗時（例如下一關）才會重新開始。 */
+let views = 0
 export function open(name, props = {}) {
   notify(null) // 舊的提示不要蓋住新的視窗
-  setNav({ ...nav, stack: [...nav.stack, { name, props }] })
+  setNav({ ...nav, stack: [...nav.stack, { name, props, id: views++ }] })
   history.pushState({ depth: nav.stack.length }, '')
 }
 /** 換掉最上面的視窗，例如從搜尋結果到份量。 */
-export const swap = (name, props = {}) => setNav({ ...nav, stack: [...nav.stack.slice(0, -1), { name, props }] })
+export const swap = (name, props = {}) => setNav({ ...nav, stack: [...nav.stack.slice(0, -1), { name, props, id: views++ }] })
 export function close(all = false) {
   const count = all ? nav.stack.length : Math.min(1, nav.stack.length)
   if (!count) return

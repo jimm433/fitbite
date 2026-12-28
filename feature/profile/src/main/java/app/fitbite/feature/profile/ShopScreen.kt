@@ -123,7 +123,7 @@ fun ShopScreen(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            PointsHero(state.points, state.earnedOn(today))
+            PointsHero(state.points, state.earnedOn(today), state.perQuest(today))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionLabel("抽異色")
                 CoatDraw(state, onDraw)
@@ -150,7 +150,7 @@ fun ShopScreen(
                         }
                     }
                 }
-                Hint("每場對戰最多用 ${Battle.ITEMS_PER_BATTLE} 個，用了還能出招。")
+                Hint("每場對戰最多用 ${Battle.ITEMS_PER_BATTLE} 個，三對三 ${Battle.TEAM_ITEMS} 個，用了還能出招。")
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionLabel("裝備")
@@ -247,7 +247,7 @@ private fun Goods(icon: Int, title: String, text: String, button: String, label:
 }
 
 @Composable
-private fun PointsHero(points: Int, earnedToday: Int) {
+private fun PointsHero(points: Int, earnedToday: Int, perQuest: Int) {
     val brand = LocalBrandPalette.current
     val shape = MaterialTheme.shapes.extraLarge
     Column(
@@ -264,7 +264,7 @@ private fun PointsHero(points: Int, earnedToday: Int) {
             )
         }
         Text(
-            "完成一件小任務 ${Rewards.PER_QUEST} 點，當天全部完成再加 ${Rewards.PER_QUEST} 點，對戰過關也有。只看有沒有做到，不看吃多吃少。",
+            "完成一件小任務 $perQuest 點，當天全部完成再加 $perQuest 點，對戰過關也有。只看有沒有做到，不看吃多吃少。",
             style = MaterialTheme.typography.bodySmall,
             color = brand.onHero.copy(alpha = 0.78f),
         )
