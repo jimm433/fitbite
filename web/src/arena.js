@@ -19,6 +19,7 @@ export const frameOf = (pose, n = 0) => (pose === 'idle' ? 7 : pose === 'win' ? 
 /** 一張圖裡有四種大小：[從上面第幾列開始, 幾格寬高]。 */
 export const SIZES = { cut: [0, 72], big: [72, 64], small: [136, 52], far: [188, 44] }
 const SHEET = 232
+/** [pet] 可以是角色或異色。 */
 export const sheetUrl = (pet) => `mascot/pixel/${pet.toLowerCase()}.png`
 /** 腳底在圖的多高。 */
 const FOOT = 0.915
@@ -510,7 +511,7 @@ export function drawArena(g, w, h, ms, scene, calm) {
       l.scale(who === 'me' ? -1 : 1, 1)
       l.scale(2 - sy, sy)
       const at = [-p.s / 2, -Math.round((p.s * FOOT) / c) * c, p.s, p.s]
-      stamp(l, f.pet, frameOf(pose, n), size[who], at, fade, white)
+      stamp(l, who === 'me' ? scene.look(f.pet) : f.pet, frameOf(pose, n), size[who], at, fade, white)
     }, false)
     const mid = { x: p.x + dx, y: p.y + dy }
     if (f.guard || f.bubble) pixels((g) => {
@@ -557,7 +558,7 @@ export function drawArena(g, w, h, ms, scene, calm) {
   if (event?.type === 'item') pixels((q) => helpFx(q, event.item, spot.me, spot.me.s, clamp(at / 800)))
   if (event && at >= time.hit) number(g, event, spot, other, after)
   g.restore()
-  if (ult && at < CUT + 120 && !calm) cutIn(g, w, h, at, c, scene[event.who].pet, event)
+  if (ult && at < CUT + 120 && !calm) cutIn(g, w, h, at, c, event.who === 'me' ? scene.look(scene.me.pet) : scene.foe.pet, event)
   g.globalAlpha = 1
 }
 

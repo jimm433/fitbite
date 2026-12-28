@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { quests } from '../src/advice.js'
-import { BAG_MAX, buyGear, buyItem, claim, clearStage, equip, MOCHI_EGG, newMail, pointsOf, settle, spendItem, starCount, startRewards, statsOf, ultOf, upgrade, validRewards, wear } from '../src/rewards.js'
+import { COATS, changeLook, lookName, lookOf } from '../src/domain.js'
+import { BAG_MAX, buyGear, buyItem, claim, clearStage, drawCoat, equip, MOCHI_EGG, newMail, pointsOf, settle, spendItem, starCount, startRewards, statsOf, ultOf, upgrade, validRewards, wear } from '../src/rewards.js'
 
 const list = (meals, waterDone) => quests({ entries: meals.map((meal) => ({ meal })), waterDone, hasFriends: false })
 const full = list(['BREAKFAST', 'LUNCH'], true)
@@ -73,4 +74,26 @@ test('信箱的禮物領一次就好', () => {
   assert.equal(claim(s, 'nope'), s)
   assert.equal(newMail(upgrade({ start: day, past: 0, earned: {} })), 1)
   assert.equal(validRewards(got), true)
+})
+
+test('抽異色：不會重複，點數不夠或都有了就不動', () => {
+  let s = startRewards(day, Array.from({ length: 21 }, (_, i) => i)) // 840 點
+  for (const luck of [0.99, 0, 0.5, 0.99, 0.3]) s = drawCoat(s, luck)
+  assert.deepEqual([...s.coats].sort(), Object.keys(COATS).sort())
+  assert.equal(pointsOf(s), 40)
+  const rich = { ...s, past: 100 }
+  assert.equal(drawCoat(rich), rich)
+  const poor = startRewards(day, [1, 2, 3, 4])
+  assert.equal(drawCoat(poor), poor)
+  assert.ok(validRewards(s))
+  assert.ok(!validRewards({ ...s, coats: ['NOPE'] }))
+  assert.deepEqual(upgrade({ start: day, past: 0, earned: {} }).coats, [])
+})
+test('換異色：一隻一種樣子，隨時換得回來', () => {
+  const coats = changeLook(changeLook([], 'KAKA', 'SNOW'), 'FOX', 'SAKURA')
+  assert.equal(lookOf({ mascot: 'KAKA', coats }), 'SNOW')
+  assert.equal(lookOf({ mascot: 'KAKA', coats }, 'CAT'), 'CAT')
+  assert.equal(lookName('SNOW'), '雪白卡卡')
+  assert.deepEqual(changeLook(coats, 'KAKA', 'KAKA'), ['SAKURA'])
+  assert.equal(lookOf({ mascot: 'KAKA' }), 'KAKA')
 })

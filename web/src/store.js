@@ -24,8 +24,8 @@ const DEFAULTS = {
   // 點數、道具與對戰進度，規則在 rewards.js；null 是還沒開始用。
   rewards: null,
   advice: {},
-  // hatched：第一顆蛋孵出糯糯了；fighter：對戰派誰上場，沒選就是現在的夥伴。
-  pet: { mascot: 'KAKA', pixel: true, days: [], outfit: null, hidden: false, hatched: false, fighter: null },
+  // hatched：第一顆蛋孵出糯糯了；fighter：對戰派誰上場，沒選就是現在的夥伴；coats：換上哪些異色。
+  pet: { mascot: 'KAKA', pixel: true, days: [], outfit: null, hidden: false, hatched: false, fighter: null, coats: [] },
   settings: { theme: 'auto', style: 'BENTO', installSeen: false, budget: null },
 }
 export const BACKUP_KEYS = Object.keys(DEFAULTS)

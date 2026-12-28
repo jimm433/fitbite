@@ -1,12 +1,12 @@
 import { useRef, useState } from 'preact/hooks'
 import { BodyMetrics, LineChart, shortDate } from './body.jsx'
-import { ACTIVITY, currentTrip, dailyTarget, dayToDate, DIETS, effectiveGoal, epochDay, GOALS, HATS, isRestricted, losingTooFast, MAIN_MEALS, MASCOTS, MOVES, outfitOf, parseDislikes, petBond, petLevel, petMessage, petMood, PROPS, routineHour, SCARVES, streak, strokeLine, totals, waterGoal } from './domain.js'
+import { ACTIVITY, currentTrip, dailyTarget, dayToDate, DIETS, changeLook, effectiveGoal, epochDay, GOALS, HATS, isRestricted, losingTooFast, MAIN_MEALS, lookName, lookOf, MOVES, outfitOf, parseDislikes, petBond, petLevel, petMessage, petMood, PROPS, routineHour, SCARVES, streak, strokeLine, totals, waterGoal } from './domain.js'
 import { goalProgress, healthyRange, toCsv } from './advice.js'
 import { badges } from './badges.js'
 import { FOOD_TAGS } from './fooddata.js'
 import { InstallSteps, isInstalled } from './install.jsx'
 import { eggUrl, hatUrl, Mascot, MascotHead, propUrl } from './mascot.jsx'
-import { hasEgg, myPets } from './battle.jsx'
+import { hasEgg, myLooks } from './battle.jsx'
 import { eraseAll, exportBackup, flag, get, parseBackup, restoreBackup, set, useStore } from './store.js'
 import { Bar, close, Field, fmt, Grid, Icon, notice, number, open, Page, Row, Segments, Sheet, STYLES, THEMES, Toggle, useTheme } from './ui.jsx'
 import { petOnce } from './today.jsx'
@@ -18,12 +18,12 @@ import { tripEnd } from './routine.jsx'
 export function Me() {
   useStore()
   const p = get('profile')
-  const { mascot } = get('pet')
+  const look = lookOf(get('pet'))
   return (
     <main class="tab">
       <header class="tab-head"><h1>我的</h1></header>
       <div class="bento">
-        <button class="cell pet-row" onClick={() => open('pet')}><MascotHead mascot={mascot} size={72} /><span><b>{MASCOTS[mascot]}</b><small>照顧、裝扮、換夥伴</small></span><Icon icon="caret_right" size={18} /></button>
+        <button class="cell pet-row" onClick={() => open('pet')}><MascotHead mascot={look} size={72} /><span><b>{lookName(look)}</b><small>照顧、裝扮、換夥伴</small></span><Icon icon="caret_right" size={18} /></button>
         <div class="cell three"><span><small>體重</small><b>{p.weightKg} kg</b></span><span><small>每日目標</small><b>{fmt(dailyTarget(p).kcal)} 大卡</b></span><span><small>方向</small><b>{GOALS[effectiveGoal(p)]}</b></span></div>
         <div class="cell list">
           <Row icon="scales" title="體重" text="體重、體脂率、腰圍" onClick={() => open('weight')} />
@@ -226,7 +226,7 @@ export function PetPage() {
   const [tapped, setTapped] = useState(null)
   const [said, setSaid] = useState(null)
   const pet = get('pet')
-  const name = MASCOTS[pet.mascot]
+  const name = lookName(lookOf(pet))
   const day = epochDay()
   const hour = routineHour()
   const profile = get('profile')
@@ -256,7 +256,7 @@ export function PetPage() {
       </div>
       <div class="card list"><Row icon="trophy" title="寵物對戰" text="闖關、和朋友練習、買道具" onClick={() => open('battle')} /></div>
       <h3>換夥伴</h3>
-      <div class="pets" role="group" aria-label="換夥伴">{myPets().map((k) => <button key={k} aria-pressed={pet.mascot === k} onClick={() => { setTapped(null); setSaid(null); changePet({ mascot: k }) }}><MascotHead mascot={k} size={64} />{MASCOTS[k]}</button>)}{hasEgg() && <button onClick={() => open('egg')}><img src={eggUrl('idle_0')} width="64" height="64" alt="" />孵蛋</button>}</div>
+      <div class="pets" role="group" aria-label="換夥伴">{myLooks().map(([k, look]) => <button key={look} aria-pressed={lookOf(pet) === look} onClick={() => { setTapped(null); setSaid(null); changePet({ mascot: k, coats: changeLook(pet.coats, k, look) }) }}><MascotHead mascot={look} size={64} />{lookName(look)}</button>)}{hasEgg() && <button onClick={() => open('egg')}><img src={eggUrl('idle_0')} width="64" height="64" alt="" />孵蛋</button>}</div>
       <Toggle title={`在首頁顯示${name}`} checked={!pet.hidden} onChange={(on) => changePet({ hidden: !on })} />
       {!pet.hidden && layout === 'BENTO' && <><h3>首頁寵物機裡的樣子</h3><Segments label="首頁寵物機裡的樣子" options={[[true, '像素'], [false, '毛絨']]} value={pet.pixel} onChange={(pixel) => changePet({ pixel })} /></>}
     </Page>
@@ -288,7 +288,7 @@ export function WardrobeSheet() {
   const { level } = myLevel()
   const [, items, url] = RACKS[rack]
   return (
-    <Sheet title={`${MASCOTS[pet.mascot]}的衣櫃`}>
+    <Sheet title={`${lookName(lookOf(pet))}的衣櫃`}>
       <div class="dress-stage"><Mascot mascot={pet.mascot} outfit={outfit} size={180} />{pet.pixel && !pet.hidden && layout === 'BENTO' && <Mascot mascot={pet.mascot} outfit={outfit} pixel size={116} />}</div>
       <Segments label="種類" options={Object.entries(RACKS).map(([k, [label]]) => [k, label])} value={rack} onChange={setRack} />
       <div class="tiles" role="group" aria-label={RACKS[rack][0]}>{Object.entries(items).map(([k, [label, needs]]) => (

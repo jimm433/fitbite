@@ -2,19 +2,24 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { arenaSpots, castStyle, COLORS, cuttingIn, drawArena, posterStyle, preload, timing } from './arena.js'
 import { canItem, canSwap, canUse, ELEMENTS, FIGHTERS, FINAL, friendStats, GEAR, isBoss, ITEMS, ITEMS_PER_BATTLE, LAST_STAGE, LAST_TEAM, matchup, MAX_ENERGY, moveCost, moveName, PER_WORLD, placeOf, RULES, stageFoe, STARS, starsOf, startBattle, startTeams, STRONG, swapIn, takeTurn, TEAM_POINTS, TEAM_SIZE, teamField, teamFoes, TEAMS, TRAITS, ULTS, useItem, WEAK, WORLDS } from './battle.js'
-import { epochDay, MASCOTS, petLevel } from './domain.js'
+import { changeLook, COATS, epochDay, lookName, lookOf, MASCOTS, petLevel } from './domain.js'
 import { useFriendPets } from './friends.jsx'
-import { eggUrl, Mascot, MascotHead } from './mascot.jsx'
-import { BAG_MAX, buyGear, buyItem, claim, clearStage, clearTeam, earnedOn, equip, MAILS, mealQuests, MOCHI_EGG, knows, newMail, PER_QUEST, pointsOf, putInTeam, spendItem, stagePoints, starCount, starsAt, startRewards, statsOf, teamOf, ultOf, upgrade, waterDays, wear } from './rewards.js'
+import { eggUrl, Mascot, MascotHead, poseUrl } from './mascot.jsx'
+import { BAG_MAX, buyGear, buyItem, canDraw, claim, clearStage, clearTeam, COAT_PRICE, drawCoat, earnedOn, equip, MAILS, mealQuests, MOCHI_EGG, knows, newMail, PER_QUEST, pointsOf, putInTeam, spendItem, stagePoints, starCount, starsAt, startRewards, statsOf, teamOf, ultOf, upgrade, waterDays, wear } from './rewards.js'
 import { get, set, useStore } from './store.js'
-import { close, Icon, notice, open, Page, Row, swap } from './ui.jsx'
+import { close, Icon, notice, open, Page, Row, Sheet, swap } from './ui.jsx'
 
 export const game = () => { const s = get('rewards'); return s ? upgrade(s) : startRewards(epochDay(), get('quests')) }
 const change = (f) => set('rewards', f(game()))
 /** 領了蛋、還沒孵。 */
 export const hasEgg = () => !get('pet').hatched && game().claimed.includes(MOCHI_EGG)
 /** 可以上場的夥伴：糯糯要先從蛋裡孵出來。 */
-export const myPets = () => Object.keys(MASCOTS).filter((k) => k !== 'MOCHI' || get('pet').hatched)
+const myPets = () => Object.keys(MASCOTS).filter((k) => k !== 'MOCHI' || get('pet').hatched)
+/** 可以選的樣子 [角色, 樣子]：抽到的異色排在原本那隻後面。 */
+export const myLooks = () => myPets().flatMap((k) => [[k, k], ...game().coats.filter((c) => COATS[c].pet === k).map((c) => [k, c])])
+/** 自己的夥伴在對戰裡的樣子和名字；對手一律是原本的樣子。 */
+const look = (pet) => lookOf(get('pet'), pet)
+const nameOfMine = (pet) => lookName(look(pet))
 const fighterOf = () => { const { fighter, mascot } = get('pet'); return myPets().includes(fighter) ? fighter : mascot }
 
 /** 夥伴等級只看記錄了幾天。 */
@@ -66,7 +71,7 @@ export function BattlePage() {
       <div class="versus" style={{ '--a': COLORS[FIGHTERS[me].element][2], '--b': COLORS[FIGHTERS[foe.pet].element][2] }}>
         <span class="stage-name"><b>{stageName(stage)}</b>{foe.boss && <em>關主</em>}</span>
         <div class="versus-pets">
-          <span class="mine"><Fighter pet={me} /><b>{MASCOTS[me]}</b><ElementTag element={FIGHTERS[me].element} /></span>
+          <span class="mine"><Fighter pet={look(me)} /><b>{nameOfMine(me)}</b><ElementTag element={FIGHTERS[me].element} /></span>
           <i>VS</i>
           <span><Fighter pet={foe.pet} /><b>{MASCOTS[foe.pet]}</b><ElementTag element={FIGHTERS[foe.pet].element} /></span>
         </div>
@@ -75,12 +80,12 @@ export function BattlePage() {
         <small>{foe.rule ? `${RULES[foe.rule].name}：${RULES[foe.rule].text}` : `第一次過關拿 ${stagePoints(stage)} 點`}</small>
       </div>
       <button class="team-banner" onClick={() => open('team')}>
-        <span class="trio">{myTeam().map((k) => <Fighter key={k} pet={k} width={64} />)}</span>
+        <span class="trio">{myTeam().map((k) => <Fighter key={k} pet={look(k)} width={64} />)}</span>
         <span><b>三對三</b><small>派三隻上場，隨時可以換人</small></span>
       </button>
       <h3>派誰上場</h3>
-      <div class="pets" role="group" aria-label="派誰上場">{myPets().map((k) => (
-        <button key={k} aria-pressed={me === k} onClick={() => set('pet', (p) => ({ ...p, fighter: k }))}><MascotHead mascot={k} size={60} /><span>{MASCOTS[k]}</span><ElementTag element={FIGHTERS[k].element} /></button>
+      <div class="pets" role="group" aria-label="派誰上場">{myLooks().map(([k, as]) => (
+        <button key={as} aria-pressed={me === k && look(k) === as} onClick={() => set('pet', (p) => ({ ...p, fighter: k, coats: changeLook(p.coats, k, as) }))}><MascotHead mascot={as} size={60} /><span>{lookName(as)}</span><ElementTag element={FIGHTERS[k].element} /></button>
       ))}{hasEgg() && <button onClick={() => open('egg')}><img src={eggUrl('idle_0')} width="60" height="60" alt="" /><span>還在蛋裡</span></button>}</div>
       <div class="card">
         <div class="stat-line"><span><small>體力</small><b>{stats.hp}</b></span><span><small>攻擊</small><b>{stats.atk}</b></span></div>
@@ -107,12 +112,12 @@ const moveText = (pet, i) => [`一般攻擊，多回復 1 格能量`, `${ELEMENT
 function Ults({ pet, s }) {
   const { level } = growth()
   const worn = ultOf(s, pet, level)
-  const [look, setLook] = useState(null)
-  const i = look ?? worn
+  const [seen, setSeen] = useState(null)
+  const i = seen ?? worn
   const u = ULTS[i]
   const locked = !knows(s, i, level)
-  useEffect(() => setLook(null), [pet])
-  const pick = (k) => { setLook(k); if (knows(s, k, level)) change((x) => equip(x, pet, k)) }
+  useEffect(() => setSeen(null), [pet])
+  const pick = (k) => { setSeen(k); if (knows(s, k, level)) change((x) => equip(x, pet, k)) }
   return <>
     <h3>帶哪個絕招</h3>
     <div class="deck">
@@ -181,7 +186,7 @@ export function StagesPage({ me, at }) {
             return (
               <button key={i} class={`stop ${boss ? 'boss' : ''} ${stage === now ? 'now' : stage < now ? 'done' : ''}`} style={{ '--x': `${x}%`, '--y': `${y}%` }} disabled={!open} aria-pressed={stage === pick}
                 aria-label={`第 ${i + 1} 關${boss ? '，關主' : ''}${open ? `，${got[i].filter(Boolean).length} 顆星` : '，還沒開'}`} onClick={() => setPick(stage)}>
-                {boss ? <Sprite pet={pet} width={i === 9 ? 128 : 96} /> : stage === now ? <Sprite pet={me} width={64} mine /> : i + 1}
+                {boss ? <Sprite pet={pet} width={i === 9 ? 128 : 96} /> : stage === now ? <Sprite pet={look(me)} width={64} mine /> : i + 1}
                 {stage < now && <span class="got">{got[i].map((on, k) => <Pixel key={k} icon="STAR" name={on ? 'on' : ''} />)}</span>}
               </button>
             )
@@ -233,7 +238,7 @@ export function TeamPage({ at }) {
           <div class="trio">{foes.map((f) => <span key={f.pet}><Sprite pet={f.pet} width={96} /><b><Pixel icon={FIGHTERS[f.pet].element} />{MASCOTS[f.pet]}</b></span>)}</div>
           <i>VS</i>
           <div class="trio mine" role="group" aria-label="我的隊伍">{team.map((k, i) => (
-            <button key={i} aria-pressed={slot === i} aria-label={`第 ${i + 1} 個上場：${MASCOTS[k]}，點了可以換`} onClick={() => setSlot(i)}><Sprite pet={k} width={96} mine /><b><Pixel icon={FIGHTERS[k].element} />{MASCOTS[k]}</b></button>
+            <button key={i} aria-pressed={slot === i} aria-label={`第 ${i + 1} 個上場：${nameOfMine(k)}，點了可以換`} onClick={() => setSlot(i)}><Sprite pet={look(k)} width={96} mine /><b><Pixel icon={FIGHTERS[k].element} />{nameOfMine(k)}</b></button>
           ))}</div>
         </div>
       </div>
@@ -241,8 +246,8 @@ export function TeamPage({ at }) {
         <div class="stage-info">
           <p>{shut ? '先打贏前一隊' : `第 ${slot + 1} 個上場，換成誰？`}</p>
           <div class="roster" role="group" aria-label="換成誰">{myPets().map((k) => (
-            <button key={k} aria-pressed={team[slot] === k} class={team.includes(k) ? 'in' : ''} aria-label={`${MASCOTS[k]}，${ELEMENTS[FIGHTERS[k].element].name}屬性${good(k) ? '，有利' : ''}`} onClick={() => change((x) => ({ ...x, team: putInTeam(team, slot, k) }))}>
-              <Sprite pet={k} width={64} /><Pixel icon={FIGHTERS[k].element} />{good(k) && <em>有利</em>}
+            <button key={k} aria-pressed={team[slot] === k} class={team.includes(k) ? 'in' : ''} aria-label={`${nameOfMine(k)}，${ELEMENTS[FIGHTERS[k].element].name}屬性${good(k) ? '，有利' : ''}`} onClick={() => change((x) => ({ ...x, team: putInTeam(team, slot, k) }))}>
+              <Sprite pet={look(k)} width={64} /><Pixel icon={FIGHTERS[k].element} />{good(k) && <em>有利</em>}
             </button>
           ))}</div>
           <button class="key gold" disabled={shut} onClick={() => { change((x) => ({ ...x, team })); swap('arena', { team: n }) }}>{shut ? '還沒開' : '開始對戰'}</button>
@@ -258,10 +263,17 @@ export function ShopPage() {
   const s = game()
   const points = pointsOf(s)
   const today = earnedOn(s, epochDay())
+  const drawOne = () => { change(drawCoat); const now = game().coats; if (now.length > s.coats.length) open('coat', { coat: now.at(-1) }) }
   const buy = (f, name) => { change(f); notice(`買好${name}了`) }
   return (
     <Page title="道具商店">
       <div class="card hero-card"><p class="big-line"><b>{points}</b> 點{today > 0 && `，今天拿到 ${today} 點`}</p><small>完成一件小任務 {PER_QUEST} 點，當天全部完成再加 {PER_QUEST} 點，對戰過關也有。只看有沒有做到，不看吃多吃少。</small></div>
+      <h3>抽異色</h3>
+      <div class="card coats">
+        <div>{Object.entries(COATS).map(([k, c]) => { const mine = s.coats.includes(k); return <span key={k}><img class={mine ? '' : 'shade'} src={poseUrl(k, 'wave_0')} width="68" height="68" alt={mine ? '' : '還沒抽到'} />{mine ? c.name : '？'}</span> })}</div>
+        {s.coats.length === Object.keys(COATS).length ? <p class="soft-text">都抽到了，在夥伴頁可以隨時換。</p> : <button class="btn" disabled={!canDraw(s)} onClick={drawOne}>抽一隻，{COAT_PRICE} 點</button>}
+      </div>
+      <p class="soft-text">每隻機會一樣，抽過的不會再出現。只能用點數抽，不用花錢。</p>
       <h3>對戰道具</h3>
       <div class="card list">{Object.entries(ITEMS).map(([k, t]) => {
         const have = s.items[k] ?? 0
@@ -276,6 +288,19 @@ export function ShopPage() {
       })}</div>
       <p class="soft-text">裝備買一次就一直有，一次戴一件。</p>
     </Page>
+  )
+}
+/** 抽到了：影子晃兩下，再看到是誰。 */
+export function CoatSheet({ coat }) {
+  const { pet, name } = COATS[coat]
+  const [shown, setShown] = useState(false)
+  useEffect(() => { const t = setTimeout(() => { setShown(true); navigator.vibrate?.(40) }, 900); return () => clearTimeout(t) }, [])
+  const take = () => { set('pet', (p) => ({ ...p, mascot: pet, fighter: pet, coats: changeLook(p.coats, pet, coat) })); close(); notice(`換上${name}了`) }
+  return (
+    <Sheet title={shown ? `是${name}！` : '會是誰呢…'} footer={<div class="row2"><button class="btn" disabled={!shown} onClick={take}>換上牠</button><button class="btn soft" disabled={!shown} onClick={() => close()}>先不換</button></div>}>
+      <div class="new-coat">{shown ? <Mascot mascot={pet} action="CHEER" outfit={{ look: coat, hat: 'NONE', scarf: 'GREEN', prop: 'NONE' }} size={220} /> : <img class="shade wobble" src={poseUrl(coat, 'wave_0')} width="220" height="220" alt="" />}
+        <p class="soft-text">能力和原本的{shown ? MASCOTS[pet] : '夥伴'}一樣，在夥伴頁可以隨時換回來。</p></div>
+    </Sheet>
   )
 }
 const Goods = ({ icon, title, text, button, label, disabled, quiet, onClick }) => (
@@ -388,7 +413,7 @@ export function ArenaPage({ stage, friend, team, me: single }) {
 
   useEffect(() => {
     root.current.focus()
-    preload([shown.me, shown.foe, ...shown.bench, ...shown.foes].map((x) => x.pet), foe.field ?? FIGHTERS[foe.pet].element)
+    preload([...[shown.me, ...shown.bench].map((x) => look(x.pet)), ...[shown.foe, ...shown.foes].map((x) => x.pet)], foe.field ?? FIGHTERS[foe.pet].element)
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
     const c = canvas.current
     const g = c.getContext('2d')
@@ -408,7 +433,7 @@ export function ArenaPage({ stage, friend, team, me: single }) {
       g.setTransform(k, 0, 0, k, 0, 0)
       const { state, event, from } = scene.current
       view.current.classList.toggle('cut', cuttingIn(event, now - from))
-      drawArena(g, w, h, now, { me: state.me, foe: state.foe, over: state.over, boss: foe.boss, field: foe.field, event, at: event ? now - from : 0 }, calm)
+      drawArena(g, w, h, now, { look, me: state.me, foe: state.foe, over: state.over, boss: foe.boss, field: foe.field, event, at: event ? now - from : 0 }, calm)
       raf = requestAnimationFrame(draw)
     }
     raf = requestAnimationFrame(draw)
@@ -452,7 +477,7 @@ export function ArenaPage({ stage, friend, team, me: single }) {
   }
   const say = (e) => {
     if (e.type === 'item') return `使用${ITEMS[e.item].name}`
-    const name = e.who === 'me' ? MASCOTS[e.after.me.pet] : nameOf(e.after.foe.pet)
+    const name = e.who === 'me' ? nameOfMine(e.after.me.pet) : nameOf(e.after.foe.pet)
     if (e.type === 'swap') return `${name}上場`
     return `${name}使出${e.name}`
   }
@@ -489,8 +514,8 @@ export function ArenaPage({ stage, friend, team, me: single }) {
           {friend ? <span class="corner" /> : <button class="corner" aria-label={bag ? '收起道具' : '道具'} aria-expanded={bag} disabled={busy || !canItem(battle) || !items.length} onClick={() => setBag(!bag)}><Pixel icon="BAG" size={2} /></button>}
         </header>
         {team && <div class="bench" role="group" aria-label="換人">{shown.bench.map((x, i) => (
-          <button key={i} class={x.hp > 0 ? '' : 'out'} disabled={busy || !!result || !canSwap(battle, i)} aria-label={`換${MASCOTS[x.pet]}上場，體力 ${x.hp}`} onClick={() => trade(i)}>
-            <span><Sprite pet={x.pet} width={64} mine /></span><Pixel icon={FIGHTERS[x.pet].element} /><i style={{ width: `${(x.hp / x.max) * 100}%` }} />
+          <button key={i} class={x.hp > 0 ? '' : 'out'} disabled={busy || !!result || !canSwap(battle, i)} aria-label={`換${nameOfMine(x.pet)}上場，體力 ${x.hp}`} onClick={() => trade(i)}>
+            <span><Sprite pet={look(x.pet)} width={64} mine /></span><Pixel icon={FIGHTERS[x.pet].element} /><i style={{ width: `${(x.hp / x.max) * 100}%` }} />
           </button>
         ))}</div>}
         <div class="life foe">
@@ -498,7 +523,7 @@ export function ArenaPage({ stage, friend, team, me: single }) {
           <Life side={shown.foe} name={foeName} />
           <p class={`plan ${battle.next === 3 ? 'danger' : ''} ${result || busy || down ? 'gone' : ''}`}><Pixel icon={movePixel(battle.foe.pet, battle.next)} />準備放{moveName(battle.foe, battle.next)}</p>
         </div>
-        <div class="life me"><Life side={shown.me} name={MASCOTS[pet]} /></div>
+        <div class="life me"><Life side={shown.me} name={nameOfMine(pet)} /></div>
         <span class="orbs" role="img" aria-label={`能量 ${shown.me.energy}，最多 ${MAX_ENERGY}`}>{Array.from({ length: MAX_ENERGY }, (_, i) => <i key={i} class={i < shown.me.energy ? 'on' : ''} />)}</span>
       </div>
       <div class="arena-panel">
@@ -509,7 +534,7 @@ export function ArenaPage({ stage, friend, team, me: single }) {
         </div> : <>
           <p class="arena-line" role="status">{line}</p>
           <div class={busy ? 'hand away' : 'hand'} key={down ? 'bench' : bag ? 'bag' : `moves${battle.me.pet}`}>{down
-            ? battle.bench.map((x, i) => x.hp > 0 && <BattleCard key={i} at={i} of={2} pet={x.pet} ult={0} field={FIGHTERS[x.pet].element.toLowerCase()} name={MASCOTS[x.pet]} text={`體力 ${x.hp}`} onClick={() => trade(i)} />)
+            ? battle.bench.map((x, i) => x.hp > 0 && <BattleCard key={i} at={i} of={2} pet={x.pet} ult={0} field={FIGHTERS[x.pet].element.toLowerCase()} name={nameOfMine(x.pet)} text={`體力 ${x.hp}`} onClick={() => trade(i)} />)
             : bag
             ? items.map((k, i) => <BattleCard key={k} at={i} of={items.length} icon={k} field="grass" name={ITEMS[k].name} text={ITEMS[k].short} count={game().items[k]} onClick={() => use(k)} />)
             : [0, 1, 2, 3].map((i) => (
@@ -528,7 +553,7 @@ function BattleCard({ at, of, icon, pet, ult, field, name, text, cost, count, pl
   return (
     <button class={`card3 ${pet ? 'ult' : ''} ${played ? 'played' : ''} ${chosen ? 'chosen' : ''} ${locked ? 'locked' : ''}`} aria-pressed={chosen} style={{ '--turn': `${mid * 2}deg`, '--drop': Math.abs(mid) ** 2 * 2 }} disabled={off} onClick={onClick}
       aria-label={`${name}，${text}，${count ? `有 ${count} 個` : cost === undefined ? '換上場' : cost ? `能量 ${cost}` : '不用能量'}`}>
-      <span class={pet && ult === FINAL ? 'art rays' : 'art'} style={pet && ult === FINAL ? null : { backgroundImage: `url(mascot/field/${field}.png)` }}>{pet ? <><i class="cast" style={castStyle(pet, ult)} />{ULT_ICONS[ult] && <Pixel icon={ULT_ICONS[ult]} size={2} />}</> : <Pixel icon={icon} size={3} />}</span>
+      <span class={pet && ult === FINAL ? 'art rays' : 'art'} style={pet && ult === FINAL ? null : { backgroundImage: `url(mascot/field/${field}.png)` }}>{pet ? <><i class="cast" style={castStyle(look(pet), ult)} />{ULT_ICONS[ult] && <Pixel icon={ULT_ICONS[ult]} size={2} />}</> : <Pixel icon={icon} size={3} />}</span>
       <b class={name.length > 4 ? 'long' : ''}>{name}</b><small>{text}</small>
       {(count ?? cost) !== undefined && <em class={count ? 'count' : ''}>{count ?? cost}</em>}
     </button>

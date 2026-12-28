@@ -685,6 +685,7 @@ private fun decode(context: Context, res: Int): ImageBitmap =
 @Composable
 private fun Mate(side: Battle.Side, enabled: Boolean, onClick: () -> Unit) {
     val out = side.hp <= 0
+    val name = side.pet.nameIn(LocalCoats.current)
     Box(
         Modifier.size(50.dp).framed(Violet, if (enabled) Frame else Far)
             .drawWithContent {
@@ -692,7 +693,7 @@ private fun Mate(side: Battle.Side, enabled: Boolean, onClick: () -> Unit) {
                 if (!enabled) drawRect(ArenaBackground, alpha = if (out) 0.6f else 0.25f)
             }
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = "換${side.pet.nameIn(LocalCoats.current)}上場，體力 ${side.hp}" },
+            .semantics { contentDescription = "換${name}上場，體力 ${side.hp}" },
     ) {
         Box(Modifier.size(50.dp, 43.dp).clipToBounds()) { Sprite(side.pet, Modifier.align(Alignment.TopCenter).requiredSize(64.dp).offset(y = 6.dp), mirror = true, dark = out) }
         Pixel(PixelIcon.valueOf(Battle.fighter(side.pet).element.name), Modifier.offset((-5).dp, (-5).dp))

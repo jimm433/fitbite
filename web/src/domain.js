@@ -384,6 +384,13 @@ export function nextMeal({ foods, remaining, proteinGap, hour, logged, diet, rec
 
 // ---- 寵物 ----
 export const MASCOTS = { KAKA: '卡卡', CAT: '咪咪', SHIBA: '小柴', PENGUIN: '企企', BUNNY: '兔兔', BEAR: '熊熊', FOX: '狐狐', PANDA: '圓圓', MOCHI: '糯糯' }
+/** 用點數抽到的異色，只有樣子不同。和 Android 版的 Coat.kt 一致。 */
+export const COATS = { SNOW: { pet: 'KAKA', name: '雪白卡卡' }, MILKTEA: { pet: 'SHIBA', name: '奶茶小柴' }, BLUEBERRY: { pet: 'BEAR', name: '藍莓熊熊' }, SAKURA: { pet: 'FOX', name: '櫻花狐狐' } }
+/** 自己的 [mascot] 現在的樣子：換上的異色，沒有就是牠自己。[pet] 是存起來的夥伴資料。 */
+export const lookOf = (pet, mascot = pet.mascot) => pet.coats?.find((c) => COATS[c]?.pet === mascot) ?? mascot
+export const lookName = (look) => COATS[look]?.name ?? MASCOTS[look]
+/** 換成 [look]：一隻一次只有一種樣子。 */
+export const changeLook = (coats = [], mascot, look) => [...coats.filter((c) => COATS[c]?.pet !== mascot), ...(look === mascot ? [] : [look])]
 /** 裝扮：[名稱, 解鎖等級]。等級只看有記錄的天數。和 Android 版的 Outfit.kt 一致。 */
 export const HATS = { NONE: ['不戴', 1], FLOWER: ['小花', 1], STRAW: ['草帽', 2], BEANIE: ['毛帽', 3], CHEF: ['廚師帽', 4], PARTY: ['派對帽', 5], BERET: ['貝雷帽', 6], GRADUATION: ['學士帽', 7], HALO: ['光環', 8] }
 /** 領巾多了 [色相, 飽和度, 和原本綠領巾相比的明暗]。 */
@@ -391,6 +398,7 @@ export const SCARVES = { GREEN: ['原本的綠', 1, 72, 0.28, 1], CORAL: ['珊�
 export const PROPS = { NONE: ['不放', 1], BALL: ['海灘球', 2], PLANT: ['小盆栽', 3], BALLOON: ['氣球', 4], BASKET: ['野餐籃', 6] }
 /** 讀存起來的裝扮；沒有或不認得的就當沒穿。 */
 export const outfitOf = (pet) => ({
+  look: lookOf(pet),
   hat: HATS[pet.outfit?.hat] ? pet.outfit.hat : 'NONE',
   scarf: SCARVES[pet.outfit?.scarf] ? pet.outfit.scarf : 'GREEN',
   prop: PROPS[pet.outfit?.prop] ? pet.outfit.prop : 'NONE',

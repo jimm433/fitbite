@@ -17,7 +17,7 @@ SOURCES = ["web/src/battle.js", "web/src/battle.jsx", "core/domain/src/main/kotl
            "feature/profile/src/main/java/app/fitbite/feature/profile/ArenaScreen.kt",
            "feature/profile/src/main/java/app/fitbite/feature/profile/TeamScreen.kt",
            "feature/profile/src/main/java/app/fitbite/feature/profile/ArenaArt.kt",
-           "core/model/src/main/kotlin/app/fitbite/core/model/Mascot.kt", "web/src/mascot.jsx"]
+           "core/model/src/main/kotlin/app/fitbite/core/model/Mascot.kt", "core/model/src/main/kotlin/app/fitbite/core/model/Coat.kt", "web/src/mascot.jsx"]
 EXTRA = ""
 
 
