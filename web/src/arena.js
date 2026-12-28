@@ -20,9 +20,9 @@ export function frameOf(pet, pose, n = 0) {
   if (!DRAWN.includes(pet)) return POSES[pose]
   return pose === 'idle' ? 7 : pose === 'win' ? 16 : ROWS[pose] + n
 }
-/** 一張圖裡有三種大小：[從上面第幾列開始, 幾格寬高]。 */
-export const SIZES = { cut: [0, 72], big: [72, 64], small: [136, 52] }
-const SHEET = 188
+/** 一張圖裡有四種大小：[從上面第幾列開始, 幾格寬高]。 */
+export const SIZES = { cut: [0, 72], big: [72, 64], small: [136, 52], far: [188, 44] }
+const SHEET = 232
 export const sheetUrl = (pet) => `mascot/pixel/${pet.toLowerCase()}.png`
 /** 腳底在圖的多高。 */
 const FOOT = 0.915
@@ -398,21 +398,23 @@ function pad(q, p, c, [face, light, side, dark]) {
   oval(1, -1, face)
 }
 
+/** 對手的腳在畫面多高的地方：越小站得越後面。 */
+const BACK = 0.68
 /** 兩隻面對面站在哪裡、多大；[k] 是一點有幾個實際像素。 */
 export function arenaSpots(w, h, boss, k = 1) {
   // 一格多大：場地要鋪滿、角色大約半個畫面寬，再對齊螢幕的實際像素。
   const c = Math.round(Math.max(Math.min(w, h * 0.8) / 128, w / 184, (h * 0.42) / 72, (h * 0.58) / 100) * k) / k
-  // 放不下就用小一號的圖；關主比平常大一號。
+  // 對手站在後面，用小兩號的圖；關主大一點。
   const fits = SIZES.big[1] * c <= Math.min(w * 0.64, h * 0.6)
-  const size = { me: fits ? 'big' : 'small', foe: fits ? (boss ? 'cut' : 'big') : boss ? 'big' : 'small' }
+  const size = { me: fits ? 'big' : 'small', foe: boss && fits ? 'small' : 'far' }
   // 頭上要留位置放體力和下一招；寬螢幕的標題在中間，可以放得比較高。
-  const room = h * 0.79 - (w < 600 ? 128 : 96)
-  while (size.foe !== 'small' && SIZES[size.foe][1] * c * 0.76 > room) size.foe = size.foe === 'cut' ? 'big' : 'small'
+  const room = h * BACK - (w < 600 ? 128 : 96)
+  if (SIZES[size.foe][1] * c * 0.76 > room) size.foe = 'far'
   const far = Math.min(w * 0.25, SIZES.big[1] * c)
   return {
     c, size,
     me: { x: w / 2 - far, foot: h * 0.86, s: SIZES[size.me][1] * c },
-    foe: { x: w / 2 + far, foot: h * 0.79, s: SIZES[size.foe][1] * c },
+    foe: { x: w / 2 + far, foot: h * BACK, s: SIZES[size.foe][1] * c },
   }
 }
 

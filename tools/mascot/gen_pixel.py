@@ -1,6 +1,6 @@
 """把對戰會用到的動作轉成像素版，每隻一張圖：core/mascot 的 pixel_<角色>.png。
 
-由上到下三種大小（特寫、我方和關主、對手），由左到右是每個動作；順序和 BattleFrames.kt、web/src/arena.js 一致。
+由上到下四種大小（特寫、我方、關主、對手），由左到右是每個動作；順序和 BattleFrames.kt、web/src/arena.js 一致。
 有 tools/mascot/battle/battle_<角色>_*.webp 的用那 16 張，其他角色用平常最像的動作。
 
 用法：python3 tools/mascot/gen_pixel.py [角色...]
@@ -14,7 +14,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / "core/mascot/src/main/res/drawable-nodpi"
 ART = Path(__file__).parent / "battle"
-SIZES = [72, 64, 52]
+SIZES = [72, 64, 52, 44]
 SOURCE = 384
 COLORS = 20
 PETS = ["kaka", "cat", "shiba", "penguin", "bunny", "bear", "fox", "panda", "mochi"]

@@ -5,8 +5,8 @@ import app.fitbite.core.model.Mascot
 /** 對戰時的動作。 */
 enum class BattlePose { IDLE, ATTACK, CAST, HELP, HURT, DOWN, WIN }
 
-/** 對戰用的像素圖，一張裡有三種大小：從第 [top] 列開始，每格 [cells]×[cells]。 */
-enum class PixelSize(val top: Int, val cells: Int) { CUT(0, 72), BIG(72, 64), SMALL(136, 52) }
+/** 對戰用的像素圖，一張裡有四種大小：從第 [top] 列開始，每格 [cells]×[cells]。 */
+enum class PixelSize(val top: Int, val cells: Int) { CUT(0, 72), BIG(72, 64), SMALL(136, 52), FAR(188, 44) }
 
 /** 一隻的所有對戰動作，由 tools/mascot/gen_pixel.py 產生。 */
 fun pixelSheet(mascot: Mascot): Int = when (mascot) {
