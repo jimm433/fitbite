@@ -96,7 +96,13 @@ internal sealed interface Act {
         override val end = 850
     }
 
-    /** 分出勝負，輸的那隻倒下。 */
+    /** 換人：舊的退到畫面外，新的跳進來。 */
+    class Change(val byMe: Boolean) : Act {
+        override val hit = 300
+        override val end = 700
+    }
+
+    /** 倒下；分出勝負時贏的那隻歡呼。 */
     data object Finish : Act {
         override val hit = 0
         override val end = 900
@@ -699,13 +705,18 @@ internal class ArenaPainter(private val images: Map<Int, ImageBitmap>, private v
             n = step(at, 170, 360, 560)
             if (!drawn) dy = -hump(q) * p.s * 0.1f
             fade = 1 - (if (drawn) 0.15f else 0.35f) * q
-        } else if (f.hp <= 0 && act == null) {
+        } else if (f.hp <= 0 && act !is Act.Hit) {
             pose = BattlePose.DOWN
             n = 3
             fade = if (drawn) 0.85f else 0.65f
         } else if (over && f.hp > 0 && (act == null || act == Act.Finish)) {
             pose = BattlePose.WIN
             if (!calm) dy = -abs(sin(ms / 210)) * p.s * 0.1f
+        }
+        if (act is Act.Change && act.byMe == mine) {
+            val q = if (at < act.hit) (at / act.hit).pow(2) else 1 - ease(clamp(after / 360))
+            dx = -toward * w * 0.55f * q
+            if (at >= act.hit && !calm) dy = -hump(clamp(after / 360)) * p.s * 0.22f
         }
         if (f.focus > 0 && !calm) pixels(w, h, c) {
             for (i in 0 until 10) {

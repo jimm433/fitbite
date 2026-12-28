@@ -77,7 +77,7 @@ internal fun stageName(stage: Int): String {
 
 /** 十關在地圖上的位置（百分比），從左下繞到上面的關主。和網頁版的 ROAD 一致。 */
 private val ROAD = listOf(14 to 92, 40 to 90, 66 to 92, 88 to 76, 62 to 70, 34 to 72, 12 to 56, 36 to 48, 66 to 50, 50 to 28)
-private val Far = Color(0xFF7D6FA6)
+internal val Far = Color(0xFF7D6FA6)
 
 /** 闖關地圖。[at] 是一開始停在第幾關，0 是還沒過的那一關。 */
 @Composable
@@ -169,7 +169,7 @@ private fun BoxScope.MapHead(name: String, hard: String, stars: Int, page: Int, 
 }
 
 @Composable
-private fun Corner(icon: PixelIcon, label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) = Box(
+internal fun Corner(icon: PixelIcon, label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) = Box(
     modifier.size(48.dp).alpha(if (enabled) 1f else 0.4f)
         .clickable(remember { MutableInteractionSource() }, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
         .semantics { contentDescription = label },
@@ -261,7 +261,7 @@ private val Shade = ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(0.3
 
 /** 站著的像素夥伴；[mirror] 是朝右。 */
 @Composable
-private fun Sprite(pet: Mascot, modifier: Modifier, mirror: Boolean = false, dark: Boolean = false) {
+internal fun Sprite(pet: Mascot, modifier: Modifier, mirror: Boolean = false, dark: Boolean = false) {
     val sheet = LocalPixels.current[pixelSheet(pet)] ?: return
     val cells = PixelSize.BIG.cells
     Canvas(modifier.graphicsLayer { scaleX = if (mirror) -1f else 1f }) {
@@ -271,7 +271,7 @@ private fun Sprite(pet: Mascot, modifier: Modifier, mirror: Boolean = false, dar
 
 /** 場地鋪滿整塊；[zoom] 是一格放大幾倍，0 是剛好鋪滿，[top] 是上下多出來的部分從哪裡開始。 */
 @Composable
-private fun FieldArt(field: Int, modifier: Modifier, zoom: Float = 0f, top: Float = 0.5f) {
+internal fun FieldArt(field: Int, modifier: Modifier, zoom: Float = 0f, top: Float = 0.5f) {
     val image = LocalPixels.current[field]
     Canvas(modifier) {
         if (image == null) return@Canvas

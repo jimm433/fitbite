@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { canItem, canUse, ELEMENTS, FIGHTERS, matchup, stageFoe, startBattle, takeTurn, TRAITS, ULTS, useItem } from '../src/battle.js'
+import { canItem, canUse, ELEMENTS, FIGHTERS, matchup, stageFoe, startBattle, startTeams, swapIn, canSwap, takeTurn, teamFoes, TRAITS, ULTS, useItem } from '../src/battle.js'
 import { play } from './battle.sample.mjs'
 
 const me = (pet, hp = 200, atk = 30) => ({ pet, hp, atk })
@@ -71,4 +71,18 @@ test('每關的特別規則', () => {
   assert.equal(takeTurn(at('LIMIT', { turn: 9 }), 0)[0].over, null)
   assert.equal(takeTurn(at('SHIELD', { turn: 2 }), 0)[0].foe.guard, true)
   assert.ok(takeTurn(at('REGEN'), 0)[0].foe.hp > takeTurn(at(null), 0)[0].foe.hp)
+})
+test('三對三：換人、倒下、三隻都倒才輸', () => {
+  const b = startTeams([me('KAKA', 100, 20), me('CAT', 100, 20), me('BEAR', 100, 20)], teamFoes(1), 1)
+  const [swapped] = swapIn({ ...b, me: { ...b.me, energy: 4, focus: 2 } }, 0)
+  assert.deepEqual([swapped.me.pet, swapped.me.energy, swapped.bench[0].focus], ['CAT', 4, 0])
+  assert.equal(canSwap(swapped, 1), false)
+  const down = { ...b, me: { ...b.me, hp: 0 } }
+  assert.equal(canUse(down, 0), false)
+  const [up] = swapIn(down, 1)
+  assert.deepEqual([canSwap(up, 0), canSwap(up, 1)], [true, false])
+  const [next, events] = takeTurn({ ...b, foe: { ...b.foe, hp: 1 } }, 0)
+  assert.equal(next.over, null)
+  assert.equal(next.foe.pet, b.foes[0].pet)
+  assert.equal(events[1].type, 'swap')
 })

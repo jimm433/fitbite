@@ -1,6 +1,6 @@
 // 小任務點數與對戰進度。規則和 Android 版的 Rewards.kt 一致，兩邊要一起改。
 // 只看小任務有沒有做到，不看吃多少、也不看體重。拿到的點數不會收回，只用來換遊戲裡的東西。
-import { BOSS_POINTS, GEAR, isBoss, ITEMS, myStats, ULTS, WIN_POINTS } from './battle.js'
+import { BOSS_POINTS, FIGHTERS, GEAR, isBoss, ITEMS, myStats, TEAM_POINTS, TEAM_SIZE, ULTS, WIN_POINTS } from './battle.js'
 
 export const PER_QUEST = 10
 export const FULL_DAY = 40
@@ -9,7 +9,7 @@ export const LOOK_BACK_DAYS = 6
 export const BAG_MAX = 9
 const ALL = 'all'
 
-const GAME = { bonus: 0, spent: 0, items: {}, gear: [], worn: null, stage: 0, stars: {}, claimed: [], ults: {} }
+const GAME = { bonus: 0, spent: 0, items: {}, gear: [], worn: null, stage: 0, stars: {}, claimed: [], ults: {}, team: [], teams: 0 }
 /** 第一次用：以前全部完成的日子補點數。 */
 export const startRewards = (today, questDays) => ({ start: today, past: questDays.filter((d) => d < today).length, earned: {}, ...GAME })
 /** 舊版是換自己訂的獎勵；現在改成遊戲道具，換掉的點數都還回來。 */
@@ -44,6 +44,13 @@ export function clearStage(s, stage, stars) {
 export const starsAt = (s, stage) => [0, 1, 2].map((i) => ((s.stars[stage] ?? 0) >> i) & 1)
 export const starCount = (s) => Object.keys(s.stars).reduce((n, k) => n + starsAt(s, k).filter(Boolean).length, 0)
 
+/** 三對三：打贏第 [n] 支隊伍，點數只有第一次才有。 */
+export const clearTeam = (s, n) => (n === s.teams + 1 ? { ...s, teams: n, bonus: s.bonus + TEAM_POINTS } : s)
+/** 上場的三隻：先照選過的，不夠就從 [pets] 前面補。 */
+export const teamOf = (s, pets) => [...new Set([...s.team.filter((p) => pets.includes(p)), ...pets])].slice(0, TEAM_SIZE)
+/** 第 [at] 個位置換成 [pet]；已經在隊裡就兩隻對調。 */
+export const putInTeam = (team, at, pet) => team.map((p, i) => (i === at ? pet : p === pet ? team[at] : p))
+
 /** 點數不夠、帶滿了就不動。 */
 export function buyItem(s, item) {
   const { price } = ITEMS[item]
@@ -77,10 +84,11 @@ export function validRewards(s) {
   const optional = (v, ok) => v === undefined || ok(v)
   return whole(s?.start) && whole(s.past) && !!s.earned && typeof s.earned === 'object'
     && Object.values(s.earned).every((ids) => Array.isArray(ids) && ids.every((i) => typeof i === 'string'))
-    && ['bonus', 'spent', 'stage'].every((k) => optional(s[k], whole))
+    && ['bonus', 'spent', 'stage', 'teams'].every((k) => optional(s[k], whole))
     && optional(s.items, (o) => !!o && typeof o === 'object' && Object.entries(o).every(([k, n]) => Object.hasOwn(ITEMS, k) && whole(n)))
     && optional(s.gear, (l) => Array.isArray(l) && l.every((g) => Object.hasOwn(GEAR, g)))
     && optional(s.claimed, (l) => Array.isArray(l) && l.every((i) => typeof i === 'string'))
+    && optional(s.team, (l) => Array.isArray(l) && l.every((p) => Object.hasOwn(FIGHTERS, p)))
     && optional(s.stars, (o) => !!o && typeof o === 'object' && Object.values(o).every(whole))
     && (s.worn == null || Object.hasOwn(GEAR, s.worn))
 }

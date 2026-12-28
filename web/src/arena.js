@@ -33,6 +33,7 @@ const step = (ms, ...marks) => marks.filter((m) => ms >= m).length
 export function timing(event) {
   if (event.type === 'item') return { hit: 250, end: 850 }
   if (event.type === 'turn') return { hit: 0, end: 0 }
+  if (event.type === 'swap') return { hit: 300, end: 700 }
   if (event.type === 'end') return { hit: 0, end: 900 }
   return [{ hit: 320, end: 1000 }, { hit: 640, end: 1350 }, { hit: 380, end: 1050 }, { hit: 1750, end: 2700 }][event.move]
 }
@@ -66,7 +67,7 @@ function sprite(pet) {
   return cache.get(url)
 }
 /** 先把兩隻的圖讀好，開打才不會閃。 */
-export const preload = (pets) => { cache.clear(); const f = FIGHTERS[pets[1]].element.toLowerCase(); plain(f); plain(`${f}_cloud`); pets.forEach(sprite) }
+export const preload = (pets, element) => { cache.clear(); const f = element.toLowerCase(); plain(f); plain(`${f}_cloud`); pets.forEach(sprite) }
 
 // ---- 基本圖形 ----
 function dot(g, x, y, r, color, alpha) {
@@ -490,9 +491,15 @@ export function drawArena(g, w, h, ms, scene, calm) {
       n = step(at, 170, 360, 560)
       if (!drawn) dy = -Math.sin(q * Math.PI) * p.s * 0.1
       fade = 1 - (drawn ? 0.15 : 0.35) * q
-    } else if (f.hp <= 0 && !event) { pose = 'down'; n = 3; fade = drawn ? 0.85 : 0.65 } else if (scene.over && f.hp > 0 && (!event || event.type === 'end')) {
+    } else if (f.hp <= 0 && (!event || event.type === 'swap' || event.who !== who && event.type !== 'move')) { pose = 'down'; n = 3; fade = drawn ? 0.85 : 0.65 } else if (scene.over && f.hp > 0 && (!event || event.type === 'end')) {
       pose = 'win'
       if (!calm) dy = -Math.abs(Math.sin(ms / 210)) * p.s * 0.1
+    }
+    if (event?.type === 'swap' && event.who === who) {
+      // 舊的退到畫面外，新的跳進來。
+      const q = at < time.hit ? (at / time.hit) ** 2 : 1 - out(clamp(after / 360))
+      dx = -toward * w * 0.55 * q
+      if (at >= time.hit && !calm) dy = -Math.sin(clamp(after / 360) * Math.PI) * p.s * 0.22
     }
     if (f.focus > 0 && !calm) pixels((l) => {
       for (let i = 0; i < 10; i++) {

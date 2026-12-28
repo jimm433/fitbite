@@ -15,10 +15,10 @@ from fontTools.ttLib import TTFont
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ["web/src/battle.js", "web/src/battle.jsx", "core/domain/src/main/kotlin/app/fitbite/core/domain/Battle.kt",
            "feature/profile/src/main/java/app/fitbite/feature/profile/ArenaScreen.kt",
+           "feature/profile/src/main/java/app/fitbite/feature/profile/TeamScreen.kt",
            "feature/profile/src/main/java/app/fitbite/feature/profile/ArenaArt.kt",
            "core/model/src/main/kotlin/app/fitbite/core/model/Mascot.kt", "web/src/mascot.jsx"]
-# 下一批功能會用到的字先放進來。
-EXTRA = "上場隊伍後備換人"
+EXTRA = ""
 
 
 def main(folder):

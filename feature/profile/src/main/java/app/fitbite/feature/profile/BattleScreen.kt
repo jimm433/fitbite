@@ -81,6 +81,7 @@ fun BattleRoute(
     onBack: () -> Unit,
     onFight: (Int) -> Unit,
     onOpenMap: () -> Unit,
+    onOpenTeam: () -> Unit,
     onPractice: (Battle.Rival) -> Unit,
     onOpenShop: () -> Unit,
     onOpenEgg: () -> Unit,
@@ -101,6 +102,7 @@ fun BattleRoute(
             onBack = onBack,
             onFight = { onFight(minOf(state.stage + 1, Battle.LAST_STAGE)) },
             onOpenMap = onOpenMap,
+            onOpenTeam = onOpenTeam,
             onPractice = onPractice,
             onChoose = { pet -> store.update { it.copy(fighter = pet) } },
             onOpenShop = onOpenShop,
@@ -119,6 +121,7 @@ fun BattleScreen(
     onBack: () -> Unit = {},
     onFight: () -> Unit = {},
     onOpenMap: () -> Unit = {},
+    onOpenTeam: () -> Unit = {},
     onPractice: (Battle.Rival) -> Unit = {},
     onChoose: (Mascot) -> Unit = {},
     onOpenShop: () -> Unit = {},
@@ -133,6 +136,7 @@ fun BattleScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Versus(me, stage, onFight, onOpenMap)
+            TeamBanner(state.teamOr(me), onOpenTeam)
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionLabel("派誰上場")
                 PetPicker(state, me, onChoose, onOpenEgg)
@@ -227,6 +231,19 @@ private fun Versus(me: Mascot, stage: Int, onFight: () -> Unit, onOpenMap: () ->
         }
         val rule = Battle.stageRule(stage)
         Text(if (rule != null) "${rule.nameZh}：${rule.text}" else "第一次過關拿 ${Battle.winPoints(stage)} 點", style = MaterialTheme.typography.bodyMedium, color = Color.White)
+    }
+}
+
+/** 三對三的入口，站著目前的隊伍。 */
+@Composable
+private fun TeamBanner(team: List<Mascot>, onClick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(ArenaBackground).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy((-26).dp)) { team.forEach { PixelPet(it, Modifier.size(64.dp).scale(scaleX = -1f, scaleY = 1f)) } }
+    Column {
+        Text("三對三", style = MaterialTheme.typography.titleMedium, color = Color.White)
+        Text("派三隻上場，隨時可以換人", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFD8C8FF))
     }
 }
 

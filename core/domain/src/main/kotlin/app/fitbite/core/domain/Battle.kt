@@ -179,6 +179,43 @@ object Battle {
         )
     }
 
+    /** 三對三的隊伍；最後一隻是隊長。 */
+    data class Team(val name: String, val pets: List<Mascot>)
+
+    const val TEAM_SIZE = 3
+
+    /** 十支隊伍照順序打，打完再來更強的。 */
+    val TEAMS: List<Team> = listOf(
+        Team("草地好朋友", listOf(Mascot.PANDA, Mascot.KAKA, Mascot.BUNNY)),
+        Team("海灘派對", listOf(Mascot.BUNNY, Mascot.PENGUIN, Mascot.KAKA)),
+        Team("山林守護隊", listOf(Mascot.PANDA, Mascot.FOX, Mascot.BEAR)),
+        Team("夜貓俱樂部", listOf(Mascot.PENGUIN, Mascot.MOCHI, Mascot.CAT)),
+        Team("熱血三人組", listOf(Mascot.BEAR, Mascot.FOX, Mascot.SHIBA)),
+        Team("點心聯盟", listOf(Mascot.KAKA, Mascot.BEAR, Mascot.MOCHI)),
+        Team("冰上冒險隊", listOf(Mascot.CAT, Mascot.KAKA, Mascot.PENGUIN)),
+        Team("竹林道場", listOf(Mascot.SHIBA, Mascot.BUNNY, Mascot.PANDA)),
+        Team("月夜狐火", listOf(Mascot.CAT, Mascot.SHIBA, Mascot.FOX)),
+        Team("五湖四海隊", listOf(Mascot.SHIBA, Mascot.BEAR, Mascot.KAKA)),
+    )
+    val LAST_TEAM = TEAMS.size * 3
+    const val TEAM_POINTS = 10
+    const val TEAM_ITEMS = 3
+
+    fun teamAt(n: Int): Team = TEAMS[(n - 1) % TEAMS.size]
+
+    /** 第 [n] 支隊伍（從 1 算）的三隻夥伴。 */
+    fun teamFoes(n: Int): List<Entrant> = teamAt(n).pets.mapIndexed { i, pet ->
+        val captain = i == TEAM_SIZE - 1
+        Entrant(
+            pet = pet,
+            hp = floor((115 + 4.5 * n) * (if (captain) 1.2 else 1.0)).toInt(),
+            atk = floor(15 + 0.85 * n).toInt(),
+            ult = if (captain) Ult.FINAL else Ult.entries[(n + i) % 3],
+        )
+    }
+
+    fun teamField(n: Int): Element = fighter(teamAt(n).pets.last()).element
+
     // ---- 進行中的對戰 ----
 
     data class Side(
@@ -209,11 +246,19 @@ object Battle {
         val rule: Rule? = null,
         val itemsUsed: Int = 0,
         val itemThisTurn: Boolean = false,
+        val items: Int = ITEMS_PER_BATTLE,
+        /** 三對三時在旁邊等的夥伴；倒下的也留在這裡。 */
+        val bench: List<Side> = emptyList(),
+        val foes: List<Side> = emptyList(),
+        val swapped: Boolean = false,
         /** 分出勝負後才有值。 */
         val won: Boolean? = null,
     ) {
-        fun canUse(move: Int): Boolean = won == null && me.energy >= me.cost(move)
-        val canItem: Boolean get() = won == null && rule != Rule.NO_ITEM && itemsUsed < ITEMS_PER_BATTLE && !itemThisTurn
+        fun canUse(move: Int): Boolean = won == null && me.hp > 0 && me.energy >= me.cost(move)
+        val canItem: Boolean get() = won == null && me.hp > 0 && rule != Rule.NO_ITEM && itemsUsed < items && !itemThisTurn
+
+        /** 換人不佔出招，每回合一次；倒下時不算次數。 */
+        fun canSwap(i: Int): Boolean = won == null && (bench.getOrNull(i)?.hp ?: 0) > 0 && (me.hp <= 0 || !swapped)
     }
 
     /** 發生的一件事；[after] 是那一刻之後的狀態，畫面照順序演。 */
@@ -237,6 +282,9 @@ object Battle {
 
     data class Used(val item: Item, val heal: Int, override val after: State) : Event
 
+    /** 換人上場。 */
+    data class Swap(val byMe: Boolean, override val after: State) : Event
+
     data class NextTurn(override val after: State) : Event
 
     /** mulberry32：回傳新種子和 0 到 1 的數。 */
@@ -258,6 +306,10 @@ object Battle {
         val theirs = side(foe, null).let { if (rule == Rule.CHARGED) it.copy(energy = MAX_ENERGY) else it }
         return plan(State(seed, 1, mine, theirs, rule = rule))
     }
+
+    /** 三對三：第一隻先上場，其他的在旁邊等。能量整隊共用。 */
+    fun startTeams(mine: List<Entrant>, theirs: List<Entrant>, seed: Int, gear: Gear? = null): State =
+        start(mine.first(), theirs.first(), seed, gear).copy(bench = mine.drop(1).map { side(it, gear) }, foes = theirs.drop(1).map { side(it, null) }, items = TEAM_ITEMS)
 
     /** 決定對手這回合要出什麼。 */
     private fun plan(b: State): State {
@@ -290,6 +342,17 @@ object Battle {
         }
         val next = b.copy(me = me, itemsUsed = b.itemsUsed + 1, itemThisTurn = true)
         return next to listOf(Used(item, me.hp - b.me.hp, next))
+    }
+
+    /** 上場的 [off] 和旁邊第 [i] 隻交換：能量跟著隊伍走，身上的效果會消失。 */
+    private fun enter(off: Side, bench: List<Side>, i: Int): Pair<Side, List<Side>> =
+        bench[i].copy(energy = off.energy) to bench.toMutableList().also { it[i] = off.copy(guard = false, bubble = false, focus = 0, numb = 0) }
+
+    fun swapIn(b: State, i: Int): Pair<State, List<Event>> {
+        if (!b.canSwap(i)) return b to emptyList()
+        val (me, bench) = enter(b.me, b.bench, i)
+        val next = b.copy(me = me, bench = bench, swapped = b.swapped || b.me.hp > 0)
+        return next to listOf(Swap(byMe = true, next))
     }
 
     private fun act(b: State, byMe: Boolean, move: Int): Move {
@@ -337,7 +400,7 @@ object Battle {
         }
         // 打完才扣自己的回合數；剛用的這一招不算。
         a = a.copy(focus = if (move == HELP && f.trait == Trait.FOCUS) a.focus else maxOf(0, a.focus - 1), numb = maxOf(0, a.numb - 1))
-        val after = b.copy(seed = seed, me = if (byMe) a else d, foe = if (byMe) d else a, won = if (d.hp <= 0) byMe else null)
+        val after = b.copy(seed = seed, me = if (byMe) a else d, foe = if (byMe) d else a, won = if (d.hp <= 0 && (if (byMe) b.foes else b.bench).all { it.hp <= 0 }) byMe else null)
         return Move(byMe, move, damage, heal, crit, match, blocked, ult, name, after)
     }
 
@@ -346,7 +409,13 @@ object Battle {
         if (!b.canUse(move)) return b to emptyList()
         val mine = act(b, byMe = true, move)
         if (mine.after.won != null) return mine.after to listOf(mine)
-        val theirs = act(mine.after, byMe = false, mine.after.next)
+        val theirs = if (mine.after.foe.hp <= 0) {
+            // 對手倒下就換下一隻上來，這回合不出招。
+            val (foe, foes) = enter(mine.after.foe, mine.after.foes, mine.after.foes.indexOfFirst { it.hp > 0 })
+            Swap(byMe = false, mine.after.copy(foe = foe, foes = foes))
+        } else {
+            act(mine.after, byMe = false, mine.after.next)
+        }
         val s = theirs.after
         if (s.won != null) return s to listOf(mine, theirs)
         // 限時的關卡，時間到了就輸。
@@ -356,12 +425,12 @@ object Battle {
         }
         fun rest(x: Side) = x.copy(
             energy = minOf(MAX_ENERGY, x.energy + 1),
-            hp = if (x.gear == Gear.CLOVER) minOf(x.max, x.hp + floor(x.max * 0.03).toInt()) else x.hp,
+            hp = if (x.gear == Gear.CLOVER && x.hp > 0) minOf(x.max, x.hp + floor(x.max * 0.03).toInt()) else x.hp,
         )
         var foe = rest(s.foe)
         if (s.rule == Rule.REGEN) foe = foe.copy(hp = minOf(foe.max, foe.hp + floor(foe.max * 0.04).toInt()))
         if (s.rule == Rule.SHIELD && (s.turn + 1) % 3 == 0) foe = foe.copy(guard = true)
-        val next = plan(s.copy(turn = s.turn + 1, me = rest(s.me), foe = foe, itemThisTurn = false))
+        val next = plan(s.copy(turn = s.turn + 1, me = rest(s.me), foe = foe, itemThisTurn = false, swapped = false))
         return next to listOf(mine, theirs, NextTurn(next))
     }
 }

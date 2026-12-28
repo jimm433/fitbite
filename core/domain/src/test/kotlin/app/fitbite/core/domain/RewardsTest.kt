@@ -107,4 +107,17 @@ class RewardsTest {
         assertEquals(Battle.Ult.FINAL, s.ultOf(Mascot.CAT, 6))
         assertEquals(Battle.Ult.BLAST, s.ultOf(Mascot.BEAR, 10))
     }
+
+    @Test
+    fun teamsPayOnceAndKeepThreePets() {
+        val s = Rewards.State(startDay = 0)
+        assertEquals(Battle.TEAM_POINTS, s.clearTeam(1).clearTeam(1).points)
+        assertEquals(s, s.clearTeam(2))
+        val team = s.teamOr(Mascot.CAT)
+        assertEquals(listOf(Mascot.CAT, Mascot.KAKA), team.take(2))
+        // 選到已經在隊裡的就對調；糯糯沒孵出來不能上場。
+        assertEquals(listOf(Mascot.KAKA, Mascot.CAT), s.putInTeam(Mascot.CAT, 0, Mascot.KAKA).team.take(2))
+        assertEquals(3, s.copy(team = listOf(Mascot.MOCHI)).teamOr(Mascot.CAT).size)
+        assertEquals(Mascot.CAT, s.copy(team = listOf(Mascot.MOCHI)).teamOr(Mascot.CAT)[0])
+    }
 }

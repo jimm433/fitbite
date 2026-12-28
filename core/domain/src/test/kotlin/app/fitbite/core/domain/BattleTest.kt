@@ -93,7 +93,29 @@ class BattleTest {
         assertTrue(after(Battle.Rule.REGEN).foe.hp > after(null).foe.hp)
     }
 
-    /** 和網頁版打同樣的 60 場，結果要一模一樣。場次怎麼打見 web/test/battle.sample.mjs。 */
+    @Test
+    fun teamsFightUntilAllAreDown() {
+        val mine = listOf(Mascot.KAKA, Mascot.CAT, Mascot.BEAR).map { Battle.Entrant(it, 100, 20) }
+        val b = Battle.startTeams(mine, Battle.teamFoes(1), 1)
+        val (swapped, _) = Battle.swapIn(b.copy(me = b.me.copy(energy = 4, focus = 2)), 0)
+        assertEquals(Mascot.CAT, swapped.me.pet)
+        assertEquals(4, swapped.me.energy)
+        assertEquals(0, swapped.bench[0].focus)
+        // 一回合只能換一次，倒下的不能再上場。
+        assertFalse(swapped.canSwap(1))
+        val down = b.copy(me = b.me.copy(hp = 0))
+        assertFalse(down.canUse(Battle.BASIC))
+        val up = Battle.swapIn(down, 1).first
+        assertFalse(up.canSwap(1))
+        assertTrue(up.canSwap(0))
+        // 打倒一隻，對手換下一隻，還沒結束。
+        val (next, events) = Battle.takeTurn(b.copy(foe = b.foe.copy(hp = 1)), Battle.BASIC)
+        assertEquals(null, next.won)
+        assertEquals(b.foes[0].pet, next.foe.pet)
+        assertTrue(events[1] is Battle.Swap)
+    }
+
+    /** 和網頁版打同樣的 90 場，結果要一模一樣。場次怎麼打見 web/test/battle.sample.mjs。 */
     @Test
     fun sameResultsAsTheWebVersion() {
         val pets = Mascot.entries
@@ -114,6 +136,19 @@ class BattleTest {
             }
             "$n ${b.turn} $over ${b.me.hp} ${b.foe.hp} ${b.seed}"
         }
-        assertEquals(File("../../web/test/battle.sample.txt").readText().trim(), lines.joinToString("\n"))
+        val teams = (0 until 30).map { n ->
+            val mine = (0..2).map { i -> Battle.Entrant(pets[(n + i * 2) % pets.size], 160 + n * 5, 22 + n, ult = Battle.Ult.entries[(n + i) % 4]) }
+            var b = Battle.startTeams(mine, Battle.teamFoes(n + 1), n * 104729 + 7, gear[n % gear.size])
+            while (b.won == null && b.turn <= 90) {
+                val to = listOf(n % 2, 1 - n % 2).firstOrNull { b.canSwap(it) }
+                if (to != null && (b.me.hp <= 0 || b.turn % 4 == 0)) b = Battle.swapIn(b, to).first
+                if (b.turn % 5 == 2 && b.canItem) b = Battle.useItem(b, items[(n + b.turn) % items.size]).first
+                val pick = listOf(3, 1, 2, 0).drop((n + b.turn) % 3).first { b.canUse(it) }
+                b = Battle.takeTurn(b, pick).first
+            }
+            val over = if (b.won == true) "win" else "lose"
+            "T $n ${b.turn} $over ${b.me.pet} ${b.me.hp} ${b.bench.joinToString(" ") { "${it.hp}" }} ${b.foe.hp} ${b.foes.joinToString(" ") { "${it.hp}" }} ${b.seed}"
+        }
+        assertEquals(File("../../web/test/battle.sample.txt").readText().trim(), (lines + teams).joinToString("\n"))
     }
 }

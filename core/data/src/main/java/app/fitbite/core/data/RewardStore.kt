@@ -95,6 +95,8 @@ class RewardStore private constructor(private val context: Context) {
             .put("hatched", s.hatched)
             .put("fighter", s.fighter?.name.orEmpty())
             .put("ults", JSONObject().apply { s.ults.forEach { (pet, ult) -> put(pet.name, ult.name) } })
+            .put("team", JSONArray(s.team.map { it.name }))
+            .put("teams", s.teams)
             .toString()
 
         /** 舊版換過的現實獎勵不再讀，花掉的點數等於都還回來。 */
@@ -121,6 +123,8 @@ class RewardStore private constructor(private val context: Context) {
                 ults = o.optJSONObject("ults")?.let { picks ->
                     Mascot.entries.mapNotNull { pet -> Battle.Ult.entries.firstOrNull { it.name == picks.optString(pet.name) }?.let { pet to it } }.toMap()
                 }.orEmpty(),
+                team = o.optJSONArray("team")?.let { list -> (0 until list.length()).mapNotNull { i -> Mascot.entries.firstOrNull { it.name == list.getString(i) } } }.orEmpty(),
+                teams = o.optInt("teams"),
             )
         }
 
