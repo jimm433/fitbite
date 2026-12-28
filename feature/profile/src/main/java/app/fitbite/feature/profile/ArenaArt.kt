@@ -140,22 +140,23 @@ internal class Spot(val x: Float, val foot: Float, val size: PixelSize, cell: Fl
     val at get() = Offset(x, y)
 }
 
+/** 對手的腳在畫面多高的地方：越小站得越後面。 */
+private const val BACK = 0.68f
+
 /** 兩隻面對面站在哪裡、多大，單位都是 dp；[cell] 是一格多大。 */
 internal class ArenaSpots(val cell: Float, val me: Spot, val foe: Spot)
 
 internal fun arenaSpots(w: Float, h: Float, boss: Boolean, density: Float): ArenaSpots {
     // 一格多大：場地要鋪滿、角色大約半個畫面寬，再對齊螢幕的實際像素。
     val c = (maxOf(minOf(w, h * 0.8f) / 128, w / 184, h * 0.42f / 72, h * 0.58f / 100) * density).roundToInt().coerceAtLeast(1) / density
-    // 放不下就用小一號的圖；關主比平常大一號。
+    // 對手站在後面，用小兩號的圖；關主大一點。
     val fits = PixelSize.BIG.cells * c <= minOf(w * 0.64f, h * 0.6f)
-    val usual = if (fits) PixelSize.BIG else PixelSize.SMALL
-    val boosted = if (fits) PixelSize.CUT else PixelSize.BIG
+    val mine = if (fits) PixelSize.BIG else PixelSize.SMALL
     // 頭上要留位置放體力和下一招；寬螢幕的標題在中間，可以放得比較高。
-    val room = h * 0.79f - if (w < 600) 128 else 96
-    val rival = listOf(PixelSize.CUT, PixelSize.BIG, PixelSize.SMALL).dropWhile { it != if (boss) boosted else usual }
-        .firstOrNull { it.cells * c * 0.76f <= room } ?: PixelSize.SMALL
+    val room = h * BACK - if (w < 600) 128 else 96
+    val rival = if (boss && fits && PixelSize.SMALL.cells * c * 0.76f <= room) PixelSize.SMALL else PixelSize.FAR
     val far = minOf(w * 0.25f, PixelSize.BIG.cells * c)
-    return ArenaSpots(c, Spot(w / 2 - far, h * 0.86f, usual, c), Spot(w / 2 + far, h * 0.79f, rival, c))
+    return ArenaSpots(c, Spot(w / 2 - far, h * 0.86f, mine, c), Spot(w / 2 + far, h * BACK, rival, c))
 }
 
 private fun poly(x: Float, y: Float, r: Float, n: Int, turn: Float, rough: Float = 0f, seed: Int = 0) = List(n) { i ->
