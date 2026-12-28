@@ -222,8 +222,8 @@ private fun About(stage: Int, me: Mascot, stars: List<Boolean>, shut: Boolean, m
     val rule = Battle.stageRule(stage)
     val (world, at) = Battle.placeOf(stage)
     val edge = Battle.matchup(Battle.fighter(me).element, Battle.fighter(foe.pet).element)
-    Column(modifier.widthIn(max = 640.dp).fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 6.dp, bottom = 23.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Row(Modifier.heightIn(min = 126.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+    Column(modifier.widthIn(max = 640.dp).fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 23.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Row(Modifier.heightIn(min = 126.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
             Box(Modifier.padding(9.dp).framed(ArenaBackground).size(96.dp, 108.dp).clipToBounds()) {
                 FieldArt(fieldImages(Battle.WORLDS[world].element).first(), Modifier.fillMaxSize(), zoom = 2f)
                 Sprite(foe.pet, Modifier.align(Alignment.BottomCenter).requiredSize(128.dp).offset(y = 6.dp))
