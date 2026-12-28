@@ -10,7 +10,8 @@ import { tooExpensive } from './plan.js'
 import { eatPlanned } from './plan.jsx'
 import { addEntries } from './record.jsx'
 import { game, MailButton } from './battle.jsx'
-import { LOOK_BACK_DAYS, PER_QUEST, pointsOf, settle } from './rewards.js'
+import { doubleDays } from './events.js'
+import { LOOK_BACK_DAYS, PER_QUEST, perQuest, pointsOf, settle } from './rewards.js'
 
 export const longDate = (day) => dayToDate(day).toLocaleDateString('zh-TW', { month: 'long', day: 'numeric', weekday: 'long' })
 const MEAL_ICONS = { BREAKFAST: 'egg_crack', LUNCH: 'bowl_food', DINNER: 'bowl_steam', SNACK: 'cookie', LATE_NIGHT: 'moon' }
@@ -120,6 +121,7 @@ function Quests({ day, diary, entries, water, goal }) {
   useStore() // 首頁自己的訂閱比這裡的 effect 晚，剛打開時給的點數要自己聽才會重畫。
   const [more, setMore] = useState(false)
   const social = get('social')
+  const { events } = get('events')
   const list = quests({ entries, waterDone: water >= goal, hasFriends: social.now > 0, sent: social.sentDay === day })
   const all = list.every((q) => q.done)
   const done = list.filter((q) => q.done).length
@@ -131,14 +133,15 @@ function Quests({ day, diary, entries, water, goal }) {
     let next = game()
     const start = next
     for (let d = day - LOOK_BACK_DAYS; d < day; d++) next = settle(next, d, quests({ entries: diary.filter((e) => e.day === d), waterDone: (get('water')[d] ?? 0) >= goal, hasFriends, sent: !!next.earned[d]?.includes('friend') }))
-    next = settle(next, day, list)
+    next = doubleDays(settle(next, day, list), events, day)
     if (next !== start || !before) set('rewards', next)
-  }, [done, list.length, day, diary, goal])
+  }, [done, list.length, day, diary, goal, events])
   const pet = get('pet')
+  const each = perQuest(game(), day)
   return (
     <div class="card quests">
       <div class="quest-top"><button class="quest-head" aria-expanded={more} onClick={() => setMore(!more)}><b>{questHeadline(list)}</b><Icon icon="caret_down" size={18} /></button>{!pet.hidden && <PointsPill points={pointsOf(game())} />}</div>
-      {more && <><ul class="quest-list">{list.map((q) => <li key={q.id} class={q.done ? 'done' : undefined}><i /><span>{q.title}</span><small>{q.done ? '完成，' : ''}+{PER_QUEST} 點</small></li>)}</ul><p class="soft-text">全部完成再加 {PER_QUEST} 點</p></>}
+      {more && <><ul class="quest-list">{list.map((q) => <li key={q.id} class={q.done ? 'done' : undefined}><i /><span>{q.title}</span><small>{q.done ? '完成，' : ''}+{each} 點</small></li>)}</ul><p class="soft-text">全部完成再加 {each} 點{each > PER_QUEST && '，今天點數加倍'}</p></>}
     </div>
   )
 }

@@ -10,11 +10,14 @@ export const LOOK_BACK_DAYS = 6
 export const BAG_MAX = 9
 /** 抽一次異色要幾點。只能用點數，沒抽過的機會都一樣，抽過的不會再出現。 */
 export const COAT_PRICE = 200
+/** 第一次打贏活動的大魔王拿幾點。 */
+export const EVENT_POINTS = 50
 export const ALL = 'all'
 /** 只能從蛋裡孵出來的夥伴。 */
 export const FROM_EGG = ['MOCHI']
 
-const GAME = { bonus: 0, spent: 0, items: {}, gear: [], worn: null, stage: 0, stars: {}, claimed: [], coats: [], eggs: [], hatched: [], ults: {}, team: [], teams: 0 }
+/** doubled 是點數加倍的日子；記下來就一直算兩倍，活動結束也不收回。 */
+const GAME = { doubled: [], bonus: 0, spent: 0, items: {}, gear: [], worn: null, stage: 0, stars: {}, claimed: [], coats: [], eggs: [], hatched: [], ults: {}, team: [], teams: 0 }
 /** 第一次用：以前全部完成的日子補點數。 */
 export const startRewards = (today, questDays) => ({ start: today, past: questDays.filter((d) => d < today).length, earned: {}, ...GAME })
 /** 舊版是換自己訂的獎勵；現在改成遊戲道具，換掉的點數都還回來。更早只有第一顆蛋，[born] 是那顆孵了沒。 */
@@ -23,8 +26,9 @@ export function upgrade({ start, past, earned, ...s }, born = false) {
   return { start, past, earned, ...Object.fromEntries(Object.entries(GAME).map(([k, v]) => [k, s[k] ?? first[k] ?? v])) }
 }
 
-export const pointsOf = (s) => s.past * FULL_DAY + Object.values(s.earned).reduce((n, ids) => n + ids.length, 0) * PER_QUEST + s.bonus - s.spent
-export const earnedOn = (s, day) => (s.earned[day]?.length ?? 0) * PER_QUEST
+export const pointsOf = (s) => s.past * FULL_DAY + Object.keys(s.earned).reduce((n, day) => n + earnedOn(s, +day), 0) + s.bonus - s.spent
+export const perQuest = (s, day) => (s.doubled.includes(day) ? PER_QUEST * 2 : PER_QUEST)
+export const earnedOn = (s, day) => (s.earned[day]?.length ?? 0) * perQuest(s, day)
 
 /** 記下那天完成的小任務；沒有新的就原封不動。 */
 export function settle(s, day, quests) {
@@ -104,6 +108,7 @@ export function validRewards(s) {
   return whole(s?.start) && whole(s.past) && !!s.earned && typeof s.earned === 'object'
     && Object.values(s.earned).every((ids) => Array.isArray(ids) && ids.every((i) => typeof i === 'string'))
     && ['bonus', 'spent', 'stage', 'teams'].every((k) => optional(s[k], whole))
+    && optional(s.doubled, (l) => Array.isArray(l) && l.every(whole))
     && optional(s.items, (o) => !!o && typeof o === 'object' && Object.entries(o).every(([k, n]) => Object.hasOwn(ITEMS, k) && whole(n)))
     && optional(s.gear, (l) => Array.isArray(l) && l.every((g) => Object.hasOwn(GEAR, g)))
     && optional(s.coats, (l) => Array.isArray(l) && l.every((c) => Object.hasOwn(COATS, c)))

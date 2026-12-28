@@ -148,15 +148,15 @@ class SecondaryScreensTest {
                 shoot("weight-$suffix", waitFor = "體重歷史") { WeightRoute(onBack = {}) }
                 shoot("badges-$suffix", waitFor = "第一口") { BadgesRoute(onBack = {}) }
                 shoot("battle-$suffix", waitFor = "開始對戰") {
-                    BattleRoute(listOf(Battle.Rival("小安", Mascot.PANDA, 4)), onBack = {}, onFight = {}, onOpenMap = {}, onOpenTeam = {}, onPractice = {}, onOpenShop = {}, onOpenEgg = {})
+                    BattleRoute(listOf(Battle.Rival("小安", Mascot.PANDA, 4)), onBack = {}, onFight = {}, onOpenMap = {}, onOpenTeam = {}, onPractice = {}, onRaid = {}, onOpenShop = {}, onOpenEgg = {})
                 }
                 shoot("shop-$suffix", waitFor = "辣椒醬") { ShopRoute(onBack = {}) }
-                shoot("mail-$suffix", waitFor = "現在孵化") { MailRoute(onBack = {}, onHatch = {}) }
+                shoot("mail-$suffix", waitFor = "現在孵化") { MailRoute(onBack = {}, onFight = {}, onHatch = {}) }
                 shoot("mail-event-$suffix", waitFor = "領取蛋") {
                     val event = PetEvent("test", Mascot.MOCHI, "麻薯週", "這兩週做滿 10 件小任務，就送你一顆寵物蛋。", today - 3, today + 10, 10)
                     val some = Rewards.State(today - 9, earned = mapOf(today to setOf("water", "breakfast")))
                     Column {
-                        MailScreen(some.copy(claimed = setOf("mochi_egg")), listOf(event, event.copy(id = "b", title = "上次的麻薯週", tasks = 2)), today)
+                        MailScreen(some.copy(claimed = setOf("mochi_egg")), listOf(event, event.copy(id = "b", title = "上次的麻薯週", tasks = 2), event.copy(id = "c", kind = PetEvent.Kind.BOSS, pet = Mascot.BEAR, title = "熊熊大魔王來了", text = "這週熊熊特別有力氣，來挑戰看看。"), event.copy(id = "d", kind = PetEvent.Kind.DOUBLE, pet = Mascot.KAKA, title = "雙倍週末", text = "這個週末，小任務的點數都是兩倍。", end = today + 1)), today)
                     }
                 }
                 shoot("egg-$suffix", waitFor = "拍拍蛋") { EggScreen(hatched = false) }
@@ -262,16 +262,16 @@ class SecondaryScreensTest {
             val rewards = RewardStore.getInstance(context)
             rewards.update {
                 Rewards.State(today, pastDays = 20).buy(Battle.Item.ORANGE).buy(Battle.Item.TEA).buy(Battle.Gear.CLIP)
-                    .clearStage(1, listOf(true, false, true)).claim(Rewards.Mail.MOCHI_EGG).copy(fighter = Mascot.SHIBA, coats = setOf(Coat.SNOW, Coat.MILKTEA))
+                    .clearStage(1, listOf(true, false, true)).claim(Rewards.Mail.MOCHI_EGG).copy(fighter = Mascot.SHIBA, coats = setOf(Coat.SNOW, Coat.MILKTEA), doubled = setOf(today))
             }
             // 0.1.957 以前存的樣子也讀得出來。
             fun old(hatched: Boolean) = RewardStore.decode("""{"start":1,"past":0,"earned":{},"claimed":["mochi_egg"],"hatched":$hatched}""")
             assertEquals(setOf(Mascot.MOCHI) to emptySet<Mascot>(), old(false).let { it.eggs to it.hatched })
             assertEquals(emptySet<Mascot>() to setOf(Mascot.MOCHI), old(true).let { it.eggs to it.hatched })
             assertEquals(
-                listOf("a"),
+                listOf("a", "d", "e"),
                 PetEventStore.parse(
-                    """{"events":[{"id":"a","pet":"MOCHI","title":"t","text":"x","start":"2027-01-04","days":14,"tasks":10},{"id":"b","pet":"NOPE","title":"t","text":"x","start":"2027-01-04","days":14,"tasks":10},{"id":"c"}]}""",
+                    """{"events":[{"id":"a","pet":"MOCHI","title":"t","text":"x","start":"2027-01-04","days":14,"tasks":10},{"id":"b","pet":"NOPE","title":"t","text":"x","start":"2027-01-04","days":14,"tasks":10},{"id":"c"},{"id":"d","kind":"BOSS","pet":"BEAR","title":"t","text":"x","start":"2027-01-04","days":7},{"id":"e","kind":"DOUBLE","pet":"KAKA","title":"t","text":"x","start":"2027-01-09","days":2},{"id":"f","kind":"LATER","pet":"KAKA","title":"t","text":"x","start":"2027-01-09","days":2}]}""",
                 )?.map { it.id },
             )
             assertEquals(null, PetEventStore.parse("<html>"))

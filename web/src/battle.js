@@ -107,6 +107,12 @@ export function stageFoe(stage) {
   }
 }
 
+/** 活動的大魔王：和打到第 [stage] 關的人差不多強，剛開始玩的人也打得贏。 */
+export function eventFoe(pet, stage) {
+  const at = Math.min(LAST_STAGE, Math.max(5, stage))
+  return { pet, boss: true, field: FIGHTERS[pet].element, ult: FINAL, hp: Math.floor((105 + 3.7 * at) * 1.2), atk: Math.floor((12 + 0.36 * at) * 1.05) }
+}
+
 /** 三對三：十支隊伍照順序打，打完再來更強的。最後一隻是隊長。 */
 export const TEAM_SIZE = 3
 export const TEAMS = [

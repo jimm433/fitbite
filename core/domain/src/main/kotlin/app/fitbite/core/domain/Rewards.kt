@@ -26,6 +26,9 @@ object Rewards {
     /** 抽一次異色要幾點。只能用點數，沒抽過的機會都一樣，抽過的不會再出現。 */
     const val COAT_PRICE = 200
 
+    /** 第一次打贏活動的大魔王拿幾點。 */
+    const val EVENT_POINTS = 50
+
     /** 只能從蛋裡孵出來的夥伴。 */
     val FROM_EGG = setOf(Mascot.MOCHI)
 
@@ -41,6 +44,8 @@ object Rewards {
         val pastDays: Int = 0,
         /** 每天完成的小任務 id，全部完成的那天多一個 [ALL]。 */
         val earned: Map<Long, Set<String>> = emptyMap(),
+        /** 點數加倍的日子；記下來就一直算兩倍，活動結束也不收回。 */
+        val doubled: Set<Long> = emptySet(),
         /** 對戰過關拿到的點數。 */
         val bonus: Int = 0,
         val spent: Int = 0,
@@ -67,9 +72,17 @@ object Rewards {
         val teams: Int = 0,
     ) {
         val points: Int
-            get() = pastDays * FULL_DAY + earned.values.sumOf { it.size } * PER_QUEST + bonus - spent
+            get() = pastDays * FULL_DAY + earned.keys.sumOf(::earnedOn) + bonus - spent
 
-        fun earnedOn(day: Long): Int = earned[day].orEmpty().size * PER_QUEST
+        fun perQuest(day: Long): Int = if (day in doubled) PER_QUEST * 2 else PER_QUEST
+
+        fun earnedOn(day: Long): Int = earned[day].orEmpty().size * perQuest(day)
+
+        /** 記下到 [today] 為止有加倍活動的日子；晚點才讀到活動也補得回來。 */
+        fun double(events: List<PetEvent>, today: Long): State {
+            val days = doubled + events.filter { it.kind == PetEvent.Kind.DOUBLE }.flatMap { maxOf(it.start, startDay)..minOf(it.end, today) }
+            return if (days == doubled) this else copy(doubled = days)
+        }
 
         /** 記下 [day] 完成的小任務；沒有新的就原封不動。 */
         fun settle(day: Long, quests: List<DailyQuests.Quest>): State {
@@ -97,6 +110,10 @@ object Rewards {
 
         /** 三對三：打贏第 [n] 支隊伍，點數只有第一次才有。 */
         fun clearTeam(n: Int): State = if (n == teams + 1) copy(teams = n, bonus = bonus + Battle.TEAM_POINTS) else this
+
+        /** 打贏活動的大魔王，點數只有第一次才有。 */
+        fun beat(event: PetEvent): State =
+            if (event.kind != PetEvent.Kind.BOSS || event.id in claimed) this else copy(claimed = claimed + event.id, bonus = bonus + EVENT_POINTS)
 
         /** 上場的三隻：先照選過的，不夠就從 [first] 和其他夥伴補。 */
         fun teamOr(first: Mascot): List<Mascot> = (team + first + Mascot.entries).filter { it in pets }.distinct().take(Battle.TEAM_SIZE)

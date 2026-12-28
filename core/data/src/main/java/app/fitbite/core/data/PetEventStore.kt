@@ -3,6 +3,7 @@ package app.fitbite.core.data
 import android.content.Context
 import app.fitbite.core.domain.PetEvent
 import app.fitbite.core.domain.Rewards
+import app.fitbite.core.model.Mascot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -60,7 +61,7 @@ class PetEventStore private constructor(context: Context) {
         fun getInstance(context: Context): PetEventStore =
             instance ?: synchronized(this) { instance ?: PetEventStore(context.applicationContext).also { instance = it } }
 
-        /** 不認得的夥伴（要更新 App 才有）和寫壞的活動略過；整份讀不懂就是 null。 */
+        /** 不認得的夥伴、玩法（要更新 App 才有）和寫壞的活動略過；整份讀不懂就是 null。 */
         fun parse(text: String): List<PetEvent>? = try {
             val list = JSONObject(text).getJSONArray("events")
             (0 until list.length()).mapNotNull { i -> list.optJSONObject(i)?.let(::one) }
@@ -70,11 +71,13 @@ class PetEventStore private constructor(context: Context) {
 
         private fun one(o: JSONObject): PetEvent? = try {
             val start = LocalDate.parse(o.getString("start")).toEpochDay()
-            val pet = Rewards.FROM_EGG.firstOrNull { it.name == o.getString("pet") }
+            val kind = PetEvent.Kind.entries.firstOrNull { it.name == o.optString("kind", PetEvent.Kind.EGG.name) }
+            val pet = Mascot.entries.firstOrNull { it.name == o.getString("pet") }
             val days = o.getInt("days")
-            val tasks = o.getInt("tasks")
-            if (pet == null || days < 1 || tasks < 1) null
-            else PetEvent(o.getString("id"), pet, o.getString("title"), o.getString("text"), start, start + days - 1, tasks)
+            val tasks = o.optInt("tasks")
+            val egg = kind == PetEvent.Kind.EGG
+            if (kind == null || pet == null || days < 1 || (egg && (tasks < 1 || pet !in Rewards.FROM_EGG))) null
+            else PetEvent(o.getString("id"), pet, o.getString("title"), o.getString("text"), start, start + days - 1, tasks, kind)
         } catch (_: JSONException) {
             null
         } catch (_: DateTimeException) {

@@ -179,6 +179,12 @@ object Battle {
         )
     }
 
+    /** 活動的大魔王 [pet]：和打到第 [stage] 關的人差不多強，剛開始玩的人也打得贏。 */
+    fun eventFoe(pet: Mascot, stage: Int): Entrant {
+        val at = stage.coerceIn(5, LAST_STAGE)
+        return Entrant(pet, floor((105 + 3.7 * at) * 1.2).toInt(), floor((12 + 0.36 * at) * 1.05).toInt(), boss = true, ult = Ult.FINAL)
+    }
+
     /** 三對三的隊伍；最後一隻是隊長。 */
     data class Team(val name: String, val pets: List<Mascot>)
 
