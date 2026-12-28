@@ -41,10 +41,11 @@ class BattleTest {
     }
 
     @Test
-    fun stagesGrowUntilTheCap() {
+    fun stagesGrow() {
         assertTrue(Battle.stageFoe(5).boss)
         assertFalse(Battle.stageFoe(6).boss)
-        assertEquals(Battle.stageFoe(101).atk, Battle.stageFoe(199).atk)
+        assertEquals(Battle.Ult.FINAL, Battle.stageFoe(100).ult)
+        assertEquals(Battle.Place(4, 9, true), Battle.placeOf(100))
         assertTrue(Battle.stageFoe(1).hp < Battle.stageFoe(20).hp)
     }
 
@@ -78,6 +79,20 @@ class BattleTest {
         assertEquals(50 + hit.heal, hit.after.me.hp)
     }
 
+    @Test
+    fun stageRules() {
+        fun at(rule: Battle.Rule?, turn: Int = 1) =
+            Battle.start(Battle.Entrant(Mascot.KAKA, 900, 10), Battle.Entrant(Mascot.BEAR, 900, 1), 1, null, rule).copy(turn = turn)
+        fun after(rule: Battle.Rule?, turn: Int = 1) = Battle.takeTurn(at(rule, turn), Battle.BASIC).first
+        assertEquals(0, at(Battle.Rule.DRY).me.energy)
+        assertEquals(Battle.ULTIMATE, at(Battle.Rule.CHARGED).next)
+        assertFalse(at(Battle.Rule.NO_ITEM).canItem)
+        assertEquals(false, after(Battle.Rule.LIMIT, 10).won)
+        assertEquals(null, after(Battle.Rule.LIMIT, 9).won)
+        assertTrue(after(Battle.Rule.SHIELD, 2).foe.guard)
+        assertTrue(after(Battle.Rule.REGEN).foe.hp > after(null).foe.hp)
+    }
+
     /** 和網頁版打同樣的 60 場，結果要一模一樣。場次怎麼打見 web/test/battle.sample.mjs。 */
     @Test
     fun sameResultsAsTheWebVersion() {
@@ -86,7 +101,7 @@ class BattleTest {
         val gear = listOf(null) + Battle.Gear.entries
         val lines = (0 until 60).map { n ->
             val me = Battle.Entrant(pets[n % pets.size], 150 + n * 3, 20 + n / 2, ult = Battle.Ult.entries[n / 9 % 4])
-            var b = Battle.start(me, Battle.stageFoe(n + 1).copy(ult = Battle.Ult.entries[n % 4]), n * 7919 + 13, gear[n % gear.size])
+            var b = Battle.start(me, Battle.stageFoe(n + 1).copy(ult = Battle.Ult.entries[n % 4]), n * 7919 + 13, gear[n % gear.size], Battle.stageRule(n + 1))
             while (b.won == null && b.turn <= 40) {
                 if (b.turn % 3 == 2 && b.canItem) b = Battle.useItem(b, items[(n + b.turn) % items.size]).first
                 val pick = listOf(3, 1, 2, 0).drop((n + b.turn) % 3).first { b.canUse(it) }

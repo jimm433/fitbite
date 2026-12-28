@@ -104,7 +104,7 @@ internal sealed interface Act {
 }
 
 /** 畫面上這一刻的樣子；[at] 是 [act] 演到第幾毫秒。 */
-internal class ArenaScene(val state: Battle.State, val boss: Boolean, val act: Act?, val at: Float)
+internal class ArenaScene(val state: Battle.State, val boss: Boolean, val act: Act?, val at: Float, val field: Element)
 
 private const val CUT = 1000
 
@@ -619,7 +619,7 @@ internal class ArenaPainter(private val images: Map<Int, ImageBitmap>, private v
             dy = (rnd(k, 2) - 0.5f) * power * 2
         }
         translate(dx, dy) {
-            ground(w, h, c, if (calm) 0f else ms, fieldOf(Battle.fighter(state.foe.pet).element), listOf(foeSpot, mySpot))
+            ground(w, h, c, if (calm) 0f else ms, fieldOf(scene.field), listOf(foeSpot, mySpot))
             fighter(scene, false, foeSpot, mySpot, move, attack, after, ms, calm, w, h, c)
             fighter(scene, true, mySpot, foeSpot, move, attack, after, ms, calm, w, h, c)
             if (move != null) {

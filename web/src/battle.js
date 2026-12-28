@@ -33,15 +33,14 @@ export const FIGHTERS = {
   PANDA: { element: 'GRASS', trait: 'FOCUS', moves: ['翻滾', '竹葉飛刀', '竹林冥想'], ults: ['萬竹齊發', '竹筍大餐', '竹節連打', '翠竹神龍'] },
   MOCHI: { element: 'BOLT', trait: 'GUARD', moves: ['黏黏彈', '麻麻電', '軟Q防護'], ults: ['雷神大麻薯', '奶油充電', '彈彈衝撞', '超級麻糬雷'] },
 }
-/** 絕招的四種打法。level 是夥伴幾級學會；夥伴等級只看記錄了幾天。必殺技一場只能放一次，放完換回第一個絕招。 */
+/** 絕招的四種打法。level 是夥伴幾級學會，星星夠了也會；夥伴等級只看記錄了幾天。必殺技一場只能放一次，放完換回第一個絕招。 */
 export const ULTS = [
-  { level: 1, cost: 5, power: 3.4, short: '威力強大', text: '威力強大的一擊' },
-  { level: 2, cost: 4, power: 2.1, short: '打完補血', text: '打出多少傷害，就回復一半的體力' },
-  { level: 4, cost: 3, power: 2.4, short: '無視防護', text: '花的能量少，擋住傷害和泡泡盾都沒用' },
-  { level: 6, cost: 5, power: 5, short: '一場一次', text: '必殺技，最強的一擊，一場只能放一次' },
+  { level: 1, stars: 0, cost: 5, power: 3.4, short: '威力強大', text: '威力強大的一擊' },
+  { level: 2, stars: 10, cost: 4, power: 2.1, short: '打完補血', text: '打出多少傷害，就回復一半的體力' },
+  { level: 4, stars: 40, cost: 3, power: 2.4, short: '無視防護', text: '花的能量少，擋住傷害和泡泡盾都沒用' },
+  { level: 6, stars: 100, cost: 5, power: 5, short: '一場一次', text: '必殺技，最強的一擊，一場只能放一次' },
 ]
 export const FINAL = 3
-export const ultsAt = (level) => ULTS.map((_, i) => i).filter((i) => ULTS[i].level <= level)
 export const moveName = (side, i) => (i === 3 ? FIGHTERS[side.pet].ults[side.ult] : FIGHTERS[side.pet].moves[i])
 export const moveCost = (side, i) => [0, 2, TRAITS[FIGHTERS[side.pet].trait].cost, ULTS[side.ult].cost][i]
 const POWER = [1, 1.8, 0.5]
@@ -62,22 +61,50 @@ export const GEAR = {
   CLOVER: { name: '四葉草', price: 500, text: '每回合回復 3% 體力' },
 }
 
-export const STAGE_CAP = 100
+/** 五個世界照順序闖，每個 10 關；五個都過了，再來一輪困難的。第 5、10 關是關主。 */
+export const WORLDS = [
+  { name: '青青草原', element: 'GRASS', foes: ['BUNNY', 'CAT', 'PANDA', 'KAKA', 'BUNNY', 'SHIBA', 'PANDA', 'BEAR', 'BUNNY', 'PANDA'] },
+  { name: '浪花海灘', element: 'WATER', foes: ['KAKA', 'PENGUIN', 'BUNNY', 'KAKA', 'PENGUIN', 'CAT', 'KAKA', 'FOX', 'PENGUIN', 'KAKA'] },
+  { name: '落日荒漠', element: 'EARTH', foes: ['BEAR', 'SHIBA', 'PANDA', 'BEAR', 'PENGUIN', 'CAT', 'BEAR', 'FOX', 'KAKA', 'BEAR'] },
+  { name: '閃電夜原', element: 'BOLT', foes: ['CAT', 'FOX', 'BUNNY', 'CAT', 'PENGUIN', 'BEAR', 'CAT', 'PANDA', 'SHIBA', 'CAT'] },
+  { name: '火山之心', element: 'FIRE', foes: ['SHIBA', 'FOX', 'BEAR', 'SHIBA', 'FOX', 'KAKA', 'SHIBA', 'CAT', 'FOX', 'SHIBA'] },
+]
+export const PER_WORLD = 10
+export const LAST_STAGE = WORLDS.length * PER_WORLD * 2
+/** 第幾關在哪裡：world 是第幾個世界、at 是裡面第幾關（從 0 算）、hard 是第二輪。 */
+export const placeOf = (stage) => ({ world: Math.floor((stage - 1) / PER_WORLD) % WORLDS.length, at: (stage - 1) % PER_WORLD, hard: stage > LAST_STAGE / 2 })
+/** 每關的特別規則。 */
+export const RULES = {
+  CHARGED: { name: '蓄勢待發', text: '對手一開始能量就是滿的' },
+  NO_ITEM: { name: '空手上陣', text: '不能用道具' },
+  SHIELD: { name: '銅牆鐵壁', text: '對手每 3 回合張開一次防護' },
+  LIMIT: { name: '限時挑戰', text: '10 回合內要打贏' },
+  REGEN: { name: '越睡越飽', text: '對手每回合回復 4% 體力' },
+  DRY: { name: '從零開始', text: '你一開始沒有能量' },
+  RAGE: { name: '絕地反擊', text: '對手體力剩一半時，攻擊多 40%' },
+}
+const TURN_LIMIT = 10
+const STAGE_RULES = [null, 'CHARGED', 'NO_ITEM', 'SHIELD', null, 'LIMIT', 'REGEN', 'DRY', 'RAGE', null]
 export const BOSS_EVERY = 5
 export const isBoss = (stage) => stage % BOSS_EVERY === 0
 export const WIN_POINTS = 5
 export const BOSS_POINTS = 20
-const FOES = ['BUNNY', 'SHIBA', 'PENGUIN', 'CAT', 'BEAR', 'FOX', 'PANDA', 'KAKA']
+/** 三顆星：打贏、8 回合內、體力剩一半以上。拿過的星星會留著，不用一次拿齊。 */
+export const STARS = ['打贏', '8 回合內打贏', '體力剩一半以上']
+export const starsOf = (b) => (b.over === 'win' ? [true, b.turn <= 8, b.me.hp * 2 >= b.me.max] : [false, false, false])
 
 /** 體力看喝水達標的天數，攻擊看記錄三餐的小任務次數。 */
 export const myStats = (waterDays, mealQuests) => ({ hp: 150 + 3 * Math.min(waterDays, 100), atk: 20 + Math.floor(Math.min(mealQuests, 200) / 5) })
 export const friendStats = (level) => ({ hp: 150 + 27 * level, atk: 18 + 3 * level })
 export function stageFoe(stage) {
-  const s = Math.min(stage, STAGE_CAP)
+  const { world, at, hard } = placeOf(stage)
   const boss = isBoss(stage)
-  // 關主是前一輪的最後一隻，輪著來，每 8 關各屬性都會遇到。
-  const pet = FOES[(stage - 1 + Math.floor((stage - 1) / 8) * 3) % FOES.length]
-  return { pet, boss, hp: Math.floor((105 + 3.7 * s) * (boss ? 1.2 : 1)), atk: Math.floor((12 + 0.36 * s) * (boss ? 1.05 : 1)) }
+  const last = at === PER_WORLD - 1
+  return {
+    pet: WORLDS[world].foes[at], boss, rule: STAGE_RULES[at], field: WORLDS[world].element,
+    ult: last ? FINAL : boss ? 1 + (world % 2) : hard ? at % 3 : 0,
+    hp: Math.floor((105 + 3.7 * stage) * (boss ? 1.2 : 1)), atk: Math.floor((12 + 0.36 * stage) * (boss ? 1.05 : 1)),
+  }
 }
 
 // ---- 進行中的對戰 ----
@@ -95,8 +122,12 @@ const side = (pet, { hp, atk, ult = 0 }, gear) => {
 }
 
 /** [me]、[foe] 是 { pet, hp, atk, ult }，ult 是帶第幾個絕招。對手下一招會先亮出來。 */
-export function startBattle(me, foe, seed, gear = null) {
-  return plan({ seed: seed | 0, turn: 1, me: side(me.pet, me, gear), foe: side(foe.pet, foe, null), next: 0, used: 0, usedNow: false, over: null })
+export function startBattle(me, foe, seed, gear = null, rule = null) {
+  const mine = side(me.pet, me, gear)
+  const theirs = side(foe.pet, foe, null)
+  if (rule === 'DRY') mine.energy = 0
+  if (rule === 'CHARGED') theirs.energy = MAX_ENERGY
+  return plan({ seed: seed | 0, turn: 1, me: mine, foe: theirs, rule, next: 0, used: 0, usedNow: false, over: null })
 }
 
 /** 決定對手這回合要出什麼。 */
@@ -113,7 +144,7 @@ function plan(b) {
 }
 
 export const canUse = (b, i) => !b.over && b.me.energy >= moveCost(b.me, i)
-export const canItem = (b) => !b.over && b.used < ITEMS_PER_BATTLE && !b.usedNow
+export const canItem = (b) => !b.over && b.rule !== 'NO_ITEM' && b.used < ITEMS_PER_BATTLE && !b.usedNow
 
 /** 用道具，不佔這回合的出招。回傳 [新狀態, 事件]。 */
 export function useItem(b, item) {
@@ -154,7 +185,7 @@ function act(b, who, i, events) {
     // 快攻型的絕招直接穿過防護，防護會留著。
     const pierce = ult === 2
     event.blocked = d.bubble && !pierce
-    const raw = a.atk * (ult === null ? POWER[i] : ULTS[ult].power) * event.match * spread * (event.crit ? 1.5 : 1) * (a.focus > 0 ? 1.4 : 1) * (a.numb > 0 ? 0.65 : 1) * (d.guard && !pierce ? 0.35 : 1)
+    const raw = a.atk * (ult === null ? POWER[i] : ULTS[ult].power) * event.match * spread * (event.crit ? 1.5 : 1) * (a.focus > 0 ? 1.4 : 1) * (b.rule === 'RAGE' && who === 'foe' && a.hp * 2 <= a.max ? 1.4 : 1) * (a.numb > 0 ? 0.65 : 1) * (d.guard && !pierce ? 0.35 : 1)
     event.damage = event.blocked ? 0 : Math.min(d.hp, Math.max(1, Math.floor(raw)))
     d.hp -= event.damage
     if (event.blocked) d.bubble = false
@@ -181,8 +212,17 @@ export function takeTurn(b, i) {
   let s = act(b, 'me', i, events)
   if (!s.over) s = act(s, 'foe', s.next, events)
   if (s.over) return [s, events]
+  // 限時的關卡，時間到了就輸。
+  if (s.rule === 'LIMIT' && s.turn >= TURN_LIMIT) {
+    s = { ...s, over: 'lose' }
+    events.push({ type: 'turn', after: s })
+    return [s, events]
+  }
   const rest = (x) => ({ ...x, energy: Math.min(MAX_ENERGY, x.energy + 1), hp: x.gear === 'CLOVER' ? Math.min(x.max, x.hp + Math.floor(x.max * 0.03)) : x.hp })
-  s = plan({ ...s, turn: s.turn + 1, me: rest(s.me), foe: rest(s.foe), usedNow: false })
+  const foe = rest(s.foe)
+  if (s.rule === 'REGEN') foe.hp = Math.min(foe.max, foe.hp + Math.floor(foe.max * 0.04))
+  if (s.rule === 'SHIELD' && (s.turn + 1) % 3 === 0) foe.guard = true
+  s = plan({ ...s, turn: s.turn + 1, me: rest(s.me), foe, usedNow: false })
   events.push({ type: 'turn', after: s })
   return [s, events]
 }

@@ -53,12 +53,22 @@ test('必殺技一場一次，快攻穿過防護，補血的回復一半', () =>
   assert.equal(fight(2)[1][0].after.foe.guard, true)
   assert.ok(fight(2)[1][0].damage > fight(0)[1][0].damage)
 })
-test('關主每 5 關一次，第 100 關以後不再變強', () => {
+test('關主每 5 關一次，越後面越強', () => {
   assert.equal(stageFoe(5).boss, true)
   assert.equal(stageFoe(6).boss, false)
-  assert.equal(stageFoe(101).atk, stageFoe(199).atk)
+  assert.equal(stageFoe(100).ult, 3)
   assert.ok(stageFoe(1).hp < stageFoe(20).hp)
 })
 test('和 Android 版打出一樣的結果', () => {
   assert.equal(play(), readFileSync(new URL('./battle.sample.txt', import.meta.url), 'utf8').trim())
+})
+test('每關的特別規則', () => {
+  const at = (rule, b = {}) => ({ ...startBattle(me('KAKA', 900, 10), me('BEAR', 900, 1), 1, null, rule), ...b })
+  assert.equal(at('DRY').me.energy, 0)
+  assert.equal(at('CHARGED').next, 3)
+  assert.equal(canItem(at('NO_ITEM')), false)
+  assert.equal(takeTurn(at('LIMIT', { turn: 10 }), 0)[0].over, 'lose')
+  assert.equal(takeTurn(at('LIMIT', { turn: 9 }), 0)[0].over, null)
+  assert.equal(takeTurn(at('SHIELD', { turn: 2 }), 0)[0].foe.guard, true)
+  assert.ok(takeTurn(at('REGEN'), 0)[0].foe.hp > takeTurn(at(null), 0)[0].foe.hp)
 })
