@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { quests } from '../src/advice.js'
 import { COATS, changeLook, lookName, lookOf } from '../src/domain.js'
-import { BAG_MAX, buyGear, buyItem, claim, clearStage, drawCoat, equip, hatch, MOCHI_EGG, newMail, pointsOf, settle, spendItem, starCount, startRewards, statsOf, ultOf, upgrade, validRewards, wear } from '../src/rewards.js'
+import { BAG_MAX, buyEgg, buyGear, buyItem, claim, clearStage, drawCoat, EGG_PRICE, eggOdds, equip, hatch, MOCHI_EGG, newMail, pointsOf, rollEgg, settle, spendItem, starCount, startRewards, statsOf, ultOf, upgrade, validRewards, wear } from '../src/rewards.js'
 
 const list = (meals, waterDone) => quests({ entries: meals.map((meal) => ({ meal })), waterDone, hasFriends: false })
 const full = list(['BREAKFAST', 'LUNCH'], true)
@@ -85,6 +85,20 @@ test('信箱的禮物領一次就好', () => {
   assert.deepEqual(upgrade(out, true).hatched, ['MOCHI'])
 })
 
+test('驚喜蛋：不會重複，機率和寫的一樣', () => {
+  const pool = ['CAT', 'BEAR', 'MOCHI']
+  const s = { ...startRewards(day, []), past: 30 } // 1200 點，夠換四顆
+  assert.deepEqual(eggOdds(s, pool), [['COMMON', (55 * 100) / 85], ['RARE', (30 * 100) / 85]])
+  let all = s
+  for (let i = 0; i < 5; i++) all = buyEgg(all, pool)
+  assert.deepEqual([...all.eggs].sort(), [...pool].sort())
+  assert.equal(pointsOf(all), 1200 - 3 * EGG_PRICE)
+  assert.deepEqual(eggOdds(all, pool), [])
+  const poor = { ...s, past: 7 }
+  assert.equal(buyEgg(poor, pool), poor)
+  const luck = (...n) => () => n.shift()
+  assert.deepEqual([rollEgg(s, pool, luck(0.64, 0)), rollEgg(s, pool, luck(0.65, 0)), rollEgg(s, pool, luck(0, 0.99))], ['CAT', 'MOCHI', 'BEAR'])
+})
 test('抽異色：不會重複，點數不夠或都有了就不動', () => {
   let s = startRewards(day, Array.from({ length: 21 }, (_, i) => i)) // 840 點
   for (const luck of [0.99, 0, 0.5, 0.99, 0.3]) s = drawCoat(s, luck)

@@ -2,11 +2,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { arenaSpots, castStyle, COLORS, cuttingIn, drawArena, posterStyle, preload, timing } from './arena.js'
 import { canItem, canSwap, canUse, ELEMENTS, eventFoe, FIGHTERS, FINAL, friendStats, GEAR, isBoss, ITEMS, ITEMS_PER_BATTLE, LAST_STAGE, LAST_TEAM, matchup, MAX_ENERGY, moveCost, moveName, PER_WORLD, placeOf, RULES, stageFoe, STARS, starsOf, startBattle, startTeams, STRONG, swapIn, takeTurn, TEAM_ITEMS, TEAM_POINTS, TEAM_SIZE, teamField, teamFoes, TEAMS, TRAITS, ULTS, useItem, WEAK, WORLDS } from './battle.js'
-import { changeLook, COATS, dayToDate, epochDay, HATS, lookName, lookOf, MASCOTS, petLevel } from './domain.js'
+import { changeLook, COATS, dayToDate, epochDay, HATS, lookName, lookOf, MASCOTS, petLevel, RARITIES, rarityOf } from './domain.js'
 import { beatEvent, canClaim, claimEgg, isFresh, isOn, isShown, parseEvents, prizeOf, progress, see } from './events.js'
 import { useFriendPets } from './friends.jsx'
 import { eggUrl, hatUrl, Mascot, MascotHead, poseUrl } from './mascot.jsx'
-import { BAG_MAX, buyGear, buyItem, canDraw, claim, clearStage, clearTeam, COAT_PRICE, drawCoat, earnedOn, equip, EVENT_POINTS, FROM_EGG, hatch, MAILS, mealQuests, knows, newMail, PER_QUEST, perQuest, pointsOf, putInTeam, spendItem, stagePoints, starCount, starsAt, startRewards, statsOf, teamOf, ultOf, upgrade, waterDays, wear } from './rewards.js'
+import { BAG_MAX, buyEgg, buyGear, buyItem, canBuyEgg, canDraw, claim, clearStage, clearTeam, COAT_PRICE, drawCoat, earnedOn, EGG_POOL, EGG_PRICE, eggOdds, equip, EVENT_POINTS, FROM_EGG, gotEgg, hatch, MAILS, mealQuests, knows, newMail, PER_QUEST, perQuest, pointsOf, putInTeam, spendItem, stagePoints, starCount, starsAt, startRewards, statsOf, teamOf, ultOf, upgrade, waterDays, wear } from './rewards.js'
 import { get, set, useStore } from './store.js'
 import { Bar, close, Icon, notice, open, Page, Row, Sheet, swap } from './ui.jsx'
 
@@ -40,6 +40,7 @@ const ULT_ICONS = [null, 'HEAL', 'FOCUS', null]
 const tint = (element) => ({ '--el': COLORS[element][1], '--deep': COLORS[element][2] })
 
 const ElementTag = ({ element }) => <span class="element" style={tint(element)}><Icon icon={ELEMENT_ICONS[element]} size={14} />{ELEMENTS[element].name}</span>
+const RarityTag = ({ pet }) => <span class={`rarity ${rarityOf(pet).toLowerCase()}`}>{RARITIES[rarityOf(pet)].name}</span>
 /** 我方打這個對手有沒有優勢。 */
 const Fighter = ({ pet, width = 128 }) => <span class="fighter" style={posterStyle(pet, width)} />
 function Edge({ mine, theirs }) {
@@ -92,7 +93,7 @@ export function BattlePage() {
       </button>
       <h3>派誰上場</h3>
       <div class="pets" role="group" aria-label="派誰上場">{myLooks().map(([k, as]) => (
-        <button key={as} aria-pressed={me === k && look(k) === as} onClick={() => set('pet', (p) => ({ ...p, fighter: k, coats: changeLook(p.coats, k, as) }))}><MascotHead mascot={as} size={60} /><span>{lookName(as)}</span><ElementTag element={FIGHTERS[k].element} /></button>
+        <button key={as} aria-pressed={me === k && look(k) === as} onClick={() => set('pet', (p) => ({ ...p, fighter: k, coats: changeLook(p.coats, k, as) }))}><MascotHead mascot={as} size={60} /><span>{lookName(as)}</span><span class="tags"><ElementTag element={FIGHTERS[k].element} /><RarityTag pet={k} /></span></button>
       ))}{hasEgg() && <button onClick={() => open('egg')}><img src={eggUrl('idle_0')} width="60" height="60" alt="" /><span>還在蛋裡</span></button>}</div>
       <div class="card">
         <div class="stat-line"><span><small>體力</small><b>{stats.hp}</b></span><span><small>攻擊</small><b>{stats.atk}</b></span></div>
@@ -276,6 +277,11 @@ export function ShopPage() {
   return (
     <Page title="道具商店">
       <div class="card hero-card"><p class="big-line"><b>{points}</b> 點{today > 0 && `，今天拿到 ${today} 點`}</p><small>完成一件小任務 {each} 點，當天全部完成再加 {each} 點，對戰過關也有。只看有沒有做到，不看吃多吃少。</small></div>
+      {EGG_POOL.length > 0 && <>
+        <h3>驚喜蛋</h3>
+        <EggShop s={s} />
+        <p class="soft-text">孵出來才知道是誰，孵過的不會再出現。每隻能力一樣，只能用點數換，不用花錢。</p>
+      </>}
       <h3>抽異色</h3>
       <div class="card coats">
         <div>{Object.entries(COATS).map(([k, c]) => { const mine = s.coats.includes(k); return <span key={k}><img class={mine ? '' : 'shade'} src={poseUrl(k, 'wave_0')} width="68" height="68" alt={mine ? '' : '還沒抽到'} />{mine ? c.name : '？'}</span> })}</div>
@@ -296,6 +302,19 @@ export function ShopPage() {
       })}</div>
       <p class="soft-text">裝備買一次就一直有，一次戴一件。</p>
     </Page>
+  )
+}
+/** 用點數換一顆不知道是誰的蛋；還沒孵的先孵。 */
+function EggShop({ s }) {
+  const odds = eggOdds(s)
+  const buy = () => { change((x) => buyEgg(x)); const pet = game().eggs.at(-1); if (pet) open('egg', { pet }) }
+  return (
+    <div class="card egg-shop">
+      <img src={eggUrl('idle_0')} width="120" height="120" alt="" />
+      {odds.length > 0 && <div class="odds">{odds.map(([r, n]) => <span key={r}><i class={`rarity ${r.toLowerCase()}`}>{RARITIES[r].name}</i>{+n.toFixed(1)}%</span>)}</div>}
+      {odds.length > 0 ? <button class="btn" disabled={!canBuyEgg(s)} onClick={buy}>換一顆蛋，{EGG_PRICE} 點</button> : s.eggs.length === 0 && <p class="soft-text">現在的夥伴都孵出來了，等新的加進來。</p>}
+      {s.eggs.length > 0 && <button class="btn soft" onClick={() => open('egg')}>還有 {s.eggs.length} 顆蛋沒孵</button>}
+    </div>
   )
 }
 /** 抽到了：影子晃兩下，再看到是誰。 */
@@ -354,9 +373,10 @@ export function MailPage() {
             <b>{e.title}</b><p class="soft-text">{e.text}</p>
             {e.kind === 'DOUBLE' ? <small>{until}每件小任務 {PER_QUEST * 2} 點。</small>
               : e.kind === 'BOSS' ? (s.claimed.includes(e.id) ? <small>打贏了，拿到 {prizeOf(e)}{e.hat && '。帽子在衣櫃裡。'}</small> : <>{e.hat && <img src={hatUrl(e.hat)} width="72" height="72" alt={HATS[e.hat][0]} />}<button class="btn" onClick={() => open('arena', { raid: e, me: fighterOf() })}>去挑戰</button><small>{until}打贏拿 {prizeOf(e)}，輸了可以重來。</small></>)
-              : s.hatched.includes(e.pet) ? <small>已經孵出{MASCOTS[e.pet]}了</small> : s.eggs.includes(e.pet) ? hatchIt(e.pet) : <>
+              : s.claimed.includes(e.id) ? (s.eggs.length ? hatchIt() : <small>領過了</small>) : <>
               <Bar value={done / e.tasks} /><b>{done} / {e.tasks} 件小任務</b>
               {canClaim(e, s) ? <button class="btn" onClick={() => change((x) => claimEgg(x, e))}>領取蛋</button> : <small>{until}平常的每日小任務都算。</small>}
+              {gotEgg(s, e.pet) && <small>你已經有{MASCOTS[e.pet]}，會改送{eggOdds(s).length ? '一顆驚喜蛋' : ` ${EGG_PRICE} 點`}。</small>}
             </>}
           </div>
         )
@@ -384,6 +404,16 @@ const caresOf = (pet) => [
   { label: '幫蛋保暖', show: frames('warm', 280, 290, 520, 300) },
   { label: '再拍拍蛋', show: [...CARE, ...frames('crack', 520, 490, 450, 230), ...frames(pet.toLowerCase(), 480, 560, 290, 1000)] },
 ]
+const STARS_AT = Array.from({ length: 8 }, (_, i) => [150 + Math.cos((i * Math.PI) / 4) * 134, 150 + Math.sin((i * Math.PI) / 4) * 134])
+/** 孵出來時背後的光：稀有是一圈光，超稀有多了星星，傳說再加上放射的光。App 版的 Glow 一樣。 */
+const Glow = ({ rarity }) => (!rarity || rarity === 'COMMON' ? null : (
+  <svg class={`glow ${rarity.toLowerCase()}`} viewBox="0 0 300 300" aria-hidden="true">
+    <defs><radialGradient id="glow"><stop offset=".3" stop-color="currentColor" stop-opacity=".75" /><stop offset="1" stop-color="currentColor" stop-opacity="0" /></radialGradient></defs>
+    {rarity === 'LEGEND' && <g class="turn" opacity=".5">{STARS_AT.map((_, i) => <path key={i} d="M150 150 128 0h44z" fill="url(#glow)" transform={`rotate(${i * 45} 150 150)`} />)}</g>}
+    <circle cx="150" cy="150" r="150" fill="url(#glow)" />
+    {rarity !== 'RARE' && <g class="turn back" fill="currentColor">{STARS_AT.map(([x, y], i) => { const r = i % 2 ? 7 : 12; const k = r * 0.28; return <path key={i} d={`M${x} ${y - r}L${x + k} ${y - k} ${x + r} ${y} ${x + k} ${y + k} ${x} ${y + r} ${x - k} ${y + k} ${x - r} ${y} ${x - k} ${y - k}z`} /> })}</g>}
+  </svg>
+))
 /** 沒說要孵哪顆，就孵先拿到的那顆。 */
 export function EggPage({ pet: which }) {
   const [pet] = useState(() => which ?? game().eggs[0] ?? 'MOCHI')
@@ -410,14 +440,18 @@ export function EggPage({ pet: which }) {
     }, show[step][1])
     return () => clearTimeout(t)
   }, [round, step])
+  // 最後八格是蛋裂開和孵出來，越稀有背後的光越華麗；傳說的先看到影子。
+  const left = step < 0 ? 99 : CARES[round].show.length - step
+  const glow = done || (round === CARES.length - 1 && left <= 7) ? rarityOf(pet) : null
   const care = () => go({ round, step: 0 })
   const now = done ? '' : (step < 0 ? IDLE[idle] : CARES[round].show[step])[0]
   const pick = () => { set('pet', (p) => ({ ...p, mascot: pet, fighter: pet })); close(); notice(`${name}現在是你的夥伴了`) }
   return (
     <Page title={done ? `認識${name}` : '孵蛋'}>
       <div class="egg-stage">
-        {done ? <Mascot mascot={pet} action="WAVE" size={260} /> : <button aria-label={CARES[round].label} disabled={step >= 0} onClick={care}><img key={now.startsWith('crack') ? now : 'egg'} class={now.startsWith('crack') ? 'shake' : ''} src={eggUrl(now)} width="260" height="260" alt="" /></button>}
+        <div class="egg-art"><Glow rarity={glow} />{done ? <Mascot mascot={pet} action="WAVE" size={260} /> : <button aria-label={CARES[round].label} disabled={step >= 0} onClick={care}><img key={now.startsWith('crack') ? now : 'egg'} class={now.startsWith('crack') ? 'shake' : glow === 'LEGEND' && left > 2 && left <= 4 ? 'silhouette' : ''} src={eggUrl(now)} width="260" height="260" alt="" /></button>}</div>
         <h2 aria-live="polite">{done ? `是${name}！` : step < 0 ? '蛋在動了' : now.startsWith('care') ? '蛋很開心' : now.startsWith('warm') ? '暖呼呼的' : '要出來了…'}</h2>
+        {done && <RarityTag pet={pet} />}
         <p class="soft-text">{done ? INTROS[pet] : `再照顧 ${CARES.length - round} 次就會孵出來。`}</p>
         {done ? <div class="row2"><button class="btn" onClick={pick}>帶{name}走</button><button class="btn soft" onClick={() => close()}>先不換</button></div> : <button class="btn" disabled={step >= 0} onClick={care}>{CARES[round].label}</button>}
       </div>

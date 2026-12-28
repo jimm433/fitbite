@@ -396,7 +396,7 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                         )
                     }
                     subPage(SHOP_ROUTE) {
-                        ShopRoute(onBack = back)
+                        ShopRoute(onBack = back, onHatch = { pet -> navController.navigate(eggRoute(pet)) })
                     }
                     subPage(MAIL_ROUTE) {
                         MailRoute(

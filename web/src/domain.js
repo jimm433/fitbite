@@ -384,6 +384,9 @@ export function nextMeal({ foods, remaining, proteinGap, hour, logged, diet, rec
 
 // ---- 寵物 ----
 export const MASCOTS = { KAKA: '卡卡', CAT: '咪咪', SHIBA: '小柴', PENGUIN: '企企', BUNNY: '兔兔', BEAR: '熊熊', FOX: '狐狐', PANDA: '圓圓', MOCHI: '糯糯' }
+/** 寵物的稀有度。chance 是驚喜蛋孵到這一種的機率（%）；只影響好不好抽和出場效果，能力都一樣。和 Android 版的 Rarity.kt 一致。 */
+export const RARITIES = { COMMON: { name: '常見', chance: 55 }, RARE: { name: '稀有', chance: 30 }, SUPER: { name: '超稀有', chance: 12 }, LEGEND: { name: '傳說', chance: 3 } }
+export const rarityOf = (mascot) => ({ MOCHI: 'RARE' })[mascot] ?? 'COMMON'
 /** 用點數抽到的異色，只有樣子不同。和 Android 版的 Coat.kt 一致。 */
 export const COATS = { SNOW: { pet: 'KAKA', name: '雪白卡卡' }, MILKTEA: { pet: 'SHIBA', name: '奶茶小柴' }, BLUEBERRY: { pet: 'BEAR', name: '藍莓熊熊' }, SAKURA: { pet: 'FOX', name: '櫻花狐狐' } }
 /** 自己的 [mascot] 現在的樣子：換上的異色，沒有就是牠自己。[pet] 是存起來的夥伴資料。 */

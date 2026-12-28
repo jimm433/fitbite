@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { quests } from '../src/advice.js'
 import { beatEvent, canClaim, claimEgg, doubleDays, isFresh, isShown, parseEvents, progress, see } from '../src/events.js'
-import { earnedOn, EVENT_POINTS, hatch, pointsOf, settle, startRewards } from '../src/rewards.js'
+import { earnedOn, EGG_PRICE, EVENT_POINTS, hatch, pointsOf, settle, startRewards } from '../src/rewards.js'
 
 const row = { id: 'mochi1', pet: 'MOCHI', title: '標題', text: '說明', start: '2027-01-04', days: 14, tasks: 6 }
 const [event] = parseEvents({ events: [row] })
@@ -37,7 +37,10 @@ test('做滿小任務拿一顆蛋，結束以後還是可以領', () => {
   assert.deepEqual(egg.eggs, ['MOCHI'])
   assert.equal(claimEgg(egg, event), egg)
   const out = hatch(egg, 'MOCHI')
-  assert.equal(claimEgg(out, { ...event, id: 'mochi2' }), out)
+  // 已經有牠了：改送驚喜蛋；全部都有了就送點數。
+  const again = { ...event, id: 'mochi2' }
+  assert.deepEqual(claimEgg(out, again, ['CAT']).eggs, ['CAT'])
+  assert.equal(pointsOf(claimEgg(out, again, ['MOCHI'])), pointsOf(out) + EGG_PRICE)
 })
 
 const [boss, twice] = parseEvents({ events: [

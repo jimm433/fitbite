@@ -3,6 +3,8 @@ package app.fitbite.core.domain
 import app.fitbite.core.model.Coat
 import app.fitbite.core.model.Mascot
 import app.fitbite.core.model.Outfit
+import app.fitbite.core.model.Rarity
+import app.fitbite.core.model.rarity
 import kotlin.random.Random
 
 /**
@@ -32,6 +34,12 @@ object Rewards {
 
     /** 只能從蛋裡孵出來的夥伴。 */
     val FROM_EGG = setOf(Mascot.MOCHI)
+
+    /** 驚喜蛋會孵出誰；糯糯是信箱送的，不用抽。 */
+    val EGG_POOL = FROM_EGG - Mascot.MOCHI
+
+    /** 換一顆驚喜蛋要幾點。只能用點數，孵過的不會再出現。 */
+    const val EGG_PRICE = 300
 
     /** 官方寄來的信，新的放最前面；每封附一份禮物。[id] 會存起來，不要改。 */
     enum class Mail(val id: String, val egg: Mascot, val title: String, val text: String) {
@@ -166,7 +174,38 @@ object Rewards {
 
         fun claim(mail: Mail): State = if (mail.id in claimed) this else copy(claimed = claimed + mail.id, eggs = eggs + mail.egg)
 
-        fun claim(event: PetEvent): State = if (event.canClaim(this)) copy(claimed = claimed + event.id, eggs = eggs + event.pet) else this
+        /** 活動的蛋孵得出 [PetEvent.pet]；已經有牠了就改送驚喜蛋，全部都有了就送換一顆蛋的點數。 */
+        fun claim(event: PetEvent, pool: Set<Mascot> = EGG_POOL, luck: Random = Random): State {
+            if (!event.canClaim(this)) return this
+            val pet = event.pet.takeIf { !gotEgg(it) } ?: roll(pool, luck)
+            val got = copy(claimed = claimed + event.id)
+            return if (pet == null) got.copy(bonus = bonus + EGG_PRICE) else got.copy(eggs = eggs + pet)
+        }
+
+        /** 驚喜蛋現在的機率（%）；某個稀有度都有了，就照比例分給剩下的。 */
+        fun eggOdds(pool: Set<Mascot> = EGG_POOL): Map<Rarity, Double> {
+            val left = pool.filterNot(::gotEgg).map { it.rarity }.toSortedSet()
+            return left.associateWith { it.chance * 100.0 / left.sumOf(Rarity::chance) }
+        }
+
+        /** 先抽稀有度，再從那一種還沒有的裡面抽一隻；都有了就是 null。 */
+        private fun roll(pool: Set<Mascot>, luck: Random): Mascot? {
+            val left = pool.filterNot(::gotEgg)
+            val kinds = left.map { it.rarity }.toSortedSet()
+            if (kinds.isEmpty()) return null
+            var at = luck.nextInt(kinds.sumOf(Rarity::chance))
+            val kind = kinds.first { at -= it.chance; at < 0 }
+            return left.filter { it.rarity == kind }.random(luck)
+        }
+
+        fun canBuyEgg(pool: Set<Mascot> = EGG_POOL): Boolean = points >= EGG_PRICE && pool.any { !gotEgg(it) }
+
+        /** 換一顆驚喜蛋。裡面是誰現在就決定，孵到一半離開也不會變；畫面上要到孵出來才說。 */
+        fun buyEgg(pool: Set<Mascot> = EGG_POOL, luck: Random = Random): State {
+            if (!canBuyEgg(pool)) return this
+            val pet = roll(pool, luck) ?: return this
+            return copy(spent = spent + EGG_PRICE, eggs = eggs + pet)
+        }
 
         /** 看過信箱，新活動就不再提醒。 */
         fun see(events: List<PetEvent>, today: Long): State {
