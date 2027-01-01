@@ -116,6 +116,7 @@ fun DashboardRoute(
     onOpenHealth: () -> Unit,
     onOpenPlanner: () -> Unit,
     onOpenMail: () -> Unit,
+    onOpenFasting: () -> Unit,
     modifier: Modifier = Modifier,
     /** 沒有更重要的提醒時顯示的一則消息（例如好友來訪）。 */
     newsSlot: @Composable () -> Unit = {},
@@ -159,6 +160,8 @@ fun DashboardRoute(
                 onShuffleMeal = viewModel::shuffleNextMeal,
                 onAnswerAdjust = viewModel::answerAdjust,
                 onDismissLowIntake = viewModel::dismissLowIntake,
+                onStopFasting = viewModel::stopFasting,
+                onOpenFasting = onOpenFasting,
                 onLogMeal = { picks, name ->
                     val meal = it.nextMeal?.meal ?: DiaryMath.defaultMealType(it.hour)
                     viewModel.log(picks, meal) { undo -> notify("已把 $name 記到${meal.labelZh}", undo) }
@@ -195,6 +198,8 @@ fun DashboardScreen(
     onOpenPlanner: () -> Unit = {},
     onAnswerAdjust: (TargetAdjust.Proposal, Boolean) -> Unit = { _, _ -> },
     onDismissLowIntake: () -> Unit = {},
+    onStopFasting: () -> Unit = {},
+    onOpenFasting: () -> Unit = {},
     onLogMeal: (List<MealPick>, String) -> Unit = { _, _ -> },
     onEatPlanned: (PlanEntry) -> Unit = {},
     /** 信箱裡還有幾份禮物沒領。 */
@@ -211,14 +216,14 @@ fun DashboardScreen(
         val low = state.lowIntakeKcal
         val adjust = state.adjust
         when {
-            low != null -> LowIntakeCard(low, onDismissLowIntake)
+            low != null -> LowIntakeCard(low, onDismissLowIntake, onStopFasting.takeIf { state.fasting != null })
             adjust != null -> AdjustCard(adjust, state.target.kcal, onAnswerAdjust)
             else -> newsSlot()
         }
     }
     val list: @Composable () -> Unit = { TodayList(state, healthState, onOpenDiary, onAddMeal, onAddWater, onOpenHealth) }
     val nextMeal: @Composable (Color) -> Unit = {
-        NextMealCell(state.nextMeal, state.planned, state.dietSummary, onShuffleMeal, onOpenPlanner, onLogMeal, onEatPlanned, it)
+        NextMealCell(state.nextMeal, state.planned, state.dietSummary, onShuffleMeal, onOpenPlanner, onLogMeal, onEatPlanned, it, state.fasting)
     }
 
     val wide = LocalWindowShape.current.wide
@@ -243,7 +248,7 @@ fun DashboardScreen(
                             Header(state.yesterdayLine, mail)
                             notice()
                             BentoBox {
-                                CaloriesCell(state)
+                                CaloriesCell(state, onOpenFasting)
                                 MealsCell(state, onOpenDiary, onAddMeal)
                                 nextMeal(MaterialTheme.colorScheme.surface)
                             }
@@ -259,7 +264,7 @@ fun DashboardScreen(
                     Header(state.yesterdayLine, mail)
                     notice()
                     BentoBox {
-                        CaloriesCell(state)
+                        CaloriesCell(state, onOpenFasting)
                         pet()
                         MealsCell(state, onOpenDiary, onAddMeal)
                         nextMeal(MaterialTheme.colorScheme.surface)
@@ -274,6 +279,7 @@ fun DashboardScreen(
                 val top: @Composable () -> Unit = {
                     Column(margin, verticalArrangement = gap) {
                         if (plain) PlainHero(state, onOpenPet, mail) else MacroRow(state)
+                        state.fasting?.let { FastingStrip(it, onOpenFasting) }
                         notice()
                     }
                 }
@@ -402,7 +408,7 @@ private fun MailButton(count: Int, onClick: () -> Unit, modifier: Modifier) {
 
 /** 最大的一格：還可以吃多少。 */
 @Composable
-private fun CaloriesCell(state: DashboardUiState) {
+private fun CaloriesCell(state: DashboardUiState, onOpenFasting: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val remaining = state.target.kcal - state.consumedKcal
     BentoCell(modifier = Modifier.fillMaxWidth()) {
@@ -440,6 +446,7 @@ private fun CaloriesCell(state: DashboardUiState) {
                 modifier = Modifier.padding(top = 6.dp),
             )
             if (isLargeText()) macros(Modifier.padding(top = 12.dp))
+            state.fasting?.let { FastingStrip(it, onOpenFasting, Modifier.padding(top = 12.dp, bottom = 2.dp)) }
         }
     }
 }

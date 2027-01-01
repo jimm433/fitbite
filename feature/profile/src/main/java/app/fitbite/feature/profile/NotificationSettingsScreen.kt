@@ -136,11 +136,11 @@ fun NotificationSettingsRoute(onBack: () -> Unit, modifier: Modifier = Modifier)
     }
 }
 
-private fun Int.asClock(): String = "%02d:%02d".format(this / 60, this % 60)
+internal fun Int.asClock(): String = "%02d:%02d".format(this / 60, this % 60)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MinutePickerDialog(title: String, initial: Int, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
+internal fun MinutePickerDialog(title: String, initial: Int, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
     val picker = rememberTimePickerState(initialHour = initial / 60, initialMinute = initial % 60, is24Hour = true)
     AlertDialog(
         onDismissRequest = onDismiss,

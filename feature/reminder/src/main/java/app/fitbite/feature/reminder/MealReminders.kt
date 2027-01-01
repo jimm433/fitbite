@@ -14,6 +14,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.fitbite.core.data.DiaryRepository
+import app.fitbite.core.data.FastingStore
 import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.data.NotificationRules
 import app.fitbite.core.data.ReminderRepository
@@ -69,7 +70,9 @@ object MealReminders {
         if (!enabled) return
         val today = DayClock.today().toEpochDay()
         val alreadyLogged = DiaryRepository.getInstance(context).entriesFor(today).first().any { it.mealType == meal }
-        if (!alreadyLogged) notify(context, meal)
+        // 斷食時不吃的那一餐（例如早餐）不用提醒。
+        val skipped = FastingStore.activePlan(context)?.let { plan -> plan.meals.none { it.type == meal } } ?: false
+        if (!alreadyLogged && !skipped) notify(context, meal)
         scheduleNext(context)
     }
 

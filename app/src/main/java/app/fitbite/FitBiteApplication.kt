@@ -4,6 +4,7 @@ import android.app.Application
 import app.fitbite.core.data.BackupManager
 import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.AppearanceRepository
+import app.fitbite.core.data.FastingStore
 import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.data.NotificationRules
 import app.fitbite.core.data.OutfitStore
@@ -15,6 +16,7 @@ import app.fitbite.core.domain.NotificationPolicy
 import app.fitbite.feature.friends.FriendStatusPublisher
 import app.fitbite.feature.friends.FriendsWidget
 import app.fitbite.feature.health.HealthWriter
+import app.fitbite.feature.reminder.FastingReminders
 import app.fitbite.feature.reminder.MealReminders
 import app.fitbite.feature.reminder.PetEventWorker
 import app.fitbite.feature.reminder.WaterReminderWorker
@@ -113,6 +115,14 @@ class FitBiteApplication : Application() {
         FriendStatusPublisher.start(this, scope)
         // 使用者開啟「寫回 Health Connect」時，把飲食與喝水同步過去。
         HealthWriter.start(this, scope)
+        // 斷食時間、提醒開關或個人資料改變：重新排下一則，關掉就取消。
+        scope.launch {
+            combine(
+                FastingStore.getInstance(this@FitBiteApplication).state.map { Triple(it.plan, it.remind, it.answers?.conditions) },
+                ProfileRepository.getInstance(this@FitBiteApplication).profile,
+                ::Pair,
+            ).distinctUntilChanged().collect { FastingReminders.sync(this@FitBiteApplication) }
+        }
         // 用餐提醒開關或時間改變：打開就（重新）排下一次，關掉就取消。
         scope.launch {
             val reminders = ReminderRepository.getInstance(this@FitBiteApplication)
