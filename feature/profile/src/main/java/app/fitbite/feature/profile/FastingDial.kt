@@ -92,11 +92,11 @@ internal fun FastingDial(
                     drawArc(ring, angleOf(plan.open) + cap, sweep - cap * 2, false, corner, box, style = Stroke(w, cap = StrokeCap.Round))
                 }
                 meals.forEach { drawCircle(if (plan != null) brand.heroEnd else brand.heroRing, 5.dp.toPx(), at(it.minute + if (plan != null && it.minute == plan.open) 24 else 0)) }
-                // 每 6 小時一個長刻度，其他每 2 小時短短一點。
+                // 每 2 小時短短一點；每 6 小時的位置寫數字，不畫刻度。
                 for (hour in 0 until 24 step 2) {
-                    val major = hour % 6 == 0
+                    if (hour % 6 == 0) continue
                     val from = radius - w / 2 - 6.dp.toPx()
-                    drawLine(ink.copy(alpha = if (major) 0.7f else 0.3f), at(hour * 60, from), at(hour * 60, from - (if (major) 6 else 3).dp.toPx()), 1.5.dp.toPx(), StrokeCap.Round)
+                    drawLine(ink.copy(alpha = 0.3f), at(hour * 60, from), at(hour * 60, from - 3.dp.toPx()), 1.5.dp.toPx(), StrokeCap.Round)
                 }
                 if (nowMinute != null) {
                     drawCircle(brand.onHero, w / 2 + 4.dp.toPx(), at(nowMinute))
@@ -107,7 +107,7 @@ internal fun FastingDial(
                 Text(
                     label,
                     style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.align(BiasAlignment(side.first * 0.70f, side.second * 0.70f)).clearAndSetSemantics {},
+                    modifier = Modifier.align(BiasAlignment(side.first * 0.69f, side.second * 0.69f)).clearAndSetSemantics {},
                 )
             }
             // 睡覺時間的中間；和「現在」重疊時先讓給現在。
@@ -120,7 +120,7 @@ internal fun FastingDial(
                     Modifier.align(BiasAlignment(cos(a).toFloat() * 0.93f, sin(a).toFloat() * 0.93f)).size(18.dp),
                 )
             }
-            if (!large) Box(Modifier.padding(64.dp)) { words() }
+            if (!large) Box(Modifier.padding(48.dp)) { words() }
         }
         if (large) words()
     }

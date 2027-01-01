@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -68,11 +69,11 @@ import app.fitbite.core.domain.Fasting.Body
 import app.fitbite.core.domain.Fasting.Phase
 import app.fitbite.core.domain.Fasting.Plan
 import app.fitbite.core.model.ProfileSettings
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.Year
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** 這一頁現在在做什麼。 */
 private enum class FastingMode { HOME, ASK, RESULT, ADJUST }
@@ -427,8 +428,8 @@ fun ColumnScope.FastingResult(answers: Answers, body: Body, current: Plan?, onSt
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SectionLabel("幾小時不吃東西")
             if (advice.maxHours > 12) {
+                SectionLabel("幾小時不吃東西")
                 SegmentedSelector(
                     options = Fasting.HOURS.filter { it <= advice.maxHours }.map { it to if (it == best.fastHours) "$it（推薦）" else "$it" },
                     selected = hours,
@@ -491,6 +492,7 @@ fun ColumnScope.FastingHome(
                     Phase.RESTING -> "想吃就吃，不影響連續記錄。"
                 },
                 style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
             )
             when (now.phase) {
                 Phase.EATING -> PillButton("這次先不斷食", onRest)
@@ -520,7 +522,7 @@ fun ColumnScope.RegularMeals(answers: Answers, block: Fasting.Block?, onRemind: 
     PageBody {
         FastingHero {
             FastingDial(null, meals, answers, small = "現在", big = "三餐規律吃", below = if (block == null) "沒有斷食" else "最適合你")
-            if (block != null) Text(block.reason, style = MaterialTheme.typography.bodyMedium)
+            if (block != null) Text(block.reason, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
         }
         MealTimes("照你的作息排的三餐", meals)
         PrimaryButton("照這些時間提醒我吃飯", onRemind)

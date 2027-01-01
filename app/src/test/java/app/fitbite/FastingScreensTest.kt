@@ -152,7 +152,9 @@ class FastingFlowTest {
     private val settings = ProfileSettings(Sex.FEMALE, 1997, 162.0, 62.4, ActivityLevel.LIGHT, GoalType.LOSE, false)
 
     private fun save(s: ProfileSettings) {
-        val job = CoroutineScope(Dispatchers.Default).async { runCatching { ProfileRepository.getInstance(rule.activity.applicationContext).save(s) } }
+        // rule.activity 只能在主執行緒拿。
+        val profiles = ProfileRepository.getInstance(rule.activity.applicationContext)
+        val job = CoroutineScope(Dispatchers.Default).async { runCatching { profiles.save(s) } }
         rule.waitUntil(30_000) { job.isCompleted }
         runBlocking { job.await() }.getOrThrow()
     }

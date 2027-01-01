@@ -158,7 +158,7 @@ export function FastingResultPage({ answers, current }) {
       <div class="card hero-card center"><Dial plan={plan} meals={mealsOf(plan)} answers={answers}><small>{!current && isBest ? '最適合你的是' : '不吃東西'}</small><b>{plan.hours} 小時</b><small>{planLabel(plan)}</small></Dial></div>
       {!current && <><h3>為什麼是這個</h3>{advice.reasons.map((r) => <p class="soft-text" key={r}>{r}</p>)}</>}
       {advice.askDoctor && <div class="card"><Toggle title="我問過醫師，可以這樣吃" text="血糖、吃藥時間都可能受影響，先問過再開始" checked={asked} onChange={setAsked} /></div>}
-      <h2 class="label">幾小時不吃東西</h2>
+      {advice.maxHours > 12 && <h2 class="label">幾小時不吃東西</h2>}
       {advice.maxHours > 12 && <Segments label="幾小時不吃東西" options={HOURS.map((h) => [h, h === best.hours ? `${h}（推薦）` : h])} value={plan.hours} onChange={(hours) => setPlan(hours === best.hours ? best : { hours, open: openFor(hours, answers) })} />}
       <div class="card steppers"><Stepper title="開始吃" value={plan.open} onChange={(o) => setPlan({ ...plan, open: o })} /></div>
       <p class="soft-text">{plan.hours > best.hours ? '比推薦的久一點。先用推薦的過一兩週，習慣了再加比較不會餓過頭。' : gap < 120 ? '最後一口離睡覺有點近，往前挪半小時會比較好睡。' : '每天的熱量目標不變，只是集中在這段時間吃。'}</p>
