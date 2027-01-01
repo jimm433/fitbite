@@ -344,16 +344,17 @@ export function storeCombos(foods, budget, seed) {
 }
 
 /** 依今天剩下的熱量推薦下一餐。過敏原與飲食型態衝突的一律不推薦。 */
-export function nextMeal({ foods, remaining, proteinGap, hour, logged, diet, recent = new Set(), tooExpensive = new Set(), day, shift = 0 }) {
+export function nextMeal({ foods, remaining, proteinGap, hour, logged, diet, recent = new Set(), tooExpensive = new Set(), day, shift = 0, fasting = null, twoMeals = false }) {
   const usable = (list) => {
     const ok = list.filter((f) => !tooExpensive.has(f.id) && !conflicts(f, diet).length)
     const fresh = ok.filter((f) => !recent.has(f.id))
     return fresh.length ? fresh : ok
   }
-  const ahead = mealsAhead(hour, logged)
+  // 斷食的人今天還能吃的正餐（fasting.js）；沒有斷食時照鐘點判斷。
+  const ahead = fasting ?? mealsAhead(hour, logged)
   const light = !ahead.length
   const share = light ? remaining : Math.trunc(remaining / ahead.length)
-  const budget = light ? clamp(share, 100, 200) : clamp(share, MIN_MEAL_KCAL, 700)
+  const budget = light ? clamp(share, 100, 200) : clamp(share, MIN_MEAL_KCAL, twoMeals ? 900 : 700)
   const seed = day + shift
 
   const items = usable(foods.filter((f) => STAPLES[f.id]))

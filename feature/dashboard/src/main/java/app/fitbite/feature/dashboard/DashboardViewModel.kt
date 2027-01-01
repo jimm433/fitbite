@@ -199,8 +199,8 @@ class DashboardViewModel(
     private val fasting = combine(fastingStore.state, repository.profile) { s, profile -> s.activePlan(profile) to s.restUntil }
         .distinctUntilChanged()
         .flatMapLatest { (plan, rest) ->
-            if (plan == null) flowOf(null)
-            else flow {
+            if (plan == null) flowOf<Fasting.Now?>(null)
+            else flow<Fasting.Now?> {
                 while (true) {
                     emit(Fasting.now(plan, LocalDateTime.now(), rest))
                     delay(60_000 - System.currentTimeMillis() % 60_000)

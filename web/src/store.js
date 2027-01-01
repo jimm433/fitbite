@@ -1,6 +1,7 @@
 // 使用者的紀錄只存在這支手機的瀏覽器裡（localStorage），體重與熱量不會上傳。
 import { useEffect, useState } from 'preact/hooks'
 import { ACTIVITY, clock, GOALS, MASCOTS, MEALS } from './domain.js'
+import { validFasting } from './fasting.js'
 import { validRewards } from './rewards.js'
 
 const PREFIX = 'fitbite.'
@@ -21,6 +22,8 @@ const DEFAULTS = {
   metrics: {},
   routine: { startHour: 0, trips: [] },
   quests: [],
+  // 斷食時間：問題的答案、{ hours, open }、先不斷食到什麼時候（毫秒）。規則在 fasting.js。
+  fasting: { answers: null, plan: null, rest: null },
   // 點數、道具與對戰進度，規則在 rewards.js；null 是還沒開始用。
   rewards: null,
   // 上次讀到的官方活動 { at, events }，規則在 events.js。
@@ -102,6 +105,7 @@ export function parseBackup(text) {
     && (d.routine === undefined || (finite(d.routine?.startHour) && d.routine.startHour >= 0 && d.routine.startHour < 24 && Array.isArray(d.routine.trips) && d.routine.trips.every((t) => Array.isArray(t) && t.length === 2 && t.every(finite))))
     && (d.quests === undefined || (Array.isArray(d.quests) && d.quests.every(finite)))
     && (d.rewards == null || validRewards(d.rewards))
+    && (d.fasting === undefined || validFasting(d.fasting))
     && (d.advice === undefined || isObject(d.advice))
     && (d.social === undefined || (finite(d.social?.sent) && finite(d.social.friends)))
     && [d.plan, d.shopping, d.pantry].every((l) => l === undefined || (Array.isArray(l) && l.every((i) => typeof i?.name === 'string')))
