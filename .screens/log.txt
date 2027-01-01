@@ -1,2 +1,0 @@
-> Task :core:model:checkKotlinGradlePluginConfigurationErrors SKIPPED
-> Task :core:domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
