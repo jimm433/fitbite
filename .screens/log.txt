@@ -1,7 +1,10 @@
-> Task :core:model:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :core:domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
-> Task :feature:dashboard:compileDebugKotlin FAILED
-e: file:///home/runner/work/fitbite/fitbite/feature/dashboard/src/main/java/app/fitbite/feature/dashboard/DashboardViewModel.kt:205:26 Argument type mismatch: actual type is 'Fasting.Now', but 'Nothing?' was expected.
-e: file:///home/runner/work/fitbite/fitbite/feature/dashboard/src/main/java/app/fitbite/feature/dashboard/DashboardViewModel.kt:217:43 Unresolved reference 'phase' on receiver of type 'Nothing'.
-e: file:///home/runner/work/fitbite/fitbite/feature/dashboard/src/main/java/app/fitbite/feature/dashboard/DashboardViewModel.kt:217:81 Unresolved reference 'plan' on receiver of type 'Nothing'.
-BUILD FAILED in 1m 14s
+> Task :core:model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+FastingFlowTest > answerStartEatEarlyAndStop FAILED
+    java.lang.IllegalStateException: Main looper can only be controlled from its thread in PAUSED mode
+        at app.fitbite.FastingFlowTest$save$job$1.invokeSuspend(FastingScreensTest.kt:155)
+FastingFlowTest > remindsOnlyWhenItIsTimeToEat FAILED
+    java.lang.IllegalStateException: Main looper can only be controlled from its thread in PAUSED mode
+        at app.fitbite.FastingFlowTest$save$job$1.invokeSuspend(FastingScreensTest.kt:155)
+> Task :app:testDebugUnitTest FAILED
+BUILD FAILED in 2m 6s
