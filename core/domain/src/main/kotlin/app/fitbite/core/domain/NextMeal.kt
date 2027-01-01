@@ -160,12 +160,16 @@ object NextMeal {
         recentIds: Set<String> = emptySet(),
         rotation: Rotation? = null,
         logged: Set<MealType> = emptySet(),
+        /** 斷食的人今天還能吃的正餐（Fasting.mealsAhead）；沒有斷食時照 [hour] 判斷。 */
+        fastingMeals: List<MealType>? = null,
+        /** 一天只吃兩餐時，一餐可以多一點，才不會吃不夠。 */
+        twoMeals: Boolean = false,
     ): Plan {
         val usableCommons = usable(commons, prefs, recentIds)
-        val ahead = mealsAhead(hour, logged)
+        val ahead = fastingMeals ?: mealsAhead(hour, logged)
         val light = ahead.isEmpty()
         val share = if (light) remainingKcal else remainingKcal / ahead.size
-        val budget = if (light) share.coerceIn(100, 200) else share.coerceIn(MIN_MEAL_KCAL, 700)
+        val budget = if (light) share.coerceIn(100, 200) else share.coerceIn(MIN_MEAL_KCAL, if (twoMeals) 900 else 700)
         // 每一項最多佔這餐 45%，才能搭配主食或蔬菜。
         val perItem = budget * 0.45
         val scored = usable(candidates, prefs, recentIds)

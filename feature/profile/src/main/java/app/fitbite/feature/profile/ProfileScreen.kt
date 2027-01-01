@@ -56,6 +56,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.AlertDialog
 import app.fitbite.core.data.AppearanceRepository
 import app.fitbite.core.data.DietRepository
+import app.fitbite.core.data.FastingStore
 import app.fitbite.core.data.ThemeMode
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -106,6 +107,7 @@ fun ProfileRoute(
     onOpenBadges: () -> Unit = {},
     onOpenBattle: () -> Unit = {},
     onOpenDiet: () -> Unit = {},
+    onOpenFasting: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
     onOpenPlanner: () -> Unit = {},
     onOpenPhotos: () -> Unit = {},
@@ -122,6 +124,7 @@ fun ProfileRoute(
     val brandStyle = BrandStyle.of(styleName)
     val dietSummary by remember { DietRepository.getInstance(context).prefs.map { it.summary } }
         .collectAsStateWithLifecycle(initialValue = "")
+    val fasting by remember { FastingStore.getInstance(context) }.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         viewModel.setRemindersOn(granted)
@@ -151,6 +154,8 @@ fun ProfileRoute(
             onOpenBadges = onOpenBadges,
             onOpenBattle = onOpenBattle,
             onOpenDiet = onOpenDiet,
+            onOpenFasting = onOpenFasting,
+            fastingSummary = fasting.activePlan(it.settings)?.run { "$label 吃東西" }.orEmpty(),
             onOpenNotifications = onOpenNotifications,
             onOpenPlanner = onOpenPlanner,
             onOpenPhotos = onOpenPhotos,
@@ -214,6 +219,8 @@ fun ProfileScreen(
     onOpenBattle: () -> Unit = {},
     onOpenDiet: () -> Unit = {},
     dietSummary: String = "",
+    onOpenFasting: () -> Unit = {},
+    fastingSummary: String = "",
     onOpenNotifications: () -> Unit = {},
     onOpenPlanner: () -> Unit = {},
     onOpenPhotos: () -> Unit = {},
@@ -285,6 +292,12 @@ fun ProfileScreen(
                             title = "過敏原與不吃的食物",
                             value = dietSummary.ifEmpty { "過敏原、素食、不喜歡的食物" },
                             onClick = onOpenDiet,
+                        )
+                        Divider()
+                        NavRow(
+                            title = "斷食時間",
+                            value = fastingSummary.ifEmpty { "回答幾題，幫你挑適合的吃飯時間" },
+                            onClick = onOpenFasting,
                         )
                         Divider()
                         NavRow(title = "自訂食物", value = "修改或刪除自己新增的食物", onClick = onOpenCustomFoods)
@@ -460,7 +473,7 @@ private fun Hub(
             Column(modifier = Modifier.padding(vertical = 8.dp)) {
                 LinkRow(FitIcons.Scales, "身體與目標", "體重、照片、健康同步") { onOpenSection(ProfileSection.BODY) }
                 LinkRow(FitIcons.CalendarDots, "飲食計畫", "七日計畫、採購、冰箱", onOpenPlanner)
-                LinkRow(FitIcons.Orange, "飲食偏好", dietSummary.ifEmpty { "過敏原、自訂食物" }) { onOpenSection(ProfileSection.FOOD) }
+                LinkRow(FitIcons.Orange, "飲食偏好", dietSummary.ifEmpty { "過敏原、斷食時間、自訂食物" }) { onOpenSection(ProfileSection.FOOD) }
                 if (state.mascot.visible) LinkRow(FitIcons.Trophy, "寵物對戰", "闖關、和朋友練習、買道具", onOpenBattle)
                 LinkRow(FitIcons.Medal, "成就徽章", "累積了哪些好習慣", onOpenBadges)
                 LinkRow(FitIcons.Bell, "提醒", "三餐、喝水、回顧、作息") { onOpenSection(ProfileSection.REMINDERS) }

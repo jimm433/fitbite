@@ -107,6 +107,7 @@ import app.fitbite.feature.profile.BattleRoute
 import app.fitbite.feature.profile.BodyPhotosRoute
 import app.fitbite.feature.profile.CustomFoodsRoute
 import app.fitbite.feature.profile.DietRoute
+import app.fitbite.feature.profile.FastingRoute
 import app.fitbite.feature.profile.NotificationSettingsRoute
 import app.fitbite.feature.profile.ProfileRoute
 import app.fitbite.feature.profile.ProfileSection
@@ -144,6 +145,7 @@ private fun arenaRoute(rival: Battle.Rival): String =
     "battle/arena?name=${Uri.encode(rival.name)}&pet=${rival.pet.name}&level=${rival.level}"
 private fun eventRoute(id: String): String = "battle/arena?event=${Uri.encode(id)}"
 private const val DIET_ROUTE = "me/diet"
+private const val FASTING_ROUTE = "me/fasting"
 private const val NOTIFY_ROUTE = "me/notify"
 private const val PLANNER_ROUTE = "me/planner"
 private const val PHOTOS_ROUTE = "me/photos"
@@ -184,6 +186,7 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
         when (val page = request.substringBefore(':')) {
             "search" -> openRecord(MealType.entries.firstOrNull { it.name == request.substringAfter(':', "") }, null)
             "mail" -> navController.navigate(MAIL_ROUTE) { launchSingleTop = true }
+            "fasting" -> navController.navigate(FASTING_ROUTE) { launchSingleTop = true }
             "weight" -> navController.navigate(WEIGHT_ROUTE) { launchSingleTop = true }
             else -> openTab(TopLevelDestination.entries.firstOrNull { it.route == page } ?: return@LaunchedEffect)
         }
@@ -226,6 +229,7 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                             onOpenPet = { navController.navigate(PET_ROUTE) },
                             onOpenHealth = { navController.navigate(HEALTH_SYNC_ROUTE) },
                             onOpenPlanner = { navController.navigate(PLANNER_ROUTE) },
+                            onOpenFasting = { navController.navigate(FASTING_ROUTE) },
                             newsSlot = { FriendVisitBanner(onOpen = { openTab(TopLevelDestination.FRIENDS) }) },
                             onOpenMail = { navController.navigate(MAIL_ROUTE) },
                             bottomSlot = { DailyQuestsCard(onOpenShop = { navController.navigate(SHOP_ROUTE) }) },
@@ -281,6 +285,7 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                                 onOpenPhotos = { navController.navigate(PHOTOS_ROUTE) },
                                 onOpenHealthSync = { navController.navigate(HEALTH_SYNC_ROUTE) },
                                 onOpenDiet = { navController.navigate(DIET_ROUTE) },
+                                onOpenFasting = { navController.navigate(FASTING_ROUTE) },
                                 onOpenCustomFoods = { navController.navigate(CUSTOM_FOODS_ROUTE) },
                                 onOpenNotifications = { navController.navigate(NOTIFY_ROUTE) },
                                 onOpenRoutine = { navController.navigate(ROUTINE_ROUTE) },
@@ -301,6 +306,9 @@ fun FitBiteApp(requestedTab: String? = null, onTabOpened: () -> Unit = {}) {
                     }
                     subPage(DIET_ROUTE) {
                         DietRoute(onBack = back)
+                    }
+                    subPage(FASTING_ROUTE) {
+                        FastingRoute(onBack = back)
                     }
                     subPage(BADGES_ROUTE, maxWidth = TwoColumnWidth) {
                         BadgesRoute(onBack = back)

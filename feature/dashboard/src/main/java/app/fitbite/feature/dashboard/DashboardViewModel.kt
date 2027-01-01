@@ -14,7 +14,9 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.fitbite.core.data.AdviceStore
 import app.fitbite.core.data.DiaryRepository
 import app.fitbite.core.data.DietRepository
+import app.fitbite.core.data.FastingStore
 import app.fitbite.core.data.FoodRepository
+import app.fitbite.core.domain.Fasting
 import app.fitbite.core.domain.NextMeal
 import app.fitbite.core.data.MascotRepository
 import app.fitbite.core.domain.DiaryMath
@@ -42,6 +44,7 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -94,6 +97,8 @@ data class DashboardUiState(
     /** 摸摸夥伴的累積天數與今天摸過沒。 */
     val petDays: Int = 0,
     val pettedToday: Boolean = false,
+    /** 斷食時間現在走到哪；沒開時是 null。 */
+    val fasting: Fasting.Now? = null,
 ) {
     /** 今天記過的餐別（照顧夥伴的「飽飽」用）。 */
     val mealsLogged: Set<MealType> get() = entriesByMeal.keys
@@ -115,6 +120,7 @@ class DashboardViewModel(
     private val advice: AdviceStore,
     budget: BudgetStore,
     private val planner: PlannerRepository,
+    private val fastingStore: FastingStore,
 ) : ViewModel() {
 
     private val candidates = flow { emit(runCatching { foods.getByIds(NextMeal.candidateIds) }.getOrDefault(emptyList())) }
@@ -140,6 +146,13 @@ class DashboardViewModel(
         val diet: DietPrefs,
         val recentIds: Set<String>,
         val rotation: NextMeal.Rotation,
+    )
+
+    private data class NextInputs(
+        val input: MealInputs?,
+        val meals: Map<MealType, List<DiaryEntry>>,
+        val planned: List<PlanEntry>,
+        val window: FastingMeals,
     )
 
     /** 每分鐘檢查一次日期與小時，讓跨日與角色動作自動更新。 */
@@ -181,6 +194,29 @@ class DashboardViewModel(
         .map { it.first }
         .distinctUntilChanged()
         .flatMapLatest { day -> planner.plan(day, day) }
+
+    /** 斷食時間的倒數，每分鐘更新；沒開時是 null。 */
+    private val fasting = combine(fastingStore.state, repository.profile) { s, profile -> s.activePlan(profile) to s.restUntil }
+        .distinctUntilChanged()
+        .flatMapLatest { (plan, rest) ->
+            if (plan == null) flowOf<Fasting.Now?>(null)
+            else flow<Fasting.Now?> {
+                while (true) {
+                    emit(Fasting.now(plan, LocalDateTime.now(), rest))
+                    delay(60_000 - System.currentTimeMillis() % 60_000)
+                }
+            }
+        }
+
+    private data class FastingMeals(val meals: List<MealType>?, val twoMeals: Boolean)
+
+    /** 斷食時今天還能吃哪幾餐；每分鐘都算，但有變才重新推薦。 */
+    private val fastingMeals = combine(fasting, todayMeals) { now, logged ->
+        FastingMeals(
+            meals = now?.let { Fasting.mealsAhead(it, LocalDateTime.now(), logged.keys) },
+            twoMeals = now != null && now.phase != Fasting.Phase.RESTING && now.plan.skipsBreakfast,
+        )
+    }.distinctUntilChanged()
 
     private val bond = combine(clock.map { it.first }.distinctUntilChanged(), petBond.state) { day, s ->
         s.days to (s.lastDay == day)
@@ -267,7 +303,7 @@ class DashboardViewModel(
             hour = hour,
             waterGoalMl = Hydration.goalMl(settings.weightKg),
         )
-    }.combine(combine(mealInputs.orAfterWait(null), todayMeals, todayPlan, ::Triple)) { state, (input, meals, planned) ->
+    }.combine(combine(mealInputs.orAfterWait(null), todayMeals, todayPlan, fastingMeals, ::NextInputs)) { state, (input, meals, planned, window) ->
         if (input == null) return@combine state
         val next = NextMeal.plan(
             candidates = input.candidates,
@@ -279,6 +315,8 @@ class DashboardViewModel(
             recentIds = input.recentIds,
             rotation = input.rotation,
             logged = meals.keys,
+            fastingMeals = window.meals,
+            twoMeals = window.twoMeals,
         )
         state.copy(
             dietSummary = input.diet.summary,
@@ -289,6 +327,7 @@ class DashboardViewModel(
     }.combine(todayWater) { state, ml -> state.copy(waterMl = ml) }
         .combine(yesterday.orAfterWait(null)) { state, line -> state.copy(yesterdayLine = line) }
         .combine(waterStreak.orAfterWait(0)) { state, days -> state.copy(waterStreak = days) }
+        .combine(fasting) { state, now -> state.copy(fasting = now) }
         .combine(todayMeals) { state, meals -> state.copy(entriesByMeal = meals) }
         .combine(bond) { state, (days, petted) -> state.copy(petDays = days, pettedToday = petted) }
         .combine(healthAdvice.orAfterWait(null to null)) { state, (adjust, low) -> state.copy(adjust = adjust, lowIntakeKcal = low) }
@@ -306,6 +345,12 @@ class DashboardViewModel(
 
     fun dismissLowIntake() {
         advice.lowIntakeHandled(DayClock.today().toEpochDay())
+    }
+
+    /** 吃太少的提醒裡按「先關掉斷食」。 */
+    fun stopFasting() {
+        fastingStore.stop()
+        dismissLowIntake()
     }
 
     fun shuffleNextMeal() {
@@ -363,6 +408,7 @@ class DashboardViewModel(
                     AdviceStore.getInstance(app),
                     BudgetStore.getInstance(app),
                     PlannerRepository.getInstance(app),
+                    FastingStore.getInstance(app),
                 )
             }
         }

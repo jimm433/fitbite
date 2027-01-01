@@ -14,6 +14,7 @@ import { buildReport } from './pdf.js'
 import { clearPhotos } from './photos.js'
 import { lockOn } from './lock.jsx'
 import { tripEnd } from './routine.jsx'
+import { fastingSummary } from './fasting.jsx'
 
 export function Me() {
   useStore()
@@ -32,6 +33,7 @@ export function Me() {
           <Row icon="calendar_dots" title="飲食計畫" text="七日計畫、採購、冰箱" onClick={() => open('planner')} />
           <Row icon="sun_horizon" title="作息與旅行" text={currentTrip() ? `旅行中，到 ${tripEnd(currentTrip())} 為止` : '夜班換日時間、旅行模式'} onClick={() => open('routine')} />
           <Row icon="orange" title="飲食偏好" text="吃素、過敏、不喜歡的" onClick={() => open('diet')} />
+          <Row icon="fork_knife" title="斷食時間" text={fastingSummary()} onClick={() => open('fasting')} />
           {!get('pet').hidden && <Row icon="trophy" title="寵物對戰" text="闖關、和朋友練習、買道具" onClick={() => open('battle')} />}
           <Row icon="medal" title="成就徽章" text="持續記錄和關心朋友就會解鎖" onClick={() => open('badges')} />
           <Row icon="tag" title="我新增的食物" text="修改或刪除" onClick={() => open('myfoods')} />

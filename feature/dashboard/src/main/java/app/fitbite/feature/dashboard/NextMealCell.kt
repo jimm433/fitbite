@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import app.fitbite.core.data.PlanEntry
 import app.fitbite.core.designsystem.component.AddButton
 import app.fitbite.core.designsystem.component.BentoCell
+import app.fitbite.core.domain.Fasting
 import app.fitbite.core.domain.NextMeal
 
 /** 一個推薦：名稱、份量說明，和按「＋」時要記下的東西。 */
@@ -50,6 +51,7 @@ internal fun NextMealCell(
     onLog: (List<MealPick>, String) -> Unit,
     onEatPlanned: (PlanEntry) -> Unit,
     color: Color,
+    fasting: Fasting.Now? = null,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val eatOut = plan?.eatOut.orEmpty().map { it.choice() }
@@ -58,6 +60,8 @@ internal fun NextMealCell(
     // 先看外食，再看食材，最後是便利商店。
     val top = eatOut.firstOrNull() ?: simple.firstOrNull() ?: store.firstOrNull()
     val mealName = plan?.meal?.labelZh
+    // 還沒到可以吃的時間，就說幾點之後；真的餓了也照樣推薦。
+    val opensAt = fasting?.takeIf { it.phase == Fasting.Phase.FASTING }?.let { Fasting.clock(it.plan.open) }
     BentoCell(modifier = Modifier.fillMaxWidth(), color = color) {
         Column(modifier = Modifier.padding(start = 18.dp, end = 10.dp, top = 12.dp, bottom = 2.dp)) {
             if (plan == null || (top == null && planned == null)) {
@@ -70,12 +74,16 @@ internal fun NextMealCell(
             }
             when {
                 planned != null -> TopPick(
-                    title = "計畫好的${planned.slot.meal.labelZh}",
+                    title = if (opensAt == null) "計畫好的${planned.slot.meal.labelZh}" else "$opensAt 之後，計畫好的${planned.slot.meal.labelZh}",
                     choice = Choice(planned.slot.name, "約 ${planned.slot.kcal} 大卡", emptyList()),
                     onAdd = { onEatPlanned(planned) },
                 )
                 top != null -> TopPick(
-                    title = if (mealName == null) "想吃點東西的話" else "${mealName}可以吃",
+                    title = when {
+                        mealName == null -> if (opensAt == null) "想吃點東西的話" else "真的餓了，可以先吃"
+                        opensAt == null -> "${mealName}可以吃"
+                        else -> "$opensAt 之後，${mealName}可以吃"
+                    },
                     choice = top,
                     onAdd = { onLog(top.picks, top.name) },
                 )

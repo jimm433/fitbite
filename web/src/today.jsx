@@ -5,6 +5,8 @@ import { useFoods } from './foods.js'
 import { Mascot } from './mascot.jsx'
 import { get, set, useStore } from './store.js'
 import { Bar, fmt, goTab, Icon, notice, open, useTheme } from './ui.jsx'
+import { fastingMeals, hm, isTwoMeals } from './fasting.js'
+import { fastingNow, FastingStrip, useMinute } from './fasting.jsx'
 import { InstallBanner } from './install.jsx'
 import { tooExpensive } from './plan.js'
 import { eatPlanned } from './plan.jsx'
@@ -83,6 +85,7 @@ export function Today({ day, hour }) {
     <main class="tab home">
       {!pet.hidden && <MailButton over />}
       {layout === 'PLAIN' ? <PlainHero {...s} /> : <><OnsenScene {...s} /><div class="macros"><Macros {...s} /></div></>}
+      <FastingStrip />
       <InstallBanner />
       <Advice {...s} />
       <TodayList {...s} />
@@ -97,9 +100,10 @@ function Advice({ day, diary, target }) {
   const profile = get('profile')
   const handled = get('advice')
   const answer = (x) => set('advice', (a) => ({ ...a, ...x }))
+  const fasting = fastingNow(new Date())
   const low = lowIntake({ profile, diary, today: day, last: handled.low })
   if (low) {
-    return <div class="card advice"><b>最近吃得有點少，還好嗎？</b><p class="soft-text">這 3 天平均約 {fmt(low)} 大卡，比身體每天需要的少。今天多加一份主食或豆魚蛋肉吧。如果是沒胃口或身體不舒服，建議找醫師或營養師聊聊。</p><button class="btn soft" onClick={() => answer({ low: day })}>知道了</button></div>
+    return <div class="card advice"><b>最近吃得有點少，還好嗎？</b><p class="soft-text">這 3 天平均約 {fmt(low)} 大卡，比身體每天需要的少。今天多加一份主食或豆魚蛋肉吧。{fasting && '斷食先停一下，三餐都吃到比較好。'}如果是沒胃口或身體不舒服，建議找醫師或營養師聊聊。</p>{fasting ? <div class="row2"><button class="btn soft" onClick={() => answer({ low: day })}>知道了</button><button class="btn" onClick={() => { set('fasting', (f) => ({ ...f, plan: null, rest: null })); answer({ low: day }) }}>先關掉斷食</button></div> : <button class="btn soft" onClick={() => answer({ low: day })}>知道了</button>}</div>
   }
   const p = proposeTarget({ profile, weights: get('weights'), diary, today: day, last: handled.adjust })
   // 剛提醒過吃太少的那幾天，不建議再少吃。
@@ -163,6 +167,7 @@ function BentoHome(s) {
           <span class="hero-bar"><Bar value={sum.kcal / target.kcal} /></span>
           <span class="soft-text">已吃 {fmt(sum.kcal)}，目標 {fmt(target.kcal)}</span>
         </button>
+        {fastingNow(new Date()) && <div class="cell fast-cell"><FastingStrip /></div>}
         {!pet.hidden && <PetDevice {...s} />}
         <div class={pet.hidden ? 'cell water wide' : 'cell water'}>
           <small>{waterStreak >= 2 ? `喝水連 ${waterStreak} 天` : '喝水'}</small>
@@ -241,18 +246,25 @@ function NextMeal({ day, hour, entries, left, sum, target, diary, boxed }) {
   const { foods, ready } = useFoods()
   const [shift, setShift] = useState(0)
   const [more, setMore] = useState(false)
+  const at = useMinute()
   if (!ready) return null
+  const fast = fastingNow(at)
+  const loggedMeals = new Set(entries.map((e) => e.meal))
   const diet = get('diet')
   const gap = target.protein - sum.protein
   const plan = nextMeal({
     foods, remaining: left, proteinGap: gap, hour, day, shift, diet,
-    logged: new Set(entries.map((e) => e.meal)),
+    logged: loggedMeals,
+    fasting: fast && fastingMeals(fast, at, loggedMeals),
+    twoMeals: !!fast && fast.phase !== 'RESTING' && isTwoMeals(fast.plan),
     tooExpensive: tooExpensive(diary, get('settings').budget),
     recent: new Set(diary.filter((e) => e.day > day - 3 && e.foodId).map((e) => e.foodId)),
   })
   const [top] = [...plan.meals, ...plan.items]
   const buy = (c) => addEntries([c.food, c.side].map((f) => entryFor(f, f.serving, meal, day)), `已把${c.label}記到${MEALS[meal]}`)
   const meal = plan.meal ?? 'SNACK'
+  // 還沒到可以吃的時間，就說幾點之後；真的餓了也照樣推薦。
+  const later = fast?.phase === 'FASTING' ? `${hm(fast.plan.open)} 之後，` : ''
   const planned = get('plan').find((s) => s.day === day && s.meal === plan.meal && !s.done)
   const eat = (p) => {
     const entry = entryFor(p.food, p.grams, meal, day)
@@ -268,8 +280,8 @@ function NextMeal({ day, hour, entries, left, sum, target, diary, boxed }) {
   const choices = (title, list) => { const rest = list.filter((p) => planned || p !== top); return rest.length > 0 && <><h3>{title}</h3>{rest.map((p) => pick(p))}</> }
   return (
     <div class={boxed ? 'cell next boxed' : 'cell next'}>
-      {planned ? <div class="next-pick"><button onClick={() => open('slot', { id: planned.id })}><small class="soft-text">計畫好的{MEALS[planned.meal]}</small><b>{planned.name}</b><small class="soft-text">約 {fmt(planned.kcal)} 大卡</small></button><button class="add quiet" aria-label={`吃了${planned.name}，記下來`} onClick={() => eatPlanned(planned, foods)}><Icon icon="plus" size={20} /></button></div>
-        : top ? pick(top, plan.light ? '想吃點東西的話' : `${MEALS[plan.meal]}可以吃`) : <p class="soft-text">依你的飲食偏好找不到合適的，可以到「我的 → 飲食偏好」調整。</p>}
+      {planned ? <div class="next-pick"><button onClick={() => open('slot', { id: planned.id })}><small class="soft-text">{later}計畫好的{MEALS[planned.meal]}</small><b>{planned.name}</b><small class="soft-text">約 {fmt(planned.kcal)} 大卡</small></button><button class="add quiet" aria-label={`吃了${planned.name}，記下來`} onClick={() => eatPlanned(planned, foods)}><Icon icon="plus" size={20} /></button></div>
+        : top ? pick(top, plan.light ? (later ? '真的餓了，可以先吃' : '想吃點東西的話') : `${later}${MEALS[plan.meal]}可以吃`) : <p class="soft-text">依你的飲食偏好找不到合適的，可以到「我的 → 飲食偏好」調整。</p>}
       {plan.gentle && !planned && <p class="soft-text">今天已經吃得差不多了，這餐清淡一點就好，不用跳過。</p>}
       {more && <>
         <p class="soft-text">{plan.light ? '現在' : MEALS[plan.meal]}大約 {plan.budget} 大卡{gap > 10 && !sum.partial.protein && !plan.light && `，蛋白質今天還差 ${gap} g`}。</p>
